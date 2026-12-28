@@ -474,7 +474,7 @@ describe("desktop task views", () => {
       status: "done" as const,
     };
     act(() => ideMessenger.mockMessageToWebview("updateApplyState", edit));
-    expect(post).toHaveBeenCalledWith("desktop/reviewState", {
+    expect(post).toHaveBeenCalledWith("host/reviewState", {
       sessionId,
       txIds: ["tx"],
     });
@@ -486,13 +486,13 @@ describe("desktop task views", () => {
       expect.objectContaining({ sessionId }),
     );
     expect(store.getState().session.id).not.toBe(sessionId);
-    expect(post).toHaveBeenCalledWith("desktop/reviewState", {
+    expect(post).toHaveBeenCalledWith("host/reviewState", {
       sessionId: store.getState().session.id,
       txIds: [],
     });
     const click = { sessionId, txId: "tx", workspaceId: "w", accept: true };
     act(() => {
-      ideMessenger.mockMessageToWebview("desktop/settleReview", click);
+      ideMessenger.mockMessageToWebview("host/settleReview", click);
       ideMessenger.mockMessageToWebview("updateApplyState", {
         ...edit,
         txId: "replay",
@@ -511,11 +511,11 @@ describe("desktop task views", () => {
         }),
       );
     });
-    expect(post).toHaveBeenCalledWith("desktop/reviewState", {
+    expect(post).toHaveBeenCalledWith("host/reviewState", {
       sessionId,
       txIds: ["tx", "replay"],
     });
-    act(() => ideMessenger.mockMessageToWebview("desktop/settleReview", click));
+    act(() => ideMessenger.mockMessageToWebview("host/settleReview", click));
     expect(post).toHaveBeenCalledWith(
       "acceptDiff",
       expect.objectContaining({ txId: "tx", workspaceId: "w" }),
@@ -526,7 +526,7 @@ describe("desktop task views", () => {
         ...edit,
         status: "closed",
       });
-      ideMessenger.mockMessageToWebview("desktop/settleReview", click);
+      ideMessenger.mockMessageToWebview("host/settleReview", click);
     });
     expect(post).not.toHaveBeenCalledWith("acceptDiff", expect.anything());
   });

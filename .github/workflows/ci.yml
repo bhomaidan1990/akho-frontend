@@ -13,6 +13,7 @@ jobs:
           node-version: 24.24.0
           cache: npm
       - run: npm ci
+      - run: npm run contracts:check
       - run: npm run tsc:check
       - run: npm test
       - run: npm run build

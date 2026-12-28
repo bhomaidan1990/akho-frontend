@@ -235,7 +235,7 @@ describe("UserNotice acknowledgement lifecycle", () => {
     expect(screen.getByText(/156 tools/)).toBeTruthy();
     expect(screen.getByRole("progressbar")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Trust and start" }));
-    expect(post).toHaveBeenCalledWith("desktop/noticeAction", {
+    expect(post).toHaveBeenCalledWith("host/noticeAction", {
       noticeId: "trust-1",
       actionId: "trust",
     });
@@ -297,7 +297,7 @@ describe("UserNotice acknowledgement lifecycle", () => {
 
       act(() => vi.advanceTimersByTime(20));
 
-      expect(post).toHaveBeenCalledWith("desktop/noticeAction", {
+      expect(post).toHaveBeenCalledWith("host/noticeAction", {
         noticeId: "info-action",
         actionId: "dismiss",
       });

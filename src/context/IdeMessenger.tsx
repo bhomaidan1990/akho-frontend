@@ -15,6 +15,7 @@ import {
   WebviewSingleMessage,
   WebviewSingleProtocolMessage,
 } from "@akho/contracts/protocol/util";
+import protocol from "../../contracts/protocol.json";
 import { createContext } from "react";
 import { v4 as uuidv4 } from "uuid";
 
@@ -149,7 +150,7 @@ export class IdeMessenger implements IIdeMessenger {
       messageId,
       messageType,
       data,
-      schemaVersion: 1,
+      schemaVersion: protocol.schemaVersion,
     };
     const text = JSON.stringify(msg);
     if (this.socket?.readyState === WebSocket.OPEN) {

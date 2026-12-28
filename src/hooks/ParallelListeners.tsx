@@ -299,7 +299,7 @@ function ParallelListeners() {
     }
   });
 
-  useWebviewListener("desktop/notice", async (notice) => {
+  useWebviewListener("host/notice", async (notice) => {
     if (!isNoticeAcknowledged(notice.id)) {
       dispatch(pushUserNotice(notice));
     }
@@ -405,7 +405,7 @@ function ParallelListeners() {
   );
 
   useWebviewListener(
-    "desktop/settleReview",
+    "host/settleReview",
     async ({ sessionId, workspaceId, txId, accept }) => {
       const state = store.getState();
       if (!isDesktopShell() || sessionId !== state.session.id) return;
@@ -426,7 +426,7 @@ function ParallelListeners() {
 
   useEffect(() => {
     if (isDesktopShell()) {
-      ideMessenger.post("desktop/reviewState", {
+      ideMessenger.post("host/reviewState", {
         sessionId,
         txIds: pending.flatMap((edit) => (edit.txId ? [edit.txId] : [])),
       });
@@ -436,7 +436,7 @@ function ParallelListeners() {
   useEffect(() => {
     if (isDesktopShell()) {
       ideMessenger.post(
-        "desktop/planState",
+        "host/planState",
         buildPlanPanelState(sessionId, plan, isStreaming),
       );
     }
@@ -445,11 +445,11 @@ function ParallelListeners() {
   const sessionMode = useAppSelector((store) => store.session.mode);
   useEffect(() => {
     if (isDesktopShell()) {
-      ideMessenger.post("desktop/modeState", { mode: sessionMode });
+      ideMessenger.post("host/modeState", { mode: sessionMode });
     }
   }, [ideMessenger, sessionMode]);
 
-  useWebviewListener("desktop/setMode", async ({ mode: nextMode }) => {
+  useWebviewListener("host/setMode", async ({ mode: nextMode }) => {
     if (!isDesktopShell()) return;
     const state = store.getState();
     if (nextMode === state.session.mode) return;
@@ -472,7 +472,7 @@ function ParallelListeners() {
   });
 
   useWebviewListener(
-    "desktop/planAction",
+    "host/planAction",
     async ({ sessionId: actionSessionId, action, taskId, snapshot }) => {
       const state = store.getState();
       if (!isDesktopShell() || actionSessionId !== state.session.id) return;
@@ -512,7 +512,7 @@ function ParallelListeners() {
 
   useEffect(() => {
     if (isDesktopShell()) {
-      ideMessenger.post("desktop/modelState", {
+      ideMessenger.post("host/modelState", {
         ...desktopModelState,
         save: settingsSave,
       });
@@ -520,7 +520,7 @@ function ParallelListeners() {
   }, [desktopModelState, settingsSave]);
 
   useWebviewListener(
-    "desktop/selectModel",
+    "host/selectModel",
     async ({ role, title }) => {
       await dispatch(
         updateSelectedModelByRole({
@@ -535,7 +535,7 @@ function ParallelListeners() {
   );
 
   useWebviewListener(
-    "desktop/selectProfile",
+    "host/selectProfile",
     async ({ id }) => {
       dispatch(setSelectedProfile(id));
       ideMessenger.post("didChangeSelectedProfile", { id });
@@ -544,7 +544,7 @@ function ParallelListeners() {
   );
 
   useWebviewListener(
-    "desktop/updateSharedConfig",
+    "host/updateSharedConfig",
     async (sharedConfig) => {
       dispatch(
         updateConfig(
@@ -565,7 +565,7 @@ function ParallelListeners() {
   );
 
   useWebviewListener(
-    "desktop/newConfig",
+    "host/newConfig",
     async () => {
       ideMessenger.post("config/newAssistantFile", undefined);
     },
