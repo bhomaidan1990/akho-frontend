@@ -8,14 +8,14 @@ import {
   ToolCall,
   ToolResultChatMessage,
   UserChatMessage,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
   CANCELLED_TOOL_CALL_MESSAGE,
   NO_TOOL_CALL_OUTPUT_MESSAGE,
-} from "@continuedev/shared/tools/constants";
-import { SystemMessageToolCodeblocksFramework } from "@continuedev/shared/tools/systemMessageTools/toolCodeblocks";
-import { renderChatMessage } from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts/tools/constants";
+import { SystemMessageToolCodeblocksFramework } from "@akho/contracts/tools/systemMessageTools/toolCodeblocks";
+import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { constructMessages } from "./constructMessages";
 
@@ -36,7 +36,7 @@ const NORMAL_RULE: RuleWithSource = {
 };
 
 vi.mock(
-  "@continuedev/shared/llm/rules/getSystemMessageWithRules",
+  "@akho/contracts/llm/rules/getSystemMessageWithRules",
   async (importOriginal) => {
     const original = (await importOriginal()) as any;
     return {
@@ -391,7 +391,7 @@ describe("constructMessages", () => {
       const toolCall = {
         id: "tool-call-1",
         type: "function" as const,
-        function: { name: BuiltInToolNames.TakeScreenshot, arguments: "{}" },
+        function: { name: BuiltInToolNames.ReadImage, arguments: "{}" },
       };
       const denied = { ...toolCall, id: "denied" };
       mockHistory = [

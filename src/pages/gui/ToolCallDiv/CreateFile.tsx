@@ -1,4 +1,4 @@
-import { getMarkdownLanguageTagForFile } from "@continuedev/shared/util";
+import { getMarkdownLanguageTagForFile } from "@akho/contracts/util";
 import StyledMarkdownPreview from "../../../components/StyledMarkdownPreview";
 
 interface CreateFileToolCallProps {

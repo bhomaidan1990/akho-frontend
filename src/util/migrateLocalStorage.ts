@@ -1,5 +1,5 @@
-import { ToolPolicy } from "@continuedev/shared/tools/terminalSecurity";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { clearToolPolicy, setToolPolicy } from "../redux/slices/uiSlice";
 import { AppDispatch } from "../redux/store";
 

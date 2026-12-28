@@ -1,6 +1,6 @@
 import { isTrustedMessage } from "../util/isTrustedMessage";
-import type { ToWebviewProtocol } from "@continuedev/shared/protocol";
-import { Message } from "@continuedev/shared/protocol/messenger";
+import type { ToWebviewProtocol } from "@akho/contracts/protocol";
+import { Message } from "@akho/contracts/protocol/messenger";
 import { useContext, useEffect } from "react";
 import { IdeMessengerContext } from "../context/IdeMessenger";
 

@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/dom";
-import { LLMConfigurationStatuses } from "@continuedev/shared/llm/constants";
+import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
 import { describe, expect, it } from "vitest";
 import { MockIdeMessenger } from "../../../../context/MockIdeMessenger";
 import {

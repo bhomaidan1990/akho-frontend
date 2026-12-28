@@ -1,24 +1,24 @@
-import { ToolPolicy } from "@continuedev/shared/tools/terminalSecurity";
+import { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
 import {
   budgetToolOutputForModel,
   CLIENT_TOOL_ERROR_CHAR_CAP,
 } from "../../util/toolOutputBudget";
-import { MCPServerStatus, Tool, ToolCallState } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { normalizeTerminalSessionAction } from "@continuedev/shared/tools/definitions/terminalSession";
+import { MCPServerStatus, Tool, ToolCallState } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { normalizeTerminalSessionAction } from "@akho/contracts/tools/definitions/terminalSession";
 import {
   closestMcpToolName,
   formatMcpToolNameList,
-} from "@continuedev/shared/tools/mcpToolName";
+} from "@akho/contracts/tools/mcpToolName";
 import {
   assessMcpToolArguments,
   coerceMcpArgsToSchema,
   validateMcpToolArgumentsDetailed,
-} from "@continuedev/shared/tools/mcpArgumentValidation";
+} from "@akho/contracts/tools/mcpArgumentValidation";
 import {
   applyAuditGate,
   resolveAutonomySettings,
-} from "@continuedev/shared/tools/permissions/autonomyPolicy";
+} from "@akho/contracts/tools/permissions/autonomyPolicy";
 import {
   argsFingerprint,
   classifyToolRisk,
@@ -31,16 +31,16 @@ import {
   PermissionReason,
   PermissionRule,
   redactArgSummary,
-} from "@continuedev/shared/tools/permissions/permissionModes";
+} from "@akho/contracts/tools/permissions/permissionModes";
 import {
   normalizeModelKindClass,
   type ModelKindClass,
-} from "@continuedev/shared/llm/modelKind";
+} from "@akho/contracts/llm/modelKind";
 import {
   isMcpRecordLoopFailureResult,
   mcpLoopAccountingUnavailableStop,
   type McpLoopFailureCode,
-} from "@continuedev/shared/contracts/diagnostics";
+} from "@akho/contracts/contracts/diagnostics";
 import { IIdeMessenger } from "../../context/IdeMessenger";
 import { isEditTool } from "../../util/toolCallState";
 import {
@@ -53,17 +53,17 @@ import {
   computeMcpSessionRecoveryApprovalBinding,
   isMcpSessionBoundTool,
   MASKED_MCP_SESSION_RECOVERY_VALUE,
-} from "@continuedev/shared/context/mcp/mcpSessionRecovery";
+} from "@akho/contracts/context/mcp/mcpSessionRecovery";
 import {
   deriveMcpModelCapability,
   evaluateMcpToolCapability,
   type McpModelCapability,
-} from "@continuedev/shared/context/mcp/mcpToolModalities";
+} from "@akho/contracts/context/mcp/mcpToolModalities";
 import { resolveFrontendMcpToolModalities } from "../util/mcpModelCapability";
 import {
   isTrustedEnabledConnectedMcpServer,
   mcpServerInactiveCause,
-} from "@continuedev/shared/context/mcp/mcpPresets";
+} from "@akho/contracts/context/mcp/mcpPresets";
 import {
   addPermissionAudit,
   DEFAULT_TOOL_SETTING,

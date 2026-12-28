@@ -1,5 +1,5 @@
-import { ChatHistoryItem } from "@continuedev/shared";
-import { renderChatMessage } from "@continuedev/shared/util/messageContent";
+import { ChatHistoryItem } from "@akho/contracts";
+import { renderChatMessage } from "@akho/contracts/util/messageContent";
 
 /**
  * The user message that started the latest Plan mode stretch. Falls back

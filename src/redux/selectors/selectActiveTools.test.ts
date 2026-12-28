@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { callMcpToolTool } from "@continuedev/shared/tools/definitions/callMcpTool";
-import { createPlanTool } from "@continuedev/shared/tools/definitions/createPlan";
-import { updatePlanTool } from "@continuedev/shared/tools/definitions/updatePlan";
-import { searchMcpToolsTool } from "@continuedev/shared/tools/definitions/searchMcpTools";
-import { readImageTool } from "@continuedev/shared/tools/definitions/readImage";
-import { takeScreenshotTool } from "@continuedev/shared/tools/definitions/takeScreenshot";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { callMcpToolTool } from "@akho/contracts/tools/definitions/callMcpTool";
+import { createPlanTool } from "@akho/contracts/tools/definitions/createPlan";
+import { updatePlanTool } from "@akho/contracts/tools/definitions/updatePlan";
+import { searchMcpToolsTool } from "@akho/contracts/tools/definitions/searchMcpTools";
+import { readImageTool } from "@akho/contracts/tools/definitions/readImage";
 
 import { directMcpToolsBudget, selectActiveTools } from "./selectActiveTools";
 
@@ -91,7 +90,7 @@ function select(
           terminalTool,
           customWriteTool,
           customReadTool,
-          takeScreenshotTool,
+          readImageTool,
           readImageTool,
           ...extraTools,
         ],
@@ -371,8 +370,8 @@ describe("selectActiveTools with MCP discovery", () => {
   it("offers screen capture only to models that accept images", () => {
     const names = (images: boolean) =>
       select("agent", true, images).map((tool) => tool.function.name);
-    expect(names(true)).toContain(BuiltInToolNames.TakeScreenshot);
-    expect(names(false)).not.toContain(BuiltInToolNames.TakeScreenshot);
+    expect(names(true)).toContain(BuiltInToolNames.ReadImage);
+    expect(names(false)).not.toContain(BuiltInToolNames.ReadImage);
   });
 
   it("hides direct image-output MCP tools from a text-only model without a describer, keeps text MCP tools (issue 446)", () => {
@@ -484,14 +483,14 @@ describe("selectActiveTools with MCP discovery", () => {
     expect(names()).not.toContain(BuiltInToolNames.ReadImage);
     expect(names("Local model")).not.toContain(BuiltInToolNames.ReadImage);
     expect(names("Vision model")).toContain(BuiltInToolNames.ReadImage);
-    expect(names("Vision model")).toContain(BuiltInToolNames.TakeScreenshot);
-    expect(names()).not.toContain(BuiltInToolNames.TakeScreenshot);
+    expect(names("Vision model")).toContain(BuiltInToolNames.ReadImage);
+    expect(names()).not.toContain(BuiltInToolNames.ReadImage);
   });
 });
 
 describe("Screen and Shell policies", () => {
   const disabled = {
-    [BuiltInToolNames.TakeScreenshot]: "disabled",
+    [BuiltInToolNames.ReadImage]: "disabled",
     [BuiltInToolNames.RunTerminalCommand]: "disabled",
   };
   const names = (mode: string, toolSettings = {}) =>
@@ -500,11 +499,11 @@ describe("Screen and Shell policies", () => {
     );
 
   it("offers Screen in every mode and Shell only in Agent by default", () => {
-    expect(names("agent")).toContain(BuiltInToolNames.TakeScreenshot);
+    expect(names("agent")).toContain(BuiltInToolNames.ReadImage);
     expect(names("agent")).toContain(BuiltInToolNames.RunTerminalCommand);
     // Plan is read-only: no shell, no write tools, create_plan only.
     for (const mode of ["plan", "chat"]) {
-      expect(names(mode)).toContain(BuiltInToolNames.TakeScreenshot);
+      expect(names(mode)).toContain(BuiltInToolNames.ReadImage);
       expect(names(mode)).not.toContain(BuiltInToolNames.RunTerminalCommand);
     }
     expect(names("plan")).toContain(BuiltInToolNames.CreatePlan);
@@ -515,13 +514,13 @@ describe("Screen and Shell policies", () => {
     const withoutImages = select("agent", true, false, [], {}).map(
       (tool) => tool.function.name,
     );
-    expect(withoutImages).not.toContain(BuiltInToolNames.TakeScreenshot);
+    expect(withoutImages).not.toContain(BuiltInToolNames.ReadImage);
   });
 
   it("honors a stored Off policy for Screen and Shell", () => {
     for (const mode of ["agent", "plan", "chat"]) {
       expect(names(mode, disabled)).not.toContain(
-        BuiltInToolNames.TakeScreenshot,
+        BuiltInToolNames.ReadImage,
       );
       expect(names(mode, disabled)).not.toContain(
         BuiltInToolNames.RunTerminalCommand,

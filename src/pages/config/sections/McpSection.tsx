@@ -9,12 +9,12 @@ import {
 import type {
   ManagedMcpServer,
   McpSessionRecoverySetting,
-} from "@continuedev/shared";
-import { BUILT_IN_GROUP_NAME } from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts";
+import { BUILT_IN_GROUP_NAME } from "@akho/contracts/tools/builtIn";
 import {
   MCP_PRESETS,
   type McpPreset,
-} from "@continuedev/shared/context/mcp/mcpPresets";
+} from "@akho/contracts/context/mcp/mcpPresets";
 import {
   formatKeyValueLines,
   isIncompleteMcpServer,
@@ -24,7 +24,7 @@ import {
   parseArgsLines,
   parseKeyValueLines,
   parseMcpServerJsonPaste,
-} from "@continuedev/shared/context/mcp/mcpServerInput";
+} from "@akho/contracts/context/mcp/mcpServerInput";
 import {
   useCallback,
   useContext,

@@ -1,5 +1,5 @@
 import { ChatBubbleLeftIcon } from "@heroicons/react/24/outline";
-import { SlashCommandDescWithSource } from "@continuedev/shared";
+import { SlashCommandDescWithSource } from "@akho/contracts";
 
 interface ConversationStarterCardProps {
   command: SlashCommandDescWithSource;

@@ -2,8 +2,8 @@ import { EnhancedStore } from "@reduxjs/toolkit";
 import {
   BrowserSerializedContinueConfig,
   ModelDescription,
-} from "@continuedev/shared";
-import { copyOf } from "@continuedev/shared/util";
+} from "@akho/contracts";
+import { copyOf } from "@akho/contracts/util";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 
 interface TestConfigUpdateParams {

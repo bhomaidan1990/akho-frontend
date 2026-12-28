@@ -6,20 +6,20 @@ import {
   MAX_PLAN_RESEARCH_BATCH_SIZE,
   PlanTaskWriteApplyState,
   ToolCallState,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { phaseBWriteWorkerRunId } from "@continuedev/shared/subagents/writeRunIdentity";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { phaseBWriteWorkerRunId } from "@akho/contracts/subagents/writeRunIdentity";
 import {
   DECOMPOSITION_CAPS,
   READ_CAPABILITIES,
-} from "@continuedev/shared/subagents/decompositionPlan";
+} from "@akho/contracts/subagents/decompositionPlan";
 import {
   parseWorkerRunSnapshot,
   type WorkerResult,
   type WorkerRunSnapshot,
   type WorkerSnapshot,
-} from "@continuedev/shared/subagents/workerResult";
-import { buildReadOnlyWorkerPrompt } from "@continuedev/shared/subagents/workerPrompt";
+} from "@akho/contracts/subagents/workerResult";
+import { buildReadOnlyWorkerPrompt } from "@akho/contracts/subagents/workerPrompt";
 import { JSONContent } from "@tiptap/react";
 import { v4 as uuidv4 } from "uuid";
 import { snapshotPlanWorkspace } from "../../util/clientTools/planCheck";

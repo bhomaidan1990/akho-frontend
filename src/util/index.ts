@@ -1,4 +1,4 @@
-import { ProfileDescription } from "@continuedev/shared/contracts/profile";
+import { ProfileDescription } from "@akho/contracts/contracts/profile";
 import { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { getLocalStorage } from "./localStorage";
 

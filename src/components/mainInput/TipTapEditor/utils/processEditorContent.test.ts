@@ -1,5 +1,5 @@
 import { JSONContent } from "@tiptap/react";
-import { ContextItemWithId } from "@continuedev/shared";
+import { ContextItemWithId } from "@akho/contracts";
 import { expect, test, vi } from "vitest";
 import { processEditorContent } from "./processEditorContent";
 

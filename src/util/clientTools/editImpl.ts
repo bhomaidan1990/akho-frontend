@@ -1,5 +1,5 @@
-import { assertTextEditTarget } from "@continuedev/shared/edit/searchAndReplace/validateArgs";
-import { resolveRelativePathInDir } from "@continuedev/shared/util/ideUtils";
+import { assertTextEditTarget } from "@akho/contracts/edit/searchAndReplace/validateArgs";
+import { resolveRelativePathInDir } from "@akho/contracts/util/ideUtils";
 import { v4 as uuid } from "uuid";
 import { applyForEditTool } from "../../redux/thunks/handleApplyStateUpdate";
 import { ClientToolImpl } from "./callClientTool";

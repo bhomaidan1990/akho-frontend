@@ -1,6 +1,6 @@
 import { createAsyncThunk, unwrapResult } from "@reduxjs/toolkit";
-import { ChatMessage } from "@continuedev/shared";
-import { renderContextItemsForModel } from "@continuedev/shared/util/messageContent";
+import { ChatMessage } from "@akho/contracts";
+import { renderContextItemsForModel } from "@akho/contracts/util/messageContent";
 import { needsPlanApproval } from "../../util/clientTools/planCheck";
 import { selectCurrentToolCalls } from "../selectors/selectToolCalls";
 import {

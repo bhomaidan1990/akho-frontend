@@ -1,7 +1,7 @@
 import {
   effectiveContextPercentage,
   resolveAutoCompactSettings,
-} from "@continuedev/shared/util/compactionPolicy";
+} from "@akho/contracts/util/compactionPolicy";
 import { BookmarkIcon, ServerIcon } from "@heroicons/react/24/outline";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";

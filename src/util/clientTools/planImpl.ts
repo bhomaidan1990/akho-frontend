@@ -4,9 +4,9 @@ import {
   PlanTask,
   PlanTaskCheck,
   PlanTaskStatus,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { WRITE_CAPABILITIES } from "@continuedev/shared/subagents/decompositionPlan";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { WRITE_CAPABILITIES } from "@akho/contracts/subagents/decompositionPlan";
 import { v4 as uuidv4 } from "uuid";
 import { selectActiveTools } from "../../redux/selectors/selectActiveTools";
 import { setPlan } from "../../redux/slices/sessionSlice";

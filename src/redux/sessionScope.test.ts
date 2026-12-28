@@ -1,10 +1,10 @@
-import { ApplyState, ChatMessage, Session } from "@continuedev/shared";
-import { serializeTool } from "@continuedev/shared/tools";
+import { ApplyState, ChatMessage, Session } from "@akho/contracts";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   editFileTool,
   runTerminalCommandTool,
-} from "@continuedev/shared/tools/definitions";
-import { NEW_SESSION_TITLE } from "@continuedev/shared/util/constants";
+} from "@akho/contracts/tools/definitions";
+import { NEW_SESSION_TITLE } from "@akho/contracts/util/constants";
 import {
   afterEach,
   beforeEach,

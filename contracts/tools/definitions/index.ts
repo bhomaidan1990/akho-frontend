@@ -20,8 +20,6 @@ export { runTerminalCommandTool } from "./runTerminalCommand";
 export { terminalSessionTool } from "./terminalSession";
 export { interactiveTerminalTool } from "./interactiveTerminal";
 export { searchWebTool } from "./searchWeb";
-export { takeScreenshotTool } from "./takeScreenshot";
-export { computerControlTool } from "./computerControl";
 export { readImageTool } from "./readImage";
 export { singleFindAndReplaceTool } from "./singleFindAndReplace";
 export { viewDiffTool } from "./viewDiff";

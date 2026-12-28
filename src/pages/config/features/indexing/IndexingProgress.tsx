@@ -1,4 +1,4 @@
-import { IndexingProgressUpdate } from "@continuedev/shared";
+import { IndexingProgressUpdate } from "@akho/contracts";
 import { useContext, useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 

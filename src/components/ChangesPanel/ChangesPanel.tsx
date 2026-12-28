@@ -4,7 +4,7 @@ import {
   DocumentIcon,
   FolderOpenIcon,
 } from "@heroicons/react/24/outline";
-import { getUriPathBasename } from "@continuedev/shared/util/uri";
+import { getUriPathBasename } from "@akho/contracts/util/uri";
 import { PencilSquareIcon } from "@heroicons/react/24/outline";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { IdeMessengerContext } from "../../context/IdeMessenger";

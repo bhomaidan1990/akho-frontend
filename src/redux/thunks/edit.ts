@@ -4,8 +4,8 @@ import {
   MessageModes,
   RangeInFileWithContents,
   SetCodeToEditPayload,
-} from "@continuedev/shared";
-import { stripImages } from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts";
+import { stripImages } from "@akho/contracts/util/messageContent";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor";
 import {
   clearCodeToEdit,

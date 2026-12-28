@@ -4,7 +4,7 @@ import {
   ChatMessage,
   InputModifiers,
   PromptLog,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
 import {
@@ -39,14 +39,14 @@ vi.mock(
   }),
 );
 
-import { ModelDescription } from "@continuedev/shared";
-import { serializeTool } from "@continuedev/shared/tools";
+import { ModelDescription } from "@akho/contracts";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   callMcpToolTool,
   grepSearchTool,
   lsTool,
   searchWebTool,
-} from "@continuedev/shared/tools/definitions";
+} from "@akho/contracts/tools/definitions";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
 import { RootState } from "../store";
 

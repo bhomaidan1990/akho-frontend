@@ -3,8 +3,8 @@ import {
   ChatHistoryItem,
   ChatMessage,
   ToolCallState,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
   activityCallLabel,
   buildRunActivity,

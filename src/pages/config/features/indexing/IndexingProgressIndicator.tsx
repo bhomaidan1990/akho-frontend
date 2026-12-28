@@ -3,7 +3,7 @@ import {
   CheckCircleIcon,
   PauseCircleIcon,
 } from "@heroicons/react/24/outline";
-import { IndexingProgressUpdate } from "@continuedev/shared";
+import { IndexingProgressUpdate } from "@akho/contracts";
 import { getProgressPercentage } from "./IndexingProgress";
 
 export interface IndexingProgressIndicatorProps {

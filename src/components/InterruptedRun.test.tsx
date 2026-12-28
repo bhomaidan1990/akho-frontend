@@ -4,8 +4,8 @@ import {
   Session,
   ToolCallState,
   ToolStatus,
-} from "@continuedev/shared";
-import type { ToolOperation } from "@continuedev/shared/tools/operations";
+} from "@akho/contracts";
+import type { ToolOperation } from "@akho/contracts/tools/operations";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../context/MockIdeMessenger";

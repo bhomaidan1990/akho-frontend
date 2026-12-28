@@ -1,14 +1,14 @@
-import type { ManagedMcpServer, Tool } from "@continuedev/shared";
+import type { ManagedMcpServer, Tool } from "@akho/contracts";
 import { screen, within } from "@testing-library/dom";
 import { act } from "@testing-library/react";
-import { serializeTool } from "@continuedev/shared/tools";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   callMcpToolTool,
   editFileTool,
   readFileTool,
   runTerminalCommandTool,
-} from "@continuedev/shared/tools/definitions";
-import { getToolNameFromMCPServer } from "@continuedev/shared/tools/mcpToolName";
+} from "@akho/contracts/tools/definitions";
+import { getToolNameFromMCPServer } from "@akho/contracts/tools/mcpToolName";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../../context/MockIdeMessenger";
 import { updateConfig } from "../../../redux/slices/configSlice";

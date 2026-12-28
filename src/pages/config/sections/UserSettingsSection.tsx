@@ -1,14 +1,14 @@
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "@continuedev/shared/config/sharedConfig";
+} from "@akho/contracts/config/sharedConfig";
 import {
   MAX_AUTO_COMPACT_THRESHOLD_PERCENT,
   MIN_AUTO_COMPACT_THRESHOLD_PERCENT,
   resolveAutoCompactSettings,
-} from "@continuedev/shared/util/compactionPolicy";
-import { deriveOrchestrationAvailability } from "@continuedev/shared/subagents/orchestrationAvailability";
-import type { OrchestrationRuntimeState } from "@continuedev/shared/subagents/orchestrationRuntime";
+} from "@akho/contracts/util/compactionPolicy";
+import { deriveOrchestrationAvailability } from "@akho/contracts/subagents/orchestrationAvailability";
+import type { OrchestrationRuntimeState } from "@akho/contracts/subagents/orchestrationRuntime";
 import { useContext, useEffect, useState } from "react";
 import { Card, Toggle, useFontSize } from "../../../components/ui";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";

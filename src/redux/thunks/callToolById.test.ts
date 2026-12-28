@@ -1,12 +1,12 @@
-import { ToolCallState } from "@continuedev/shared";
-import { serializeTool } from "@continuedev/shared/tools";
+import { ToolCallState } from "@akho/contracts";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   callMcpToolTool,
   lsTool,
   readFileTool,
   readImageTool,
   singleFindAndReplaceTool,
-} from "@continuedev/shared/tools/definitions";
+} from "@akho/contracts/tools/definitions";
 import { describe, expect, it, vi } from "vitest";
 
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";

@@ -1,6 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { ApplyState, ApplyToFilePayload } from "@continuedev/shared";
-import { EDIT_MODE_STREAM_ID } from "@continuedev/shared/edit/constants";
+import { ApplyState, ApplyToFilePayload } from "@akho/contracts";
+import { EDIT_MODE_STREAM_ID } from "@akho/contracts/edit/constants";
 import { isDesktopShell } from "../../util";
 import {
   budgetToolOutputForModel,

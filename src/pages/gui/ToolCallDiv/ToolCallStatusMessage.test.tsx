@@ -1,5 +1,5 @@
-import { ToolCallState } from "@continuedev/shared";
-import { installSkillTool } from "@continuedev/shared/tools/definitions/installSkill";
+import { ToolCallState } from "@akho/contracts";
+import { installSkillTool } from "@akho/contracts/tools/definitions/installSkill";
 import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { ToolCallStatusMessage } from "./ToolCallStatusMessage";

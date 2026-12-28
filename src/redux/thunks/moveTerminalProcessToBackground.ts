@@ -1,5 +1,5 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { ContextItem } from "@continuedev/shared";
+import { ContextItem } from "@akho/contracts";
 import {
   abortStream,
   acceptToolCall,

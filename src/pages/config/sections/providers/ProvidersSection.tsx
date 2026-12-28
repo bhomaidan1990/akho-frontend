@@ -1,4 +1,4 @@
-import type { ProviderModelUsage } from "@continuedev/shared/contracts/providerUsage";
+import type { ProviderModelUsage } from "@akho/contracts/contracts/providerUsage";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ModelLocationBadge } from "../../../../components/modelSelection/ModelLocationBadge";
 import { Button, Card } from "../../../../components/ui";

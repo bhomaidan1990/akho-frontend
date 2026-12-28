@@ -1,4 +1,4 @@
-import { ModelDescription, Tool } from "@continuedev/shared";
+import { ModelDescription, Tool } from "@akho/contracts";
 import {
   DEFAULT_AGENT_SYSTEM_MESSAGE,
   DEFAULT_CHAT_SYSTEM_MESSAGE,
@@ -6,12 +6,12 @@ import {
   IMAGE_FILE_RULES,
   LEAN_CHANGE_RULES,
   RENAME_RULES,
-} from "@continuedev/shared/llm/defaultSystemMessages";
+} from "@akho/contracts/llm/defaultSystemMessages";
 import {
   modelVisionSupport,
   visionLimitationMessage,
-} from "@continuedev/shared/llm/modelCapabilities";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts/llm/modelCapabilities";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { classifyModelLocation } from "../../components/modelSelection/modelLocation";
 
 export const NO_TOOL_WARNING =
@@ -52,9 +52,8 @@ export function getBaseSystemMessage(
     );
     const imageToolsAvailable =
       names.includes(BuiltInToolNames.ReadImage) ||
-      names.includes(BuiltInToolNames.TakeScreenshot) ||
       !!loader?.function.description?.includes(
-        `- ${BuiltInToolNames.TakeScreenshot}:`,
+        `- ${BuiltInToolNames.ReadImage}:`,
       );
     if (!imageToolsAvailable) {
       const hadImageRules = baseMessage.includes(IMAGE_FILE_RULES);
@@ -77,7 +76,7 @@ export function getBaseSystemMessage(
           model.title,
           model.capabilities,
         );
-        baseMessage += `\n${visionLimitationMessage(support)} Do not call take_screenshot or read_image, or any MCP tool that returns image output; use text-output tools instead.`;
+        baseMessage += `\n${visionLimitationMessage(support)} Do not call read_image, or any MCP tool that returns image output; use text-output tools instead.`;
       }
     }
   }

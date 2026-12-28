@@ -1,5 +1,5 @@
-import { ApplyState, ToolCallState } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { ApplyState, ToolCallState } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 
 export interface PendingFileChanges {
   filepath: string;

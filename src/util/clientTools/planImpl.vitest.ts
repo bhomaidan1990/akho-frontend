@@ -1,6 +1,6 @@
-import { Tool } from "@continuedev/shared";
-import { fetchUrlContentTool } from "@continuedev/shared/tools/definitions/fetchUrlContent";
-import { readSkillTool } from "@continuedev/shared/tools/definitions/readSkill";
+import { Tool } from "@akho/contracts";
+import { fetchUrlContentTool } from "@akho/contracts/tools/definitions/fetchUrlContent";
+import { readSkillTool } from "@akho/contracts/tools/definitions/readSkill";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../test/mockStore";

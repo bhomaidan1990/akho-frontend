@@ -1,7 +1,7 @@
 import Mustache from "mustache";
 import { describe, expect, test } from "vitest";
 
-import { lsTool } from "@continuedev/shared/tools/definitions/ls";
+import { lsTool } from "@akho/contracts/tools/definitions/ls";
 
 describe("ls display titles", () => {
   test("omitted dirPath renders the workspace root default, not blank", () => {

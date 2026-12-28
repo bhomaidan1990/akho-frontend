@@ -1,5 +1,5 @@
 import { Editor } from "@tiptap/react";
-import { InputModifiers } from "@continuedev/shared";
+import { InputModifiers } from "@akho/contracts";
 import { rifWithContentsToContextItem } from "../../../util/contextItemRange";
 import { MutableRefObject } from "react";
 import { useWebviewListener } from "../../../hooks/useWebviewListener";

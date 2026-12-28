@@ -1,9 +1,9 @@
-import { PlanDocument } from "@continuedev/shared";
+import { PlanDocument } from "@akho/contracts";
 import {
   parsePlanMarkdown,
   planMarkdownPath,
   renderPlanMarkdown,
-} from "@continuedev/shared/plan/planMarkdown";
+} from "@akho/contracts/plan/planMarkdown";
 import { IIdeMessenger } from "../context/IdeMessenger";
 
 /**

@@ -8,7 +8,7 @@ import {
   effectiveContextPercentage,
   resolveAutoCompactSettings,
   shouldAutoCompact,
-} from "@continuedev/shared/util/compactionPolicy";
+} from "@akho/contracts/util/compactionPolicy";
 import { setCompactionLoading } from "../slices/sessionSlice";
 import { AppDispatch, RootState } from "../store";
 import { autosaveCurrentSession, loadSession } from "./session";

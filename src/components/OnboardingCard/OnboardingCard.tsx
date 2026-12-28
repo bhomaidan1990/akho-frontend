@@ -1,4 +1,4 @@
-import { OnboardingModes } from "@continuedev/shared/protocol/core";
+import { OnboardingModes } from "@akho/contracts/protocol/core";
 import { useEffect } from "react";
 import { useAppSelector } from "../../redux/hooks";
 import { getLocalStorage, setLocalStorage } from "../../util/localStorage";

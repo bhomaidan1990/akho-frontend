@@ -1,4 +1,4 @@
-import { Tool, ToolCallState } from "@continuedev/shared";
+import { Tool, ToolCallState } from "@akho/contracts";
 import { useContext, useMemo } from "react";
 import { openContextItem } from "../../../components/mainInput/belowMainInput/ContextItemsPeek";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";

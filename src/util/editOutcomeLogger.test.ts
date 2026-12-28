@@ -2,7 +2,7 @@ import {
   ApplyState,
   BrowserSerializedContinueConfig,
   ToolCallState,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { EMPTY_CONFIG } from "../redux/slices/configSlice";
 import { assembleEditOutcomeData } from "./editOutcomeLogger";

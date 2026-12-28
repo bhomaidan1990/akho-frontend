@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { callMcpToolTool } from "@continuedev/shared/tools/definitions/callMcpTool";
-import { searchMcpToolsTool } from "@continuedev/shared/tools/definitions/searchMcpTools";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { callMcpToolTool } from "@akho/contracts/tools/definitions/callMcpTool";
+import { searchMcpToolsTool } from "@akho/contracts/tools/definitions/searchMcpTools";
 import { toolDefinition } from "../slices/uiSlice";
-import { argsFingerprint } from "@continuedev/shared/tools/permissions/permissionModes";
-import { MistralToolCallFilter } from "@continuedev/shared/tools/systemMessageTools/mistralToolCalls";
+import { argsFingerprint } from "@akho/contracts/tools/permissions/permissionModes";
+import { MistralToolCallFilter } from "@akho/contracts/tools/systemMessageTools/mistralToolCalls";
 import {
   evaluateToolPolicies,
   evaluateToolPolicy,

@@ -1,15 +1,15 @@
-import type { MemorySuggestion } from "@continuedev/shared/contracts/memory";
-import { ToolPolicy } from "@continuedev/shared/tools/terminalSecurity";
+import type { MemorySuggestion } from "@akho/contracts/contracts/memory";
+import { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { RuleWithSource, Tool } from "@continuedev/shared";
-import { BUILT_IN_GROUP_NAME } from "@continuedev/shared/tools/builtIn";
+import { RuleWithSource, Tool } from "@akho/contracts";
+import { BUILT_IN_GROUP_NAME } from "@akho/contracts/tools/builtIn";
 import type { JSX } from "react";
 import {
   MAX_PERMISSION_AUDIT_ENTRIES,
   PermissionAuditEntry,
   PermissionMode,
   PermissionRule,
-} from "@continuedev/shared/tools/permissions/permissionModes";
+} from "@akho/contracts/tools/permissions/permissionModes";
 import {
   defaultOnboardingCardState,
   OnboardingCardState,

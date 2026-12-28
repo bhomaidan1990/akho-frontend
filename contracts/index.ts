@@ -9,10 +9,6 @@ import type { SharedConfigSchema } from "./config/sharedConfig";
 import type { ToolPolicy } from "./tools/terminalSecurity";
 import type { TextResourceContents } from "@modelcontextprotocol/sdk/types.js";
 import type { OnboardingModes } from "./protocol/core";
-import type {
-  ComputerControlExecuteRequest,
-  ComputerControlExecuteResult,
-} from "./contracts/computerControl";
 import type { LLMConfigurationStatuses } from "./llm/constants";
 import type { BrowserRequest, BrowserResult } from "./contracts/browser";
 import type {
@@ -982,19 +978,7 @@ export interface IDE {
     ...otherParams: any[]
   ): Promise<any>;
 
-  captureScreenshot?(): Promise<Screenshot[]>;
 
-  /**
-   * Execute one validated computer control action (issue #216). Only
-   * present when the host can forward to a desktop main process that
-   * owns the lease, indicator, stop control, and platform adapter;
-   * the backend only registers the computer_control tool when this
-   * is present. Lease and policy refusals resolve as a result with
-   * ok false, they do not throw.
-   */
-  computerControl?(
-    request: ComputerControlExecuteRequest,
-  ): Promise<ComputerControlExecuteResult>;
 
   /**
    * Raw bytes of a file (e.g. an image), policy-checked like readFile.

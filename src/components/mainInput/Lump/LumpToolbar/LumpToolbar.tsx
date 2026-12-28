@@ -1,4 +1,4 @@
-import { ToolCallState } from "@continuedev/shared";
+import { ToolCallState } from "@akho/contracts";
 import { useContext, useEffect } from "react";
 import { IdeMessengerContext } from "../../../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";

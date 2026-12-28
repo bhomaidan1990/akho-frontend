@@ -1,6 +1,6 @@
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/24/outline";
-import { ModelDescription } from "@continuedev/shared";
-import { LLMConfigurationStatuses } from "@continuedev/shared/llm/constants";
+import { ModelDescription } from "@akho/contracts";
+import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
 import { MouseEvent, ReactNode, useContext } from "react";
 import { defaultBorderRadius } from "../../../components";
 import InfoHover from "../../../components/InfoHover";

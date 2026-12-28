@@ -1,5 +1,5 @@
 import { screen } from "@testing-library/react";
-import { ToolCallState } from "@continuedev/shared";
+import { ToolCallState } from "@akho/contracts";
 import { renderWithProviders } from "../../util/test/render";
 import { commandNames } from "./commandNames";
 import { UnifiedTerminalCommand } from "./UnifiedTerminal";

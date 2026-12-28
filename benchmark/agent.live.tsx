@@ -1,7 +1,7 @@
-import { DEFAULT_AGENT_SYSTEM_MESSAGE } from "@continuedev/shared/llm/defaultSystemMessages";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { matchesArgPattern } from "@continuedev/shared/tools/permissions/permissionModes";
-import { renderChatMessage } from "@continuedev/shared/util/messageContent";
+import { DEFAULT_AGENT_SYSTEM_MESSAGE } from "@akho/contracts/llm/defaultSystemMessages";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { matchesArgPattern } from "@akho/contracts/tools/permissions/permissionModes";
+import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { execFileSync } from "node:child_process";
 import {

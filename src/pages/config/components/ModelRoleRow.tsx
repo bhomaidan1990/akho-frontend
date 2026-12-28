@@ -1,6 +1,6 @@
-import { ModelRole } from "@continuedev/shared/config/yaml-schema/browser";
+import { ModelRole } from "@akho/contracts/config/yaml-schema/browser";
 import { Cog6ToothIcon } from "@heroicons/react/24/outline";
-import { ModelDescription } from "@continuedev/shared";
+import { ModelDescription } from "@akho/contracts";
 import { ReactNode } from "react";
 import { ToolTip } from "../../../components/gui/Tooltip";
 import { Button } from "../../../components/ui";

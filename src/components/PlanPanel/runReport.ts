@@ -1,6 +1,6 @@
-import { ChatHistoryItem, PlanDocument, PlanTask } from "@continuedev/shared";
-import { redactArgSummary } from "@continuedev/shared/tools/permissions/permissionModes";
-import { redactSecrets } from "@continuedev/shared/util/errorReport";
+import { ChatHistoryItem, PlanDocument, PlanTask } from "@akho/contracts";
+import { redactArgSummary } from "@akho/contracts/tools/permissions/permissionModes";
+import { redactSecrets } from "@akho/contracts/util/errorReport";
 import { PLAN_CHECK_OUTPUT } from "../../util/clientTools/planCheck";
 
 function tokenUse(history: ChatHistoryItem[]) {

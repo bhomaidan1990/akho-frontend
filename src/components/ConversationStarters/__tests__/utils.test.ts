@@ -1,4 +1,4 @@
-import { SlashCommandDescWithSource } from "@continuedev/shared";
+import { SlashCommandDescWithSource } from "@akho/contracts";
 import { sortCommandsByBookmarkStatus } from "../utils";
 
 describe("sortCommandsByBookmarkStatus", () => {

@@ -1,7 +1,7 @@
 import {
   modifyAnyConfigWithSharedConfig,
   SharedConfigSchema,
-} from "@continuedev/shared/config/sharedConfig";
+} from "@akho/contracts/config/sharedConfig";
 import { updateConfig } from "../slices/configSlice";
 import { AppThunkDispatch, RootState, ThunkExtrasType } from "../store";
 

@@ -1,4 +1,4 @@
-import { ChatMessage, ModelDescription, Session } from "@continuedev/shared";
+import { ChatMessage, ModelDescription, Session } from "@akho/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../util/test/mockStore";

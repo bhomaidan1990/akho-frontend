@@ -1,4 +1,4 @@
-import { ContextTokenBreakdown } from "@continuedev/shared";
+import { ContextTokenBreakdown } from "@akho/contracts";
 import { describe, expect, it } from "vitest";
 import { categoryRows, formatTokens } from "./format";
 

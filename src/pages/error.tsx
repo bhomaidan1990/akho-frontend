@@ -2,7 +2,7 @@ import { ArrowPathIcon, FlagIcon } from "@heroicons/react/24/outline";
 import {
   DISCUSSIONS_LINK,
   GITHUB_LINK,
-} from "@continuedev/shared/util/constants";
+} from "@akho/contracts/util/constants";
 import { useContext, useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useNavigate, useRouteError } from "react-router-dom";

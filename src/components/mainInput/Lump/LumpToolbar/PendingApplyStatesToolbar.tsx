@@ -1,5 +1,5 @@
-import { ApplyState } from "@continuedev/shared";
-import { getUriPathBasename } from "@continuedev/shared/util/uri";
+import { ApplyState } from "@akho/contracts";
+import { getUriPathBasename } from "@akho/contracts/util/uri";
 import AcceptRejectDiffButtons from "../../../AcceptRejectDiffButtons";
 import FileIcon from "../../../FileIcon";
 

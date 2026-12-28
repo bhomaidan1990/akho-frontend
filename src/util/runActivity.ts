@@ -2,8 +2,8 @@ import {
   ChatHistoryItem,
   MessageContent,
   ToolCallState,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 
 export type ToolCategory =
   "explore" | "edit" | "terminal" | "web" | "mcp" | "delegate" | "other";

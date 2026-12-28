@@ -1,7 +1,7 @@
 import { createAsyncThunk, unwrapResult } from "@reduxjs/toolkit";
-import { ContextItem, ToolCallState } from "@continuedev/shared";
-import { modelSelectionKey } from "@continuedev/shared/llm/modelSelection";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { ContextItem, ToolCallState } from "@akho/contracts";
+import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { needsPlanApproval } from "../../util/clientTools/planCheck";
 import { isEditTool } from "../../util/toolCallState";
 import {

@@ -1,4 +1,4 @@
-import { ToolCallState } from "@continuedev/shared";
+import { ToolCallState } from "@akho/contracts";
 import { useEffect, useState } from "react";
 
 // ls results carry a total-first header (issue #147). Label the call by

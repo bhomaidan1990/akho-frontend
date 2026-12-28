@@ -31,18 +31,18 @@ import {
   Tool,
   ToolCallDelta,
   ToolCallState,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { mergeReasoningDetails } from "../util/mergeReasoningDetails";
-import type { DesktopNotice } from "@continuedev/shared/protocol/ideWebview";
-import { NEW_SESSION_TITLE } from "@continuedev/shared/util/constants";
+import type { DesktopNotice } from "@akho/contracts/protocol/ideWebview";
+import { NEW_SESSION_TITLE } from "@akho/contracts/util/constants";
 import {
   renderChatMessage,
   renderContextItemsForModel,
-} from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts/util/messageContent";
 import {
   findUriInDirs,
   getUriPathBasename,
-} from "@continuedev/shared/util/uri";
+} from "@akho/contracts/util/uri";
 import { findLastIndex } from "lodash";
 import { v4 as uuidv4 } from "uuid";
 import { type InlineErrorMessageType } from "../../components/mainInput/InlineErrorMessage";

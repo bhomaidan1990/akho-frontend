@@ -1,4 +1,4 @@
-import { ContextItem, ToolCallState, ToolStatus } from "@continuedev/shared";
+import { ContextItem, ToolCallState, ToolStatus } from "@akho/contracts";
 import { IIdeMessenger } from "../../context/IdeMessenger";
 import { ChatHistoryItemWithMessageId } from "../slices/sessionSlice";
 import { RootState } from "../store";

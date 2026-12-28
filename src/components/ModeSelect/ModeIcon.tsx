@@ -4,7 +4,7 @@ import {
   SparklesIcon,
   SwatchIcon,
 } from "@heroicons/react/24/outline";
-import { MessageModes } from "@continuedev/shared";
+import { MessageModes } from "@akho/contracts";
 
 interface ModeIconProps {
   mode: MessageModes;

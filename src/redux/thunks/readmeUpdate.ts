@@ -1,5 +1,5 @@
-import { Tool, ToolCallState } from "@continuedev/shared";
-import { BuiltInToolNames as Names } from "@continuedev/shared/tools/builtIn";
+import { Tool, ToolCallState } from "@akho/contracts";
+import { BuiltInToolNames as Names } from "@akho/contracts/tools/builtIn";
 import type { RootState } from "../store";
 import { findToolCallById } from "../util";
 

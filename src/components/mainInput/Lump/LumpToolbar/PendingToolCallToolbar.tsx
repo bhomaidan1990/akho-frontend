@@ -1,5 +1,5 @@
-import { ToolCallState } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { ToolCallState } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { useAppDispatch, useAppSelector } from "../../../../redux/hooks";
 import { selectPendingToolCalls } from "../../../../redux/selectors/selectToolCalls";
 import { callToolById } from "../../../../redux/thunks/callToolById";
@@ -7,7 +7,7 @@ import {
   addPermissionRule,
   toolDefinition,
 } from "../../../../redux/slices/uiSlice";
-import { argsFingerprint } from "@continuedev/shared/tools/permissions/permissionModes";
+import { argsFingerprint } from "@akho/contracts/tools/permissions/permissionModes";
 import { cancelToolCallThunk } from "../../../../redux/thunks/cancelToolCall";
 import { getMetaKeyLabel, isDesktopShell } from "../../../../util";
 import { getTerminalCommand } from "../../../../util/toolCallState";

@@ -1,4 +1,4 @@
-import { SlashCommandDescWithSource } from "@continuedev/shared";
+import { SlashCommandDescWithSource } from "@akho/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../../../context/MockIdeMessenger";
 import { renderPromptV2 } from "./renderPromptv2";

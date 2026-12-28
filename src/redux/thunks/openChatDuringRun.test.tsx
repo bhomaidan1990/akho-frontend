@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
-import { NEW_SESSION_TITLE } from "@continuedev/shared/util/constants";
+import { NEW_SESSION_TITLE } from "@akho/contracts/util/constants";
 import { describe, expect, it, vi } from "vitest";
 import { HistoryTableRow } from "../../components/History/HistoryTableRow";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";

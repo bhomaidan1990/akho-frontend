@@ -1,4 +1,4 @@
-import { Tool, ToolCallState } from "@continuedev/shared";
+import { Tool, ToolCallState } from "@akho/contracts";
 import { ComponentType, useContext, useMemo, useState } from "react";
 import {
   ContextItemsPeekItem,

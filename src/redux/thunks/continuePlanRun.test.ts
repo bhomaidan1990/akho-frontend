@@ -1,9 +1,9 @@
-import { ChatMessage } from "@continuedev/shared";
-import { serializeTool } from "@continuedev/shared/tools";
+import { ChatMessage } from "@akho/contracts";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   runTerminalCommandTool,
   updatePlanTool,
-} from "@continuedev/shared/tools/definitions";
+} from "@akho/contracts/tools/definitions";
 import { expect, it } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";

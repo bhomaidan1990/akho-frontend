@@ -1,4 +1,4 @@
-import { ChatHistoryItem, ToolCallState } from "@continuedev/shared";
+import { ChatHistoryItem, ToolCallState } from "@akho/contracts";
 import { HandRaisedIcon, SparklesIcon } from "@heroicons/react/24/outline";
 import { StopIcon } from "@heroicons/react/24/solid";
 import { useEffect, useState } from "react";

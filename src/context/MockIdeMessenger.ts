@@ -1,16 +1,16 @@
-import { ChatMessage, IDE, PromptLog } from "@continuedev/shared";
+import { ChatMessage, IDE, PromptLog } from "@akho/contracts";
 import {
   FromWebviewProtocol,
   ToCoreProtocol,
   ToWebviewProtocol,
-} from "@continuedev/shared/protocol";
-import { Message } from "@continuedev/shared/protocol/messenger";
-import { MessageIde } from "@continuedev/shared/protocol/messenger/messageIde";
+} from "@akho/contracts/protocol";
+import { Message } from "@akho/contracts/protocol/messenger";
+import { MessageIde } from "@akho/contracts/protocol/messenger/messageIde";
 import {
   GeneratorReturnType,
   GeneratorYieldType,
   WebviewSingleProtocolMessage,
-} from "@continuedev/shared/protocol/util";
+} from "@akho/contracts/protocol/util";
 import { IIdeMessenger } from "./IdeMessenger";
 
 type MockResponses = Partial<{

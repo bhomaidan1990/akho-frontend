@@ -1,8 +1,8 @@
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "@continuedev/shared/config/sharedConfig";
-import { WebReaderMode } from "@continuedev/shared/webSearch/engines";
+} from "@akho/contracts/config/sharedConfig";
+import { WebReaderMode } from "@akho/contracts/webSearch/engines";
 import { FormEvent, useContext, useState } from "react";
 import {
   formatCredits,

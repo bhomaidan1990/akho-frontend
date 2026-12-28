@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import type { DesktopNotice } from "@continuedev/shared/protocol/ideWebview";
+import type { DesktopNotice } from "@akho/contracts/protocol/ideWebview";
 import { IdeMessengerContext } from "../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { dismissUserNotice, setUserNotice } from "../redux/slices/sessionSlice";

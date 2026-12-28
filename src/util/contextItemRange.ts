@@ -3,11 +3,11 @@ import { v4 as uuidv4 } from "uuid";
 import {
   ContextItemWithId,
   RangeInFileWithContents,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import {
   findUriInDirs,
   getUriPathBasename,
-} from "@continuedev/shared/util/uri";
+} from "@akho/contracts/util/uri";
 
 export function rifWithContentsToContextItem(
   rif: RangeInFileWithContents,

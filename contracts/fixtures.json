@@ -1,0 +1,50 @@
+{
+  "hello": {
+    "messageType": "akho/hello",
+    "messageId": "hello",
+    "data": {
+      "workspace": {
+        "id": "ws-example",
+        "path": "/workspace",
+        "name": "workspace"
+      },
+      "schemaVersion": 1
+    },
+    "schemaVersion": 1
+  },
+  "streamChatRequest": {
+    "messageType": "llm/streamChat",
+    "messageId": "req-1",
+    "data": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "hello"
+        }
+      ],
+      "completionOptions": {}
+    },
+    "schemaVersion": 1
+  },
+  "streamChatChunk": {
+    "messageType": "llm/streamChat",
+    "messageId": "req-1",
+    "data": {
+      "done": false,
+      "content": {
+        "role": "assistant",
+        "content": "hi"
+      },
+      "status": "success"
+    },
+    "schemaVersion": 1
+  },
+  "error": {
+    "messageType": "akho/error",
+    "messageId": "invalid",
+    "data": {
+      "error": "invalid envelope: malformed"
+    },
+    "schemaVersion": 1
+  }
+}

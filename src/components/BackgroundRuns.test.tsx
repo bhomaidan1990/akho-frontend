@@ -1,4 +1,4 @@
-import { Session } from "@continuedev/shared";
+import { Session } from "@akho/contracts";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../context/MockIdeMessenger";

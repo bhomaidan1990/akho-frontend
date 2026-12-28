@@ -1,5 +1,5 @@
 import { ChatBubbleOvalLeftIcon } from "@heroicons/react/24/outline";
-import { ChatHistoryItem } from "@continuedev/shared";
+import { ChatHistoryItem } from "@akho/contracts";
 import type { JSX } from "react";
 import styled from "styled-components";
 import { lightGray, vscBackground } from "..";

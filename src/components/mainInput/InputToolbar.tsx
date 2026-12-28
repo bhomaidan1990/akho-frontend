@@ -1,6 +1,6 @@
 import { FolderOpenIcon } from "@heroicons/react/24/outline";
 import { ArrowUpIcon, RectangleStackIcon } from "@heroicons/react/24/solid";
-import { InputModifiers } from "@continuedev/shared";
+import { InputModifiers } from "@akho/contracts";
 import { memo } from "react";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { selectToolCallsByStatus } from "../../redux/selectors/selectToolCalls";

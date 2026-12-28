@@ -16,7 +16,7 @@ export const LOAD_ON_REQUEST_TOOLS = new Set<string>([
   BuiltInToolNames.ReadSkill,
   BuiltInToolNames.SearchSkills,
   BuiltInToolNames.InstallSkill,
-  BuiltInToolNames.TakeScreenshot,
+  BuiltInToolNames.ReadImage,
   BuiltInToolNames.ReadCurrentlyOpenFile,
   BuiltInToolNames.CodebaseTool,
   BuiltInToolNames.FetchUrlContent,

@@ -1,10 +1,6 @@
 import type { WorkbenchContext, WorkbenchQuery } from "../editor";
 import type { BrowserRequest, BrowserResult } from "../contracts/browser";
 import type {
-  ComputerControlExecuteRequest,
-  ComputerControlExecuteResult,
-} from "../contracts/computerControl";
-import type {
   DocumentSymbol,
   FileStatsMap,
   FileType,
@@ -84,11 +80,6 @@ export type ToIdeFromWebviewOrCoreProtocol = {
   showToast: [
     Parameters<IDE["showToast"]>,
     Awaited<ReturnType<IDE["showToast"]>>,
-  ];
-  captureScreenshot: [undefined, Screenshot[]];
-  computerControlExecute: [
-    ComputerControlExecuteRequest,
-    ComputerControlExecuteResult,
   ];
   "desktop/context": [WorkbenchQuery, WorkbenchContext];
   getGitRootPath: [{ dir: string }, string | undefined];

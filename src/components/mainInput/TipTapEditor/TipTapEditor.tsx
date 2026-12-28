@@ -1,6 +1,6 @@
 import { EditorContent } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/react";
-import { InputModifiers } from "@continuedev/shared";
+import { InputModifiers } from "@akho/contracts";
 import {
   memo,
   useCallback,

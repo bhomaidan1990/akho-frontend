@@ -1,7 +1,7 @@
 // src/components/ThinkingBlockPeek.tsx
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { ChevronUpIcon } from "@heroicons/react/24/solid";
-import { ChatHistoryItem } from "@continuedev/shared";
+import { ChatHistoryItem } from "@akho/contracts";
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 

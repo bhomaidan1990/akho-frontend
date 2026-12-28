@@ -4,7 +4,7 @@
 import {
   ContextTokenBreakdown,
   ContextTokenCategory,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 
 export const CATEGORY_LABELS: Record<ContextTokenCategory, string> = {
   system: "System + rules",

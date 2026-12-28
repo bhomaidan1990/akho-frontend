@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { copyOf } from "@continuedev/shared/util";
+import { copyOf } from "@akho/contracts/util";
 import { vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { INITIAL_CONFIG_SLICE } from "../../redux/slices/configSlice";

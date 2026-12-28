@@ -1,5 +1,5 @@
 import type { AsyncThunk } from "@reduxjs/toolkit";
-import { modelSelectionKey } from "@continuedev/shared/llm/modelSelection";
+import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import type { AppThunkDispatch, RootState, ThunkExtrasType } from "./store";
 
 type Thunk<R> = (

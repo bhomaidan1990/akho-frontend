@@ -3,7 +3,7 @@ import {
   AssistantChatMessage,
   InputModifiers,
   PromptLog,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createMockStore } from "../../util/test/mockStore";
 import { streamResponseThunk } from "./streamResponse";
@@ -26,8 +26,8 @@ vi.mock(
   }),
 );
 
-import { ModelDescription } from "@continuedev/shared";
-import { serializeTool } from "@continuedev/shared/tools";
+import { ModelDescription } from "@akho/contracts";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   editFileTool,
   globSearchTool,
@@ -41,7 +41,7 @@ import {
   runTerminalCommandTool,
   singleFindAndReplaceTool,
   viewDiffTool,
-} from "@continuedev/shared/tools/definitions";
+} from "@akho/contracts/tools/definitions";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { newSession } from "../slices/sessionSlice";

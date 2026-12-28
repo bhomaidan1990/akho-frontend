@@ -1,11 +1,11 @@
 import { waitFor } from "@testing-library/dom";
 import { act } from "@testing-library/react";
-import { ChatMessage } from "@continuedev/shared";
-import { serializeTool } from "@continuedev/shared/tools";
+import { ChatMessage } from "@akho/contracts";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   createNewFileTool,
   readFileTool,
-} from "@continuedev/shared/tools/definitions";
+} from "@akho/contracts/tools/definitions";
 import { renderWithProviders } from "../../../util/test/render";
 import { sendInputWithMockedResponse } from "../../../util/test/utils";
 import { Chat } from "../Chat";

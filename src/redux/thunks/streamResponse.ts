@@ -1,9 +1,9 @@
 import { createAsyncThunk, unwrapResult } from "@reduxjs/toolkit";
-import { modelSelectionKey } from "@continuedev/shared/llm/modelSelection";
+import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { JSONContent } from "@tiptap/core";
-import { InputModifiers } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import type { InternalToolCallOptions } from "@continuedev/shared";
+import { InputModifiers } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import type { InternalToolCallOptions } from "@akho/contracts";
 
 import { v4 as uuidv4 } from "uuid";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";

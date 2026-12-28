@@ -1,9 +1,9 @@
 import {
   ConfigResult,
   ConfigValidationError,
-} from "@continuedev/shared/config/yaml-schema/browser";
+} from "@akho/contracts/config/yaml-schema/browser";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { BrowserSerializedContinueConfig } from "@continuedev/shared";
+import { BrowserSerializedContinueConfig } from "@akho/contracts";
 
 export type ConfigState = {
   configError: ConfigValidationError[] | undefined;

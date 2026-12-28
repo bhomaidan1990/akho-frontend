@@ -1,9 +1,9 @@
-import { ToolPolicy } from "@continuedev/shared/tools/terminalSecurity";
+import { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
 import {
   ChevronRightIcon,
   ExclamationTriangleIcon,
 } from "@heroicons/react/24/outline";
-import { Tool } from "@continuedev/shared";
+import { Tool } from "@akho/contracts";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "../../../redux/hooks";

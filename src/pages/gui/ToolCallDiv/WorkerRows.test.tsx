@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { ToolCallState } from "@continuedev/shared";
+import { ToolCallState } from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 
 import { IdeMessengerContext } from "../../../context/IdeMessenger";

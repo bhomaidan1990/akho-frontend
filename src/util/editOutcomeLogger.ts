@@ -2,7 +2,7 @@ import {
   ApplyState,
   BrowserSerializedContinueConfig,
   ToolCallState,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { IIdeMessenger } from "../context/IdeMessenger";
 import { ChatHistoryItemWithMessageId } from "../redux/slices/sessionSlice";
 

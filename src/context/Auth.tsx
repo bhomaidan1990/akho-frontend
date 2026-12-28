@@ -1,4 +1,4 @@
-import { ProfileDescription } from "@continuedev/shared/contracts/profile";
+import { ProfileDescription } from "@akho/contracts/contracts/profile";
 import React, { createContext, useCallback, useContext } from "react";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { setConfigLoading } from "../redux/slices/configSlice";

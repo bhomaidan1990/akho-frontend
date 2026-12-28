@@ -1,5 +1,5 @@
-import { SetCodeToEditPayload } from "@continuedev/shared";
-import { getUriPathBasename } from "@continuedev/shared/util/uri";
+import { SetCodeToEditPayload } from "@akho/contracts";
+import { getUriPathBasename } from "@akho/contracts/util/uri";
 
 export function getEditFilenameAndRangeText(code: SetCodeToEditPayload) {
   const fileName = getUriPathBasename(code.filepath);

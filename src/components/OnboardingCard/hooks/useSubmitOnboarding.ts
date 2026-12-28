@@ -1,5 +1,5 @@
-import type { LocalOnboardingModels } from "@continuedev/shared/config/onboarding";
-import { OnboardingModes } from "@continuedev/shared/protocol/core";
+import type { LocalOnboardingModels } from "@akho/contracts/config/onboarding";
+import { OnboardingModes } from "@akho/contracts/protocol/core";
 import { useContext } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { getLocalStorage, setLocalStorage } from "../../../util/localStorage";

@@ -1,4 +1,4 @@
-import type { WebSearchEngineId } from "@continuedev/shared/webSearch/engines";
+import type { WebSearchEngineId } from "@akho/contracts/webSearch/engines";
 import crawl4aiIcon from "../assets/web-search/crawl4ai.svg";
 import duckduckgoIcon from "../assets/web-search/duckduckgo.svg";
 import exaIcon from "../assets/web-search/exa.svg";

@@ -4,7 +4,7 @@ import {
   MessageContent,
   RangeInFile,
   SlashCommandDescWithSource,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { IIdeMessenger } from "../../../../context/IdeMessenger";
 import { processEditorContent } from "./processEditorContent";
 import { renderSlashCommandPrompt } from "./renderSlashCommand";

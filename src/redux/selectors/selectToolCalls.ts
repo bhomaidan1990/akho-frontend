@@ -1,5 +1,5 @@
 import { createSelector } from "@reduxjs/toolkit";
-import { ToolStatus } from "@continuedev/shared";
+import { ToolStatus } from "@akho/contracts";
 import { RootState } from "../store";
 import {
   findAllCurToolCalls,

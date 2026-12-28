@@ -7,7 +7,7 @@ import Text from "@tiptap/extension-text";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { useEditor } from "@tiptap/react";
-import { InputModifiers } from "@continuedev/shared";
+import { InputModifiers } from "@akho/contracts";
 import { useRef } from "react";
 import { IIdeMessenger } from "../../../../context/IdeMessenger";
 import { useInputHistory } from "../../../../hooks/useInputHistory";

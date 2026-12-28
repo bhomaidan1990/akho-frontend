@@ -1,4 +1,4 @@
-import { Tool, ToolCallState } from "@continuedev/shared";
+import { Tool, ToolCallState } from "@akho/contracts";
 import Mustache from "mustache";
 import { getStatusIntro } from "./utils";
 

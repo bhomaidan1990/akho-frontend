@@ -1,4 +1,4 @@
-import { resolveAutoCompactSettings } from "@continuedev/shared/util/compactionPolicy";
+import { resolveAutoCompactSettings } from "@akho/contracts/util/compactionPolicy";
 import { useEffect, useRef, useState } from "react";
 import { useAppSelector } from "../redux/hooks";
 import { RootState } from "../redux/store";

@@ -1,6 +1,6 @@
-import { ChatHistoryItem } from "@continuedev/shared";
+import { ChatHistoryItem } from "@akho/contracts";
 import { SparklesIcon } from "@heroicons/react/24/outline";
-import { renderChatMessage } from "@continuedev/shared/util/messageContent";
+import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { shallowEqual } from "react-redux";
 import { useAppSelector } from "../../redux/hooks";

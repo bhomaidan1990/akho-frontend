@@ -1,4 +1,4 @@
-import { SlashCommandDescWithSource } from "@continuedev/shared";
+import { SlashCommandDescWithSource } from "@akho/contracts";
 import { IIdeMessenger } from "../../../../context/IdeMessenger";
 
 export async function renderMcpPrompt(

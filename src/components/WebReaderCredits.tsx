@@ -1,4 +1,4 @@
-import type { WebReaderStatus } from "@continuedev/shared/contracts/webReader";
+import type { WebReaderStatus } from "@akho/contracts/contracts/webReader";
 import { BoltIcon } from "@heroicons/react/24/outline";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";

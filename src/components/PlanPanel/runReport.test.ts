@@ -1,4 +1,4 @@
-import { ChatHistoryItem, PlanDocument, Usage } from "@continuedev/shared";
+import { ChatHistoryItem, PlanDocument, Usage } from "@akho/contracts";
 import { expect, it } from "vitest";
 import { buildRunReport } from "./runReport";
 

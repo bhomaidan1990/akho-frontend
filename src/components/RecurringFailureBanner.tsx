@@ -1,4 +1,4 @@
-import type { RecurringFailureIssue } from "@continuedev/shared/contracts/diagnostics";
+import type { RecurringFailureIssue } from "@akho/contracts/contracts/diagnostics";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IdeMessengerContext } from "../context/IdeMessenger";

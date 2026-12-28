@@ -1,4 +1,4 @@
-import { RangeInFileWithContents, SymbolWithRange } from "@continuedev/shared";
+import { RangeInFileWithContents, SymbolWithRange } from "@akho/contracts";
 
 const terminalLanguages = ["bash", "sh"];
 const commonTerminalCommands = [

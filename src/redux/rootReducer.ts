@@ -1,5 +1,5 @@
 import { combineReducers, UnknownAction } from "@reduxjs/toolkit";
-import { Session } from "@continuedev/shared";
+import { Session } from "@akho/contracts";
 import { hasOpenApproval, isRunning } from "./sessionScope";
 import configReducer from "./slices/configSlice";
 import editModeStateReducer from "./slices/editState";

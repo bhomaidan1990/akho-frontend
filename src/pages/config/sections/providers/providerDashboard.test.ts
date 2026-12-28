@@ -1,6 +1,6 @@
-import type { ModelDescription } from "@continuedev/shared";
-import type { ProviderModelUsage } from "@continuedev/shared/contracts/providerUsage";
-import { LLMConfigurationStatuses } from "@continuedev/shared/llm/constants";
+import type { ModelDescription } from "@akho/contracts";
+import type { ProviderModelUsage } from "@akho/contracts/contracts/providerUsage";
+import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
 import { describe, expect, it } from "vitest";
 import { buildProviderDashboard } from "./providerDashboard";
 

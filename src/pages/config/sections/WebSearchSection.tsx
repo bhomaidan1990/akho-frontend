@@ -1,7 +1,7 @@
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "@continuedev/shared/config/sharedConfig";
+} from "@akho/contracts/config/sharedConfig";
 import {
   normalizeWebSearchOrder,
   WEB_SEARCH_ENGINES,
@@ -9,7 +9,7 @@ import {
   webSearchEngine,
   WebSearchEngineId,
   WebSearchStatus,
-} from "@continuedev/shared/webSearch/engines";
+} from "@akho/contracts/webSearch/engines";
 import { DragEvent, useContext, useEffect, useMemo, useState } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";

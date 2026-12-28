@@ -1,4 +1,4 @@
-import { ToolCallState, ToolStatus } from "@continuedev/shared";
+import { ToolCallState, ToolStatus } from "@akho/contracts";
 import { ChatHistoryItemWithMessageId } from "../slices/sessionSlice";
 import {
   findAllCurToolCalls,

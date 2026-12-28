@@ -7,8 +7,8 @@ import {
   Tool,
   ToolCall,
   ToolCallState,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { selectCurrentToolCalls } from "../../redux/selectors/selectToolCalls";
 import { getTerminalCommand } from "../toolCallState";
 import type { IIdeMessenger } from "../../context/IdeMessenger";

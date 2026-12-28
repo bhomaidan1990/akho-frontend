@@ -30,8 +30,6 @@ export enum BuiltInToolNames {
   RecallMemory = "recall_memory",
   ForgetFact = "forget_fact",
   SearchSessions = "search_sessions",
-  TakeScreenshot = "take_screenshot",
-  ComputerControl = "computer_control",
   ReadImage = "read_image",
   ExpandToolOutput = "expand_tool_output",
   LoadTools = "load_tools",

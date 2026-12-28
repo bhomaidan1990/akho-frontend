@@ -1,5 +1,5 @@
-import { ModelRole } from "@continuedev/shared/config/yaml-schema/browser";
-import { ModelDescription } from "@continuedev/shared";
+import { ModelRole } from "@akho/contracts/config/yaml-schema/browser";
+import { ModelDescription } from "@akho/contracts";
 import { useContext, useState } from "react";
 import Shortcut from "../../../components/gui/Shortcut";
 import { useEditModel } from "../../../components/mainInput/Lump/useEditBlock";
@@ -9,7 +9,7 @@ import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { AddModelForm } from "../../../forms/AddModelForm";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { setDialogMessage, setShowDialog } from "../../../redux/slices/uiSlice";
-import { modelSelectionKey } from "@continuedev/shared/llm/modelSelection";
+import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { updateSelectedModelByRole } from "../../../redux/thunks/updateSelectedModelByRole";
 import { getMetaKeyLabel } from "../../../util";
 import { ConfigHeader } from "../components/ConfigHeader";

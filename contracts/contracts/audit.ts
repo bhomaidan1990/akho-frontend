@@ -1,74 +1,17 @@
 import type {
-  ComputerControlActionClass,
-  ComputerControlErrorCode,
-} from "./computerControl";
-import type {
   PermissionAuditEntry,
   PermissionAuditOutcome,
 } from "../tools/permissions/permissionModes";
 
-/** Computer-control audit events (issue #216, design section 10). */
-export type ComputerControlAuditEvent =
-  | "lease-enabled"
-  | "lease-denied"
-  | "lease-expired"
-  | "lease-revoked"
-  | "stop-pressed"
-  | "action-requested"
-  | "action-approved"
-  | "action-denied"
-  | "action-executed"
-  | "action-failed"
-  | "action-uncertain"
-  | "capability-unsupported"
-  | "geometry-stale"
-  | "rate-limit-hit";
-
-export const COMPUTER_CONTROL_AUDIT_EVENTS: readonly ComputerControlAuditEvent[] =
-  [
-    "lease-enabled",
-    "lease-denied",
-    "lease-expired",
-    "lease-revoked",
-    "stop-pressed",
-    "action-requested",
-    "action-approved",
-    "action-denied",
-    "action-executed",
-    "action-failed",
-    "action-uncertain",
-    "capability-unsupported",
-    "geometry-stale",
-    "rate-limit-hit",
-  ];
-
-/**
- * Metadata-only computer-control audit fields. Never typed text, key
- * sequences, clipboard content, screenshots, window titles, dialog file
- * paths, or precise coordinates (design section 10).
- */
-export interface ComputerControlAuditFields {
-  computerEvent?: ComputerControlAuditEvent;
-  actionClass?: ComputerControlActionClass;
-  /** Truncated SHA-256 fingerprint, never the raw lease id. */
-  leaseFingerprint?: string;
-  /** Truncated SHA-256 fingerprint, never the raw workspace id. */
-  workspaceFingerprint?: string;
-  adapter?: string;
-  displayId?: string;
-  correlationId?: string;
-  errorCode?: ComputerControlErrorCode;
-}
-
 export interface AuditAppendInput
-  extends PermissionAuditEntry, ComputerControlAuditFields {
+  extends PermissionAuditEntry {
   outcome: PermissionAuditOutcome;
   /** Raw session id; only its fingerprint is persisted. */
   sessionId?: string;
 }
 
 export interface DurableAuditEntry
-  extends PermissionAuditEntry, ComputerControlAuditFields {
+  extends PermissionAuditEntry {
   outcome: PermissionAuditOutcome;
   seq: number;
   prevHash: string;

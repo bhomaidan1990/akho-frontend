@@ -2,7 +2,7 @@ import {
   ChatHistoryItem,
   ContextTokenBreakdown,
   ModelDescription,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { describe, expect, it } from "vitest";
 import {
   approxTokens,

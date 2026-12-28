@@ -1,5 +1,5 @@
-import { PlanDocument, PlanTask, PlanTaskStatus } from "@continuedev/shared";
-import type { PlanPanelState } from "@continuedev/shared/editor";
+import { PlanDocument, PlanTask, PlanTaskStatus } from "@akho/contracts";
+import type { PlanPanelState } from "@akho/contracts/editor";
 import { useContext, useState } from "react";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";

@@ -1,5 +1,5 @@
-import type { FromWebviewProtocol } from "@continuedev/shared/protocol";
-import type { SuccessWebviewSingleMessage } from "@continuedev/shared/protocol/util";
+import type { FromWebviewProtocol } from "@akho/contracts/protocol";
+import type { SuccessWebviewSingleMessage } from "@akho/contracts/protocol/util";
 import { useContext, useEffect, useState } from "react";
 import { IdeMessengerContext } from "../context/IdeMessenger";
 

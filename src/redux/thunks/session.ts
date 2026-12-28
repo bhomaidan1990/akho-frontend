@@ -1,12 +1,12 @@
 import { createAsyncThunk, unwrapResult } from "@reduxjs/toolkit";
 import { v4 as uuidv4 } from "uuid";
-import { BaseSessionMetadata, ChatMessage, Session } from "@continuedev/shared";
-import { NEW_SESSION_TITLE } from "@continuedev/shared/util/constants";
-import { renderChatMessage } from "@continuedev/shared/util/messageContent";
+import { BaseSessionMetadata, ChatMessage, Session } from "@akho/contracts";
+import { NEW_SESSION_TITLE } from "@akho/contracts/util/constants";
+import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import {
   SESSION_INLINE_MAX_CHARS,
   splitSessionJson,
-} from "@continuedev/shared/util/sessionChunks";
+} from "@akho/contracts/util/sessionChunks";
 import { IIdeMessenger } from "../../context/IdeMessenger";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import { selectSelectedProfile } from "../slices/profilesSlice";
@@ -19,7 +19,7 @@ import {
   setWorkspaceSwitchNotice,
   updateSessionMetadata,
 } from "../slices/sessionSlice";
-import { modelSelectionKey } from "@continuedev/shared/llm/modelSelection";
+import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { isUnfinished, pinToSession } from "../sessionScope";
 import { AppThunkDispatch, RootState, ThunkApiType } from "../store";
 import { cancelStream } from "./cancelStream";

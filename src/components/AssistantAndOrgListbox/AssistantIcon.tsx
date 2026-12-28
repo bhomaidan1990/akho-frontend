@@ -1,5 +1,5 @@
 import { ComputerDesktopIcon, SparklesIcon } from "@heroicons/react/24/outline";
-import { ProfileDescription } from "@continuedev/shared/contracts/profile";
+import { ProfileDescription } from "@akho/contracts/contracts/profile";
 import { isLocalProfile } from "../../util";
 
 export interface AssistantIconProps {

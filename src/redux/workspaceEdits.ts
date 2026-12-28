@@ -1,5 +1,5 @@
-import type { ToolCallState } from "@continuedev/shared";
-import { classifyToolRisk } from "@continuedev/shared/tools/permissions/permissionModes";
+import type { ToolCallState } from "@akho/contracts";
+import { classifyToolRisk } from "@akho/contracts/tools/permissions/permissionModes";
 import { getTerminalCommand } from "../util/toolCallState";
 import { hasOpenApproval, isRunning } from "./sessionScope";
 import { setQueuedFor } from "./slices/sessionSlice";

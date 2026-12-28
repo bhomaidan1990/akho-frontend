@@ -1,4 +1,4 @@
-import { ILLM } from "@continuedev/shared";
+import { ILLM } from "@akho/contracts";
 import { ModelProviderTags } from "../../../components/modelSelection/utils";
 import { InputDescriptor } from "./providers";
 

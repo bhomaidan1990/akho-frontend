@@ -1,4 +1,4 @@
-import { ModelDescription, Tool } from "@continuedev/shared";
+import { ModelDescription, Tool } from "@akho/contracts";
 import {
   DEFAULT_AGENT_SYSTEM_MESSAGE,
   DEFAULT_CHAT_SYSTEM_MESSAGE,
@@ -6,12 +6,12 @@ import {
   IMAGE_FILE_RULES,
   LEAN_CHANGE_RULES,
   RENAME_RULES,
-} from "@continuedev/shared/llm/defaultSystemMessages";
+} from "@akho/contracts/llm/defaultSystemMessages";
 import {
   lsTool,
   readImageTool,
   searchWebTool,
-} from "@continuedev/shared/tools/definitions";
+} from "@akho/contracts/tools/definitions";
 import { getBaseSystemMessage, NO_TOOL_WARNING } from "./getBaseSystemMessage";
 
 test("available read-tool guidance is included in Chat and Plan modes", () => {
@@ -180,7 +180,7 @@ test("non-vision guidance does not advertise image tools", () => {
   );
   expect(message).not.toContain(IMAGE_FILE_RULES);
   expect(message).toContain("This model cannot see images");
-  expect(message).toContain("Do not call take_screenshot or read_image");
+  expect(message).toContain("Do not call read_image");
 });
 
 test.each([

@@ -4,8 +4,8 @@ import {
   ApplyState,
   MessageModes,
   SetCodeToEditPayload,
-} from "@continuedev/shared";
-import { EDIT_MODE_STREAM_ID } from "@continuedev/shared/edit/constants";
+} from "@akho/contracts";
+import { EDIT_MODE_STREAM_ID } from "@akho/contracts/edit/constants";
 
 export interface EditState {
   // Array because of previous multi-file edit functionality

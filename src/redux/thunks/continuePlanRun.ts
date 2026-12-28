@@ -1,9 +1,9 @@
-import { ToolCallState } from "@continuedev/shared";
-import { summarizeToolOutputText } from "@continuedev/shared/util/compactionPolicy";
+import { ToolCallState } from "@akho/contracts";
+import { summarizeToolOutputText } from "@akho/contracts/util/compactionPolicy";
 import {
   renderChatMessage,
   renderContextItemsForModel,
-} from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts/util/messageContent";
 import { getTerminalCommand } from "../../util/toolCallState";
 import {
   setContextPercentage,

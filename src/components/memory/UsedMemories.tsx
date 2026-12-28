@@ -1,7 +1,7 @@
 import type {
   MemoryFact,
   MemoryScope,
-} from "@continuedev/shared/contracts/memory";
+} from "@akho/contracts/contracts/memory";
 import { BookmarkIcon } from "@heroicons/react/24/outline";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { IdeMessengerContext } from "../../context/IdeMessenger";

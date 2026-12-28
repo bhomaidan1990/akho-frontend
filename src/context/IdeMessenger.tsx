@@ -1,27 +1,23 @@
+import { loadRuntimeConfig, RuntimeConfig } from "../config";
 import { isTrustedMessage } from "../util/isTrustedMessage";
-import { ChatMessage, IDE, PromptLog } from "@continuedev/shared";
+import { ChatMessage, IDE, PromptLog } from "@akho/contracts";
 import type {
   FromWebviewProtocol,
   ToCoreProtocol,
   ToWebviewProtocol,
-} from "@continuedev/shared/protocol";
-import { Message } from "@continuedev/shared/protocol/messenger";
-import { MessageIde } from "@continuedev/shared/protocol/messenger/messageIde";
+} from "@akho/contracts/protocol";
+import { Message } from "@akho/contracts/protocol/messenger";
+import { MessageIde } from "@akho/contracts/protocol/messenger/messageIde";
 import {
   GeneratorReturnType,
   GeneratorYieldType,
   WebviewProtocolGeneratorMessage,
   WebviewSingleMessage,
   WebviewSingleProtocolMessage,
-} from "@continuedev/shared/protocol/util";
+} from "@akho/contracts/protocol/util";
 import { createContext } from "react";
 import { v4 as uuidv4 } from "uuid";
 
-interface vscode {
-  postMessage(message: any): vscode;
-}
-
-declare const vscode: any;
 
 export interface IIdeMessenger {
   post<T extends keyof FromWebviewProtocol>(
@@ -62,8 +58,12 @@ export interface IIdeMessenger {
 
 export class IdeMessenger implements IIdeMessenger {
   ide: IDE;
+  private socket: WebSocket | undefined;
+  private queue: string[] = [];
+  private reconnectMs = 1000;
+  private closed = false;
 
-  constructor() {
+  constructor(private configOverride?: RuntimeConfig) {
     this.ide = new MessageIde(
       async (messageType, data) => {
         const result = await this.request(messageType, data);
@@ -74,6 +74,70 @@ export class IdeMessenger implements IIdeMessenger {
       },
       () => {},
     );
+    void this.connect();
+  }
+
+  close() {
+    this.closed = true;
+    this.socket?.close();
+  }
+
+  private async connect() {
+    const config = this.configOverride ?? (await loadRuntimeConfig());
+    const backendUrl = (config.backendUrl ?? "").replace(/\/$/, "");
+    let workspaceId = config.workspaceId || undefined;
+    try {
+      const res = await fetch(`${backendUrl}/api/workspaces`, {
+        headers: config.token
+          ? { Authorization: `Bearer ${config.token}` }
+          : undefined,
+      });
+      if (res.ok) {
+        const body = await res.json();
+        const workspaces = body.workspaces ?? [];
+        const entry =
+          workspaces.find((w: any) => w.id === workspaceId) ?? workspaces[0];
+        if (entry) {
+          workspaceId = entry.id;
+          window.workspacePaths = [entry.path];
+          window.windowId = entry.id;
+        }
+      }
+    } catch {
+      // Backend may still accept the socket with its default workspace.
+    }
+    if (this.closed) return;
+    const base = backendUrl
+      ? backendUrl.replace(/^http/, "ws")
+      : `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`;
+    const query = workspaceId
+      ? `?workspace=${encodeURIComponent(workspaceId)}`
+      : "";
+    const socket = new WebSocket(`${base}/ws${query}`);
+    this.socket = socket;
+    socket.onopen = () => {
+      this.reconnectMs = 1000;
+      for (const text of this.queue.splice(0)) socket.send(text);
+    };
+    socket.onmessage = (event) => {
+      let msg: any;
+      try {
+        msg = JSON.parse(String(event.data));
+      } catch {
+        return;
+      }
+      if (msg.messageType === "akho/hello" && msg.data?.workspace) {
+        window.workspacePaths = [msg.data.workspace.path];
+        window.windowId = msg.data.workspace.id;
+      }
+      window.dispatchEvent(new MessageEvent("message", { data: msg }));
+    };
+    socket.onclose = () => {
+      if (this.closed) return;
+      const wait = this.reconnectMs;
+      this.reconnectMs = Math.min(this.reconnectMs * 2, 10000);
+      setTimeout(() => void this.connect(), wait);
+    };
   }
 
   private _postToIde(
@@ -81,22 +145,18 @@ export class IdeMessenger implements IIdeMessenger {
     data: any,
     messageId: string = uuidv4(),
   ) {
-    if (typeof vscode === "undefined") {
-      console.log(
-        "Unable to send message: vscode is undefined",
-        messageType,
-        data,
-      );
-      return;
-    }
-
-    const msg: Message = {
+    const msg: Message & { schemaVersion: number } = {
       messageId,
       messageType,
       data,
+      schemaVersion: 1,
     };
-
-    vscode.postMessage(msg);
+    const text = JSON.stringify(msg);
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.socket.send(text);
+    } else {
+      this.queue.push(text);
+    }
   }
 
   post<T extends keyof FromWebviewProtocol>(

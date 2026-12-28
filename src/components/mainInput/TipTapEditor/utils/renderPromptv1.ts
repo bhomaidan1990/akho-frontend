@@ -1,6 +1,6 @@
-import { RangeInFile, SlashCommandDescWithSource } from "@continuedev/shared";
-import { renderTemplatedString } from "@continuedev/shared/util/handlebars/renderTemplatedString";
-import { resolveRelativePathInDir } from "@continuedev/shared/util/ideUtils";
+import { RangeInFile, SlashCommandDescWithSource } from "@akho/contracts";
+import { renderTemplatedString } from "@akho/contracts/util/handlebars/renderTemplatedString";
+import { resolveRelativePathInDir } from "@akho/contracts/util/ideUtils";
 import { IIdeMessenger } from "../../../../context/IdeMessenger";
 
 // Legacy prompt placeholders that used to resolve through context

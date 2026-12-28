@@ -1,4 +1,4 @@
-import { SlashCommandDescWithSource } from "@continuedev/shared";
+import { SlashCommandDescWithSource } from "@akho/contracts";
 
 /**
  * Sorts commands with bookmarked ones first

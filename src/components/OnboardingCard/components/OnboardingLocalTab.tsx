@@ -1,5 +1,5 @@
-import { LOCAL_ONBOARDING_PROVIDER_TITLE } from "@continuedev/shared/config/onboarding";
-import { OnboardingModes } from "@continuedev/shared/protocol/core";
+import { LOCAL_ONBOARDING_PROVIDER_TITLE } from "@akho/contracts/config/onboarding";
+import { OnboardingModes } from "@akho/contracts/protocol/core";
 import { useContext, useEffect, useState } from "react";
 import { Button } from "../..";
 import { useAuth } from "../../../context/Auth";

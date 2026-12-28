@@ -5,7 +5,7 @@ import type {
   DiagnosticsMode,
   RepairApplyResult,
   RepairPreview,
-} from "@continuedev/shared/contracts/diagnostics";
+} from "@akho/contracts/contracts/diagnostics";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { Button } from "../../../components/ui";

@@ -1,5 +1,5 @@
-import type { MCPTool, Tool } from "@continuedev/shared";
-import { getToolNameFromMCPServer } from "@continuedev/shared/tools/mcpToolName";
+import type { MCPTool, Tool } from "@akho/contracts";
+import { getToolNameFromMCPServer } from "@akho/contracts/tools/mcpToolName";
 import {
   DEFAULT_TOOL_SETTING,
   pinnedToolPolicy,

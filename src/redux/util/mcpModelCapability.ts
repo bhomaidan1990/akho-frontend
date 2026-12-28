@@ -1,17 +1,17 @@
-import { MCPServerStatus, ModelDescription, Tool } from "@continuedev/shared";
-import { mcpPresetToolModalities } from "@continuedev/shared/context/mcp/mcpPresets";
+import { MCPServerStatus, ModelDescription, Tool } from "@akho/contracts";
+import { mcpPresetToolModalities } from "@akho/contracts/context/mcp/mcpPresets";
 import {
   deriveMcpModelCapability,
   resolveMcpToolModalities,
   type McpModelCapability,
   type ResolvedMcpToolModalities,
-} from "@continuedev/shared/context/mcp/mcpToolModalities";
-import { modelSupportsImages } from "@continuedev/shared/llm/modelCapabilities";
+} from "@akho/contracts/context/mcp/mcpToolModalities";
+import { modelSupportsImages } from "@akho/contracts/llm/modelCapabilities";
 import {
   deriveModelKindClass,
   type ModelKindClass,
-} from "@continuedev/shared/llm/modelKind";
-import { modelSupportsNativeTools } from "@continuedev/shared/llm/toolSupport";
+} from "@akho/contracts/llm/modelKind";
+import { modelSupportsNativeTools } from "@akho/contracts/llm/toolSupport";
 
 function modelSeesImages(model: ModelDescription | null | undefined): boolean {
   return (

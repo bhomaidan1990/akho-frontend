@@ -7,9 +7,9 @@ import {
   MessagePart,
   RangeInFile,
   TextMessagePart,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { ctxItemToRifWithContents } from "../../../../util/contextItemRange";
-import { getUriDescription } from "@continuedev/shared/util/uri";
+import { getUriDescription } from "@akho/contracts/util/uri";
 import { CodeBlock, PromptBlock } from "../extensions";
 
 function resolvePromptBlock(p: JSONContent): string | undefined {

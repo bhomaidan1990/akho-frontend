@@ -7,18 +7,18 @@ import {
   Tool,
   ToolCallState,
   InternalToolCallOptions,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import {
   classifyToolRisk,
   sanitizePermissionMode,
-} from "@continuedev/shared/tools/permissions/permissionModes";
-import { getRuleId } from "@continuedev/shared/llm/rules/getSystemMessageWithRules";
-import { ToCoreProtocol } from "@continuedev/shared/protocol";
+} from "@akho/contracts/tools/permissions/permissionModes";
+import { getRuleId } from "@akho/contracts/llm/rules/getSystemMessageWithRules";
+import { ToCoreProtocol } from "@akho/contracts/protocol";
 import {
   BUILT_IN_GROUP_NAME,
   BuiltInToolNames,
-} from "@continuedev/shared/tools/builtIn";
-import { normalizeToMessageParts } from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts/tools/builtIn";
+import { normalizeToMessageParts } from "@akho/contracts/util/messageContent";
 import { describeCompileContextError } from "../../util/errorAnalysis";
 import { editorText } from "../../util/renameExecutionRequest";
 import {
@@ -28,7 +28,7 @@ import {
   getPlanToolNames,
 } from "../../util/clientTools/planCheck";
 import { isEditTool } from "../../util/toolCallState";
-import { toolsForRequest } from "@continuedev/shared/tools/definitions/loadTools";
+import { toolsForRequest } from "@akho/contracts/tools/definitions/loadTools";
 import { selectActiveTools } from "../selectors/selectActiveTools";
 import {
   selectSelectedChatModel,
@@ -62,24 +62,24 @@ import {
   modelKindForModel,
 } from "../util/mcpModelCapability";
 
-import { modelSupportsImages } from "@continuedev/shared/llm/modelCapabilities";
-import { modelSupportsNativeTools } from "@continuedev/shared/llm/toolSupport";
-import { applyToolOverrides } from "@continuedev/shared/tools/applyToolOverrides";
-import { addSystemMessageToolsToSystemMessage } from "@continuedev/shared/tools/systemMessageTools/buildToolsSystemMessage";
-import { interceptSystemToolCalls } from "@continuedev/shared/tools/systemMessageTools/interceptSystemToolCalls";
-import { stripMistralToolCallMarkers } from "@continuedev/shared/tools/systemMessageTools/mistralToolCalls";
-import { SystemMessageToolCodeblocksFramework } from "@continuedev/shared/tools/systemMessageTools/toolCodeblocks";
+import { modelSupportsImages } from "@akho/contracts/llm/modelCapabilities";
+import { modelSupportsNativeTools } from "@akho/contracts/llm/toolSupport";
+import { applyToolOverrides } from "@akho/contracts/tools/applyToolOverrides";
+import { addSystemMessageToolsToSystemMessage } from "@akho/contracts/tools/systemMessageTools/buildToolsSystemMessage";
+import { interceptSystemToolCalls } from "@akho/contracts/tools/systemMessageTools/interceptSystemToolCalls";
+import { stripMistralToolCallMarkers } from "@akho/contracts/tools/systemMessageTools/mistralToolCalls";
+import { SystemMessageToolCodeblocksFramework } from "@akho/contracts/tools/systemMessageTools/toolCodeblocks";
 import {
   buildParseCorrection,
   droppedToolCallFingerprint,
   nextParseFeedbackDecision,
   parseFeedbackStopSummary,
   type DroppedToolCallEvent,
-} from "@continuedev/shared/tools/systemMessageTools/droppedToolCall";
+} from "@akho/contracts/tools/systemMessageTools/droppedToolCall";
 import {
   isMcpRecordLoopFailureResult,
   mcpLoopAccountingUnavailableStop,
-} from "@continuedev/shared/contracts/diagnostics";
+} from "@akho/contracts/contracts/diagnostics";
 
 import {
   selectCurrentToolCalls,

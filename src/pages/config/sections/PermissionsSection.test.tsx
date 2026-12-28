@@ -1,4 +1,4 @@
-import type { DurableAuditEntry } from "@continuedev/shared/contracts/audit";
+import type { DurableAuditEntry } from "@akho/contracts/contracts/audit";
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MockIdeMessenger } from "../../../context/MockIdeMessenger";

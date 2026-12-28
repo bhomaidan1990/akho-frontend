@@ -1,4 +1,4 @@
-import { SlashCommandSource } from "@continuedev/shared";
+import { SlashCommandSource } from "@akho/contracts";
 
 export type ComboBoxItemType = "slashCommand" | "action";
 

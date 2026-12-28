@@ -4,7 +4,7 @@ import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
 import type {
   MemoryFact,
   MemoryScope,
-} from "@continuedev/shared/contracts/memory";
+} from "@akho/contracts/contracts/memory";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { MemoryToggle } from "../../../components/mainInput/ContextStatus";
 import ConfirmationDialog from "../../../components/dialogs/ConfirmationDialog";

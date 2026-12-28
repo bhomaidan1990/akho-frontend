@@ -25,7 +25,7 @@ import {
   ContextItemWithId,
   ToolCallState,
   ToolStatus,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { ComponentType, SVGProps } from "react";
 import { vscButtonBackground } from "../../../components";
 import Spinner from "../../../components/gui/Spinner";

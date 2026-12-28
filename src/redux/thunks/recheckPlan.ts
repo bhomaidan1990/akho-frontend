@@ -1,5 +1,5 @@
-import { PlanTask } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { PlanTask } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { v4 as uuidv4 } from "uuid";
 import {
   runCheckCommand,

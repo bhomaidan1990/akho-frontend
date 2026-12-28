@@ -1,4 +1,4 @@
-import { IndexingProgressUpdate } from "@continuedev/shared";
+import { IndexingProgressUpdate } from "@akho/contracts";
 
 export interface IndexingProgressSubtextProps {
   update: IndexingProgressUpdate;

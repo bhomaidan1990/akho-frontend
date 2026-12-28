@@ -8,24 +8,24 @@ import {
   TextMessagePart,
   ToolResultChatMessage,
   UserChatMessage,
-} from "@continuedev/shared";
-import { chatMessageIsEmpty } from "@continuedev/shared/llm/messages";
-import { getSystemMessageWithRules } from "@continuedev/shared/llm/rules/getSystemMessageWithRules";
-import { RulePolicies } from "@continuedev/shared/llm/rules/types";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts";
+import { chatMessageIsEmpty } from "@akho/contracts/llm/messages";
+import { getSystemMessageWithRules } from "@akho/contracts/llm/rules/getSystemMessageWithRules";
+import { RulePolicies } from "@akho/contracts/llm/rules/types";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
   CANCELLED_TOOL_CALL_MESSAGE,
   ERRORED_TOOL_CALL_OUTPUT_MESSAGE,
   NO_TOOL_CALL_OUTPUT_MESSAGE,
-} from "@continuedev/shared/tools/constants";
-import { convertToolCallStatesToSystemCallsAndOutput } from "@continuedev/shared/tools/systemMessageTools/convertSystemTools";
-import { SystemMessageToolsFramework } from "@continuedev/shared/tools/systemMessageTools/types";
-import { findLast } from "@continuedev/shared/util/findLast";
+} from "@akho/contracts/tools/constants";
+import { convertToolCallStatesToSystemCallsAndOutput } from "@akho/contracts/tools/systemMessageTools/convertSystemTools";
+import { SystemMessageToolsFramework } from "@akho/contracts/tools/systemMessageTools/types";
+import { findLast } from "@akho/contracts/util/findLast";
 import {
   normalizeToMessageParts,
   renderContextItemsForModel,
   renderContextItemsWithStatus,
-} from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts/util/messageContent";
 import { toolCallStateToContextItems } from "../../pages/gui/ToolCallDiv/utils";
 
 // Helper function to render context items and append status information

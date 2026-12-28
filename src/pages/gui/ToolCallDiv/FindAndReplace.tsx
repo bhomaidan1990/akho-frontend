@@ -1,13 +1,13 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { ApplyState } from "@continuedev/shared";
-import { trimEmptyLines } from "@continuedev/shared/edit/searchAndReplace/findAndReplaceUtils";
-import { executeFindAndReplace } from "@continuedev/shared/edit/searchAndReplace/performReplace";
-import { EditOperation } from "@continuedev/shared/tools/definitions/multiEdit";
-import { renderContextItems } from "@continuedev/shared/util/messageContent";
+import { ApplyState } from "@akho/contracts";
+import { trimEmptyLines } from "@akho/contracts/edit/searchAndReplace/findAndReplaceUtils";
+import { executeFindAndReplace } from "@akho/contracts/edit/searchAndReplace/performReplace";
+import { EditOperation } from "@akho/contracts/tools/definitions/multiEdit";
+import { renderContextItems } from "@akho/contracts/util/messageContent";
 import {
   getLastNPathParts,
   getUriPathBasename,
-} from "@continuedev/shared/util/uri";
+} from "@akho/contracts/util/uri";
 import { diffLines } from "diff";
 import { useContext, useMemo, useState } from "react";
 import { ApplyActions } from "../../../components/StyledMarkdownPreview/StepContainerPreToolbar/ApplyActions";

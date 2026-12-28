@@ -1,4 +1,4 @@
-import { modifyAnyConfigWithSharedConfig } from "@continuedev/shared/config/sharedConfig";
+import { modifyAnyConfigWithSharedConfig } from "@akho/contracts/config/sharedConfig";
 import { useContext } from "react";
 import { Card, Divider } from "../../../components/ui";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";

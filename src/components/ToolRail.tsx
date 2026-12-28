@@ -1,11 +1,11 @@
 import { GlobeAltIcon } from "@heroicons/react/24/outline";
-import { Tool } from "@continuedev/shared";
-import { modelSupportsReasoning } from "@continuedev/shared/llm/modelCapabilities";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { Tool } from "@akho/contracts";
+import { modelSupportsReasoning } from "@akho/contracts/llm/modelCapabilities";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
   modifyAnyConfigWithSharedConfig,
   SharedConfigSchema,
-} from "@continuedev/shared/config/sharedConfig";
+} from "@akho/contracts/config/sharedConfig";
 import {
   normalizeWebSearchOrder,
   WEB_SEARCH_ENGINES,
@@ -15,7 +15,7 @@ import {
   webSearchLowCredit,
   WebSearchEngineId,
   WebSearchStatus,
-} from "@continuedev/shared/webSearch/engines";
+} from "@akho/contracts/webSearch/engines";
 import {
   ComponentType,
   useContext,

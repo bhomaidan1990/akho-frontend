@@ -2,8 +2,8 @@ import {
   MessagePart,
   RangeInFile,
   SlashCommandDescWithSource,
-} from "@continuedev/shared";
-import { stripImages } from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts";
+import { stripImages } from "@akho/contracts/util/messageContent";
 
 import { IIdeMessenger } from "../../../../context/IdeMessenger";
 import { renderMcpPrompt } from "./renderMcpPrompt";

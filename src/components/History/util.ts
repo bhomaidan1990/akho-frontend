@@ -1,4 +1,4 @@
-import { BaseSessionMetadata } from "@continuedev/shared";
+import { BaseSessionMetadata } from "@akho/contracts";
 
 export const parseDate = (date: string): Date => {
   let dateObj = new Date(date);

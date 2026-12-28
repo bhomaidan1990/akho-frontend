@@ -9,10 +9,10 @@ import {
   AppBridge,
   buildAllowAttribute,
 } from "@modelcontextprotocol/ext-apps/app-bridge";
-import { ToolCallState } from "@continuedev/shared";
-import { getToolNameFromMCPServer } from "@continuedev/shared/tools/mcpToolName";
-import { generateOpenAIToolCallId } from "@continuedev/shared/tools/systemMessageTools/systemToolUtils";
-import { renderContextItems } from "@continuedev/shared/util/messageContent";
+import { ToolCallState } from "@akho/contracts";
+import { getToolNameFromMCPServer } from "@akho/contracts/tools/mcpToolName";
+import { generateOpenAIToolCallId } from "@akho/contracts/tools/systemMessageTools/systemToolUtils";
+import { renderContextItems } from "@akho/contracts/util/messageContent";
 import {
   useCallback,
   useContext,

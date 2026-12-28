@@ -1,13 +1,13 @@
 // Design adapted from aaif-goose/goose (Apache-2.0) permission settings
 // (ui/desktop/src/components/settings/{mode,permission}). Reimplemented in
 // Continue's component style; no goose branding.
-import type { AuditListResult } from "@continuedev/shared/contracts/audit";
+import type { AuditListResult } from "@akho/contracts/contracts/audit";
 import {
   PERMISSION_MODES,
   PermissionMode,
   sanitizePermissionMode,
   validatePermissionRule,
-} from "@continuedev/shared/tools/permissions/permissionModes";
+} from "@akho/contracts/tools/permissions/permissionModes";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import Alert from "../../../components/gui/Alert";

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { ToolCallState } from "@continuedev/shared";
+import { ToolCallState } from "@akho/contracts";
 import { Provider } from "react-redux";
 import { describe, expect, it } from "vitest";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
@@ -11,15 +11,15 @@ const toolCallState: ToolCallState = {
   toolCall: {
     id: "call-1",
     type: "function",
-    function: { name: "take_screenshot", arguments: "{}" },
+    function: { name: "read_image", arguments: "{}" },
   },
   status: "done",
-  parsedArgs: {},
+  parsedArgs: { filepath: "a.jpg" },
   output: [
     {
-      name: "Screenshot",
+      name: "Image",
       description: "1568x882",
-      content: "Screenshot attached.",
+      content: "Image attached.",
       imageUrl: "data:image/jpeg;base64,AAA",
     },
   ],
@@ -33,9 +33,9 @@ describe("SimpleToolCallUI", () => {
       toolCallId: id,
       toolCall: { ...toolCallState.toolCall, id },
       output: ["primary", "secondary"].map((screen) => ({
-        name: `Screenshot: ${screen}`,
+        name: `Image: ${screen}`,
         description: "1568x882",
-        content: "Screenshot attached.",
+        content: "Image attached.",
         imageUrl: `data:image/svg+xml;base64,${btoa(
           `<svg xmlns="http://www.w3.org/2000/svg"><text y="20">${id}-${screen}</text></svg>`,
         )}`,
@@ -72,7 +72,7 @@ describe("SimpleToolCallUI", () => {
     checkPreviews();
   });
 
-  it("shows a restored screenshot before tool definitions load and toggles the preview", () => {
+  it("shows a restored image before tool definitions load and toggles the preview", () => {
     const { mockIdeMessenger, ...store } = createMockStore();
     const card = (state: ToolCallState) => (
       <Provider store={store}>
@@ -82,10 +82,10 @@ describe("SimpleToolCallUI", () => {
       </Provider>
     );
     const { rerender } = render(card(toolCallState));
-    const preview = screen.getByAltText("Screenshot");
+    const preview = screen.getByAltText("Image");
     expect(preview).toBeVisible();
     expect(preview).toHaveAttribute("src", "data:image/jpeg;base64,AAA");
-    const toggle = screen.getByRole("button", { name: /took a screenshot/i });
+    const toggle = screen.getByRole("button", { name: /looked at/i });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");

@@ -1,8 +1,8 @@
-import { ChatHistoryItem } from "@continuedev/shared";
+import { ChatHistoryItem } from "@akho/contracts";
 import {
   renderChatMessage,
   sanitizeAssistantText,
-} from "@continuedev/shared/util/messageContent";
+} from "@akho/contracts/util/messageContent";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "../../redux/hooks";

@@ -1,4 +1,4 @@
-import type { ContinueUIConfig, ModelDescription } from "@continuedev/shared";
+import type { ContinueUIConfig, ModelDescription } from "@akho/contracts";
 
 type Waiter = { isOnScreen: () => boolean; start: () => void };
 

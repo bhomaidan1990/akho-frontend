@@ -1,4 +1,4 @@
-import { ContextItem } from "@continuedev/shared";
+import { ContextItem } from "@akho/contracts";
 
 /**
  * Frontend model-view budgeting for outputs that never pass through

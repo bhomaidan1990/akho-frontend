@@ -4,12 +4,12 @@ import {
   MagnifyingGlassIcon,
   PencilSquareIcon,
 } from "@heroicons/react/24/outline";
-import { Tool } from "@continuedev/shared";
+import { Tool } from "@akho/contracts";
 import {
   BUILT_IN_GROUP_NAME,
   BuiltInToolNames,
-} from "@continuedev/shared/tools/builtIn";
-import { ToolPolicy } from "@continuedev/shared/tools/terminalSecurity";
+} from "@akho/contracts/tools/builtIn";
+import { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
 import { useMemo, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import {

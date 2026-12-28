@@ -1,11 +1,6 @@
 import type { ToIdeFromWebviewOrCoreProtocol } from "./ide";
 import type { ToWebviewFromIdeOrCoreProtocol } from "./webview";
 import type { PlanPanelState, ReviewState } from "../editor";
-import type {
-  ComputerControlActionClass,
-  ComputerControlEnableResult,
-  ComputerControlPublicState,
-} from "../contracts/computerControl";
 
 import type {
   AcceptOrRejectDiffPayload,
@@ -52,22 +47,6 @@ export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
   "desktop/reviewState": [ReviewState, void];
   "desktop/planState": [PlanPanelState, void];
   "desktop/modeState": [{ mode: string }, void];
-  "desktop/computerControlEnable": [
-    {
-      sessionId: string;
-      sessionTitle?: string;
-      grantedClasses?: ComputerControlActionClass[];
-    },
-    ComputerControlEnableResult,
-  ];
-  "desktop/computerControlStop": [
-    { sessionId: string },
-    ComputerControlPublicState,
-  ];
-  "desktop/computerControlState": [
-    { sessionId: string },
-    ComputerControlPublicState,
-  ];
   "desktop/modelState": [
     {
       roles: Record<
@@ -126,7 +105,6 @@ export type ToWebviewFromIdeProtocol = ToWebviewFromIdeOrCoreProtocol & {
   "desktop/setMode": [{ mode: string }, void];
   "desktop/updateSharedConfig": [Record<string, unknown>, void];
   "desktop/newConfig": [undefined, void];
-  "desktop/computerControlStateChanged": [ComputerControlPublicState, void];
   "desktop/notice": [DesktopNotice, void];
   focusContinueInputWithoutClear: [undefined, void];
   highlightedCode: [HighlightedCodePayload, void];

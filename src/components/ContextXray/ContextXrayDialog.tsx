@@ -3,7 +3,7 @@
 // breakdown. Reimplemented in Continue's component style; no goose code or
 // branding copied.
 
-import { resolveAutoCompactSettings } from "@continuedev/shared/util/compactionPolicy";
+import { resolveAutoCompactSettings } from "@akho/contracts/util/compactionPolicy";
 import { ReactNode, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { setShowDialog } from "../../redux/slices/uiSlice";

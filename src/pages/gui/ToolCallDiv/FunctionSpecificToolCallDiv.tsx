@@ -1,6 +1,6 @@
-import { ToolCallState } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { EditOperation } from "@continuedev/shared/tools/definitions/multiEdit";
+import { ToolCallState } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { EditOperation } from "@akho/contracts/tools/definitions/multiEdit";
 import { CreateFile } from "./CreateFile";
 import { EditFile } from "./EditFile";
 import { FindAndReplaceDisplay } from "./FindAndReplace";

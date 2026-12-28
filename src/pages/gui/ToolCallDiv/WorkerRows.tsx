@@ -1,9 +1,9 @@
-import { ToolCallState } from "@continuedev/shared";
+import { ToolCallState } from "@akho/contracts";
 import {
   parseWorkerRunSnapshot,
   WorkerSnapshot,
   WorkerStatus,
-} from "@continuedev/shared/subagents/workerResult";
+} from "@akho/contracts/subagents/workerResult";
 import { useContext, useEffect, useMemo, useState } from "react";
 
 import { IdeMessengerContext } from "../../../context/IdeMessenger";

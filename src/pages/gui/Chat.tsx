@@ -9,8 +9,8 @@ import {
 } from "@heroicons/react/24/outline";
 import { DocumentCheckIcon } from "@heroicons/react/24/solid";
 import { Editor, JSONContent } from "@tiptap/react";
-import { ChatHistoryItem, InputModifiers } from "@continuedev/shared";
-import { renderChatMessage } from "@continuedev/shared/util/messageContent";
+import { ChatHistoryItem, InputModifiers } from "@akho/contracts";
+import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import {
   memo,
   useCallback,
@@ -79,7 +79,6 @@ import { DeprecationBanner } from "../../components/DeprecationBanner";
 import { FatalErrorIndicator } from "../../components/config/FatalErrorNotice";
 import InlineErrorMessage from "../../components/mainInput/InlineErrorMessage";
 import CompactionNotice from "../../components/CompactionNotice";
-import ComputerControlBanner from "../../components/ComputerControlBanner";
 import UserNotice from "../../components/UserNotice";
 import WorkspaceSwitchNotice from "../../components/WorkspaceSwitchNotice";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
@@ -1031,12 +1030,6 @@ export function Chat() {
               {pendingFiles === 1 ? "file" : "files"}
             </button>
           </div>
-        )}
-        {desktop && !isInEdit && (
-          <ComputerControlBanner
-            sessionId={currentSessionId}
-            sessionTitle={currentSessionTitle}
-          />
         )}
         <UserNotice />
         {!isInEdit && <InterruptedRun />}

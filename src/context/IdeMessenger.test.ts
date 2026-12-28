@@ -1,142 +1,133 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IdeMessenger } from "./IdeMessenger";
 
-const postMessage = vi.fn();
-let listeners: Set<unknown>;
-
-function reply(messageId: string, data: unknown) {
-  window.dispatchEvent(
-    new MessageEvent("message", { data: { messageId, data } }),
-  );
+class MockSocket {
+  static instances: MockSocket[] = [];
+  static OPEN = 1;
+  readyState = 0;
+  sent: any[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  constructor(public url: string) {
+    MockSocket.instances.push(this);
+  }
+  send(text: string) {
+    this.sent.push(JSON.parse(text));
+  }
+  close() {
+    this.readyState = 3;
+  }
+  open() {
+    this.readyState = 1;
+    this.onopen?.();
+  }
+  reply(messageId: string, data: unknown) {
+    this.onmessage?.({
+      data: JSON.stringify({ messageId, messageType: "reply", data }),
+    });
+  }
 }
 
-function answerImmediately(data: unknown) {
-  postMessage.mockImplementationOnce((msg) => reply(msg.messageId, data));
-}
+let messenger: IdeMessenger;
+let socket: MockSocket;
 
-async function collect(stream: AsyncGenerator<unknown[], unknown>) {
-  const chunks: unknown[] = [];
-  for await (const next of stream) chunks.push(...next);
-  return chunks;
+async function setup() {
+  messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+  await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+  socket = MockSocket.instances[0];
+  socket.open();
+  return messenger;
 }
-
-const posted = () => postMessage.mock.calls.map(([msg]) => msg.messageType);
 
 beforeEach(() => {
-  listeners = new Set();
-  const add = window.addEventListener.bind(window);
-  const remove = window.removeEventListener.bind(window);
-  vi.spyOn(window, "addEventListener").mockImplementation(
-    (type: string, handler: any) => {
-      if (type === "message") listeners.add(handler);
-      add(type, handler);
-    },
+  MockSocket.instances = [];
+  vi.stubGlobal("WebSocket", MockSocket);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        workspaces: [{ id: "ws1", path: "/workspace", name: "workspace" }],
+      }),
+    })),
   );
-  vi.spyOn(window, "removeEventListener").mockImplementation(
-    (type: string, handler: any) => {
-      if (type === "message") listeners.delete(handler);
-      remove(type, handler);
-    },
-  );
-  vi.stubGlobal("vscode", { postMessage });
 });
 
 afterEach(() => {
+  messenger?.close();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  postMessage.mockReset();
 });
 
-describe("IdeMessenger.request", () => {
-  it("resolves a reply that arrives while posting", async () => {
-    answerImmediately({ done: true, status: "success", content: "ok" });
-    const result = await new IdeMessenger().request("getIdeInfo", undefined);
-    expect(result).toMatchObject({ status: "success", content: "ok" });
-    expect(listeners.size).toBe(0);
+describe("IdeMessenger WebSocket transport", () => {
+  it("connects to backend ws with workspace and sets globals", async () => {
+    await setup();
+    expect(socket.url).toBe("ws://backend:8080/ws?workspace=ws1");
+    expect(window.workspacePaths).toEqual(["/workspace"]);
+    expect(window.windowId).toBe("ws1");
   });
 
-  it("settles and stops listening when aborted before a reply", async () => {
+  it("request resolves on socket reply with envelope schemaVersion", async () => {
+    await setup();
+    const resultPromise = messenger.request("getIdeInfo", undefined);
+    expect(socket.sent[0]).toMatchObject({
+      messageType: "getIdeInfo",
+      schemaVersion: 1,
+    });
+    socket.reply(socket.sent[0].messageId, {
+      done: true,
+      status: "success",
+      content: "ok",
+    });
+    expect(await resultPromise).toMatchObject({
+      status: "success",
+      content: "ok",
+    });
+  });
+
+  it("queues posts until socket opens", async () => {
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    messenger.post("getIdeInfo", undefined, "early-1");
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+    socket = MockSocket.instances[0];
+    expect(socket.sent).toEqual([]);
+    socket.open();
+    expect(socket.sent[0]).toMatchObject({ messageId: "early-1" });
+  });
+
+  it("streamRequest yields chunks and ends on done", async () => {
+    await setup();
+    const chunks: unknown[] = [];
+    const collect = (async () => {
+      for await (const next of messenger.streamRequest(
+        "llm/streamChat",
+        {} as any,
+      )) {
+        chunks.push(...next);
+      }
+    })();
+    await vi.waitFor(() => expect(socket.sent.length).toBe(1));
+    const id = socket.sent[0].messageId;
+    socket.reply(id, { done: false, content: "a" });
+    socket.reply(id, { done: true, content: undefined });
+    await collect;
+    expect(chunks).toEqual(["a"]);
+  });
+
+  it("request settles cancelled on abort and posts abort", async () => {
+    await setup();
     const controller = new AbortController();
-    const result = new IdeMessenger().request(
+    const resultPromise = messenger.request(
       "getIdeInfo",
       undefined,
       controller.signal,
     );
     controller.abort();
-    expect(await result).toMatchObject({ status: "error" });
-    expect(posted()).toEqual(["getIdeInfo", "abort"]);
-    expect(listeners.size).toBe(0);
-  });
-
-  it("does not post when the signal is already aborted", async () => {
-    const result = await new IdeMessenger().request(
+    expect(await resultPromise).toMatchObject({ status: "error" });
+    expect(socket.sent.map((m) => m.messageType)).toEqual([
       "getIdeInfo",
-      undefined,
-      AbortSignal.abort(),
-    );
-    expect(result.status).toBe("error");
-    expect(postMessage).not.toHaveBeenCalled();
-    expect(listeners.size).toBe(0);
-  });
-});
-
-describe("IdeMessenger.streamRequest", () => {
-  const stream = (signal?: AbortSignal) =>
-    new IdeMessenger().streamRequest("llm/streamChat", {} as any, signal);
-
-  it("keeps a reply that arrives while posting", async () => {
-    postMessage.mockImplementationOnce(({ messageId }) => {
-      reply(messageId, { done: false, content: "a" });
-      reply(messageId, { done: true, content: undefined });
-    });
-    expect(await collect(stream())).toEqual(["a"]);
-    expect(listeners.size).toBe(0);
-  });
-
-  it("throws on an error reply and stops listening", async () => {
-    answerImmediately({ done: true, status: "error", error: "boom" });
-    await expect(collect(stream())).rejects.toThrow("boom");
-    expect(listeners.size).toBe(0);
-  });
-
-  it("ends when aborted, even if nothing ever answers", async () => {
-    const controller = new AbortController();
-    const chunks = collect(stream(controller.signal));
-    controller.abort();
-    expect(await chunks).toEqual([]);
-    expect(posted()).toEqual(["llm/streamChat", "abort"]);
-    expect(listeners.size).toBe(0);
-  });
-
-  it("stops listening when the consumer leaves early", async () => {
-    postMessage.mockImplementationOnce(({ messageId }) =>
-      reply(messageId, { done: false, content: "a" }),
-    );
-    for await (const _ of stream()) break;
-    expect(listeners.size).toBe(0);
-  });
-});
-
-describe("IdeMessenger message source", () => {
-  it("ignores replies from another window or origin", async () => {
-    const controller = new AbortController();
-    postMessage.mockImplementationOnce(({ messageId }) => {
-      const data = {
-        messageId,
-        data: { done: true, status: "success", content: "spoofed" },
-      };
-      window.dispatchEvent(
-        new MessageEvent("message", { data, origin: "https://evil.example" }),
-      );
-      controller.abort();
-    });
-
-    const result = await new IdeMessenger().request(
-      "getIdeInfo",
-      undefined,
-      controller.signal,
-    );
-
-    expect(result).toMatchObject({ status: "error" });
+      "abort",
+    ]);
   });
 });

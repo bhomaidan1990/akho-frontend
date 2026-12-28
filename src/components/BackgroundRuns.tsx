@@ -7,7 +7,7 @@ import {
   XMarkIcon,
 } from "@heroicons/react/24/outline";
 import { unwrapResult } from "@reduxjs/toolkit";
-import { NEW_SESSION_TITLE } from "@continuedev/shared/util/constants";
+import { NEW_SESSION_TITLE } from "@akho/contracts/util/constants";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";

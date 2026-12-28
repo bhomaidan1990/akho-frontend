@@ -1,6 +1,6 @@
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { inferResolvedUriFromRelativePath } from "@continuedev/shared/util/ideUtils";
-import { renderContextItems } from "@continuedev/shared/util/messageContent";
+import { inferResolvedUriFromRelativePath } from "@akho/contracts/util/ideUtils";
+import { renderContextItems } from "@akho/contracts/util/messageContent";
 import { useContext, useEffect, useMemo, useState } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useIdeMessengerRequest } from "../../../hooks/useIdeMessengerRequest";

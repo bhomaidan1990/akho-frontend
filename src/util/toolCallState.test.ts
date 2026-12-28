@@ -1,4 +1,4 @@
-import { ToolCallDelta, ToolCallState } from "@continuedev/shared";
+import { ToolCallDelta, ToolCallState } from "@akho/contracts";
 import { addToolCallDeltaToState } from "./toolCallState";
 
 describe("addToolCallDeltaToState", () => {

@@ -1,10 +1,10 @@
 import { NodeViewProps } from "@tiptap/react";
-import { ContextItemWithId } from "@continuedev/shared";
+import { ContextItemWithId } from "@akho/contracts";
 import { ctxItemToRifWithContents } from "../../../../../util/contextItemRange";
 import {
   dedent,
   getMarkdownLanguageTagForFile,
-} from "@continuedev/shared/util";
+} from "@akho/contracts/util";
 import { useContext, useMemo } from "react";
 import { vscBadgeBackground } from "../../../..";
 import { IdeMessengerContext } from "../../../../../context/IdeMessenger";

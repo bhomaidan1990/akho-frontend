@@ -1,4 +1,4 @@
-import type { BrowserSerializedContinueConfig } from "@continuedev/shared";
+import type { BrowserSerializedContinueConfig } from "@akho/contracts";
 
 export interface DashboardStatusSource {
   status: string;

@@ -1,4 +1,4 @@
-import { matchesArgPattern } from "@continuedev/shared/tools/permissions/permissionModes";
+import { matchesArgPattern } from "@akho/contracts/tools/permissions/permissionModes";
 
 export const AST_GREP_HINT =
   "\n\nThe command ast-grep is installed. It searches code by syntax, not text. Use run_terminal_command, for example: ast-grep run --lang js --pattern 'save($A, $B)' src";

@@ -1,4 +1,4 @@
-import { IndexingProgressUpdate } from "@continuedev/shared";
+import { IndexingProgressUpdate } from "@akho/contracts";
 import { AnimatedEllipsis } from "../../../../components/AnimatedEllipsis";
 
 export interface IndexingProgressTitleTextProps {

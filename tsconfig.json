@@ -1,13 +1,30 @@
 {
-  "extends": "../../tsconfig.base.json",
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["DOM", "DOM.Iterable", "ES2024"],
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ES2024"
+    ],
     "allowJs": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["vitest/globals"]
+    "types": [
+      "vitest/globals"
+    ],
+    "paths": {
+      "@akho/contracts": [
+        "./contracts/index.ts"
+      ],
+      "@akho/contracts/*": [
+        "./contracts/*"
+      ]
+    }
   },
-  "include": ["src"],
+  "include": [
+    "src",
+    "contracts"
+  ],
   "references": [
     {
       "path": "./tsconfig.node.json"

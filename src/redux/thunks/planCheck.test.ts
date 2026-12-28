@@ -1,10 +1,10 @@
-import { ContextItem, PlanTask } from "@continuedev/shared";
-import { serializeTool } from "@continuedev/shared/tools";
+import { ContextItem, PlanTask } from "@akho/contracts";
+import { serializeTool } from "@akho/contracts/tools";
 import {
   lsTool,
   runTerminalCommandTool,
   updatePlanTool,
-} from "@continuedev/shared/tools/definitions";
+} from "@akho/contracts/tools/definitions";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";

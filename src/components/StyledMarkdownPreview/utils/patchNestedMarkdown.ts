@@ -10,7 +10,7 @@
 import {
   headerIsMarkdown,
   MarkdownBlockStateTracker,
-} from "@continuedev/shared/utils/markdownUtils";
+} from "@akho/contracts/utils/markdownUtils";
 
 export const patchNestedMarkdown = (source: string): string => {
   // Early return if no markdown codeblock pattern is found (including GitHub variants)

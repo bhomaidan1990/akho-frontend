@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { NodeViewProps } from "@tiptap/react";
-import { ContextItemWithId } from "@continuedev/shared";
+import { ContextItemWithId } from "@akho/contracts";
 import { beforeEach, describe, it, vi } from "vitest";
 import { renderWithProviders } from "../../../../../util/test/render";
 import { CodeBlockPreview } from "./CodeBlockPreview";

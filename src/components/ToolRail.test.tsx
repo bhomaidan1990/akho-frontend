@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
   runTerminalCommandTool,
   searchWebTool,
-  takeScreenshotTool,
-} from "@continuedev/shared/tools/definitions";
+  readImageTool,
+} from "@akho/contracts/tools/definitions";
 import { Provider } from "react-redux";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -59,7 +59,7 @@ function setup({
       ...empty.config,
       config: {
         ...empty.config.config,
-        tools: [searchWebTool, takeScreenshotTool, runTerminalCommandTool],
+        tools: [searchWebTool, readImageTool, runTerminalCommandTool],
         experimental: experimental as any,
         mcpServerStatuses: servers as any,
         selectedModelByRole: {
@@ -151,7 +151,7 @@ describe("ToolRail", () => {
       button(`tool-rail-${BuiltInToolNames.SearchWeb}`),
     ).toBeInTheDocument();
     for (const id of [
-      `tool-rail-${BuiltInToolNames.TakeScreenshot}`,
+      `tool-rail-${BuiltInToolNames.ReadImage}`,
       `tool-rail-${BuiltInToolNames.RunTerminalCommand}`,
       "tool-rail-mcp-GitHub",
       "tool-rail-more",

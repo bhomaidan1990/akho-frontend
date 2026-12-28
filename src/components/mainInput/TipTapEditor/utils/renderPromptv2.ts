@@ -1,5 +1,5 @@
-import { SlashCommandDescWithSource } from "@continuedev/shared";
-import { resolveRelativePathInDir } from "@continuedev/shared/util/ideUtils";
+import { SlashCommandDescWithSource } from "@akho/contracts";
+import { resolveRelativePathInDir } from "@akho/contracts/util/ideUtils";
 import { IIdeMessenger } from "../../../../context/IdeMessenger";
 
 /**

@@ -1,5 +1,5 @@
 {
-  "name": "gui",
+  "name": "akho-frontend",
   "private": true,
   "type": "module",
   "author": "Continue Dev, Inc",
@@ -19,11 +19,11 @@
     "benchmark:agent": "vitest run --mode benchmark --config benchmark/vitest.config.ts"
   },
   "dependencies": {
-    "@continuedev/shared": "1.0.0",
     "@emotion/is-prop-valid": "^1.4.0",
     "@headlessui/react": "^2.2.10",
     "@heroicons/react": "^2.2.0",
     "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@panzoom/panzoom": "^4.6.2",
     "@reduxjs/toolkit": "^2.16.0",
     "@tiptap/core": "^3.35.3",
@@ -44,8 +44,10 @@
     "lodash": "^4.18.1",
     "lowlight": "^3.3.0",
     "mermaid": "^13.0.0",
+    "minimatch": "^11.0.21",
     "minisearch": "^7.2.0",
     "mustache": "^4.2.0",
+    "partial-json": "^0.1.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-error-boundary": "^6.1.7",
@@ -65,7 +67,10 @@
     "tailwind-merge": "^3.7.3",
     "tippy.js": "^6.3.7",
     "unist-util-visit": "^5.2.0",
-    "uuid": "^14.0.3"
+    "uri-js": "4.4.1",
+    "uuid": "^14.0.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@swc/core": "^1.16.32",
@@ -100,5 +105,6 @@
   "engine-strict": true,
   "engines": {
     "node": ">=22.14.0"
-  }
+  },
+  "version": "0.1.0"
 }

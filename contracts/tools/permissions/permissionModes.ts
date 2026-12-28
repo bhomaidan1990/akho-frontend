@@ -276,15 +276,9 @@ const NETWORK_TOOLS = new Set<string>([
 // "read": Smart mode must ask, matching these tools' allowedWithPermission
 // default, even though they are readonly.
 const SENSITIVE_TOOLS = new Set<string>([
-  BuiltInToolNames.TakeScreenshot,
   BuiltInToolNames.ReadImage,
   BuiltInToolNames.BrowserSubmitForm,
   BuiltInToolNames.BrowserRunJavaScript,
-  // Mouse/keyboard takeover (issue #216) is at least as sensitive as a
-  // screenshot, and decidePermission carves it out of every auto-approval
-  // path below. The lease and per-action-class policy live in
-  // computerControlPolicy.ts.
-  BuiltInToolNames.ComputerControl,
 ]);
 
 export function classifyToolRisk(
@@ -398,14 +392,6 @@ export function validatePermissionRule(
   if (!rule.toolName.trim()) {
     return "Tool name is required";
   }
-  // Remembered allow rules must never exist for computer control
-  // (issue #216): grants are lease-scoped and class-scoped only.
-  if (
-    rule.toolName === BuiltInToolNames.ComputerControl &&
-    rule.decision === "allow"
-  ) {
-    return "Computer control cannot have a remembered allow rule";
-  }
   if (
     rule.toolName === BuiltInToolNames.InteractiveTerminal &&
     rule.decision === "allow"
@@ -506,19 +492,6 @@ export function decidePermission(input: PermissionInput): PermissionDecision {
     return decide("disabled", "base-disabled");
   }
 
-  // Computer control carve-out (issue #216): remembered allow, explicit
-  // tool auto-approval, Smart, and Autonomous must never auto-approve
-  // mouse/keyboard takeover. A remembered deny still wins. Everything
-  // else asks, and the lease plus action-class policy decide from there.
-  if (input.toolName === BuiltInToolNames.ComputerControl) {
-    const computerRules = rules.filter(
-      (rule) => rule.toolName === input.toolName,
-    );
-    if (computerRules.some((rule) => rule.decision === "deny")) {
-      return decide("disabled", "remembered-deny");
-    }
-    return decide("allowedWithPermission", "computer-control-ask");
-  }
 
   const matching = rules.filter((rule) =>
     ruleMatches(rule, input.toolName, input.args, {

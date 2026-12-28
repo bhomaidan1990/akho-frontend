@@ -1,15 +1,15 @@
-import type { WebviewSingleMessage } from "@continuedev/shared/protocol/util";
+import type { WebviewSingleMessage } from "@akho/contracts/protocol/util";
 import {
   CRON_PRESETS,
   describeCron,
   isValidCron,
   nextCronRun,
-} from "@continuedev/shared/scheduler/cron";
+} from "@akho/contracts/scheduler/cron";
 import type {
   Schedule,
   ScheduleRun,
   SchedulerState,
-} from "@continuedev/shared/scheduler/types";
+} from "@akho/contracts/scheduler/types";
 import { ClockIcon, PauseCircleIcon } from "@heroicons/react/24/outline";
 import {
   useCallback,

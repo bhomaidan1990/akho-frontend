@@ -3,16 +3,16 @@ import { createSelector } from "@reduxjs/toolkit";
 import {
   SharedConfigSchema,
   modifyAnyConfigWithSharedConfig,
-} from "@continuedev/shared/config/sharedConfig";
-import { ModelRole } from "@continuedev/shared/config/yaml-schema/browser";
-import { resolveAutoCompactSettings } from "@continuedev/shared/util/compactionPolicy";
-import { modelSelectionKey } from "@continuedev/shared/llm/modelSelection";
+} from "@akho/contracts/config/sharedConfig";
+import { ModelRole } from "@akho/contracts/config/yaml-schema/browser";
+import { resolveAutoCompactSettings } from "@akho/contracts/util/compactionPolicy";
+import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useStore } from "react-redux";
 import { IdeMessengerContext } from "../context/IdeMessenger";
 import { isNoticeAcknowledged } from "../util/noticeAck";
 
-import { FromCoreProtocol } from "@continuedev/shared/protocol";
+import { FromCoreProtocol } from "@akho/contracts/protocol";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { selectDoneApplyStates } from "../redux/selectors/selectToolCalls";
 import { RootState } from "../redux/store";
@@ -42,7 +42,7 @@ import { setTTSActive } from "../redux/slices/uiSlice";
 import {
   modelSupportsImages,
   modelSupportsReasoning,
-} from "@continuedev/shared/llm/modelCapabilities";
+} from "@akho/contracts/llm/modelCapabilities";
 import { selectSelectedProfile } from "../redux/slices/profilesSlice";
 import { cancelStream } from "../redux/thunks/cancelStream";
 import { updateSelectedModelByRole } from "../redux/thunks/updateSelectedModelByRole";

@@ -5,9 +5,9 @@ import {
   ModelDescription,
   ToolCallState,
   Usage,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { redactSecrets } from "@continuedev/shared/util/errorReport";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { redactSecrets } from "@akho/contracts/util/errorReport";
 import {
   classifyModelLocation,
   ModelLocationKind,

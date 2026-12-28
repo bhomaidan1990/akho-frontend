@@ -1,10 +1,10 @@
-import type { ModelDescription } from "@continuedev/shared";
-import type { ModelRole } from "@continuedev/shared/config/yaml-schema/browser";
+import type { ModelDescription } from "@akho/contracts";
+import type { ModelRole } from "@akho/contracts/config/yaml-schema/browser";
 import type {
   ProviderModelUsage,
   ProviderUsageDay,
-} from "@continuedev/shared/contracts/providerUsage";
-import { LLMConfigurationStatuses } from "@continuedev/shared/llm/constants";
+} from "@akho/contracts/contracts/providerUsage";
+import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
 import {
   classifyModelLocation,
   ModelLocation,

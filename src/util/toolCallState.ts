@@ -2,9 +2,9 @@ import {
   ChatHistoryItem,
   ToolCallDelta,
   ToolCallState,
-} from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { incrementalParseJson } from "@continuedev/shared/util/incrementalParseJson";
+} from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { incrementalParseJson } from "@akho/contracts/util/incrementalParseJson";
 
 // Merge streamed tool calls
 // See example of data coming in here:

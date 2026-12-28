@@ -5,15 +5,15 @@ import {
   McpUiState,
   Tool,
   ToolCallState,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import {
   BuiltInToolNames,
   CLIENT_TOOLS_IMPLS,
-} from "@continuedev/shared/tools/builtIn";
+} from "@akho/contracts/tools/builtIn";
 import {
   ContinueError,
   ContinueErrorReason,
-} from "@continuedev/shared/util/errors";
+} from "@akho/contracts/util/errors";
 
 import { callClientTool } from "../../util/clientTools/callClientTool";
 import {

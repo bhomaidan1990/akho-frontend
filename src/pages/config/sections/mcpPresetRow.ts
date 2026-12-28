@@ -1,5 +1,5 @@
-import type { ManagedMcpServer } from "@continuedev/shared";
-import type { McpPreset } from "@continuedev/shared/context/mcp/mcpPresets";
+import type { ManagedMcpServer } from "@akho/contracts";
+import type { McpPreset } from "@akho/contracts/context/mcp/mcpPresets";
 
 export type McpPresetRowAction = "add" | "trust" | "enable" | "none";
 

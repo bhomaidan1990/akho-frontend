@@ -1,7 +1,7 @@
 import type {
   Schedule,
   SchedulerState,
-} from "@continuedev/shared/scheduler/types";
+} from "@akho/contracts/scheduler/types";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";

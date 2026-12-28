@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { Provider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IdeMessengerContext } from "../../../../context/IdeMessenger";
@@ -92,19 +92,19 @@ describe("PendingToolCallToolbar", () => {
   });
 
   it("accepts with the main Accept button", () => {
-    setup(BuiltInToolNames.TakeScreenshot);
+    setup(BuiltInToolNames.ReadImage);
     fireEvent.click(screen.getByTestId("accept-tool-call-button-call-1"));
     expect(callToolById).toHaveBeenCalledWith({ toolCallId: "call-1" });
   });
 
   it("rejects with the main Reject button", () => {
-    setup(BuiltInToolNames.TakeScreenshot);
+    setup(BuiltInToolNames.ReadImage);
     fireEvent.click(screen.getByTestId("reject-tool-call-button-call-1"));
     expect(cancelToolCallThunk).toHaveBeenCalledWith({ toolCallId: "call-1" });
   });
 
   it("offers Always allow behind the Accept arrow", async () => {
-    const state = setup(BuiltInToolNames.TakeScreenshot);
+    const state = setup(BuiltInToolNames.ReadImage);
     await act(async () => {
       fireEvent.click(screen.getByTestId("accept-options-call-1"));
     });
@@ -113,7 +113,7 @@ describe("PendingToolCallToolbar", () => {
     expect(callToolById).toHaveBeenCalledWith({ toolCallId: "call-1" });
     expect(state().ui.permissionRules).toEqual([
       expect.objectContaining({
-        toolName: BuiltInToolNames.TakeScreenshot,
+        toolName: BuiltInToolNames.ReadImage,
         decision: "allow",
         argPattern: undefined,
       }),
@@ -121,7 +121,7 @@ describe("PendingToolCallToolbar", () => {
   });
 
   it("offers Always deny behind the Reject arrow", async () => {
-    const state = setup(BuiltInToolNames.TakeScreenshot);
+    const state = setup(BuiltInToolNames.ReadImage);
     await act(async () => {
       fireEvent.click(screen.getByTestId("reject-options-call-1"));
     });
@@ -151,10 +151,10 @@ describe("PendingToolCallToolbar", () => {
       const { mockIdeMessenger, ...store } = createMockStore({
         session: {
           ...empty.session,
-          history: pendingCall(BuiltInToolNames.TakeScreenshot, {}),
+          history: pendingCall(BuiltInToolNames.ReadImage, {}),
         },
       });
-      const toolCall = pendingCall(BuiltInToolNames.TakeScreenshot, {})[1]
+      const toolCall = pendingCall(BuiltInToolNames.ReadImage, {})[1]
         .toolCallStates![0];
       render(
         <Provider store={store}>

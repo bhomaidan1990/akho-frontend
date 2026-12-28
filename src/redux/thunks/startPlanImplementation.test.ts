@@ -5,17 +5,17 @@ import {
   PlanTask,
   Session,
   Tool,
-} from "@continuedev/shared";
-import { modelSelectionKey } from "@continuedev/shared/llm/modelSelection";
-import { DECOMPOSITION_CAPS } from "@continuedev/shared/subagents/decompositionPlan";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { phaseBWriteWorkerRunId } from "@continuedev/shared/subagents/writeRunIdentity";
-import { fetchUrlContentTool } from "@continuedev/shared/tools/definitions/fetchUrlContent";
-import { loadToolsTool } from "@continuedev/shared/tools/definitions/loadTools";
-import { readSkillTool } from "@continuedev/shared/tools/definitions/readSkill";
-import { searchSkillsTool } from "@continuedev/shared/tools/definitions/searchSkills";
-import { delegateWriteTool } from "@continuedev/shared/tools/definitions/delegateWrite";
-import { delegateResearchTool } from "@continuedev/shared/tools/definitions/delegateResearch";
+} from "@akho/contracts";
+import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import { DECOMPOSITION_CAPS } from "@akho/contracts/subagents/decompositionPlan";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { phaseBWriteWorkerRunId } from "@akho/contracts/subagents/writeRunIdentity";
+import { fetchUrlContentTool } from "@akho/contracts/tools/definitions/fetchUrlContent";
+import { loadToolsTool } from "@akho/contracts/tools/definitions/loadTools";
+import { readSkillTool } from "@akho/contracts/tools/definitions/readSkill";
+import { searchSkillsTool } from "@akho/contracts/tools/definitions/searchSkills";
+import { delegateWriteTool } from "@akho/contracts/tools/definitions/delegateWrite";
+import { delegateResearchTool } from "@akho/contracts/tools/definitions/delegateResearch";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";

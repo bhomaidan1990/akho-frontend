@@ -1,6 +1,6 @@
 import { createSelector } from "@reduxjs/toolkit";
-import { Tool } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { Tool } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import { DEFAULT_TOOL_SETTING } from "../slices/uiSlice";
 import { RootState } from "../store";
@@ -8,7 +8,7 @@ import {
   mcpModelCapabilityForModels,
   resolveFrontendMcpToolModalities,
 } from "../util/mcpModelCapability";
-import { isTrustedEnabledConnectedMcpServer } from "@continuedev/shared/context/mcp/mcpPresets";
+import { isTrustedEnabledConnectedMcpServer } from "@akho/contracts/context/mcp/mcpPresets";
 
 /**
  * Direct MCP schema budget in approximate tokens. An explicit
@@ -108,8 +108,7 @@ export const selectActiveTools = createSelector(
       }
 
       if (
-        (tool.function.name === BuiltInToolNames.TakeScreenshot ||
-          tool.function.name === BuiltInToolNames.ReadImage) &&
+        tool.function.name === BuiltInToolNames.ReadImage &&
         !chatSeesImages &&
         !imagesDescribed
       ) {

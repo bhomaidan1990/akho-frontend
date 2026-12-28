@@ -3,9 +3,9 @@ import {
   MagnifyingGlassIcon,
   PencilIcon,
 } from "@heroicons/react/24/outline";
-import { ToolCallState } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
-import { takeScreenshotTool } from "@continuedev/shared/tools/definitions/takeScreenshot";
+import { ToolCallState } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { readImageTool } from "@akho/contracts/tools/definitions/readImage";
 import { useState } from "react";
 import { useAppSelector } from "../../../redux/hooks";
 import { isDesktopShell } from "../../../util";
@@ -122,8 +122,8 @@ export function ToolCallDiv({
     const functionName = toolCallState.toolCall.function?.name;
     const tool =
       availableTools.find((tool) => functionName === tool.function.name) ??
-      (functionName === BuiltInToolNames.TakeScreenshot
-        ? takeScreenshotTool
+      (functionName === BuiltInToolNames.ReadImage
+        ? readImageTool
         : undefined);
     const icon =
       functionName && tool?.toolCallIcon

@@ -22,7 +22,7 @@ const editorModulePattern = modulePathPattern([
   "@tiptap",
   String.raw`prosemirror-[^\\/]+`,
 ]);
-const sharedEditModulePattern = /shared(?:\/|\\)edit(?:\/|\\)/;
+const sharedEditModulePattern = /contracts(?:\/|\\)edit(?:\/|\\)/;
 
 const markdownModulePattern = modulePathPattern([
   "lowlight",
@@ -49,6 +49,18 @@ const markdownModulePattern = modulePathPattern([
 export default defineConfig({
   // Webview assets must resolve relative to the script URL, not origin root.
   base: "./",
+  resolve: {
+    alias: [
+      {
+        find: /^@akho\/contracts$/,
+        replacement: resolve(import.meta.dirname, "contracts/index.ts"),
+      },
+      {
+        find: /^@akho\/contracts\/(.*)$/,
+        replacement: resolve(import.meta.dirname, "contracts/$1"),
+      },
+    ],
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -135,7 +147,7 @@ export default defineConfig({
   test: {
     // Playwright specs under e2e/ run in the browser workflow, not Vitest.
     include: [...configDefaults.include, "src/**/*.vitest.ts"],
-    exclude: [...configDefaults.exclude, "e2e/**"],
+    exclude: [...configDefaults.exclude, "e2e/**", "benchmark/**"],
     globals: true,
     environment: "jsdom",
     coverage: {

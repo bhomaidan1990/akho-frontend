@@ -1,9 +1,9 @@
-import { ModelDescription } from "@continuedev/shared";
+import { ModelDescription } from "@akho/contracts";
 import {
   modelSupportsImages,
   modelVisionSupport,
   visionLimitationMessage,
-} from "@continuedev/shared/llm/modelCapabilities";
+} from "@akho/contracts/llm/modelCapabilities";
 
 export function modelSeesImages(
   model: ModelDescription | null | undefined,

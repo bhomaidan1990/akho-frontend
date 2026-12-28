@@ -1,4 +1,4 @@
-import { parseConfigYaml } from "@continuedev/shared/config/yaml-schema/browser";
+import { parseConfigYaml } from "@akho/contracts/config/yaml-schema/browser";
 import {
   ArrowsPointingOutIcon,
   BookmarkIcon as BookmarkOutline,
@@ -12,13 +12,13 @@ import {
   RuleSource,
   RuleWithSource,
   SlashCommandDescWithSource,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import {
   DEFAULT_AGENT_SYSTEM_MESSAGE,
   DEFAULT_CHAT_SYSTEM_MESSAGE,
   DEFAULT_PLAN_SYSTEM_MESSAGE,
-} from "@continuedev/shared/llm/defaultSystemMessages";
-import { getRuleDisplayName } from "@continuedev/shared/llm/rules/rules-utils";
+} from "@akho/contracts/llm/defaultSystemMessages";
+import { getRuleDisplayName } from "@akho/contracts/llm/rules/rules-utils";
 import { useContext, useMemo, useState } from "react";
 import { DropdownButton } from "../../../components/DropdownButton";
 import AddRuleDialog from "../../../components/dialogs/AddRuleDialog";

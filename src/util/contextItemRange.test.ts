@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ContextItemWithId,
   RangeInFileWithContents,
-} from "@continuedev/shared";
+} from "@akho/contracts";
 import { ctxItemToRifWithContents } from "./contextItemRange";
 
 describe("ctxItemToRifWithContents", () => {

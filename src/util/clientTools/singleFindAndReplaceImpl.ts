@@ -1,6 +1,6 @@
-import { validateSingleEdit } from "@continuedev/shared/edit/searchAndReplace/findAndReplaceUtils";
-import { executeFindAndReplace } from "@continuedev/shared/edit/searchAndReplace/performReplace";
-import { validateSearchAndReplaceFilepath } from "@continuedev/shared/edit/searchAndReplace/validateArgs";
+import { validateSingleEdit } from "@akho/contracts/edit/searchAndReplace/findAndReplaceUtils";
+import { executeFindAndReplace } from "@akho/contracts/edit/searchAndReplace/performReplace";
+import { validateSearchAndReplaceFilepath } from "@akho/contracts/edit/searchAndReplace/validateArgs";
 import { v4 as uuid } from "uuid";
 import { applyForEditTool } from "../../redux/thunks/handleApplyStateUpdate";
 import { assertReadmeApproval } from "../../redux/thunks/readmeUpdate";

@@ -1,4 +1,4 @@
-import { ChatHistoryItem } from "@continuedev/shared";
+import { ChatHistoryItem } from "@akho/contracts";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";

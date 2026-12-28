@@ -1,4 +1,4 @@
-import type { MemorySuggestion } from "@continuedev/shared/contracts/memory";
+import type { MemorySuggestion } from "@akho/contracts/contracts/memory";
 import { act, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";

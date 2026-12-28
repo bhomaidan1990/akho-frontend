@@ -1,14 +1,14 @@
-import { Tool, ToolCallState } from "@continuedev/shared";
-import { BuiltInToolNames } from "@continuedev/shared/tools/builtIn";
+import { Tool, ToolCallState } from "@akho/contracts";
+import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
   coerceMcpArgsToSchema,
   validateMcpToolArgumentsDetailed,
-} from "@continuedev/shared/tools/mcpArgumentValidation";
+} from "@akho/contracts/tools/mcpArgumentValidation";
 import {
   isMcpSessionBoundTool,
   MASKED_MCP_SESSION_RECOVERY_VALUE,
-} from "@continuedev/shared/context/mcp/mcpSessionRecovery";
-import { redactSecrets } from "@continuedev/shared/util/errorReport";
+} from "@akho/contracts/context/mcp/mcpSessionRecovery";
+import { redactSecrets } from "@akho/contracts/util/errorReport";
 
 const MAX_DISPLAY_CHARS = 12000;
 const MAX_STRING_CHARS = 2000;
