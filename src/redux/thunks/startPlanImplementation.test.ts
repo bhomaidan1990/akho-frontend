@@ -242,6 +242,54 @@ describe("Plan research dispatch", () => {
     ).toEqual(["task-1", "task-2", "task-3"]);
   });
 
+  it("selects a dependency-aware frontier across completed and unready gaps, stopping at an unfinished non-research barrier", () => {
+    const task = (id: string, overrides: Partial<PlanTask> = {}): PlanTask => ({
+      id,
+      title: id,
+      description: id,
+      files: [],
+      status: "pending",
+      execution: "research",
+      ...overrides,
+    });
+    const frontierPlan: PlanDocument = {
+      ...researchPlan,
+      tasks: [
+        task("done", { status: "completed" }),
+        task("ready-1"),
+        task("waiting", { dependencies: ["ready-1"] }),
+        task("ready-2", { dependencies: ["done"] }),
+        task("ready-2"),
+        task("missing-dep", { dependencies: ["nope"] }),
+        task("ready-3", { status: "blocked" }),
+        task("barrier", { execution: "write" }),
+        task("after-barrier"),
+      ],
+    };
+
+    expect(
+      readyResearchBatch(frontierPlan, 0, 8).map((entry) => entry.id),
+    ).toEqual(["ready-1", "ready-2", "ready-3"]);
+    expect(
+      readyResearchBatch(frontierPlan, 0, 2).map((entry) => entry.id),
+    ).toEqual(["ready-1", "ready-2"]);
+    expect(readyResearchBatch(frontierPlan, 0, 0)).toEqual([]);
+    const afterBarrierDone: PlanDocument = {
+      ...frontierPlan,
+      tasks: frontierPlan.tasks.map((entry) =>
+        entry.id === "barrier" || entry.id === "ready-1"
+          ? { ...entry, status: "completed" as const }
+          : entry,
+      ),
+    };
+    expect(
+      readyResearchBatch(afterBarrierDone, 0, 8).map((entry) => entry.id),
+    ).toEqual(["waiting", "ready-2", "ready-3"]);
+    expect(
+      readyResearchBatch(afterBarrierDone, 7, 8).map((entry) => entry.id),
+    ).toEqual(["after-barrier"]);
+  });
+
   it("builds a validated read-only decomposition for multiple independent research tasks", () => {
     const args = buildResearchDispatchArguments(
       researchPlan,
@@ -1005,6 +1053,75 @@ describe("startPlanImplementation", () => {
     // Direct dispatch uses no model turn; only Plan validation runs.
     // There is no parent-model continuation after the worker result.
     expect(modelTurns).toBe(1);
+  });
+
+  it("dispatches the ready frontier around an unready research task, then revisits it without duplicates", async () => {
+    const { config, messenger, session, start, store } = setup(
+      undefined,
+      false,
+    );
+    const research = (id: string, dependencies?: string[]): PlanTask => ({
+      id,
+      title: `Research ${id}`,
+      description: `Research ${id}`,
+      files: ["src/settings.ts"],
+      status: "pending",
+      execution: "research",
+      dependencies,
+    });
+    const tasks = [
+      research("task-1"),
+      research("task-2", ["task-1"]),
+      research("task-3"),
+      research("task-4"),
+    ];
+    enableResearchWorkers(config, store);
+    store.dispatch(setPlan({ ...plan, tasks }));
+    messenger.llmStreamChat = async function* () {
+      const current = session();
+      if (
+        current.plan &&
+        !current.plan.currentTaskId &&
+        current.plan.tasks.every((task) => task.status === "completed")
+      ) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: "Plan dispatch turn" }] as any;
+      return undefined;
+    };
+    const dispatched: string[][] = [];
+    messenger.responseHandlers["tools/call"] = async (data) => {
+      const args = JSON.parse(data.toolCall.function.arguments);
+      const ids: string[] = args.plan
+        ? args.plan.subtasks.map((task: any) => task.id)
+        : args.tasks.map((task: any) => task.workerId);
+      dispatched.push(ids);
+      return {
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Settled worker snapshot",
+            content: JSON.stringify({
+              runId: `run-${dispatched.length}`,
+              createdAt: 1,
+              verificationOutcome: "PASS",
+              workers: ids.map((id) => researchWorker(id)),
+            }),
+          },
+        ],
+      } as any;
+    };
+
+    await start();
+
+    expect(dispatched).toEqual([["task-1", "task-3", "task-4"], ["task-2"]]);
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual([
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+    ]);
+    expect(session().plan?.status).toBe("completed");
   });
 
   it("persists partial research failure and never starts dependent or later tasks", async () => {

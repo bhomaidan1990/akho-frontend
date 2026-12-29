@@ -392,21 +392,30 @@ export function readyResearchBatch(
   maxTasks: number,
 ): PlanTask[] {
   const batch: PlanTask[] = [];
-  const batchLimit = Math.min(maxTasks, MAX_PLAN_RESEARCH_BATCH_SIZE);
+  const batchLimit = Math.max(
+    0,
+    Math.min(maxTasks, MAX_PLAN_RESEARCH_BATCH_SIZE),
+  );
+  const byId = new Map<string, PlanTask>();
+  for (const task of plan.tasks) {
+    if (!byId.has(task.id)) byId.set(task.id, task);
+  }
+  const seen = new Set<string>();
   for (
-    let index = startIndex;
+    let index = Math.max(0, startIndex);
     index < plan.tasks.length && batch.length < batchLimit;
     index++
   ) {
     const task = plan.tasks[index];
-    if (task.execution !== "research" || task.status === "completed") break;
+    if (task.status === "completed") continue;
+    // Ordered barrier: plan order is an implicit dependency.
+    if (task.execution !== "research") break;
+    if (seen.has(task.id)) continue;
+    seen.add(task.id);
     const dependenciesReady = (task.dependencies ?? []).every(
-      (dependency) =>
-        plan.tasks.find((candidate) => candidate.id === dependency)?.status ===
-        "completed",
+      (dependency) => byId.get(dependency)?.status === "completed",
     );
-    if (!dependenciesReady) break;
-    batch.push(task);
+    if (dependenciesReady) batch.push(task);
   }
   return batch;
 }
@@ -1372,7 +1381,7 @@ async function runPlanImplementation(
         plan.tasks.find((candidate) => candidate.id === dependency)?.status !==
         "completed",
     );
-    if (unmet.length) {
+    if (unmet.length && task.execution !== "research") {
       dispatch(
         setUserNotice({
           message: `Plan stopped at task ${index + 1} of ${plan.tasks.length}: "${task.title}" waits for unfinished dependencies. Later tasks were not started.`,
@@ -1399,15 +1408,43 @@ async function runPlanImplementation(
       );
       const workerToolAvailable =
         phaseAEnabled && researchToolConfigured && researchToolActive;
+      const parallelResearchEnabled =
+        getState().config.config.experimental?.enableDecompositionPlanning ===
+          true &&
+        getState().config.config.experimental?.enableParallelReadOnlyWorkers ===
+          true;
+      const batch = readyResearchBatch(
+        plan,
+        index,
+        parallelResearchEnabled ? DECOMPOSITION_CAPS.maxTasks : 1,
+      );
+      if (!batch.length) {
+        dispatch(
+          setUserNotice({
+            message: `Plan stopped at task ${index + 1} of ${plan.tasks.length}: "${task.title}" waits for unfinished dependencies. Later tasks were not started.`,
+            details: [
+              `Unfinished dependencies: ${unmet.join(", ")}`,
+              warningDetails,
+            ]
+              .filter(Boolean)
+              .join("\n"),
+          }),
+        );
+        return;
+      }
       if (!workerToolAvailable) {
         const reason = !phaseAEnabled
           ? "Read-only research workers are disabled in orchestration settings."
           : !researchToolConfigured
             ? "The Delegate Research tool is not configured."
             : "Delegate Research is disabled by the active tool or tool-group policy.";
-        const message = `Plan stopped at research task ${index + 1} of ${plan.tasks.length}: "${task.title}" was not dispatched. ${reason} Enable the required capability and resume the Plan. No single-agent fallback was started because its tool surface cannot be guaranteed to match the worker allowlist.`;
+        const blockedTask = batch[0];
+        const blockedIndex = plan.tasks.findIndex(
+          (entry) => entry.id === blockedTask.id,
+        );
+        const message = `Plan stopped at research task ${blockedIndex + 1} of ${plan.tasks.length}: "${blockedTask.title}" was not dispatched. ${reason} Enable the required capability and resume the Plan. No single-agent fallback was started because its tool surface cannot be guaranteed to match the worker allowlist.`;
         const persisted = await persistTaskState(
-          task.id,
+          blockedTask.id,
           "blocked",
           message,
           "pending",
@@ -1416,7 +1453,7 @@ async function runPlanImplementation(
         dispatch(
           setUserNotice({
             kind: "plan-failure",
-            title: `Plan stopped at research task ${index + 1} of ${plan.tasks.length}`,
+            title: `Plan stopped at research task ${blockedIndex + 1} of ${plan.tasks.length}`,
             progressDone: plan.tasks.filter(
               (entry) => entry.status === "completed",
             ).length,
@@ -1428,18 +1465,7 @@ async function runPlanImplementation(
         );
         return;
       }
-      const parallelResearchEnabled =
-        workerToolAvailable &&
-        getState().config.config.experimental?.enableDecompositionPlanning ===
-          true &&
-        getState().config.config.experimental?.enableParallelReadOnlyWorkers ===
-          true;
-      const batch = readyResearchBatch(
-        plan,
-        index,
-        parallelResearchEnabled ? DECOMPOSITION_CAPS.maxTasks : 1,
-      );
-      const tasksToRun = batch.length ? batch : [task];
+      const tasksToRun = batch;
       const taskSessionId = firstTask ? firstTaskSessionId : uuidv4();
       firstTask = false;
       lastTaskSessionId = taskSessionId;
@@ -1716,7 +1742,12 @@ async function runPlanImplementation(
         );
         return;
       }
-      index += tasksToRun.length - 1;
+      const earliestUnfinished = plan.tasks.findIndex(
+        (entry) => entry.status !== "completed",
+      );
+      if (earliestUnfinished >= 0 && earliestUnfinished <= index) {
+        index = earliestUnfinished - 1;
+      }
       continue;
     }
 

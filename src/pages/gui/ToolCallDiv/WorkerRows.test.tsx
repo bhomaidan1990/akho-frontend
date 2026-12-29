@@ -162,6 +162,89 @@ describe("WorkerRows", () => {
     );
   });
 
+  it("shows origin, objective, progress, outcome, and degraded recovery without expanding", () => {
+    const state = stateWithSnapshot(
+      [
+        {
+          ...baseWorker,
+          status: "blocked",
+          attempt: 2,
+          mode: "read",
+          scheduling: {
+            parallelEnabled: true,
+            origin: "ssh",
+            resourceLimit: 2,
+            poolKey: "model-host:ssh:gpu-host",
+            capacityStatus: "trusted",
+            usage: { contextTokens: 900, toolCalls: 1, tokens: 120 },
+          },
+          result: {
+            schemaVersion: 1,
+            status: "blocked",
+            summary: "Caller found, test path missing.",
+            findings: [],
+            filesRead: ["src/a.ts"],
+            blockers: ["No regression test exists."],
+          },
+        },
+      ],
+      {
+        persistence: {
+          durable: false,
+          degraded: true,
+          error: "Journal write failed.",
+        },
+      },
+    );
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={
+            {
+              ...state,
+              parsedArgs: {
+                plan: {
+                  objective: "Rename the port setting",
+                  subtasks: [
+                    {
+                      id: "w1",
+                      objective: "Trace callers: find every dispatch site",
+                    },
+                  ],
+                },
+              },
+            } as ToolCallState
+          }
+        />
+      </IdeMessengerContext.Provider>,
+    );
+
+    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
+      "Origin ssh",
+    );
+    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
+      "attempt 2",
+    );
+    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
+      "progress 1 tool call(s)",
+    );
+    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
+      "Objective: Trace callers: find every dispatch site",
+    );
+    expect(screen.getByTestId("worker-outcome-w1")).toHaveTextContent(
+      "Caller found, test path missing.",
+    );
+    expect(screen.getByTestId("worker-outcome-w1")).toHaveTextContent(
+      "No regression test exists.",
+    );
+    expect(screen.getByTestId("worker-recovery-w1")).toHaveTextContent(
+      "session-only",
+    );
+    expect(screen.getByTestId("worker-recovery-w1")).toHaveTextContent(
+      "Journal write failed.",
+    );
+  });
+
   it("shows cancelled workers gray, never as completed", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
@@ -185,7 +268,7 @@ describe("WorkerRows", () => {
     );
     const row = screen.getByTestId("worker-row-w1");
     expect(row.getAttribute("data-status")).toBe("cancelled");
-    expect(screen.getByText(/Cancelled/)).toBeTruthy();
+    expect(row).toHaveTextContent("Cancelled");
     expect(screen.queryByText("Cancel")).toBeNull();
   });
 

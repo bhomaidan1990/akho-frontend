@@ -79,6 +79,53 @@ function sessionTitle(session: RootState["session"]) {
     : session.title;
 }
 
+const RECOVERY_DETAIL =
+  "Recovery: interrupted run kept for inspection, not auto-restarted. Open it, then resume or stop explicitly.";
+
+function interruptedDetail(metadata: {
+  messageCount?: number;
+  workspaceDirectory: string;
+}): string {
+  return [
+    RECOVERY_DETAIL,
+    metadata.messageCount !== undefined
+      ? `${metadata.messageCount} message(s)`
+      : "",
+    metadata.workspaceDirectory,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+export function runLifecycleDetail(session: RootState["session"]): string {
+  const parts = [`Origin: ${session.mode} session`];
+  const plan = session.plan;
+  if (plan) {
+    const done = plan.tasks.filter(
+      (task) => task.status === "completed",
+    ).length;
+    parts.push(`Objective: ${plan.objective}`);
+    parts.push(`Progress: ${done}/${plan.tasks.length} plan task(s)`);
+    const current =
+      plan.tasks.find((task) => task.id === plan.currentTaskId) ??
+      plan.tasks.find((task) => task.status === "in_progress") ??
+      plan.tasks.find((task) => task.status === "blocked");
+    if (current) parts.push(`Current: ${current.title} (${current.status})`);
+  }
+  const error =
+    session.userNotices?.find((notice) => notice.level === "error")?.message ??
+    (session.userNotice?.level === "error"
+      ? session.userNotice.message
+      : undefined) ??
+    plan?.tasks.find((task) => task.status === "blocked")?.result;
+  if (error) parts.push(`Error: ${error}`);
+  if (session.interrupted) parts.push(RECOVERY_DETAIL);
+  if (session.unknownOutcomes?.length) {
+    parts.push(`Unknown outcomes: ${session.unknownOutcomes.join("; ")}`);
+  }
+  return parts.join(" · ");
+}
+
 function statusLabel(session: RootState["session"]) {
   const status = getRunStatus(session);
   return status === "waiting"
@@ -148,21 +195,25 @@ export function BackgroundRuns({
         title: sessionTitle(session),
         status: session.history.length ? getRunStatus(session) : undefined,
         label: session.history.length ? statusLabel(session) : "New",
+        detail: runLifecycleDetail(session),
         isCurrent,
         stoppable: !isCurrent && canStop(session),
         interrupted: false,
       };
     });
     tasks.push(
-      ...interrupted.map(({ sessionId, title }) => ({
-        id: sessionId,
-        title,
-        status: "blocked" as const,
-        label: "Interrupted",
-        isCurrent: false,
-        stoppable: true,
-        interrupted: true,
-      })),
+      ...interrupted.map(
+        ({ messageCount, sessionId, title, workspaceDirectory }) => ({
+          id: sessionId,
+          title,
+          status: "blocked" as const,
+          label: "Interrupted",
+          detail: interruptedDetail({ messageCount, workspaceDirectory }),
+          isCurrent: false,
+          stoppable: true,
+          interrupted: true,
+        }),
+      ),
     );
     const ids = tasks.map((task) => task.id);
     order.current = [
@@ -202,7 +253,7 @@ export function BackgroundRuns({
               type="button"
               aria-pressed={task.isCurrent}
               aria-label={`${task.isCurrent ? "Show" : "Open"} ${task.title}, ${task.label}`}
-              title={`${task.title}: ${task.label}`}
+              title={`${task.title}: ${task.label} · ${task.detail}`}
               onClick={() =>
                 task.isCurrent ? onShowCurrent() : void open(task.id)
               }
@@ -259,7 +310,7 @@ export function BackgroundRuns({
                     <span key={task.id} className="task-interrupted-item">
                       <button
                         type="button"
-                        title={`${task.title}: Interrupted`}
+                        title={`${task.title}: Interrupted · ${task.detail}`}
                         aria-label={`Open ${task.title}, Interrupted`}
                         onClick={() => void open(task.id)}
                       >
@@ -312,8 +363,12 @@ export function BackgroundRuns({
         const title = sessionTitle(session);
         const needsUser = ["approval", "review", "blocked"].includes(status);
         const label = statusLabel(session);
+        const detail = runLifecycleDetail(session);
         return (
-          <li key={session.id} className="flex items-center gap-2 text-xs">
+          <li
+            key={session.id}
+            className="flex flex-wrap items-center gap-2 text-xs"
+          >
             <button
               type="button"
               className={TITLE_CLASS}
@@ -345,39 +400,57 @@ export function BackgroundRuns({
                 Stop
               </button>
             )}
+            <span
+              className="basis-full truncate text-description"
+              data-testid={`run-lifecycle-${session.id}`}
+              title={detail}
+            >
+              {detail}
+            </span>
           </li>
         );
       })}
-      {interrupted.map(({ sessionId, title }) => (
-        <li key={sessionId} className="flex items-center gap-2 text-xs">
-          <button
-            type="button"
-            className={TITLE_CLASS}
-            aria-label={`Open ${title}, Interrupted`}
-            title={title}
-            onClick={() => void open(sessionId)}
+      {interrupted.map(
+        ({ messageCount, sessionId, title, workspaceDirectory }) => (
+          <li
+            key={sessionId}
+            className="flex flex-wrap items-center gap-2 text-xs"
           >
-            {title}
-          </button>
-          <span className="text-warning">Interrupted</span>
-          <button
-            type="button"
-            className={ACTION_CLASS}
-            aria-label={`Resume ${title}`}
-            onClick={() => void resume(sessionId)}
-          >
-            Resume
-          </button>
-          <button
-            type="button"
-            className={ACTION_CLASS}
-            aria-label={`Stop ${title}`}
-            onClick={() => void stopInterrupted(sessionId)}
-          >
-            Stop
-          </button>
-        </li>
-      ))}
+            <button
+              type="button"
+              className={TITLE_CLASS}
+              aria-label={`Open ${title}, Interrupted`}
+              title={title}
+              onClick={() => void open(sessionId)}
+            >
+              {title}
+            </button>
+            <span className="text-warning">Interrupted</span>
+            <button
+              type="button"
+              className={ACTION_CLASS}
+              aria-label={`Resume ${title}`}
+              onClick={() => void resume(sessionId)}
+            >
+              Resume
+            </button>
+            <button
+              type="button"
+              className={ACTION_CLASS}
+              aria-label={`Stop ${title}`}
+              onClick={() => void stopInterrupted(sessionId)}
+            >
+              Stop
+            </button>
+            <span
+              className="basis-full truncate text-description"
+              data-testid={`run-lifecycle-${sessionId}`}
+            >
+              {interruptedDetail({ messageCount, workspaceDirectory })}
+            </span>
+          </li>
+        ),
+      )}
     </ul>
   );
 }
