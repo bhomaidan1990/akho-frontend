@@ -293,7 +293,7 @@ export function DiagnosticsSection() {
                 setRepairId(event.target.value);
                 setPreview(null);
               }}
-              className="ml-2 rounded border border-solid border-description bg-transparent p-1"
+              className="ml-2 rounded border border-solid border-description bg-input p-1 text-input-foreground"
             >
               <option value="mcp-reconnect">Reconnect MCP server</option>
               <option value="mcp-disable">Disable MCP server</option>

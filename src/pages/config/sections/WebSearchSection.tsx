@@ -294,7 +294,7 @@ export function WebSearchSection() {
                 className={`flex flex-1 cursor-grab items-center gap-3 rounded-default border border-solid px-3 py-2 ${index === 0 ? "border-[#2fbf8f] bg-list-active" : "border-border bg-background"}`}
               >
                 <span
-                  className={`text-lg font-bold tabular-nums ${index === 0 ? "text-[#2fbf8f]" : "text-description-muted"}`}
+                  className={`text-lg font-bold tabular-nums ${index === 0 ? "text-[#5ff0b5]" : "text-description-muted"}`}
                 >
                   {String(index + 1).padStart(2, "0")}
                 </span>

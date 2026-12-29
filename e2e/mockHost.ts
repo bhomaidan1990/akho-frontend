@@ -202,6 +202,10 @@ export async function installMockHost(
             case "tools/preprocessArgs":
               content = { preprocessedArgs: undefined };
               break;
+            case "memory/list":
+            case "memory/suggestions":
+              content = [];
+              break;
             default:
               content = undefined;
           }

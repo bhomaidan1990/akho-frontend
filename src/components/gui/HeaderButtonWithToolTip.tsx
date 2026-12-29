@@ -43,9 +43,9 @@ const HeaderButtonWithToolTip = React.forwardRef<
         style={props.style}
         ref={ref}
         tabIndex={props.tabIndex}
-        aria-label={props.ariaLabel}
+        aria-label={props.ariaLabel ?? props.text}
         aria-pressed={props.ariaPressed}
-        title={props.ariaLabel}
+        title={props.ariaLabel ?? props.text}
       >
         {props.children}
       </HeaderButton>

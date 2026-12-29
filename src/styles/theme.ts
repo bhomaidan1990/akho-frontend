@@ -82,7 +82,7 @@ export const THEME_COLORS = {
   },
   "description-muted": {
     vars: ["--vscode-list-deemphasizedForeground"],
-    default: "#8c8c8c", // medium gray
+    default: "#a3adc2", // muted, AA on dark input
   },
   "input-background": {
     vars: ["--vscode-input-background"],
@@ -130,7 +130,7 @@ export const THEME_COLORS = {
       "--vscode-gitDecoration-addedResourceForeground",
       "--vscode-charts-green",
     ],
-    default: "#4caf50", // green
+    default: "#81c784", // green, AA on dark
   },
   warning: {
     vars: [

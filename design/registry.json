@@ -287,6 +287,601 @@
         "height": 920,
         "width": 1440
       }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Custom OpenAI-compatible provider"
+      ],
+      "component": "src/pages/config/sections/CustomProviderSection.tsx",
+      "designId": "settings.providers.connectForm",
+      "domAnchor": "Custom OpenAI-compatible provider",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29667a9b83a2",
+        "boardName": "T02 Settings, Connect a provider form",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-providers-connect.png",
+      "referenceSha256": "4059efb3ca46a5bb6885a8a3bee13ed4b949018f4e9d13a4cdf38527627753b8",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"User Settings\""
+      ],
+      "component": "src/pages/config/sections/UserSettingsSection.tsx",
+      "designId": "settings.generalAdvanced",
+      "domAnchor": "title=\"User Settings\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296687d77268",
+        "boardName": "T03 Settings, General and Advanced",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-general-advanced.png",
+      "referenceSha256": "fba9189b889ce19d47e2e35d55eb5788469261aeeb254654105a475f78a350b8",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Providers\""
+      ],
+      "component": "src/pages/config/sections/providers/ProvidersSection.tsx",
+      "designId": "settings.providers.usageDashboard",
+      "domAnchor": "title=\"Providers\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298311932de4",
+        "boardName": "T04 Settings, Providers usage dashboard",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-providers-usage.png",
+      "referenceSha256": "48fad71e83bd3095f611053bb09b9ffdc259be80f050dc4c6e5aedd3d1bbb7fb",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Read and search"
+      ],
+      "component": "src/pages/config/sections/ToolsSection.tsx",
+      "designId": "settings.tools.readSearch",
+      "domAnchor": "Read and search",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29831b45aba5",
+        "boardName": "T05 Settings, Tools read and search policies",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-tools-read-search.png",
+      "referenceSha256": "47deb4e84cf58ba5d8b0914549e84290865bf6fe3114c564699afb85715b907b",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Make changes"
+      ],
+      "component": "src/pages/config/sections/ToolsSection.tsx",
+      "designId": "settings.tools.makeChanges",
+      "domAnchor": "Make changes",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29836e5e0de6",
+        "boardName": "T06 Settings, Tools make changes policies",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-tools-make-changes.png",
+      "referenceSha256": "8d036d6c3ee89c004980b6ac1dd263848552539c26cf426afdc17555f02556d5",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Web search\""
+      ],
+      "component": "src/pages/config/sections/WebSearchSection.tsx",
+      "designId": "settings.webSearch",
+      "domAnchor": "title=\"Web search\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29838e29c4b3",
+        "boardName": "T07 Settings, Web search engines and reader",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-web-search.png",
+      "referenceSha256": "885357d957a0b37849edf0c23c5c23ee98bf497cc219cf2c28e5e26c9922e5b8",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Add server"
+      ],
+      "component": "src/pages/config/sections/McpSection.tsx",
+      "designId": "settings.mcpServers.serverCard",
+      "domAnchor": "Add server",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2983c5da08c0",
+        "boardName": "T09 Settings, MCP server card trust tools add form",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-mcp-server-card.png",
+      "referenceSha256": "6a6dda8503b5116bf214c507d50e2649d505b02bf855e00eded65048072c9aaf",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Rules\""
+      ],
+      "component": "src/pages/config/sections/RulesSection.tsx",
+      "designId": "settings.rulesPrompts",
+      "domAnchor": "title=\"Rules\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2983da5c17df",
+        "boardName": "T10 Settings, Rules and Prompts",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-rules-prompts.png",
+      "referenceSha256": "a0297394efd7b50a935fe0fd56e91b2ad3481718ad45d2a670878f4bcb0e6c70",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Memory\""
+      ],
+      "component": "src/pages/config/sections/MemorySection.tsx",
+      "designId": "settings.memory",
+      "domAnchor": "title=\"Memory\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2983e6a43d00",
+        "boardName": "T11 Settings, Memory scopes and facts",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-memory.png",
+      "referenceSha256": "4e38edf51abadaa53a46865e3ca58dfd50a9c6dee82a4ccfa2083dc0508210f2",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Diagnostics\""
+      ],
+      "component": "src/pages/config/sections/DiagnosticsSection.tsx",
+      "designId": "settings.diagnostics",
+      "domAnchor": "title=\"Diagnostics\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29842ae6fc24",
+        "boardName": "T12 Settings, Diagnostics monitoring repairs failures",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-diagnostics.png",
+      "referenceSha256": "b7fa78c244c2f6dd70fd6d23b4775bc22eb4905d4601a02ba602425a13c66289",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Permissions\""
+      ],
+      "component": "src/pages/config/sections/PermissionsSection.tsx",
+      "designId": "settings.permissions",
+      "domAnchor": "title=\"Permissions\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29843a2524c5",
+        "boardName": "T13 Settings, Permissions mode rules audit",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-permissions.png",
+      "referenceSha256": "f5a13349ccd5016bdc23ccb2cfac64343519465913aa03a9c6a94cbd358fb0a0",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Codebase search\""
+      ],
+      "component": "src/pages/config/sections/IndexingSettingsSection.tsx",
+      "designId": "settings.indexing",
+      "domAnchor": "title=\"Codebase search\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298448d78711",
+        "boardName": "T14 Settings, Context and indexing codebase search",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-indexing.png",
+      "referenceSha256": "24d69122584dd3c6f428382e231651fbba6f3fd4a0356e2feefd95f94935df5c",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Appearance\""
+      ],
+      "component": "src/pages/config/sections/UserSettingsSection.tsx",
+      "designId": "settings.appearance",
+      "domAnchor": "title=\"Appearance\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2984624ef293",
+        "boardName": "T15 Settings, Appearance user settings chat autocomplete",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-appearance.png",
+      "referenceSha256": "0b59d1aec079e5c814d9ab75143be265a1c81ec056ba2f267efa3db041f6aad2",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Experimental\""
+      ],
+      "component": "src/pages/config/sections/UserSettingsSection.tsx",
+      "designId": "settings.experimental",
+      "domAnchor": "title=\"Experimental\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29847496548b",
+        "boardName": "T16 Settings, Experimental orchestration",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-experimental.png",
+      "referenceSha256": "af2d2aa4620ecca5771118ad2d814ff99cf8390c2cdca973401adf6eb0092ef2",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Additional model roles"
+      ],
+      "component": "src/pages/config/sections/ModelsSection.tsx",
+      "designId": "settings.models.rolesCustomProvider",
+      "domAnchor": "Additional model roles",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29848952e6b4",
+        "boardName": "T17 Settings, Models tab chat roles custom provider",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-models-roles-custom-provider.png",
+      "referenceSha256": "918251d257a4976b19fdaed8db1d04a5e431ef8a1de4c0582de677863b8f1931",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Configs\""
+      ],
+      "component": "src/pages/config/sections/ConfigsSection.tsx",
+      "designId": "settings.configs",
+      "domAnchor": "title=\"Configs\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2984a80b620f",
+        "boardName": "T18 Settings, Configs profiles list",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-configs.png",
+      "referenceSha256": "1a7a25001e9d897a834af2330bf215ebf4809a8e6e1306f06196f51c46398416",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Help Center\""
+      ],
+      "component": "src/pages/config/sections/HelpSection.tsx",
+      "designId": "settings.help",
+      "domAnchor": "title=\"Help Center\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2984b36e185d",
+        "boardName": "T19 Settings, Help Center shortcuts",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-help.png",
+      "referenceSha256": "4a6b908963c98dfe60ce813a2c58a26b17f64b6729b4a76c77f54dce1bb7cfe8",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
     }
   ]
 }

@@ -87,7 +87,7 @@ function ConfigPage() {
   return (
     <div className="flex h-full flex-row overflow-hidden">
       {/* Vertical Sidebar - full height */}
-      <div className="flex w-12 flex-shrink-0 flex-col border-0 bg-vsc-background md:w-40">
+      <nav aria-label="Settings" className="flex w-12 flex-shrink-0 flex-col border-0 bg-vsc-background md:w-40">
         <div className="flex flex-1 flex-col overflow-y-auto border-b-0 border-l-0 border-r-2 border-t-0 border-solid border-r-border p-2 text-xs">
           {topTabSections.map((section) => (
             <React.Fragment key={section.id}>
@@ -120,10 +120,11 @@ function ConfigPage() {
 
           <AccountDropdown />
         </div>
-      </div>
+      </nav>
 
       {/* Main content area */}
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <h1 className="sr-only">Settings</h1>
         {/* Alert for small screens (sm and below) */}
         <div className="block px-4 py-4 sm:hidden">
           <Alert type="warning" className="max-w-md">
@@ -142,7 +143,7 @@ function ConfigPage() {
           <DeprecationBanner dismissable={true} />
           <div className="space-y-6 px-4 py-4">{section?.component}</div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

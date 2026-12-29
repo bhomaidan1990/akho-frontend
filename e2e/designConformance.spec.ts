@@ -4,7 +4,24 @@ import { installMockHost } from "./mockHost";
 
 // chat.composer.submit.running approved-target slice, browser surface.
 test.beforeEach(async ({ page }) => {
-  await installMockHost(page);
+  await installMockHost(page, [
+    {
+      type: "function",
+      displayTitle: "Read file",
+      readonly: true,
+      group: "Built-In",
+      defaultToolPolicy: "allowedWithoutPermission",
+      function: { name: "read_file", description: "Read a file", parameters: { type: "object" } },
+    },
+    {
+      type: "function",
+      displayTitle: "Edit file",
+      readonly: false,
+      group: "Built-In",
+      defaultToolPolicy: "allowedWithPermission",
+      function: { name: "edit_file", description: "Edit a file", parameters: { type: "object" } },
+    },
+  ]);
   await page.setViewportSize({ width: 1440, height: 920 });
   await page.goto("/");
   await expect(page.getByTestId("chat-main")).toBeVisible();
@@ -57,11 +74,7 @@ test("chat.composer.submit.running geometry token and axe", async ({ page }, tes
       }
     }
   }
-  expect(
-    results.violations.filter(
-      (v) => v.impact === "critical" || v.impact === "serious",
-    ),
-  ).toEqual([]);
+  expect(results.violations).toEqual([]);
 });
 
 test("chat.composer.submit.running shows Queue and Stop while streaming", async ({ page }) => {
@@ -108,6 +121,23 @@ const batchScreens = [
   { designId: "settings.mcpServers.presets", path: "/config?tab=mcp", heading: "MCP Servers", anchor: null },
   { designId: "history.list", path: "/history", heading: "History", anchor: "history-new-chat" },
   { designId: "dashboard.stats", path: "/dashboard", heading: "Dashboard", anchor: "dashboard-main" },
+  { designId: "settings.providers.connectForm", path: "/config?tab=models", heading: "Custom OpenAI-compatible provider", anchor: null },
+  { designId: "settings.generalAdvanced", path: "/config?tab=settings", heading: "User Settings", anchor: null },
+  { designId: "settings.providers.usageDashboard", path: "/config?tab=providers", heading: "Providers", anchor: null },
+  { designId: "settings.tools.readSearch", path: "/config?tab=tools", heading: "Read and search", anchor: null },
+  { designId: "settings.tools.makeChanges", path: "/config?tab=tools", heading: "Make changes", anchor: null },
+  { designId: "settings.webSearch", path: "/config?tab=websearch", heading: "Web search", anchor: null },
+  { designId: "settings.mcpServers.serverCard", path: "/config?tab=mcp", heading: "MCP Servers", anchor: null },
+  { designId: "settings.rulesPrompts", path: "/config?tab=rules", heading: "Rules", anchor: null },
+  { designId: "settings.memory", path: "/config?tab=memory", heading: "Memory", anchor: null },
+  { designId: "settings.diagnostics", path: "/config?tab=diagnostics", heading: "Diagnostics", anchor: null },
+  { designId: "settings.permissions", path: "/config?tab=permissions", heading: "Permissions", anchor: null },
+  { designId: "settings.indexing", path: "/config?tab=indexing", heading: "Codebase search", anchor: null },
+  { designId: "settings.appearance", path: "/config?tab=settings", heading: "Appearance", anchor: null },
+  { designId: "settings.experimental", path: "/config?tab=settings", heading: "Experimental", anchor: null },
+  { designId: "settings.models.rolesCustomProvider", path: "/config?tab=models", heading: "Models", anchor: null },
+  { designId: "settings.configs", path: "/config?tab=configs", heading: "Configs", anchor: null },
+  { designId: "settings.help", path: "/config?tab=help", heading: "Help Center", anchor: null },
 ] as const;
 
 for (const screen of batchScreens) {
@@ -123,9 +153,10 @@ for (const screen of batchScreens) {
       }, screen.path);
     }
     const target = screen.heading
-      ? page.getByRole("heading", { name: screen.heading, exact: true }).first()
+      ? page.getByRole("heading", { name: screen.heading }).first()
       : page.getByTestId(screen.anchor!);
     await expect(target).toBeVisible({ timeout: 15_000 });
+    await target.scrollIntoViewIfNeeded();
     const box = await target.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.x).toBeGreaterThanOrEqual(0);
@@ -136,8 +167,6 @@ for (const screen of batchScreens) {
       console.log(`axe ${screen.designId} ${v.id} (${v.impact},${v.nodes.length})`);
       for (const n of v.nodes.slice(0, 3)) console.log(`  ${JSON.stringify(n.target)} ${n.html.slice(0, 200)}`);
     }
-    expect(
-      results.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
-    ).toEqual([]);
+    expect(results.violations).toEqual([]);
   });
 }

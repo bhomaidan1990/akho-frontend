@@ -43,7 +43,7 @@ export default function HistoryPage() {
   }, [navigate, showDialog]);
 
   return (
-    <div
+    <main
       className="flex flex-1 flex-col overflow-auto"
       style={{ fontSize: getFontSize() }}
     >
@@ -73,6 +73,6 @@ export default function HistoryPage() {
         </button>
       </header>
       <History />
-    </div>
+    </main>
   );
 }
