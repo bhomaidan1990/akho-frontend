@@ -1,4 +1,4 @@
-// Permission modes: Manual, Smart, Autonomous session opt-in.
+// Permission modes: Manual, Smart, Autonomous.
 
 import type { ToolPolicy } from "../terminalSecurity";
 import { BuiltInToolNames } from "../builtIn";
@@ -409,10 +409,11 @@ export function decidePermission(input: PermissionInput): PermissionDecision {
   if (matching.some((rule) => rule.decision === "deny")) {
     return decide("disabled", "remembered-deny");
   }
-  // Registry-flagged tools ask outside Autonomous. Session opt-in is the approval; remembered
+  // Registry-flagged tools ask outside Autonomous. Selected Autonomous mode is the approval; remembered
   const alwaysAsk = toolSetting(input.toolName)?.askOutsideAutonomous === true;
-  const autonomousActive =
-    input.mode === "autonomous" && input.autonomousOptedIn;
+  // Selecting Autonomous is the opt-in; authorization is the selected
+  // permission mode plus tool policy plus remembered rules only.
+  const autonomousActive = input.mode === "autonomous";
   if (
     autonomousActive &&
     (input.isMcp ||
@@ -451,22 +452,8 @@ export function decidePermission(input: PermissionInput): PermissionDecision {
   switch (input.mode) {
     case "manual":
       return decide("allowedWithPermission", "manual-ask");
-    case "autonomous": {
-      if (!input.autonomousOptedIn) {
-        // Fail closed: no opt-in for this session, behave like Smart.
-        if (explicitToolAsk) {
-          return decide("allowedWithPermission", "explicit-tool-ask");
-        }
-        if (risk === "read") {
-          return decide("allowedWithoutPermission", "smart-read-auto");
-        }
-        if (explicitToolAuto) {
-          return decide("allowedWithoutPermission", "explicit-tool-auto");
-        }
-        return decide("allowedWithPermission", "autonomous-not-opted-in");
-      }
+    case "autonomous":
       return decide("allowedWithoutPermission", "autonomous-auto");
-    }
     case "smart": {
       if (explicitToolAsk) {
         return decide("allowedWithPermission", "explicit-tool-ask");

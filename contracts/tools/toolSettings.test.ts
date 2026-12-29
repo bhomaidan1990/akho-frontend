@@ -181,6 +181,29 @@ describe("risk classification by actual effect", () => {
     }
   });
 
+  it("selected Autonomous mode has zero prompts even when session opt-in flag is stale", () => {
+    for (const name of ["run_terminal_command", "terminal_session", "interactive_terminal", "delegate_write"]) {
+      expect(
+        decidePermission({
+          mode: "autonomous",
+          autonomousOptedIn: false,
+          toolName: name,
+          basePolicy: "allowedWithPermission",
+          defaultToolPolicy: "allowedWithPermission",
+        }).policy,
+      ).toBe("allowedWithoutPermission");
+    }
+    expect(
+      decidePermission({
+        mode: "autonomous",
+        autonomousOptedIn: false,
+        toolName: "run_terminal_command",
+        basePolicy: "disabled",
+        defaultToolPolicy: "allowedWithPermission",
+      }).policy,
+    ).toBe("disabled");
+  });
+
   it("user explicit ask override wins over Smart read auto", () => {
     expect(
       decidePermission({

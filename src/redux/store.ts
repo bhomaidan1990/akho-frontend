@@ -48,8 +48,8 @@ const saveSubsetFilters = [
     // permissionAuditLog intentionally NOT persisted (slice 3D): the
     // durable, hash-chained core audit log is the source of truth; the
     // redux copy is a session-only cache.
-    // autonomousOptInSessionId intentionally NOT persisted: Autonomous
-    // requires a fresh explicit opt-in every session.
+    // autonomousOptInSessionId is legacy and not persisted: the
+    // persisted permissionMode selection is the Autonomous opt-in.
   ]),
   createFilter("indexing", []),
   createFilter("tabs", ["tabs"]),

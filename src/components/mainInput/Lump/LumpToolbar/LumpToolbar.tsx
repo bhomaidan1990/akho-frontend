@@ -47,10 +47,7 @@ export function LumpToolbar() {
   const isInEdit = useAppSelector((state) => state.session.isInEdit);
   const pendingToolCalls = useAppSelector(selectPendingToolCalls);
   const autonomousActive = useAppSelector(
-    (state) =>
-      state.ui.permissionMode === "autonomous" &&
-      state.ui.autonomousOptInSessionId !== null &&
-      state.ui.autonomousOptInSessionId === state.session.id,
+    (state) => state.ui.permissionMode === "autonomous",
   );
   useEffect(() => {
     if (!autonomousActive || isStreaming || pendingToolCalls.length === 0) {

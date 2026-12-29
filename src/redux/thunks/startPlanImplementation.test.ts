@@ -664,6 +664,26 @@ describe("Plan research dispatch", () => {
     expect(partial.get("task-2")?.result).toContain("independently verified");
   });
 
+  it("accepts a truncated result when checks PASS and verified evidence locations remain", () => {
+    const worker = (workerId: string, verified: boolean) => ({
+      workerId, status: "completed", title: workerId, modelTitle: "Model", modelLocation: "Local",
+      elapsedMs: 1, tokensUsed: 1, contextTokens: 1, toolsAllowed: [], toolsCalled: [], validationFailures: 0,
+      verificationOutcome: "PASS",
+      result: { schemaVersion: 1, status: "completed", summary: "Verified findings, extra detail omitted.", truncated: true,
+        findings: [{ claim: "Claim", evidence: [{ path: "src/settings.ts", line: 42, observation: "Verified.", verified }] }],
+        filesRead: ["src/settings.ts"], blockers: [] },
+    });
+    const mapped = mapPlanResearchWorkerResults([researchPlan.tasks[0]], {
+      runId: "run-truncated", createdAt: 1, verificationOutcome: "PASS", workers: [worker("task-1", true)],
+    } as any);
+    expect(mapped.get("task-1")?.status).toBe("completed");
+    expect(mapped.get("task-1")?.result).toContain("omitted by the shared result budget");
+    const incomplete = mapPlanResearchWorkerResults([researchPlan.tasks[0]], {
+      runId: "run-truncated-incomplete", createdAt: 1, verificationOutcome: "PASS", workers: [worker("task-1", false)],
+    } as any);
+    expect(incomplete.get("task-1")?.status).toBe("blocked");
+  });
+
   it("does not accept completed claims without verified evidence or after run verification blocks", () => {
     const worker = {
       workerId: "task-1",
@@ -2436,9 +2456,10 @@ describe("plan handover integration", () => {
     expect(session().plan?.tasks[0].status).toBe("blocked");
   });
   it("duplicate dispatch of same plan is rejected while running", async () => {
-    const { start, store } = setup();
+    const { session, start, store } = setup();
     const first = start();
-    await expect(store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap()).rejects.toThrow();
+    await expect(store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap()).rejects.toThrow("already running");
+    expect(session().userNotice?.message).toContain("already running");
     await first;
   });
   it("each sub-task gets a fresh window and provider token table, task 2 starts near seed", async () => {

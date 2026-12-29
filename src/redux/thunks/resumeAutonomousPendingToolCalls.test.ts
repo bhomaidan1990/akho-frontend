@@ -123,7 +123,7 @@ describe("resumeAutonomousPendingToolCalls", () => {
     ]);
   });
 
-  it("does not resume when the session opt-in has been revoked", async () => {
+  it("does not resume when Autonomous has been revoked", async () => {
     const { store } = setup();
     store.dispatch({ type: "ui/setPermissionMode", payload: "smart" });
 

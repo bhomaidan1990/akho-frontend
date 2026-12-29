@@ -18,11 +18,8 @@ import { executeAutoApprovedToolCalls } from "./executeAutoApprovedToolCalls";
 const resumingSessions = new Set<string>();
 
 function isAutonomousForCurrentSession(state: RootState): boolean {
-  return (
-    state.ui.permissionMode === "autonomous" &&
-    state.ui.autonomousOptInSessionId !== null &&
-    state.ui.autonomousOptInSessionId === state.session.id
-  );
+  // Selecting Autonomous is the opt-in, in every session.
+  return state.ui.permissionMode === "autonomous";
 }
 
 export const resumeAutonomousPendingToolCalls = createAsyncThunk<

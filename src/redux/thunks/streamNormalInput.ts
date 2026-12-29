@@ -180,9 +180,7 @@ export function resolveToolAuthorization(input: {
   );
   return {
     permissionMode: sanitizePermissionMode(input.permissionMode),
-    autonomousOptedIn:
-      input.autonomousOptInSessionId != null &&
-      input.autonomousOptInSessionId === input.sessionId,
+    autonomousOptedIn: sanitizePermissionMode(input.permissionMode) === "autonomous",
     delegateResearchPolicy:
       input.toolSettings?.[BuiltInToolNames.DelegateResearch] ??
       delegateTool?.defaultToolPolicy ??
@@ -1174,8 +1172,7 @@ export const streamNormalInput = createAsyncThunk<
         mode: sanitizePermissionMode(state3.ui.permissionMode),
         rules: state3.ui.permissionRules ?? [],
         autonomousOptedIn:
-          state3.ui.autonomousOptInSessionId !== null &&
-          state3.ui.autonomousOptInSessionId === state3.session.id,
+          sanitizePermissionMode(state3.ui.permissionMode) === "autonomous",
         sessionId: state3.session.id,
         // Frontend adapter for the shared derivation contract:
         // separate booleans, missing modelsByRole.chat is both

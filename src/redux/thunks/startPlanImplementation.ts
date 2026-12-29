@@ -626,7 +626,10 @@ export function mapPlanResearchWorkerResults(
     const result = worker.result;
     const verifiedEvidence =
       result?.findings.some((finding) =>
-        finding.evidence.some((evidence) => evidence.verified === true),
+        finding.evidence.some(
+          (evidence) =>
+            evidence.verified === true && evidence.path.trim().length > 0,
+        ),
       ) ?? false;
     const workerVerificationFailed =
       worker.verificationOutcome !== undefined &&
@@ -635,7 +638,9 @@ export function mapPlanResearchWorkerResults(
       worker.status === "completed" &&
       result?.status === "completed" &&
       result.blockers.length === 0 &&
-      result.truncated !== true &&
+      // Truncation alone does not reject: the flag stays visible in the
+      // summary, and acceptance still requires verified evidence
+      // locations plus passing worker and run verification below.
       verifiedEvidence &&
       !workerVerificationFailed;
     const reason =
@@ -648,9 +653,7 @@ export function mapPlanResearchWorkerResults(
             `Worker result status was "${result?.status ?? "missing"}".`
           : result.blockers.length > 0
             ? result.blockers.join("; ")
-            : result.truncated === true
-              ? "Worker evidence was truncated by the bounded result contract. Review or split the task before accepting completion."
-              : !verifiedEvidence
+            : !verifiedEvidence
                 ? "Worker did not return independently verified file evidence. Re-run or narrow the task; its completion claim is not accepted."
                 : workerVerificationFailed
                   ? `Worker verification is ${worker.verificationOutcome}; its result is not accepted as completed.`
@@ -2705,19 +2708,41 @@ export const startPlanImplementation = createAsyncThunk<
   "session/startPlanImplementation",
   async (arg, { dispatch, getState, extra }) => {
     const key = runningPlanKey(getState().session);
+    if (!key) {
+      dispatch(
+        setUserNotice({
+          level: "error",
+          message: "Could not start the implementation: no plan is loaded in this session.",
+        }),
+      );
+      throw new Error("No plan is loaded in this session.");
+    }
+    if (runningPlans.has(key)) {
+      // Dispatch guard preserved, but never silent: Resume and mode
+      // switch callers fire and forget, so the notice is the feedback.
+      dispatch(
+        setUserNotice({
+          message:
+            "Plan implementation is already running for this plan. The duplicate dispatch was not started; wait for the current run to settle, then use Resume for an explicit retry.",
+        }),
+      );
+      throw new Error("Plan implementation is already running for this plan.");
+    }
+    runningPlans.add(key);
     try {
       await runPlanImplementation(dispatch, getState, extra, arg?.explicitRetry === true);
+    } catch (error) {
+      dispatch(
+        setUserNotice({
+          level: "error",
+          message: "Could not start the implementation.",
+          details: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      throw error;
     } finally {
-      if (key) runningPlans.delete(key);
+      runningPlans.delete(key);
     }
-  },
-  {
-    condition: (_, { getState }) => {
-      const key = runningPlanKey(getState().session);
-      if (!key || runningPlans.has(key)) return false;
-      runningPlans.add(key);
-      return true;
-    },
   },
 );
 

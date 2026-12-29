@@ -135,12 +135,12 @@ describe("sender tool authorization contract", () => {
     expect(auth.toolModeAccess.plan).toEqual(["read", "write"]);
     expect(auth.effectiveTools).toEqual(["read_file"]);
   });
-  it("autonomous opt-in only for matching session", () => {
+  it("selected Autonomous mode opts in every session", () => {
     const auth = resolveToolAuthorization({
       sessionId: "s1", permissionMode: "autonomous", autonomousOptInSessionId: "other",
       toolSettings: {}, permissionRules: [], toolModeAccess: {}, requestTools: [],
     });
-    expect(auth.autonomousOptedIn).toBe(false);
+    expect(auth.autonomousOptedIn).toBe(true);
     expect(auth.delegateResearchPolicy).toBe("allowedWithPermission");
     expect(auth.toolModeAccess.chat).toEqual(["read"]);
   });

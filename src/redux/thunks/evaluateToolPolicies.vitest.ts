@@ -1297,10 +1297,10 @@ describe("permission modes integration", () => {
     expect(result.auditEntry?.argSummary).toBe("args: filepath");
   });
 
-  it("autonomous without session opt-in asks; with opt-in auto-approves shell", async () => {
+  it("selected Autonomous auto-approves shell regardless of stale session flag", async () => {
     const shell = builtIn("run_terminal_command", "allowedWithPermission");
     for (const [optedIn, expected] of [
-      [false, "allowedWithPermission"],
+      [false, "allowedWithoutPermission"],
       [true, "allowedWithoutPermission"],
     ] as const) {
       const result = await evaluateToolPolicy(
