@@ -170,3 +170,70 @@ for (const screen of batchScreens) {
     expect(results.violations).toEqual([]);
   });
 }
+
+async function expectAxeClean(page: any, label: string) {
+  const results = await new AxeBuilder({ page }).analyze();
+  for (const v of results.violations) {
+    console.log("axe", label, v.id, v.impact, v.nodes.length);
+    for (const n of v.nodes.slice(0, 3)) console.log(JSON.stringify(n.target), n.html.slice(0, 200));
+  }
+  expect(results.violations).toEqual([]);
+}
+
+async function expectInsideViewport(locator: any) {
+  const box = await locator.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.y).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(1440);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(920);
+}
+
+test("chat.composer.toolbar.states idle disabled, text enabled, mode model context visible", async ({ page }) => {
+  const submit = page.getByTestId("submit-input-button");
+  await expect(submit).toBeDisabled();
+  await expect(page.getByTestId("mode-select-button")).toBeVisible();
+  await expect(page.getByTestId("model-select-button")).toBeVisible();
+  await expectInsideViewport(page.getByTestId("mode-select-button"));
+  await expectInsideViewport(page.getByTestId("model-select-button"));
+  await expectInsideViewport(submit);
+  const editor = page.getByTestId("continue-input-box-main-editor-input").locator("[contenteditable=true]").first();
+  await editor.fill("Toolbar state check");
+  await expect(submit).toBeEnabled();
+  await expect(submit).toContainText("Send");
+  await expectAxeClean(page, "chat.composer.toolbar.states");
+});
+
+test("menus.composer.modeModelSlash mode model and slash menus open and Escape closes", async ({ page }) => {
+  await page.getByTestId("mode-select-button").click();
+  await expect(page.getByRole("option", { name: /Chat .*mode/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Plan mode/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Agent mode/ })).toBeVisible();
+  await expectInsideViewport(page.getByRole("option", { name: /Agent mode/ }));
+  await expectAxeClean(page, "menus.composer.modeModelSlash mode");
+  await page.getByRole("listbox").press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await page.getByTestId("model-select-button").click();
+  await expect(page.getByRole("option", { name: /E2E Mock Model/ })).toBeVisible();
+  await expectAxeClean(page, "menus.composer.modeModelSlash model");
+  await page.getByRole("listbox").press("Escape");
+  await expect(page.getByRole("option")).toHaveCount(0);
+  const editor = page.getByTestId("continue-input-box-main-editor-input").locator("[contenteditable=true]").first();
+  await editor.click();
+  await page.keyboard.type("/");
+  await expect(page.getByTestId("slash-command-dropdown-item").first()).toContainText("compact");
+  await expectInsideViewport(page.getByTestId("slash-command-dropdown-item").first());
+  await page.keyboard.press("Escape");
+});
+
+test("config.chatTabs.sections tabs switch sections", async ({ page }) => {
+  await page.evaluate(() => {
+    window.dispatchEvent(new MessageEvent("message", { data: { messageType: "navigateTo", messageId: "design-nav-h02", data: { path: "/config?tab=models" } }, origin: window.location.origin }));
+  });
+  await expect(page.getByRole("navigation", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Models" }).first()).toBeVisible();
+  await expectInsideViewport(page.getByRole("navigation", { name: "Settings" }));
+  await page.getByText("Tools", { exact: true }).first().click();
+  await expect(page.getByRole("heading", { name: "Read and search" })).toBeVisible({ timeout: 15_000 });
+  await expectAxeClean(page, "config.chatTabs.sections");
+});

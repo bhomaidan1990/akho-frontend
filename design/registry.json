@@ -882,6 +882,125 @@
         "height": 920,
         "width": 1440
       }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "ModeSelect",
+        "ModelSelect",
+        "ContextStatus",
+        "bg-[#128663]"
+      ],
+      "component": "src/components/mainInput/InputToolbar.tsx",
+      "designId": "chat.composer.toolbar.states",
+      "domAnchor": "data-testid=\"submit-input-button\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296db60dd220",
+        "boardName": "C03 Composer, toolbar, mode model context states",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
+        "pageName": "05 Chat"
+      },
+      "reference": "design/reference/chat-composer-toolbar-states.png",
+      "referenceSha256": "a78a414c222cfa700294d532751e0740a14fd6c1299436e8aa056920633ecece",
+      "states": [
+        "idle-empty-disabled",
+        "idle-text-send",
+        "mode-model-context-visible"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "mode: read-only tools only; shell and write tools disabled",
+        "Plan mode",
+        "Agent mode",
+        "for next mode"
+      ],
+      "component": "src/components/ModeSelect/ModeSelect.tsx",
+      "designId": "menus.composer.modeModelSlash",
+      "domAnchor": "data-testid=\"mode-select-button\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296dfec42415",
+        "boardName": "M03 Composer menus, mode model slash mention",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-29643b91bbd2",
+        "pageName": "07 Menus dialogs popups"
+      },
+      "reference": "design/reference/composer-menus.png",
+      "referenceSha256": "cf83961a67317e0dcf21ef300135c9420b0347aa3ee59b88ffd38f6ccb3f6eba",
+      "states": [
+        "mode-menu-open",
+        "model-menu-open",
+        "slash-menu-open",
+        "escape-closes"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "getAllTabs",
+        "data-config-tab",
+        "/config?tab="
+      ],
+      "component": "src/pages/config/index.tsx",
+      "designId": "config.chatTabs.sections",
+      "domAnchor": "aria-label=\"Settings\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296c0e7df400",
+        "boardName": "H02 Chat config, tabs and sections (desktop settings overlay)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd46d8a",
+        "pageName": "06 Chat config and history"
+      },
+      "reference": "design/reference/chat-config-tabs.png",
+      "referenceSha256": "e4247f6acc1bfef41b777af48307f705c8c157ec246668e6c455c45529401aa6",
+      "states": [
+        "models-tab",
+        "tools-tab-switch"
+      ],
+      "surface": "config",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
     }
   ]
 }
