@@ -107,7 +107,7 @@ export class IdeMessenger implements IIdeMessenger {
     } catch {
       // Backend may still accept the socket with its default workspace.
     }
-    if (this.closed) return;
+    if (this.closed || typeof window === "undefined") return;
     const base = backendUrl
       ? backendUrl.replace(/^http/, "ws")
       : `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`;
