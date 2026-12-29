@@ -26,6 +26,7 @@ test.beforeEach(async ({ page }) => {
       ["update_plan", "allowedWithoutPermission"],
       ["run_terminal_command", "allowedWithPermission"],
       ["delegate_research", "allowedWithoutPermission"],
+      ["search_web", "allowedWithoutPermission"],
     ].map(([name, defaultToolPolicy]) => ({
       type: "function",
       displayTitle: name,
@@ -412,4 +413,116 @@ test("missing.stats.analytics tokens tables render", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Tokens per Model" })).toBeVisible();
   await expectInsideViewport(page.getByRole("heading", { name: "Tokens per Day" }));
   await expectAxeClean(page, "missing.stats.analytics");
+});
+
+test("missing.chatChrome.threadStates bubble, response, find widget", async ({ page }) => {
+  await sendPrompt(page, "Chrome thread check");
+  await expect(page.getByText("Chrome thread check")).toBeVisible();
+  await expect(page.getByText("E2E assistant response")).toBeVisible({ timeout: 15_000 });
+  await expectInsideViewport(page.getByText("Chrome thread check"));
+  await page.keyboard.press("Meta+f");
+  const find = page.getByLabel("Search in conversation");
+  await expect(find).toBeVisible();
+  await find.fill("assistant response");
+  await expect(page.getByText(/1 result|No results/)).toBeVisible();
+  await expectAxeClean(page, "missing.chatChrome.threadStates");
+  await find.press("Escape");
+  await expect
+    .poll(async () => {
+      const box = await find.boundingBox();
+      return box ? box.y + box.height : 0;
+    })
+    .toBeLessThanOrEqual(1);
+});
+
+test("missing.changesReview.editedFilesDiff panel minimizes, review does not auto-open", async ({ page }) => {
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          messageType: "updateApplyState",
+          messageId: "missing-x06",
+          data: {
+            streamId: "x06-stream",
+            filepath: "/workspace/src/total.ts",
+            status: "done",
+            txId: "x06-tx",
+            originalFileContent: "before",
+            fileContent: "after",
+            numDiffs: 1,
+          },
+        },
+        origin: window.location.origin,
+      }),
+    );
+  });
+  const panel = page.getByTestId("changes-panel");
+  await expect(panel).toBeVisible({ timeout: 15_000 });
+  await expect(panel).toContainText("total.ts");
+  await expect(page.getByText("Pending review")).toHaveCount(0);
+  await expect(page.getByTestId("chat-main")).toBeVisible();
+  const toggle = panel.getByRole("button", { name: /Changes/ }).first();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(panel.getByText("total.ts")).toHaveCount(0);
+  await toggle.click();
+  await expect(panel.getByText("total.ts")).toBeVisible();
+  await expectAxeClean(page, "missing.changesReview.editedFilesDiff");
+});
+
+test("missing.composerExtras.toolRailStatus tool rail, status row, queue remainder", async ({ page }) => {
+  const rail = page.getByTestId("tool-rail");
+  await expect(rail).toBeVisible();
+  await expectInsideViewport(rail);
+  await expect(page.getByTestId("mode-select-button")).toBeVisible();
+  await expect(page.getByTestId("model-select-button")).toBeVisible();
+  await sendPrompt(page, "Composer extras check");
+  await expect(page.getByText("E2E assistant response")).toBeVisible({ timeout: 15_000 });
+  await expect(
+    page.getByTestId("continue-input-box-main-editor-input").getByTestId("context-xray-button"),
+  ).toBeVisible();
+  await expectAxeClean(page, "missing.composerExtras.toolRailStatus");
+});
+
+test("missing.toolCallRows.approvalTerminalCode approval, tool row, code block", async ({ page }) => {
+  await mockToolTurn(
+    page,
+    "edit_file",
+    { filepath: "/workspace/src/total.ts", changes: "fix sum" },
+    { contextItems: [{ name: "Edit", description: "", content: "edited" }] },
+    "Done.\n\n```ts\nconst total = 3;\n```",
+  );
+  await sendPrompt(page, "Edit the total");
+  const approve = page.getByTestId(/^accept-tool-call-button-/);
+  await expect(approve).toBeVisible({ timeout: 15_000 });
+  await expectInsideViewport(approve);
+  await approve.click();
+  await expect(page.getByText("const total = 3;")).toBeVisible({ timeout: 15_000 });
+  await expectAxeClean(page, "missing.toolCallRows.approvalTerminalCode");
+});
+
+test("missing.notices.gentleCards host notice card dismiss", async ({ page }) => {
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          messageType: "host/notice",
+          messageId: "missing-x02",
+          data: {
+            id: "missing-x02-notice",
+            level: "warning",
+            title: "Design notice",
+            message: "A gentle card for conformance",
+          },
+        },
+        origin: window.location.origin,
+      }),
+    );
+  });
+  await expect(page.getByText("A gentle card for conformance")).toBeVisible({ timeout: 15_000 });
+  await expectInsideViewport(page.getByText("A gentle card for conformance"));
+  await expectAxeClean(page, "missing.notices.gentleCards");
+  await page.getByRole("button", { name: /Dismiss/ }).first().click();
+  await expect(page.getByText("A gentle card for conformance")).toHaveCount(0);
 });

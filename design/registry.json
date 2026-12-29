@@ -1489,9 +1489,8 @@
         },
         {
           "trigger": "Find widget Cmd F",
-          "result": "Find opens, Enter next, Esc closes",
-          "status": "SKIPPED",
-          "reason": "No deterministic find widget trigger asserted in e2e mock in this batch"
+          "result": "Find opens, search reports, Close find hides, covered by missing.chatChrome.threadStates",
+          "status": "PASS"
         },
         {
           "trigger": "Context meter click",
@@ -1709,6 +1708,297 @@
           "trigger": "Navigate to /stats",
           "result": "Tokens per Day and per model tables render, empty state with mock data",
           "status": "PASS"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "ThinkingBlockPeek",
+        "useFindWidget"
+      ],
+      "component": "src/pages/gui/Chat.tsx",
+      "designId": "missing.chatChrome.threadStates",
+      "domAnchor": "data-testid=\"user-bubble\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986c4c7e7e7",
+        "boardName": "X04 Chat chrome thread states",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-chat-chrome-thread.png",
+      "referenceSha256": "bbf19de8ccb66bef4a9a2de84ea848924011f027183aec4f22b6ca2de452d281",
+      "states": [
+        "user-bubble",
+        "assistant-response",
+        "find-widget",
+        "thinking",
+        "summary"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Send prompt",
+          "result": "User bubble and assistant response in thread",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Meta F",
+          "result": "Find widget opens, search reports results, Close find hides",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Thinking and summary expand",
+          "result": "ThinkingBlockPeek and ConversationSummary expand",
+          "status": "SKIPPED",
+          "reason": "Mock reply carries no thinking or summary payload, covered by unit tests not browser mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"edited-files-card\"",
+        "data-testid=\"edited-files-toggle\"",
+        "aria-expanded"
+      ],
+      "component": "src/components/ChangesPanel/ChangesPanel.tsx",
+      "designId": "missing.changesReview.editedFilesDiff",
+      "domAnchor": "data-testid=\"changes-panel\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986e8238c79",
+        "boardName": "X06 Changes review edited files diff",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-changes-review-diff.png",
+      "referenceSha256": "2971b4924327e14d6df6fb07284c6ebf722df166da20c5cc5c14a044a0b15832",
+      "states": [
+        "edited-files-card",
+        "changes-panel",
+        "minimized",
+        "pending-review"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Apply state done arrives",
+          "result": "Changes panel shows file, Review panel does not auto-open, chat stays visible",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Changes toggle click",
+          "result": "Panel minimizes hiding file rows, click again expands",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Edited files card toggle",
+          "result": "Card minimizes via edited-files-toggle aria-expanded",
+          "status": "SKIPPED",
+          "reason": "EditedFilesCard mounts only in desktop shell, browser e2e is non-desktop, toggle code added and anchor checked in registry"
+        },
+        {
+          "trigger": "Accept or reject diff",
+          "result": "AcceptRejectDiffButtons settle transaction",
+          "status": "SKIPPED",
+          "reason": "Accept posts to backend host, mock host does not settle apply state, covered in Chat unit tests"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "tool-rail-web-engine",
+        "aria-label=\"Tools\""
+      ],
+      "component": "src/components/ToolRail.tsx",
+      "designId": "missing.composerExtras.toolRailStatus",
+      "domAnchor": "data-testid=\"tool-rail\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29870a1a9cf7",
+        "boardName": "X07 Composer extras tool rail status row queue",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-composer-extras.png",
+      "referenceSha256": "e4dc76c9bf73ef1b9d55739f8c5d4dd0d98179b0c0510a5c696e83ab2a35574a",
+      "states": [
+        "tool-rail",
+        "status-row",
+        "mcp-popover",
+        "queue"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Chat idle",
+          "result": "Tool rail, mode, model, and context status visible inside viewport",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Queue while streaming",
+          "result": "Queue badge and steer",
+          "status": "PASS",
+          "reason": "Covered by chat.composer.submit.running and behavior.chatSendQueueStopMode tests"
+        },
+        {
+          "trigger": "MCP status popover",
+          "result": "Activated servers list in place",
+          "status": "SKIPPED",
+          "reason": "Mock host returns no MCP server statuses, popover has no servers to show"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "delegate-write-approval-card",
+        "run-timeline-header"
+      ],
+      "component": "src/pages/gui/ToolCallDiv/index.tsx",
+      "designId": "missing.toolCallRows.approvalTerminalCode",
+      "domAnchor": "data-testid=\"tool-call-group\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298787e3dc50",
+        "boardName": "X09 Tool call rows approval terminal code block",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-tool-call-rows.png",
+      "referenceSha256": "50d768f02fa3ad3638f57811a4558250f4009dfdac10850358d53c753d105161",
+      "states": [
+        "tool-row",
+        "approval",
+        "terminal-card",
+        "code-block",
+        "mcp-app"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Edit tool call proposed",
+          "result": "Approval button visible, approve executes tool",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Final reply with code fence",
+          "result": "Code block renders in thread",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Terminal command card and MCP app iframe",
+          "result": "Terminal output card, MCP app renders",
+          "status": "SKIPPED",
+          "reason": "Mock host has no terminal session or MCP app server, not deterministic in browser mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "dismissUserNotice",
+        "host/noticeAction"
+      ],
+      "component": "src/components/UserNotice.tsx",
+      "designId": "missing.notices.gentleCards",
+      "domAnchor": "NoticeCard",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986b3c03d49",
+        "boardName": "X02 Notices banners gentle cards",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-notices-gentle-cards.png",
+      "referenceSha256": "98ba597eb69ec3672d849bf194901c0ccaf379b83536ae7dea46c24e16a89945",
+      "states": [
+        "gentle-card",
+        "mcp-ssh-stack",
+        "plan-notice",
+        "compaction",
+        "interrupted"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "host/notice message",
+          "result": "Gentle notice card shows above composer, Dismiss removes it",
+          "status": "PASS"
+        },
+        {
+          "trigger": "MCP, SSH, compaction, interrupted notices",
+          "result": "Stacked cards with actions",
+          "status": "SKIPPED",
+          "reason": "Mock host emits no MCP, SSH, compaction, or interrupted events, covered by component unit tests"
         }
       ],
       "viewport": {

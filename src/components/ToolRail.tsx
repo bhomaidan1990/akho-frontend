@@ -77,15 +77,15 @@ function RailButton({
         type="button"
         data-testid={testId}
         aria-pressed={enabled}
-        aria-label={tooltip}
+        aria-label={`${label}: ${tooltip}`}
         title={tooltip}
         aria-disabled={disabled}
         onClick={disabled ? undefined : onToggle}
         className={`relative flex h-[52px] w-[54px] flex-col items-center justify-center gap-1 rounded-[10px] border border-solid px-0 transition-colors duration-150 ${
           enabled
             ? "cursor-pointer border-[#7c8cff] bg-[#e3e7f7] text-foreground dark:border-[#4b56a8] dark:bg-[#1d2340]"
-            : "cursor-pointer border-transparent bg-transparent text-description hover:text-foreground"
-        } ${disabled ? "!cursor-not-allowed opacity-50" : ""}`}
+            : "cursor-pointer border-transparent bg-transparent text-description-muted hover:text-foreground"
+        } ${disabled ? "!cursor-not-allowed" : ""}`}
       >
         <Icon className="h-5 w-5" />
         <span className="max-w-12 truncate text-[11px] leading-tight">
@@ -413,7 +413,7 @@ export function ToolRail() {
           : "flex w-[70px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-0 border-l border-solid border-vsc-input-border px-2 py-2.5"
       }
     >
-      <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description">
+      <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
       </span>
       {model && (
@@ -530,7 +530,7 @@ export function ToolRail() {
                 }}
                 className="web-engine-picker fixed z-[1000] flex max-h-[min(420px,calc(100vh-32px))] w-[300px] max-w-[calc(100vw-16px)] flex-col gap-1 overflow-y-auto rounded-xl border border-solid border-border bg-vsc-input-background p-2 text-foreground shadow-lg"
               >
-                <p className="m-0 px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description">
+                <p className="m-0 px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
                   Web search engine
                 </p>
                 {order.map((id, index) => {
