@@ -1495,9 +1495,8 @@
         },
         {
           "trigger": "Context meter click",
-          "result": "Context X-Ray dialog",
-          "status": "SKIPPED",
-          "reason": "Context meter not asserted in e2e mock in this batch"
+          "result": "Context X-Ray dialog, covered by missing.contextXray.runDetails",
+          "status": "PASS"
         }
       ],
       "viewport": {
@@ -1551,6 +1550,165 @@
           "result": "Settings sections mapped in Batch 2, policy actions not all exercised",
           "status": "SKIPPED",
           "reason": "Drag reorder, key save, trust start, and memory suggestion actions need backend state not in e2e mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Cancel",
+        "Confirm"
+      ],
+      "component": "src/components/dialogs/ConfirmationDialog.tsx",
+      "designId": "missing.dialogs.confirmationErrorFeedback",
+      "domAnchor": "Confirmation",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986d1e5f222",
+        "boardName": "X05 Dialogs confirmation error feedback",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-dialogs-error-feedback.png",
+      "referenceSha256": "28506b19ab99a0e37afa43417615f65404745f7d794846aec37e7d333170593c",
+      "states": [
+        "confirmation",
+        "feedback",
+        "stream-error",
+        "error-page"
+      ],
+      "surface": "dialogs",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Clear chats in History",
+          "result": "Confirmation dialog, Cancel closes without clearing",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Send at entry counter 300",
+          "result": "Feedback dialog opens, close dismisses",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Stream error",
+          "result": "StreamError card with resubmit",
+          "status": "SKIPPED",
+          "reason": "Mock host stream always succeeds, no deterministic stream error injection in e2e mock"
+        },
+        {
+          "trigger": "Route error",
+          "result": "Error page",
+          "status": "SKIPPED",
+          "reason": "Wildcard route redirects home in browser build, errorElement not reachable deterministically in e2e mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Open Context X-Ray",
+        "ContextXrayDialog"
+      ],
+      "component": "src/components/mainInput/ContextStatus.tsx",
+      "designId": "missing.contextXray.runDetails",
+      "domAnchor": "data-testid=\"context-xray-button\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987db557ece",
+        "boardName": "X12 Context X-Ray run details strip",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-context-xray-run-details.png",
+      "referenceSha256": "4c68caf71ac490356fab37423480a8061f001508465a784a5c27653e37949e27",
+      "states": [
+        "context-meter",
+        "xray-dialog",
+        "run-details"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Context meter click after a reply",
+          "result": "Context X-Ray dialog with sections, close dismisses",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Run details strip tabs",
+          "result": "RunDetails tabs switch",
+          "status": "SKIPPED",
+          "reason": "RunDetails strip mounts in desktop run dock, not in browser e2e surface"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "stats/getTokensPerDay",
+        "stats/getTokensPerModel"
+      ],
+      "component": "src/pages/stats.tsx",
+      "designId": "missing.stats.analytics",
+      "domAnchor": "Tokens per Day",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987ed5ea9f2",
+        "boardName": "X13 Stats analytics tokens tables",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-stats-analytics.png",
+      "referenceSha256": "ea145c23263d297b0c1c2ed91fa6312ff3715515f9d05a556a4ef62d1169badf",
+      "states": [
+        "tokens-per-day",
+        "tokens-per-model",
+        "empty"
+      ],
+      "surface": "stats",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Navigate to /stats",
+          "result": "Tokens per Day and per model tables render, empty state with mock data",
+          "status": "PASS"
         }
       ],
       "viewport": {

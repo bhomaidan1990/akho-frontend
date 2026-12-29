@@ -21,6 +21,19 @@ test.beforeEach(async ({ page }) => {
       defaultToolPolicy: "allowedWithPermission",
       function: { name: "edit_file", description: "Edit a file", parameters: { type: "object" } },
     },
+    ...[
+      ["create_plan", "allowedWithoutPermission"],
+      ["update_plan", "allowedWithoutPermission"],
+      ["run_terminal_command", "allowedWithPermission"],
+      ["delegate_research", "allowedWithoutPermission"],
+    ].map(([name, defaultToolPolicy]) => ({
+      type: "function",
+      displayTitle: name,
+      readonly: name !== "run_terminal_command",
+      group: "Built-In",
+      defaultToolPolicy,
+      function: { name, description: name, parameters: { type: "object" } },
+    })),
   ]);
   await page.setViewportSize({ width: 1440, height: 920 });
   await page.goto("/");
@@ -189,6 +202,62 @@ async function expectInsideViewport(locator: any) {
   expect(box!.y + box!.height).toBeLessThanOrEqual(920);
 }
 
+
+async function navigateTo(page: any, path: string, id: string) {
+  await page.evaluate(
+    ({ path, id }: any) => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: { messageType: "navigateTo", messageId: id, data: { path } },
+          origin: window.location.origin,
+        }),
+      );
+    },
+    { path, id },
+  );
+}
+
+async function sendPrompt(page: any, text: string) {
+  const editor = page
+    .getByTestId("continue-input-box-main-editor-input")
+    .locator('[contenteditable="true"]')
+    .first();
+  await editor.fill(text);
+  await page
+    .getByTestId("continue-input-box-main-editor-input")
+    .getByTestId("submit-input-button")
+    .click();
+}
+
+async function mockToolTurn(page: any, name: string, args: unknown, toolResult: unknown, finalText: string) {
+  await page.evaluate(
+    ({ name, args, toolResult, finalText }: any) => {
+      let turn = 0;
+      (window as any).__continueE2EReply = () => {
+        turn += 1;
+        if (turn === 1) {
+          return [
+            {
+              role: "assistant",
+              content: "",
+              toolCalls: [
+                {
+                  id: crypto.randomUUID(),
+                  type: "function",
+                  function: { name, arguments: JSON.stringify(args) },
+                },
+              ],
+            },
+          ];
+        }
+        return [{ role: "assistant", content: finalText }];
+      };
+      (window as any).__continueE2EToolCall = () => toolResult;
+    },
+    { name, args, toolResult, finalText },
+  );
+}
+
 test("chat.composer.toolbar.states idle disabled, text enabled, mode model context visible", async ({ page }) => {
   const submit = page.getByTestId("submit-input-button");
   await expect(submit).toBeDisabled();
@@ -302,4 +371,45 @@ test("behavior.modelSettingsHistoryDialogs behavior.appendix.configHistoryDialog
   await expect(page.getByText("Clear sessions")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("chat-main")).toBeVisible();
+});
+
+test("missing.dialogs.confirmationErrorFeedback confirmation cancel and feedback dialog", async ({ page }) => {
+  await navigateTo(page, "/history", "missing-x05-history");
+  await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear chats" }).click();
+  await expect(page.getByText("Clear sessions")).toBeVisible();
+  await expectInsideViewport(page.getByText("Clear sessions"));
+  await expectAxeClean(page, "missing.dialogs.confirmationErrorFeedback confirmation");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Clear sessions")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("chat-main")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("mainTextEntryCounter", "300"));
+  await sendPrompt(page, "Feedback dialog check");
+  await expect(page.getByText("Help us improve Continue")).toBeVisible({ timeout: 15_000 });
+  await expectAxeClean(page, "missing.dialogs.confirmationErrorFeedback feedback");
+  await page.getByRole("button", { name: "Close dialog" }).click();
+  await expect(page.getByText("Help us improve Continue")).toBeHidden();
+});
+
+test("missing.contextXray.runDetails context meter opens X-Ray dialog", async ({ page }) => {
+  await sendPrompt(page, "Context xray check");
+  await expect(page.getByText("E2E assistant response")).toBeVisible({ timeout: 15_000 });
+  const meter = page.getByTestId("continue-input-box-main-editor-input").getByTestId("context-xray-button");
+  await expect(meter).toBeVisible();
+  await expectInsideViewport(meter);
+  await meter.click();
+  await expect(page.getByTestId("context-xray-sections")).toBeVisible({ timeout: 15_000 });
+  await expectAxeClean(page, "missing.contextXray.runDetails");
+  await page.getByRole("button", { name: "Close dialog" }).click();
+  await expect(page.getByTestId("context-xray-sections")).toBeHidden();
+});
+
+test("missing.stats.analytics tokens tables render", async ({ page }) => {
+  await navigateTo(page, "/stats", "missing-x13-stats");
+  await expect(page.getByRole("heading", { name: "Tokens per Day" })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("heading", { name: "Tokens per Model" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("heading", { name: "Tokens per Model" })).toBeVisible();
+  await expectInsideViewport(page.getByRole("heading", { name: "Tokens per Day" }));
+  await expectAxeClean(page, "missing.stats.analytics");
 });

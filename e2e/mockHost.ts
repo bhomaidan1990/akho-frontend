@@ -202,6 +202,12 @@ export async function installMockHost(
             case "tools/preprocessArgs":
               content = { preprocessedArgs: undefined };
               break;
+            case "stats/getTokensPerDay":
+              content = [{ day: "2026-12-29", promptTokens: 120, generatedTokens: 80 }];
+              break;
+            case "stats/getTokensPerModel":
+              content = [{ model: "mock", promptTokens: 120, generatedTokens: 80 }];
+              break;
             case "memory/list":
             case "memory/suggestions":
               content = [];
