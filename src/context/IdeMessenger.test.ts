@@ -68,6 +68,15 @@ describe("IdeMessenger WebSocket transport", () => {
     expect(window.windowId).toBe("ws1");
   });
 
+  it("never sends a legacy runtime token from browser JavaScript", async () => {
+    messenger = new IdeMessenger({
+      backendUrl: "http://backend:8080",
+      token: "legacy-token",
+    } as any);
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+    expect(fetch).toHaveBeenCalledWith("http://backend:8080/api/workspaces");
+  });
+
   it("request resolves on socket reply with envelope schemaVersion", async () => {
     await setup();
     const resultPromise = messenger.request("getIdeInfo", undefined);
