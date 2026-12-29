@@ -88,11 +88,7 @@ export class IdeMessenger implements IIdeMessenger {
     const backendUrl = (config.backendUrl ?? "").replace(/\/$/, "");
     let workspaceId = config.workspaceId || undefined;
     try {
-      const res = await fetch(`${backendUrl}/api/workspaces`, {
-        headers: config.token
-          ? { Authorization: `Bearer ${config.token}` }
-          : undefined,
-      });
+      const res = await fetch(`${backendUrl}/api/workspaces`);
       if (res.ok) {
         const body = await res.json();
         const workspaces = body.workspaces ?? [];
