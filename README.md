@@ -33,7 +33,9 @@ use the backend workspace.
 
 Runtime config is `public/config.json`: `backendUrl` empty means
 same origin through the proxy, `workspaceId` empty means first
-registered workspace.
+registered workspace. It contains no backend token. Nginx injects
+`AKHO_TOKEN` server-side for `/api` and `/ws`; browser JavaScript never
+receives or sends backend credentials.
 
 ## Run locally
 
