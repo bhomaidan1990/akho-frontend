@@ -1,7 +1,6 @@
 export interface RuntimeConfig {
   backendUrl?: string;
   workspaceId?: string;
-  token?: string;
 }
 
 let cached: Promise<RuntimeConfig> | undefined;
