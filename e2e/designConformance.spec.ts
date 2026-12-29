@@ -1,77 +1,15 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { installMockHost } from "./mockHost";
 
 // chat.composer.submit.running approved-target slice, browser surface.
-// Running Queue state is covered in InputToolbar.design.test.tsx because the
-// e2e mock host does not select a model, so a stream cannot start here.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    const model = {
-      model: "mock",
-      provider: "mock",
-      title: "E2E Mock Model",
-      underlyingProviderName: "mock",
-      capabilities: { tools: true },
-    };
-    const roles = ["chat", "apply", "edit", "summarize", "autocomplete", "rerank", "embed"];
-    const config = {
-      slashCommands: [],
-      tools: [],
-      mcpServerStatuses: [],
-      modelsByRole: Object.fromEntries(roles.map((r) => [r, r === "chat" ? [model] : []])),
-      selectedModelByRole: Object.fromEntries(roles.map((r) => [r, r === "chat" ? model : null])),
-      rules: [],
-      experimental: {},
-      ui: {},
-    };
-    (window as any).fullColorTheme = { rules: [] };
-    (window as any).vscode = {
-      postMessage(message: { messageType: string; messageId?: string; data?: any }) {
-        if (!message.messageId) return this;
-        let content: unknown;
-        switch (message.messageType) {
-          case "config/getSerializedProfileInfo":
-            content = {
-              profileId: "local",
-              profiles: [{ id: "local", title: "Local" }],
-              result: { config, errors: [], configLoadInterrupted: false },
-            };
-            break;
-          case "history/list":
-            content = [];
-            break;
-          case "getWorkspaceDirs":
-            content = ["/workspace"];
-            break;
-          case "llm/compileChat":
-            content = {
-              compiledChatMessages: message.data.messages,
-              didPrune: false,
-              contextPercentage: 0.1,
-            };
-            break;
-          default:
-            content = undefined;
-        }
-        const { messageId } = message;
-        window.setTimeout(
-          () =>
-            window.dispatchEvent(
-              new MessageEvent("message", {
-                data: { messageId, data: { status: "success", content, done: true } },
-                origin: window.location.origin,
-              }),
-            ),
-          0,
-        );
-        return this;
-      },
-    };
-  });
+  await installMockHost(page);
   await page.setViewportSize({ width: 1440, height: 920 });
   await page.goto("/");
   await expect(page.getByTestId("chat-main")).toBeVisible();
   await expect(page.getByTestId("continue-input-box-main-editor-input")).toBeVisible();
+  await expect(page.getByRole("button", { name: /E2E Mock Model.*select model/ })).toBeVisible();
 });
 
 test("chat.composer.submit.running geometry token and axe", async ({ page }, testInfo) => {
@@ -93,7 +31,7 @@ test("chat.composer.submit.running geometry token and axe", async ({ page }, tes
 
   await expect
     .poll(() => submit.evaluate((el) => getComputedStyle(el).backgroundColor))
-    .toBe("rgb(21, 154, 114)");
+    .toBe("rgb(18, 134, 99)");
   const style = await submit.evaluate((el) => {
     const s = getComputedStyle(el);
     return { backgroundColor: s.backgroundColor, borderRadius: s.borderRadius };
@@ -110,14 +48,56 @@ test("chat.composer.submit.running geometry token and axe", async ({ page }, tes
     body: JSON.stringify(results.violations, null, 2),
     contentType: "application/json",
   });
-  console.log(
-    `axe violations: ${results.violations.map((v) => `${v.id}(${v.impact},${v.nodes.length})`).join(", ") || "none"}`,
-  );
-  const submitResults = await new AxeBuilder({ page })
-    .include('[data-testid="submit-input-button"]')
-    .analyze();
-  console.log(
-    `axe submit violations: ${submitResults.violations.map((v) => `${v.id}(${v.impact},${v.nodes.length})`).join(", ") || "none"}`,
-  );
-  expect(submitResults.violations.filter((v) => v.impact === "critical")).toEqual([]);
+  for (const v of results.violations) {
+    console.log(`axe ${v.id} (${v.impact})`);
+    for (const n of v.nodes) {
+      console.log(`  target=${JSON.stringify(n.target)} html=${n.html.slice(0, 300)}`);
+      for (const c of [...n.any, ...n.all, ...n.none]) {
+        if (c.data) console.log(`    ${c.id} data=${JSON.stringify(c.data)}`);
+      }
+    }
+  }
+  expect(
+    results.violations.filter(
+      (v) => v.impact === "critical" || v.impact === "serious",
+    ),
+  ).toEqual([]);
+});
+
+test("chat.composer.submit.running shows Queue and Stop while streaming", async ({ page }) => {
+  await page.evaluate(() => {
+    (window as any).__continueE2EReplyDelayMs = 20_000;
+  });
+  const editor = page
+    .getByTestId("continue-input-box-main-editor-input")
+    .locator('[contenteditable="true"]')
+    .first();
+  const submit = page
+    .getByTestId("continue-input-box-main-editor-input")
+    .getByTestId("submit-input-button");
+
+  await editor.fill("First prompt while streaming");
+  await submit.click();
+
+  const stop = page.getByRole("button", { name: /^Stop/ }).first();
+  await expect(stop).toBeVisible();
+  const editorBox = await page
+    .getByTestId("continue-input-box-main-editor-input")
+    .boundingBox();
+  const stopBox = await stop.boundingBox();
+  expect(editorBox).not.toBeNull();
+  expect(stopBox).not.toBeNull();
+  expect(stopBox!.y + stopBox!.height).toBeLessThanOrEqual(editorBox!.y + 1);
+
+  await editor.fill("Second queued prompt");
+  await expect(submit).toContainText("Queue");
+  await submit.click();
+  await expect(page.getByTestId("queue-count-badge")).toHaveText("1");
+
+  await stop.click();
+  const clearQueue = page.getByRole("button", { name: "Stop, clear queue" });
+  if (await clearQueue.isVisible().catch(() => false)) {
+    await clearQueue.click();
+  }
+  await expect(page.getByRole("button", { name: /^Stop/ })).toHaveCount(0);
 });

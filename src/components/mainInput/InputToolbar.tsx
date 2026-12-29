@@ -148,7 +148,7 @@ function InputToolbar(props: InputToolbarProps) {
                 className={`flex h-8 min-w-[92px] items-center justify-center gap-1.5 rounded-full border border-solid px-3.5 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf8f] ${
                   submitDisabled
                     ? "cursor-not-allowed border-vsc-input-border bg-secondary text-description opacity-70"
-                    : "cursor-pointer border-transparent bg-[#159a72] text-white hover:bg-[#17ad80]"
+                    : "cursor-pointer border-transparent bg-[#128663] text-white hover:bg-[#0f7a5a]"
                 }`}
               >
                 {isRunning ? (

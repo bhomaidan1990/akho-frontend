@@ -29,7 +29,7 @@ export const THEME_COLORS = {
   },
   "primary-background": {
     vars: ["--vscode-button-background"],
-    default: "#159a72", // deep teal primary
+    default: "#128663", // deep teal primary
   },
   "primary-foreground": {
     vars: ["--vscode-button-foreground"],
@@ -174,7 +174,7 @@ export const THEME_COLORS = {
   },
   "list-active": {
     vars: ["--vscode-list-activeSelectionBackground"],
-    default: "#159a7250", // translucent deep teal
+    default: "#12866350", // translucent deep teal
   },
   "list-active-foreground": {
     vars: ["--vscode-list-activeSelectionForeground"],

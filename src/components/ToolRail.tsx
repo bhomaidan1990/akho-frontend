@@ -442,7 +442,7 @@ export function ToolRail() {
             data-testid="web-engine-chip"
             className={`web-engine-chip flex max-w-full items-center rounded-[10px] border border-solid transition-colors duration-150 ${
               enabled
-                ? "border-[#159a72]/60 bg-[#159a72]/10 text-foreground"
+                ? "border-[#128663]/60 bg-[#128663]/10 text-foreground"
                 : "border-transparent bg-transparent text-description"
             }`}
           >
@@ -552,7 +552,7 @@ export function ToolRail() {
                       onClick={() => void chooseEngine(id)}
                       className={`hover:bg-foreground/5 flex cursor-pointer items-center gap-2 rounded-lg border border-solid px-2 py-2 text-left text-inherit disabled:cursor-wait disabled:opacity-60 ${
                         primary
-                          ? "border-[#159a72]/60 bg-[#159a72]/10"
+                          ? "border-[#128663]/60 bg-[#128663]/10"
                           : "border-transparent bg-transparent"
                       }`}
                     >

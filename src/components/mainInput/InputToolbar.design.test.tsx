@@ -53,7 +53,7 @@ describe("chat.composer.submit.running design conformance", () => {
       "src/components/mainInput/InputToolbar.tsx",
     );
     expect(entry.geometry.submitPill.height).toBe(32);
-    expect(entry.tokens.primary).toBe("#159a72");
+    expect(entry.tokens.primary).toBe("#128663");
   });
 
   it("running state shows Queue with count badge, matching C02", () => {
@@ -65,7 +65,7 @@ describe("chat.composer.submit.running design conformance", () => {
     expect(button.className).toContain("h-8");
     expect(button.className).toContain("min-w-[92px]");
     expect(button.className).toContain("rounded-full");
-    expect(button.className).toContain("bg-[#159a72]");
+    expect(button.className).toContain("bg-[#128663]");
     expect(button).not.toBeDisabled();
   });
 

@@ -402,7 +402,7 @@ function ModelSelect() {
         <ListboxButton
           data-testid="model-select-button"
           ref={buttonRef}
-          aria-label={`Select model: ${selectedTitle}`}
+          aria-label={selectedModel ? undefined : "Select model"}
           className="min-w-0 gap-1 border-none text-foreground"
         >
           {selectedModel && (
@@ -417,6 +417,7 @@ function ModelSelect() {
             />
           )}
           <span className="truncate">{selectedTitle}</span>
+          {selectedModel && <span className="sr-only">, select model</span>}
           <ChevronDownIcon
             className="hidden h-2 w-2 flex-shrink-0 hover:brightness-110 min-[200px]:flex"
             aria-hidden="true"

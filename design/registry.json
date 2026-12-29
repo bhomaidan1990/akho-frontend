@@ -38,7 +38,7 @@
       "boardName": "I01 Tokens (decluttered)",
       "classification": "approved-target",
       "mappedEntry": null,
-      "note": "Tokens actual from src/styles/theme.ts primary #159a72 accent #2fbf8f. Token-by-token mapping not yet claimed.",
+      "note": "Tokens actual from src/styles/theme.ts primary #128663 accent #2fbf8f. Token-by-token mapping not yet claimed.",
       "pageName": "00 Index and actual tokens",
       "reference": "design/reference/tokens-decluttered.png",
       "referenceSha256": "1a696641fb6cf3840078a1c50ed038337b57ac075dd684bfe401985a77ea9691",
@@ -58,7 +58,7 @@
         "h-8",
         "min-w-[92px]",
         "rounded-full",
-        "bg-[#159a72]",
+        "bg-[#128663]",
         "Queue follow-up",
         "queue-count-badge"
       ],
@@ -102,7 +102,7 @@
       "test": "src/components/mainInput/InputToolbar.design.test.tsx",
       "tokens": {
         "accent": "#2fbf8f",
-        "primary": "#159a72",
+        "primary": "#128663",
         "surface": "#151920"
       },
       "viewport": {

@@ -243,7 +243,7 @@ export function WebSearchSection() {
                       </span>
                     </span>
                     <input
-                      className="m-0 h-4 w-4 shrink-0 accent-[#159a72]"
+                      className="m-0 h-4 w-4 shrink-0 accent-[#128663]"
                       type="radio"
                       name="web-search-engine"
                       checked={checked}
@@ -392,7 +392,7 @@ export function WebSearchSection() {
             type="button"
             disabled={busy || locked}
             onClick={() => void toggleConnect()}
-            className={`flex h-11 w-auto min-w-40 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${isConnected ? "hover:bg-warning/10 border border-solid border-warning bg-transparent text-warning" : "border-none bg-[#159a72] text-white hover:brightness-110"}`}
+            className={`flex h-11 w-auto min-w-40 shrink-0 cursor-pointer items-center justify-center gap-2.5 rounded-full px-6 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50 ${isConnected ? "hover:bg-warning/10 border border-solid border-warning bg-transparent text-warning" : "border-none bg-[#128663] text-white hover:brightness-110"}`}
           >
             <PlugIcon />
             <span>{isConnected ? "Disconnect" : "Connect"}</span>
