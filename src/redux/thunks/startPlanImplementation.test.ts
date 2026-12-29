@@ -316,6 +316,7 @@ describe("Plan research dispatch", () => {
       researchPlan.tasks[0],
       0,
     );
+    expect(firstPrompt).toContain("Blockers are only for work that cannot be completed");
     expect(firstPrompt.length).toBeLessThanOrEqual(
       DECOMPOSITION_CAPS.maxTaskContextChars,
     );
