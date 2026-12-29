@@ -275,6 +275,9 @@ it("builds bottom panel state scoped to the session", () => {
       false,
     ),
   ).toMatchObject({ showAction: true, actionLabel: "Continue" });
+  expect(
+    buildPlanPanelState("planning", plan({ status: "approved" }), false),
+  ).toMatchObject({ showAction: true, actionLabel: "Start" });
   expect(buildPlanPanelState("session-b", undefined, false)).toMatchObject({
     sessionId: "session-b",
     completed: 0,

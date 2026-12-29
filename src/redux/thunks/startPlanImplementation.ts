@@ -278,15 +278,16 @@ function buildResearchTaskPacket(
       `Research task "${task.title}" has an invalid stable task id. Shorten it to 64 letters, numbers, underscores, or hyphens; no worker was started.`,
     );
   }
-  const objective = `${task.title}: ${task.description}`;
-  if (
-    !objective.trim() ||
-    objective.length > DECOMPOSITION_CAPS.objectiveChars
-  ) {
+  const fullObjective = `${task.title}: ${task.description}`;
+  if (!task.title.trim() || !task.description.trim()) {
     throw new Error(
-      `Research task "${task.title}" needs a non-empty task objective no longer than ${DECOMPOSITION_CAPS.objectiveChars} characters. Shorten the task description in PLAN.md; no worker was started.`,
+      `Research task "${task.title}" needs a non-empty title and description in PLAN.md; no worker was started.`,
     );
   }
+  const objective =
+    fullObjective.length <= DECOMPOSITION_CAPS.objectiveChars
+      ? fullObjective
+      : task.title.trim().slice(0, DECOMPOSITION_CAPS.objectiveChars);
   if (
     task.files.length > 40 ||
     task.files.some((file) => !file.trim() || file.length > 300)
@@ -326,6 +327,9 @@ function buildResearchTaskPacket(
     // Dependency evidence is first because the shared prompt assembler
     // preserves optional context from the front when the budget is tight.
     ...dependencies.map(formatResearchDependencyResult),
+    ...(objective === fullObjective
+      ? []
+      : ["Task description:\n" + task.description]),
     ...(plan.originalRequest?.trim()
       ? [
           "Original user request (historical context; product constraints still apply):",

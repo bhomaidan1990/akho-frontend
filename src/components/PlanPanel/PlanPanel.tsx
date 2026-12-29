@@ -78,7 +78,10 @@ export function buildPlanPanelState(
     !!plan.summary.trim() &&
     plan.tasks.every((task) => task.title.trim() && task.description.trim());
   const showAction =
-    (waitsForApproval || plan.status === "draft") &&
+    (waitsForApproval ||
+      plan.status === "draft" ||
+      (plan.status === "approved" &&
+        plan.tasks.some((task) => task.status === "pending"))) &&
     !isStreaming &&
     !isStarting;
   return {
@@ -164,7 +167,11 @@ export function PlanPanel() {
     !!plan.objective.trim() &&
     !!plan.summary.trim() &&
     plan.tasks.every((task) => task.title.trim() && task.description.trim());
-  const showAction = waitsForApproval || plan.status === "draft";
+  const showAction =
+    waitsForApproval ||
+    plan.status === "draft" ||
+    (plan.status === "approved" &&
+      plan.tasks.some((task) => task.status === "pending"));
 
   const run = async (start: () => Promise<void>) => {
     setIsStarting(true);

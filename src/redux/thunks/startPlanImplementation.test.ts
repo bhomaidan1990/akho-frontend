@@ -393,6 +393,23 @@ describe("Plan research dispatch", () => {
     ).toThrow(/acceptance criteria/);
   });
 
+  it("dispatches research tasks whose description exceeds the objective cap", () => {
+    const longTask: PlanTask = {
+      ...researchPlan.tasks[0],
+      description: "Trace every worker state to the user. ".repeat(60),
+    };
+    const args = buildResearchDispatchArguments(researchPlan, [
+      longTask,
+      researchPlan.tasks[1],
+    ]) as any;
+    expect(args.plan.subtasks[0].objective.length).toBeLessThanOrEqual(
+      DECOMPOSITION_CAPS.objectiveChars,
+    );
+    expect(args.plan.subtasks[0].context).toContain(
+      "Trace every worker state to the user.",
+    );
+  });
+
   it("uses the direct Phase A task shape for a single research task", () => {
     const args = buildResearchDispatchArguments(researchPlan, [
       researchPlan.tasks[0],
