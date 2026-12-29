@@ -32,7 +32,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
 
   const reply = (actionId: string) => {
     acknowledgeNotice(notice.id);
-    ideMessenger?.post("desktop/noticeAction", {
+    ideMessenger?.post("host/noticeAction", {
       noticeId: notice.id,
       actionId,
     });
@@ -51,7 +51,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
       // Informational message-box cards can carry an OK action. A local
       // dismissal alone would leave the main-process promise unresolved.
       if (notice.actions?.length) {
-        ideMessenger?.post("desktop/noticeAction", {
+        ideMessenger?.post("host/noticeAction", {
           noticeId: notice.id,
           actionId: "dismiss",
         });

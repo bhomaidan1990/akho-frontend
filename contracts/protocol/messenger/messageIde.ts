@@ -2,18 +2,14 @@ import type { FromIdeProtocol } from "..";
 import type { ToIdeFromWebviewOrCoreProtocol } from "../ide";
 
 import type {
-  DocumentSymbol,
   FileStatsMap,
   FileType,
   IDE,
   IdeInfo,
   IdeSettings,
   IndexTag,
-  Location,
-  Problem,
   Range,
   RangeInFile,
-  SignatureHelp,
   TerminalOptions,
   Thread,
 } from "../../index";
@@ -32,28 +28,6 @@ export class MessageIde implements IDE {
 
   fileExists(fileUri: string): Promise<boolean> {
     return this.request("fileExists", { filepath: fileUri });
-  }
-
-  async gotoDefinition(location: Location): Promise<RangeInFile[]> {
-    return this.request("gotoDefinition", { location });
-  }
-
-  async gotoTypeDefinition(location: Location): Promise<RangeInFile[]> {
-    return this.request("gotoTypeDefinition", { location });
-  }
-
-  async getSignatureHelp(location: Location): Promise<SignatureHelp | null> {
-    return this.request("getSignatureHelp", { location });
-  }
-
-  async getReferences(location: Location): Promise<RangeInFile[]> {
-    return this.request("getReferences", { location });
-  }
-
-  async getDocumentSymbols(
-    textDocumentIdentifier: string,
-  ): Promise<DocumentSymbol[]> {
-    return this.request("getDocumentSymbols", { textDocumentIdentifier });
   }
 
   onDidChangeActiveTextEditor(callback: (fileUri: string) => void): void {
@@ -211,10 +185,6 @@ export class MessageIde implements IDE {
 
   getFileResults(pattern: string, maxResults?: number): Promise<string[]> {
     return this.request("getFileResults", { pattern, maxResults });
-  }
-
-  getProblems(fileUri?: string): Promise<Problem[]> {
-    return this.request("getProblems", { filepath: fileUri });
   }
 
   subprocess(command: string, cwd?: string): Promise<[string, string]> {

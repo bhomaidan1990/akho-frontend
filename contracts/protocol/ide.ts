@@ -1,7 +1,6 @@
 import type { WorkbenchContext, WorkbenchQuery } from "../editor";
 import type { BrowserRequest, BrowserResult } from "../contracts/browser";
 import type {
-  DocumentSymbol,
   FileStatsMap,
   FileType,
   IDE,
@@ -9,11 +8,8 @@ import type {
   IdeSettings,
   IndexTag,
   Location,
-  Problem,
   Range,
   RangeInFile,
-  Screenshot,
-  SignatureHelp,
   TerminalOptions,
   Thread,
 } from "../index";
@@ -40,7 +36,6 @@ export type ToIdeFromWebviewOrCoreProtocol = {
   saveFile: [{ filepath: string }, void];
   fileExists: [{ filepath: string }, boolean];
   readFile: [{ filepath: string }, string];
-  getProblems: [{ filepath?: string }, Problem[]];
   getOpenFiles: [undefined, string[]];
   getCurrentFile: [
     undefined,
@@ -81,7 +76,7 @@ export type ToIdeFromWebviewOrCoreProtocol = {
     Parameters<IDE["showToast"]>,
     Awaited<ReturnType<IDE["showToast"]>>,
   ];
-  "desktop/context": [WorkbenchQuery, WorkbenchContext];
+  "host/context": [WorkbenchQuery, WorkbenchContext];
   getGitRootPath: [{ dir: string }, string | undefined];
   listDir: [{ dir: string }, [string, FileType][]];
   getFileStats: [{ files: string[] }, FileStatsMap];
@@ -91,11 +86,6 @@ export type ToIdeFromWebviewOrCoreProtocol = {
     { cancelled: boolean },
   ];
 
-  gotoDefinition: [{ location: Location }, RangeInFile[]];
-  gotoTypeDefinition: [{ location: Location }, RangeInFile[]];
-  getSignatureHelp: [{ location: Location }, SignatureHelp | null];
-  getReferences: [{ location: Location }, RangeInFile[]];
-  getDocumentSymbols: [{ textDocumentIdentifier: string }, DocumentSymbol[]];
 };
 
 export type ToWebviewOrCoreFromIdeProtocol = {

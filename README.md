@@ -6,9 +6,13 @@ with history preserved. No shared package, no Electron, no computer
 control, no LSP.
 
 Contracts in `contracts/` are the vendored runtime subset the chat
-uses, plus `contracts/protocol.json` and `contracts/fixtures.json`
-copied from akho-backend. Regenerate those two files from the backend
-repo when its protocol changes.
+uses. `contracts/protocol.json` and `contracts/fixtures.json` are
+pinned to an exact akho-backend commit in `contracts/backend.json`
+with SHA-256 hashes. `npm run contracts:check` fails when the
+vendored files differ from that pinned backend commit. To move the
+pin after a backend protocol change, run
+`npm run contracts:update -- <backend-commit-sha>` and commit the
+updated contract files and pin together.
 
 ## Run with Docker
 
@@ -41,6 +45,7 @@ npm run dev
 ## Test
 
 ```bash
+npm run contracts:check
 npm run tsc:check
 npm test
 npm run build

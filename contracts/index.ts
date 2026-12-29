@@ -952,8 +952,6 @@ export interface IDE {
 
   subprocess(command: string, cwd?: string): Promise<[string, string]>;
 
-  getProblems(fileUri?: string | undefined): Promise<Problem[]>;
-
   getBranch(dir: string): Promise<string>;
 
   getTags(artifactId: string): Promise<IndexTag[]>;
@@ -978,8 +976,6 @@ export interface IDE {
     ...otherParams: any[]
   ): Promise<any>;
 
-
-
   /**
    * Raw bytes of a file (e.g. an image), policy-checked like readFile.
    * When maxBytes is given the implementation must reject larger files
@@ -992,13 +988,6 @@ export interface IDE {
   listDir(dir: string): Promise<[string, FileType][]>;
 
   getFileStats(files: string[]): Promise<FileStatsMap>;
-
-  // LSP
-  gotoDefinition(location: Location): Promise<RangeInFile[]>;
-  gotoTypeDefinition(location: Location): Promise<RangeInFile[]>;
-  getSignatureHelp(location: Location): Promise<SignatureHelp | null>;
-  getReferences(location: Location): Promise<RangeInFile[]>;
-  getDocumentSymbols(textDocumentIdentifier: string): Promise<DocumentSymbol[]>;
 
   // Callbacks
   onDidChangeActiveTextEditor(callback: (fileUri: string) => void): void;

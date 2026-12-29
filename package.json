@@ -16,7 +16,9 @@
     "lint": "eslint --ext ts",
     "test:all": "npm test -- --coverage",
     "test:e2e": "playwright test --config playwright.config.ts",
-    "benchmark:agent": "vitest run --mode benchmark --config benchmark/vitest.config.ts"
+    "benchmark:agent": "vitest run --mode benchmark --config benchmark/vitest.config.ts",
+    "contracts:check": "node scripts/check-contracts.mjs",
+    "contracts:update": "node scripts/check-contracts.mjs --update"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",
