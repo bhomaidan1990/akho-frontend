@@ -193,12 +193,17 @@ export function parsePlanJudgeVerdict(raw: string): PlanJudgeVerdict | undefined
   let value: any;
   try { value = JSON.parse(match[0]); } catch { return undefined; }
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
-  if (Object.keys(value).some((key) => !["verdict", "rationale", "steering"].includes(key))) return undefined;
   if (!["PASS", "FAIL"].includes(value.verdict)) return undefined;
-  if (typeof value.rationale !== "string" || !value.rationale.trim() || value.rationale.length > 1000) return undefined;
-  if (value.steering !== undefined && (typeof value.steering !== "string" || value.steering.length > 2000)) return undefined;
+  if (typeof value.rationale !== "string" || !value.rationale.trim()) return undefined;
+  if (value.steering !== undefined && typeof value.steering !== "string") return undefined;
   if (value.verdict === "FAIL" && !value.steering?.trim()) return undefined;
-  return value as PlanJudgeVerdict;
+  // Extra keys are ignored and long text is capped visibly by length:
+  // an explicit verdict must not be discarded for verbosity alone.
+  return {
+    verdict: value.verdict,
+    rationale: value.rationale.slice(0, 1000),
+    ...(value.steering ? { steering: value.steering.slice(0, 2000) } : {}),
+  };
 }
 export function planTaskResumeAction(task: PlanTask, explicitRetry: boolean): "skip-completed" | "dispatch" | "retry-explicit" | "needs-explicit-retry" {
   if (task.status === "completed") return "skip-completed";
@@ -1316,7 +1321,14 @@ async function runPlanImplementation(
           prompt:
             planJudgePrompt(judgePlan, task, evidence) +
             (attempt ? "\nPrevious reply was not valid schema JSON. Reply with the JSON object only." : ""),
-          completionOptions: { maxTokens: 500, temperature: 0 },
+          // Thinking models spend output budget on reasoning before
+          // the verdict JSON; 500 tokens returned empty verdicts live.
+          // Retry with reasoning off so the verdict itself is produced.
+          completionOptions: {
+            maxTokens: 8192,
+            temperature: 0,
+            ...(attempt ? { reasoning: false } : {}),
+          },
           title: plannerModelTitle,
         });
         if (result.status === "success") {

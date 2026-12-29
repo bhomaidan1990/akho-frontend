@@ -2401,7 +2401,8 @@ describe("plan judge and resume semantics", () => {
   it("parses strict judge verdicts only", () => {
     expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "FAIL", rationale: "missing test", steering: "add regression test" }))).toMatchObject({ verdict: "FAIL", steering: "add regression test" });
     expect(parsePlanJudgeVerdict("looks good")).toBeUndefined();
-    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "ok", extra: 1 }))).toBeUndefined();
+    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "ok", extra: 1 }))?.verdict).toBe("PASS");
+    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }))?.rationale.length).toBeLessThanOrEqual(1000);
   });
   it("blocked and in-progress tasks need explicit retry, completed skip", () => {
     const base: any = { id: "t", title: "t", description: "d", files: [] };
@@ -2431,7 +2432,8 @@ describe("plan handover integration", () => {
       JSON.stringify({ verdict: "FAIL", rationale: "No regression evidence.", steering: "Add and run the regression check." }),
       JSON.stringify({ verdict: "PASS", rationale: "Regression evidence present." }),
     ];
-    messenger.responseHandlers["llm/complete"] = async () => verdicts.shift()!;
+    const judgeOptions: any[] = [];
+    messenger.responseHandlers["llm/complete"] = async (data: any) => { judgeOptions.push(data.completionOptions); return verdicts.shift()!; };
     messenger.responseHandlers["llm/compileChat"] = async (data: any) => ({ compiledChatMessages: data.messages, didPrune: false, contextPercentage: 0.01 }) as any;
     const packets: string[] = [];
     const inner = messenger.llmStreamChat.bind(messenger);
@@ -2445,6 +2447,9 @@ describe("plan handover integration", () => {
     expect(session().plan?.tasks[0].judge).toMatchObject({ verdict: "PASS", attempts: 2 });
     expect(packets.join("\n")).toContain("Planner judge FAIL");
     expect(packets.join("\n")).toContain("Add and run the regression check");
+    // Thinking models must not burn the whole judge budget before the
+    // verdict JSON: budget covers thinking plus the capped verdict.
+    expect(judgeOptions[0].maxTokens).toBeGreaterThanOrEqual(4096);
   });
   it("blocked task is not silently redispatched without explicit retry", async () => {
     const { messenger, session, store } = setup();
