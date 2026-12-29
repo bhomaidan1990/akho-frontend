@@ -101,3 +101,43 @@ test("chat.composer.submit.running shows Queue and Stop while streaming", async 
   }
   await expect(page.getByRole("button", { name: /^Stop/ })).toHaveCount(0);
 });
+
+const batchScreens = [
+  { designId: "chat.empty.starters.composerIdle", path: "/", heading: null, anchor: "chat-main" },
+  { designId: "settings.models", path: "/config?tab=models", heading: "Models", anchor: null },
+  { designId: "settings.mcpServers.presets", path: "/config?tab=mcp", heading: "MCP Servers", anchor: null },
+  { designId: "history.list", path: "/history", heading: "History", anchor: "history-new-chat" },
+  { designId: "dashboard.stats", path: "/dashboard", heading: "Dashboard", anchor: "dashboard-main" },
+] as const;
+
+for (const screen of batchScreens) {
+  test(`${screen.designId} screen geometry token and axe`, async ({ page }) => {
+    if (screen.path !== "/") {
+      await page.evaluate((path) => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: { messageType: "navigateTo", messageId: "design-nav", data: { path } },
+            origin: window.location.origin,
+          }),
+        );
+      }, screen.path);
+    }
+    const target = screen.heading
+      ? page.getByRole("heading", { name: screen.heading, exact: true }).first()
+      : page.getByTestId(screen.anchor!);
+    await expect(target).toBeVisible({ timeout: 15_000 });
+    const box = await target.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(1440);
+    const results = await new AxeBuilder({ page }).analyze();
+    for (const v of results.violations) {
+      console.log(`axe ${screen.designId} ${v.id} (${v.impact},${v.nodes.length})`);
+      for (const n of v.nodes.slice(0, 3)) console.log(`  ${JSON.stringify(n.target)} ${n.html.slice(0, 200)}`);
+    }
+    expect(
+      results.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+    ).toEqual([]);
+  });
+}

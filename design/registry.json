@@ -9,7 +9,7 @@
       "mappedEntry": "chat.composer.submit.running",
       "pageName": "05 Chat",
       "reference": "design/reference/chat-composer-running-queue.png",
-      "referenceSha256": "b22aaffbcaaa4a915d59efb1c2099c65228989733ca834309559349d98fea028",
+      "referenceSha256": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406",
       "viewport": {
         "height": 920,
         "width": 1440
@@ -25,7 +25,7 @@
       "note": "Approved after blank fix verified non-blank and Queue/Stop aligned. Whole-screen mapping not yet claimed, composer region covered by chat.composer.submit.running.",
       "pageName": "00 Index and actual tokens",
       "reference": "design/reference/chat-agent-decluttered.png",
-      "referenceSha256": "4b72986b3bfbe6b5d7a737f0485d20da35a31228f6ca815ed010186bc1b18b02",
+      "referenceSha256": "d8b70c135beef35179dbc1f1e458bdf5e396a0e633ac46c01e764f6a4ad3c6c2",
       "viewport": {
         "height": 920,
         "width": 1440
@@ -41,7 +41,7 @@
       "note": "Tokens actual from src/styles/theme.ts primary #128663 accent #2fbf8f. Token-by-token mapping not yet claimed.",
       "pageName": "00 Index and actual tokens",
       "reference": "design/reference/tokens-decluttered.png",
-      "referenceSha256": "1a696641fb6cf3840078a1c50ed038337b57ac075dd684bfe401985a77ea9691",
+      "referenceSha256": "7e44840b1b5caec126c85192a7fd1ca672f01fdaf0b79824f81f2c283739735f",
       "viewport": {
         "height": 1044,
         "width": 1440
@@ -86,12 +86,12 @@
         "boardName": "C02 Chat, running, plan panel, queue and stop",
         "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
         "fileName": "Continue_fixed",
-        "fileRevision": 85,
+        "fileRevision": 88,
         "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
         "pageName": "05 Chat"
       },
       "reference": "design/reference/chat-composer-running-queue.png",
-      "referenceSha256": "b22aaffbcaaa4a915d59efb1c2099c65228989733ca834309559349d98fea028",
+      "referenceSha256": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406",
       "states": [
         "idle-send",
         "running-queue",
@@ -102,6 +102,184 @@
       "test": "src/components/mainInput/InputToolbar.design.test.tsx",
       "tokens": {
         "accent": "#2fbf8f",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"chat-main\""
+      ],
+      "component": "src/pages/gui/index.tsx",
+      "designId": "chat.empty.starters.composerIdle",
+      "domAnchor": "data-testid=\"chat-main\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296dacc5a8b3",
+        "boardName": "C01 Chat, empty, starters, composer idle",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
+        "pageName": "05 Chat"
+      },
+      "reference": "design/reference/chat-idle-empty.png",
+      "referenceSha256": "c32a7a51745b5eabb59e35abeb4aba45edc1a3f47f4a921f069eec0a4c4e4aab",
+      "states": [
+        "idle-empty"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Models\""
+      ],
+      "component": "src/pages/config/sections/ModelsSection.tsx",
+      "designId": "settings.models",
+      "domAnchor": "title=\"Models\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29666d312273",
+        "boardName": "T01 Settings, Models section",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-models.png",
+      "referenceSha256": "77e3965f66641a2e3d959ffc89f84959f3dffe42cad96c75aafb5f3d0ef5987e",
+      "states": [
+        "default"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"MCP Servers\"",
+        "Add server"
+      ],
+      "component": "src/pages/config/sections/McpSection.tsx",
+      "designId": "settings.mcpServers.presets",
+      "domAnchor": "title=\"MCP Servers\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29839fa17617",
+        "boardName": "T08 Settings, MCP servers presets",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)"
+      },
+      "reference": "design/reference/settings-mcp-servers.png",
+      "referenceSha256": "bb459cda44a505ce43889eb8b32c3a7fa5ed8dae079abf66921a6f3a514e8d07",
+      "states": [
+        "presets"
+      ],
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"history-new-chat\"",
+        "History"
+      ],
+      "component": "src/pages/history/index.tsx",
+      "designId": "history.list",
+      "domAnchor": "data-testid=\"history-new-chat\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296c0af082f6",
+        "boardName": "H01 History, search, groups, hover actions",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd46d8a",
+        "pageName": "06 Chat config and history"
+      },
+      "reference": "design/reference/history.png",
+      "referenceSha256": "6b745c210be049f328aa115a02d6572174e69bee5cb2225ff4defaf19408ccd5",
+      "states": [
+        "empty-list"
+      ],
+      "surface": "history",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"dashboard-main\"",
+        "Dashboard"
+      ],
+      "component": "src/pages/dashboard.tsx",
+      "designId": "dashboard.stats",
+      "domAnchor": "data-testid=\"dashboard-main\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296c16f4887e",
+        "boardName": "H03 Dashboard, stats and dialogs",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd46d8a",
+        "pageName": "06 Chat config and history"
+      },
+      "reference": "design/reference/dashboard.png",
+      "referenceSha256": "a8f23f97b38f792addb653f36357b6ed03a1bdfdea6efbbafdaa7c502c10e45a",
+      "states": [
+        "default"
+      ],
+      "surface": "dashboard",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
         "primary": "#128663",
         "surface": "#151920"
       },

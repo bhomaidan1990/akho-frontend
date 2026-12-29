@@ -52,7 +52,7 @@ describe("chat.composer.submit.running design conformance", () => {
     expect(entry.component).toBe(
       "src/components/mainInput/InputToolbar.tsx",
     );
-    expect(entry.geometry.submitPill.height).toBe(32);
+    expect(entry.geometry?.submitPill.height).toBe(32);
     expect(entry.tokens.primary).toBe("#128663");
   });
 

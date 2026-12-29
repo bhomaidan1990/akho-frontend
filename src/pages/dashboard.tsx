@@ -62,7 +62,7 @@ export default function Dashboard() {
   const hasMcpAttention = metrics.failedMcpServers > 0;
 
   return (
-    <div className="h-full min-h-0 overflow-y-auto">
+    <div data-testid="dashboard-main" className="h-full min-h-0 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 p-4 sm:p-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">

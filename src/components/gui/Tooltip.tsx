@@ -36,6 +36,9 @@ export function ToolTip({
 
   const childrenWithTooltipId = cloneElement(children, {
     "data-tooltip-id": tooltipId,
+    ...(typeof content === "string" && !children.props["aria-label"]
+      ? { "aria-label": content }
+      : {}),
   });
 
   return (
