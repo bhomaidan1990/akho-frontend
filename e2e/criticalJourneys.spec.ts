@@ -96,7 +96,7 @@ test("opens model settings through the host navigation contract", async ({
   ).toBeVisible();
 });
 
-test("plans, repairs a failed check and waits for review of a changed test", async ({
+test("behavior.planManualStartValidation plans, manual start, repairs a failed check and waits for review of a changed test", async ({
   page,
 }) => {
   await page.evaluate(() => {

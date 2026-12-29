@@ -78,9 +78,18 @@ for (const e of registry.entries) {
     fail(`${e.designId} approved-target without approvedAt`);
   if (e.browserTest && !existsSync(join(root, e.browserTest)))
     fail(`${e.designId} missing browserTest ${e.browserTest}`);
-  for (const key of ["component", "reference", "test"]) {
-    if (!existsSync(join(root, e[key]))) fail(`${e.designId} missing ${key} ${e[key]}`);
+  if (e.status === "skipped" && !e.skipReason) fail(e.designId + " skipped without skipReason");
+  for (const t of e.transitions ?? []) {
+    if (!t.trigger || !t.result || !["PASS", "SKIPPED", "NOT RUN"].includes(t.status))
+      fail(e.designId + " bad transition " + JSON.stringify(t));
+    if (t.status !== "PASS" && !t.reason) fail(e.designId + " transition " + t.trigger + " without reason");
   }
+  for (const key of ["reference", "test"]) {
+    if (!existsSync(join(root, e[key]))) fail(e.designId + " missing " + key + " " + e[key]);
+  }
+  if (e.component && !existsSync(join(root, e.component)))
+    fail(e.designId + " missing component " + e.component);
+  if (!e.component && e.status !== "skipped") fail(e.designId + " missing component");
   const ref = readFileSync(join(root, e.reference));
   const sha = createHash("sha256").update(ref).digest("hex");
   if (sha !== e.referenceSha256) fail(`${e.designId} reference sha256 mismatch ${sha}`);
@@ -88,10 +97,12 @@ for (const e of registry.entries) {
   if (info.width !== e.viewport.width || info.height !== e.viewport.height)
     fail(`${e.designId} reference ${info.width}x${info.height} != viewport ${e.viewport.width}x${e.viewport.height}`);
   if (info.sampledColors <= 1) fail(`${e.designId} reference is blank (1 sampled color)`);
-  const source = readFileSync(join(root, e.component), "utf8");
-  if (!source.includes(e.domAnchor)) fail(`${e.designId} dom anchor not in component`);
-  for (const check of e.codeChecks) {
-    if (!source.includes(check)) fail(`${e.designId} code check missing: ${check}`);
+  if (e.component) {
+    const source = readFileSync(join(root, e.component), "utf8");
+    if (!source.includes(e.domAnchor)) fail(e.designId + " dom anchor not in component");
+    for (const check of e.codeChecks) {
+      if (!source.includes(check)) fail(e.designId + " code check missing: " + check);
+    }
   }
   const testSource = readFileSync(join(root, e.test), "utf8");
   if (!testSource.includes(e.designId)) fail(`${e.designId} not named in its test`);

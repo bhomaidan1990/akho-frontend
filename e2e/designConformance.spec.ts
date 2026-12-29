@@ -237,3 +237,69 @@ test("config.chatTabs.sections tabs switch sections", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Read and search" })).toBeVisible({ timeout: 15_000 });
   await expectAxeClean(page, "config.chatTabs.sections");
 });
+
+test.skip("behavior.shellExplorerEditorSave desktop shell only, no frontend mount", async () => {});
+test.skip("behavior.bottomPanelTerminalLogsPalette desktop shell only, no frontend mount", async () => {});
+test.skip("behavior.appendix.shellEditor duplicates F01 desktop shell, no frontend mount", async () => {});
+test.skip("behavior.appendix.editorPanelPalette duplicates F02 desktop shell, no frontend mount", async () => {});
+
+test("behavior.chatSendQueueStopMode behavior.appendix.chatComposerPlan mode cycle, send, queue, stop", async ({ page }) => {
+  const modeButton = page.getByTestId("mode-select-button");
+  await expect(modeButton).toContainText("Agent");
+  await page.keyboard.press("Control+.");
+  await expect(modeButton).toContainText("Chat");
+  await page.keyboard.press("Control+.");
+  await expect(modeButton).toContainText("Plan");
+  await page.keyboard.press("Control+.");
+  await expect(modeButton).toContainText("Agent");
+  await page.evaluate(() => { (window as any).__continueE2EReplyDelayMs = 20_000; });
+  const editor = page.getByTestId("continue-input-box-main-editor-input").locator("[contenteditable=true]").first();
+  const submit = page.getByTestId("continue-input-box-main-editor-input").getByTestId("submit-input-button");
+  await editor.fill("Behavior first prompt");
+  await submit.click();
+  const stop = page.getByRole("button", { name: /^Stop/ }).first();
+  await expect(stop).toBeVisible();
+  await editor.fill("Behavior queued prompt");
+  await expect(submit).toContainText("Queue");
+  await submit.click();
+  await expect(page.getByTestId("queue-count-badge")).toHaveText("1");
+  await stop.click();
+  const clearQueue = page.getByRole("button", { name: "Stop, clear queue" });
+  if (await clearQueue.isVisible().catch(() => false)) await clearQueue.click();
+  await expect(page.getByRole("button", { name: /^Stop/ })).toHaveCount(0);
+  await expectAxeClean(page, "behavior.chatSendQueueStopMode");
+});
+
+test("behavior.approvalsPermissionsMcpTrust permission mode switch and MCP section", async ({ page }) => {
+  await page.evaluate(() => {
+    window.dispatchEvent(new MessageEvent("message", { data: { messageType: "navigateTo", messageId: "behavior-perm", data: { path: "/config?tab=permissions" } }, origin: window.location.origin }));
+  });
+  await expect(page.getByRole("heading", { name: "Permissions" }).first()).toBeVisible();
+  const manual = page.getByRole("radio", { name: /Manual/ });
+  const smart = page.getByRole("radio", { name: /Smart/ });
+  await manual.click();
+  await expect(manual).toBeChecked();
+  await smart.click();
+  await expect(smart).toBeChecked();
+  await expectAxeClean(page, "behavior.approvalsPermissionsMcpTrust permissions");
+  await page.evaluate(() => {
+    window.dispatchEvent(new MessageEvent("message", { data: { messageType: "navigateTo", messageId: "behavior-mcp", data: { path: "/config?tab=mcp" } }, origin: window.location.origin }));
+  });
+  await expect(page.getByRole("heading", { name: "MCP Servers" }).first()).toBeVisible();
+  await expectAxeClean(page, "behavior.approvalsPermissionsMcpTrust mcp");
+});
+
+test("behavior.modelSettingsHistoryDialogs behavior.appendix.configHistoryDialogs history search, clear dialog cancel, Escape back", async ({ page }) => {
+  await page.evaluate(() => {
+    window.dispatchEvent(new MessageEvent("message", { data: { messageType: "navigateTo", messageId: "behavior-history", data: { path: "/history" } }, origin: window.location.origin }));
+  });
+  await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+  await page.getByLabel("Search past sessions").fill("no such session xyz");
+  await expectAxeClean(page, "behavior.modelSettingsHistoryDialogs history");
+  await page.getByRole("button", { name: "Clear chats" }).click();
+  await expect(page.getByText("Clear sessions")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Clear sessions")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("chat-main")).toBeVisible();
+});

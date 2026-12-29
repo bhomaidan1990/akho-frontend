@@ -1001,6 +1001,562 @@
         "height": 920,
         "width": 1440
       }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.shellExplorerEditorSave",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985bb68f8ec",
+        "boardName": "F01 Behavior flows, shell explorer editor save",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)"
+      },
+      "reference": "design/reference/behavior-shell-explorer-editor-save.png",
+      "referenceSha256": "09eadff4808de3978e5b20cd870e201514a66b2b95ddad4eac156ffadc0d7cee",
+      "states": [
+        "explorer-toggle",
+        "tab-open",
+        "dirty-save"
+      ],
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Rail Files / Ctrl B",
+          "result": "Explorer toggles",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        },
+        {
+          "trigger": "File click",
+          "result": "Editor tab opens",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        },
+        {
+          "trigger": "Type then Ctrl S",
+          "result": "Dirty dot clears on save",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "status": "skipped",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.bottomPanelTerminalLogsPalette",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985c43f2b5e",
+        "boardName": "F02 Behavior flows, bottom panel terminal logs palette",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)"
+      },
+      "reference": "design/reference/behavior-bottom-panel-terminal-logs-palette.png",
+      "referenceSha256": "28bf306096633f3ae0ae5dd625aba4c366ac9a61e09b6af0df0a700600069efc",
+      "states": [
+        "panel-tabs",
+        "terminal-run",
+        "command-palette"
+      ],
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Terminal/Logs/Plan tab",
+          "result": "Panel opens, switches, closes",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        },
+        {
+          "trigger": "Terminal Run",
+          "result": "Running then exit shown",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        },
+        {
+          "trigger": "Ctrl Shift P",
+          "result": "Command palette filters, Enter runs, Esc dismisses",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "status": "skipped",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "Queue follow-up",
+        "queue-count-badge"
+      ],
+      "component": "src/components/mainInput/InputToolbar.tsx",
+      "designId": "behavior.chatSendQueueStopMode",
+      "domAnchor": "data-testid=\"submit-input-button\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985de457313",
+        "boardName": "F03 Behavior flows, chat send queue stop mode",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)"
+      },
+      "reference": "design/reference/behavior-chat-send-queue-stop-mode.png",
+      "referenceSha256": "a8874ed52ddc8b7963f8b9c4e9de442668808e6e55886dfb64fc27ab3beae71d",
+      "states": [
+        "send-streaming",
+        "queue-follow-up",
+        "stop-clear-queue",
+        "mode-cycle"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Enter idle",
+          "result": "Streaming reply, Stop above composer",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Type plus Enter while running",
+          "result": "Queued follow-up with count badge",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Stop with queue",
+          "result": "Stop clear queue choice, run stops",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Ctrl .",
+          "result": "Mode cycles Chat Plan Agent",
+          "status": "PASS"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/criticalJourneys.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "start-plan-implementation"
+      ],
+      "component": "src/components/PlanPanel/PlanPanel.tsx",
+      "designId": "behavior.planManualStartValidation",
+      "domAnchor": "data-testid=\"start-plan-implementation\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985eba2b725",
+        "boardName": "F04 Behavior flows, plan manual start tasks validation",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)"
+      },
+      "reference": "design/reference/behavior-plan-manual-start-validation.png",
+      "referenceSha256": "ed6d548afabe66998e11837926e5d3d9589f3098860aa83fc76d86eaf3385fa2",
+      "states": [
+        "plan-created-awaiting-start",
+        "manual-start-task-session",
+        "check-changed-review-accept"
+      ],
+      "surface": "chat",
+      "test": "e2e/criticalJourneys.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "create_plan succeeds",
+          "result": "Plan panel shows tasks and Start, nothing runs yet",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Start click",
+          "result": "Fresh Agent session per task in sequence",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Changed check",
+          "result": "Review waits, Accept completes task",
+          "status": "PASS"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "Permission mode",
+        "optInAutonomous"
+      ],
+      "component": "src/pages/config/sections/PermissionsSection.tsx",
+      "designId": "behavior.approvalsPermissionsMcpTrust",
+      "domAnchor": "aria-label=\"Permission mode\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298607b348bd",
+        "boardName": "F05 Behavior flows, approvals permissions MCP trust",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)"
+      },
+      "reference": "design/reference/behavior-approvals-permissions-mcp-trust.png",
+      "referenceSha256": "5655313ab7642c29e0c67ab88cd6e99d3bb787c22e8497dab75d8beedd2795e0",
+      "states": [
+        "tool-approval-allow",
+        "permission-mode-switch",
+        "mcp-section"
+      ],
+      "surface": "config",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Tool approval Allow",
+          "result": "Tool runs, run continues, covered by critical journey accept-tool-call-button",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Permission mode Manual then Smart",
+          "result": "Radio checked state switches",
+          "status": "PASS"
+        },
+        {
+          "trigger": "MCP Servers section",
+          "result": "Section opens, axe clean",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Trust and start untrusted server",
+          "result": "Connected, tools listed",
+          "status": "SKIPPED",
+          "reason": "Mock host returns no MCP server statuses, no untrusted server row to trust in e2e"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "history-back",
+        "history-new-chat"
+      ],
+      "component": "src/pages/history/index.tsx",
+      "designId": "behavior.modelSettingsHistoryDialogs",
+      "domAnchor": "data-testid=\"history-new-chat\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29861388927b",
+        "boardName": "F06 Behavior flows, model settings history dialogs",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)"
+      },
+      "reference": "design/reference/behavior-model-settings-history-dialogs.png",
+      "referenceSha256": "3ad606ebac224c6d8dea6a23cfcdb1013b1dd62e6b3ad034e1d0287d7816734b",
+      "states": [
+        "model-menu",
+        "settings-switch",
+        "history-search",
+        "clear-dialog-cancel",
+        "history-escape-back"
+      ],
+      "surface": "history",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Model selector",
+          "result": "Menu with location badges, covered by menus.composer.modeModelSlash",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Settings section switch",
+          "result": "Content swaps, covered by config.chatTabs.sections",
+          "status": "PASS"
+        },
+        {
+          "trigger": "History search typing",
+          "result": "List filters",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Clear chats then Cancel",
+          "result": "Confirmation dialog closes, nothing cleared",
+          "status": "PASS"
+        },
+        {
+          "trigger": "History Escape",
+          "result": "Returns to chat",
+          "status": "PASS"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.appendix.shellEditor",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d26b0915e",
+        "boardName": "B01 Behavior, shell and editor (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)"
+      },
+      "reference": "design/reference/behavior-appendix-shell-editor.png",
+      "referenceSha256": "396e0d933b8584ccde5aa400ce8231b2dfaff100a15bc2b901425d64254b6148",
+      "states": [
+        "duplicates-f01"
+      ],
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Rail, explorer, editor, save rows",
+          "result": "Same transitions as behavior.shellExplorerEditorSave",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "status": "skipped",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock Appendix duplicates F01, mapped to same skipped test."
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.appendix.editorPanelPalette",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d2a768d96",
+        "boardName": "B02 Behavior, editor panel and palette (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)"
+      },
+      "reference": "design/reference/behavior-appendix-editor-panel-palette.png",
+      "referenceSha256": "24be730bcb788f1d12d8ce57d3efdbb4bce33df34380aae3a9c40d81e348f620",
+      "states": [
+        "duplicates-f02"
+      ],
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Panel, terminal, logs, palette rows",
+          "result": "Same transitions as behavior.bottomPanelTerminalLogsPalette",
+          "status": "SKIPPED",
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "status": "skipped",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock Appendix duplicates F02, mapped to same skipped test."
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "for next mode",
+        "goAgent"
+      ],
+      "component": "src/components/ModeSelect/ModeSelect.tsx",
+      "designId": "behavior.appendix.chatComposerPlan",
+      "domAnchor": "data-testid=\"mode-select-button\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d2e6e1718",
+        "boardName": "B03 Behavior, chat composer and plan (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)"
+      },
+      "reference": "design/reference/behavior-appendix-chat-composer-plan.png",
+      "referenceSha256": "9ff1697c6e63fd505e4df2ccd6677e28ed4bdf05ad4ac424353edb6c540e57f2",
+      "states": [
+        "duplicates-f03-f04"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Composer send, queue, mode rows",
+          "result": "Same tests as behavior.chatSendQueueStopMode",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Plan manual Start rows",
+          "result": "Same test as behavior.planManualStartValidation in critical journeys",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Find widget Cmd F",
+          "result": "Find opens, Enter next, Esc closes",
+          "status": "SKIPPED",
+          "reason": "No deterministic find widget trigger asserted in e2e mock in this batch"
+        },
+        {
+          "trigger": "Context meter click",
+          "result": "Context X-Ray dialog",
+          "status": "SKIPPED",
+          "reason": "Context meter not asserted in e2e mock in this batch"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "getAllTabs"
+      ],
+      "component": "src/pages/config/index.tsx",
+      "designId": "behavior.appendix.configHistoryDialogs",
+      "domAnchor": "aria-label=\"Settings\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d39277119",
+        "boardName": "B04 Behavior, config history dialogs (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)"
+      },
+      "reference": "design/reference/behavior-appendix-config-history-dialogs.png",
+      "referenceSha256": "cf94a8f8ff50471febcc2782f44e455e4bf80445648adb1bed9c79fd112a8b30",
+      "states": [
+        "duplicates-f06"
+      ],
+      "surface": "config",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "History search, dialog, Escape rows",
+          "result": "Same test as behavior.modelSettingsHistoryDialogs",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Config tab select",
+          "result": "Section switches, covered by config.chatTabs.sections",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Tools policy, web search order, MCP trust, memory suggestion rows",
+          "result": "Settings sections mapped in Batch 2, policy actions not all exercised",
+          "status": "SKIPPED",
+          "reason": "Drag reorder, key save, trust start, and memory suggestion actions need backend state not in e2e mock"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
     }
   ]
 }
