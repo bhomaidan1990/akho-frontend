@@ -512,6 +512,7 @@ export const autosaveCurrentSession = createAsyncThunk<
       ? modelSelectionKey(selectedChatModel)
       : null,
     plan: currentSession.plan,
+    contextWindowId: currentSession.contextWindow?.id,
     composerState: currentSession.composerDraft,
     running: isUnfinished(currentSession),
     workspaceState: currentSession.workspaceState,
@@ -652,6 +653,7 @@ export const saveCurrentSession = createAsyncThunk<
         ? modelSelectionKey(selectedChatModel)
         : null,
       plan: latest.plan,
+      contextWindowId: latest.contextWindow?.id,
       composerState: latest.composerDraft,
       running: isUnfinished(latest),
       workspaceState: latest.workspaceState,

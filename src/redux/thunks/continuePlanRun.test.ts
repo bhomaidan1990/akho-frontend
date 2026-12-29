@@ -143,7 +143,7 @@ function setup({
           modifiers: {},
         }) as any,
       ),
-    start: () => store.dispatch(startPlanImplementation()).unwrap(),
+    start: () => store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap(),
   };
 }
 

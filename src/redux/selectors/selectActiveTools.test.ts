@@ -69,6 +69,7 @@ function select(
   configOverrides: Record<string, unknown> = {},
   contextLength?: number,
   toolGroupSettings: Record<string, string> = {},
+  toolModeAccess: Record<string, string[]> = {},
 ) {
   const chat = {
     title: "Local model",
@@ -110,7 +111,7 @@ function select(
         ...configOverrides,
       },
     },
-    ui: { toolSettings, toolGroupSettings },
+    ui: { toolSettings, toolGroupSettings, toolModeAccess },
   } as any);
 }
 
@@ -122,7 +123,7 @@ describe("selectActiveTools with MCP discovery", () => {
     expect(names).not.toContain(BuiltInToolNames.CallMcpTool);
     expect(names).toContain(BuiltInToolNames.RunTerminalCommand);
     expect(names).toContain(BuiltInToolNames.UpdatePlan);
-    expect(names).not.toContain(BuiltInToolNames.CreatePlan);
+    expect(names).toContain(BuiltInToolNames.CreatePlan);
   });
 
   it("uses the lookup tools when MCP tools exceed the configured token budget", () => {
@@ -293,15 +294,15 @@ describe("selectActiveTools with MCP discovery", () => {
     expect(names).not.toContain(BuiltInToolNames.UpdatePlan);
   });
 
-  it("limits Plan built-in tools to read-only plus create_plan, MCP wrapper stays", () => {
+  it("offers all tool classes in Plan by default, MCP wrapper stays with wrapper budget", () => {
     const names = select("plan", true, true, [], {}, true, {
       directMcpToolsMaxTokens: 0,
     }).map((tool) => tool.function.name);
     expect(names).toContain("custom_read");
-    expect(names).not.toContain("custom_write");
+    expect(names).toContain("custom_write");
     expect(names).toContain(BuiltInToolNames.SearchMcpTools);
     expect(names).toContain(BuiltInToolNames.CallMcpTool);
-    expect(names).not.toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(names).toContain(BuiltInToolNames.RunTerminalCommand);
     expect(names).toContain(BuiltInToolNames.CreatePlan);
     expect(names).toContain(BuiltInToolNames.UpdatePlan);
     // Explicit wrapper budget: direct MCP tools stay out, the wrapper
@@ -315,8 +316,8 @@ describe("selectActiveTools with MCP discovery", () => {
     expect(names).toContain("graph_query");
     expect(names).toContain("github_create_pull_request");
     expect(names).toContain(BuiltInToolNames.CreatePlan);
-    expect(names).not.toContain("custom_write");
-    expect(names).not.toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(names).toContain("custom_write");
+    expect(names).toContain(BuiltInToolNames.RunTerminalCommand);
   });
 
   it("Plan direct MCP offering follows trust, enabled, and connected status", () => {
@@ -357,14 +358,15 @@ describe("selectActiveTools with MCP discovery", () => {
     );
   });
 
-  it("limits Chat mode to explicitly read-only non-shell, non-MCP tools", () => {
+  it("limits Chat to read-classified tools by default", () => {
     const names = select("chat").map((tool) => tool.function.name);
     expect(names).toContain("custom_read");
     expect(names).not.toContain("custom_write");
     expect(names).not.toContain(BuiltInToolNames.RunTerminalCommand);
-    expect(names).not.toContain(BuiltInToolNames.CallMcpTool);
-    expect(names).not.toContain(BuiltInToolNames.SearchMcpTools);
+    expect(names).toContain("graph_query");
     expect(names).not.toContain("github_create_pull_request");
+    expect(names).not.toContain(BuiltInToolNames.CreatePlan);
+    expect(names).not.toContain(BuiltInToolNames.UpdatePlan);
   });
 
   it("offers screen capture only to models that accept images", () => {
@@ -498,16 +500,14 @@ describe("Screen and Shell policies", () => {
       (tool) => tool.function.name,
     );
 
-  it("offers Screen in every mode and Shell only in Agent by default", () => {
+  it("offers Screen in every mode and Shell except Chat by default", () => {
     expect(names("agent")).toContain(BuiltInToolNames.ReadImage);
     expect(names("agent")).toContain(BuiltInToolNames.RunTerminalCommand);
-    // Plan is read-only: no shell, no write tools, create_plan only.
-    for (const mode of ["plan", "chat"]) {
-      expect(names(mode)).toContain(BuiltInToolNames.ReadImage);
-      expect(names(mode)).not.toContain(BuiltInToolNames.RunTerminalCommand);
-    }
+    expect(names("plan")).toContain(BuiltInToolNames.RunTerminalCommand);
     expect(names("plan")).toContain(BuiltInToolNames.CreatePlan);
-    expect(names("plan")).not.toContain(BuiltInToolNames.MultiEdit);
+    expect(names("background")).toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(names("chat")).toContain(BuiltInToolNames.ReadImage);
+    expect(names("chat")).not.toContain(BuiltInToolNames.RunTerminalCommand);
   });
 
   it("still drops Screen for a model that cannot see images", () => {
@@ -526,5 +526,72 @@ describe("Screen and Shell policies", () => {
         BuiltInToolNames.RunTerminalCommand,
       );
     }
+  });
+});
+
+describe("toolModeAccess overrides and classification", () => {
+  it("center override changes selector", () => {
+    const chatNames = select(
+      "chat", true, true, [], {}, true, {}, {}, undefined, {},
+      { chat: ["read", "write"] },
+    ).map((tool) => tool.function.name);
+    expect(chatNames).toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(chatNames).toContain("custom_write");
+
+    const planNames = select(
+      "plan", true, true, [], {}, true, {}, {}, undefined, {},
+      { plan: ["read"] },
+    ).map((tool) => tool.function.name);
+    expect(planNames).not.toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(planNames).not.toContain("custom_write");
+    expect(planNames).toContain("custom_read");
+  });
+
+  it("delegate classification", () => {
+    const delegateReadTool = {
+      type: "function" as const,
+      function: { name: "delegate_research" },
+      displayTitle: "Delegate Research",
+      readonly: true,
+      group: "Custom",
+    };
+    const delegateWriteTool = {
+      type: "function" as const,
+      function: { name: "delegate_write" },
+      displayTitle: "Delegate Write",
+      readonly: false,
+      group: "Custom",
+    };
+    const extraTools = [delegateReadTool, delegateWriteTool];
+
+    const chatNames = select("chat", true, true, extraTools).map(
+      (tool) => tool.function.name,
+    );
+    expect(chatNames).toContain("delegate_research");
+    expect(chatNames).not.toContain("delegate_write");
+
+    const planNames = select("plan", true, true, extraTools).map(
+      (tool) => tool.function.name,
+    );
+    expect(planNames).toContain("delegate_research");
+    expect(planNames).toContain("delegate_write");
+    expect(planNames).toContain(BuiltInToolNames.CreatePlan);
+
+    const bgNames = select("background", true, true, extraTools).map(
+      (tool) => tool.function.name,
+    );
+    expect(bgNames).toContain("delegate_research");
+    expect(bgNames).toContain("delegate_write");
+    expect(bgNames).toContain(BuiltInToolNames.CreatePlan);
+  });
+
+  it("chat wrapper budget", () => {
+    const names = select("chat", true, true, [], {}, true, {
+      directMcpToolsMaxTokens: 0,
+    }).map((tool) => tool.function.name);
+    expect(names).toContain(BuiltInToolNames.SearchMcpTools);
+    expect(names).toContain(BuiltInToolNames.CallMcpTool);
+    expect(names).not.toContain("github_create_pull_request");
+    expect(names).not.toContain("graph_query");
   });
 });

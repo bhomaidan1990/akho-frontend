@@ -116,6 +116,8 @@ export function renderPlanMarkdown(plan: PlanDocument): string {
         ? { acceptanceCriteria: task.acceptanceCriteria }
         : {}),
       ...(task.contextBudget ? { contextBudget: task.contextBudget } : {}),
+      ...(task.dispatchId ? { dispatchId: task.dispatchId } : {}),
+      ...(task.judge ? { judge: task.judge } : {}),
       ...(task.result ? { result: task.result } : {}),
       ...(task.context ? { context: task.context } : {}),
       ...(task.researchResult ? { researchResult: task.researchResult } : {}),
@@ -351,7 +353,13 @@ function metaContextBudget(meta: any): PlanTaskContextBudget | undefined {
     ) &&
     (sources.originalRequest === undefined ||
       (Number.isInteger(sources.originalRequest) &&
-        sources.originalRequest >= 0));
+        sources.originalRequest >= 0)) &&
+    (budget.contextWindowId === undefined ||
+      (typeof budget.contextWindowId === "string" && budget.contextWindowId)) &&
+    ["startPromptTokens", "endPromptTokens", "promptTokens", "completionTokens"].every(
+      (key) => budget[key] === undefined || (Number.isInteger(budget[key]) && budget[key] >= 0),
+    ) &&
+    (budget.usageSource === undefined || ["provider", "estimate"].includes(budget.usageSource));
   if (!valid) {
     throw new Error(
       'PLAN.md task metadata field "contextBudget" is malformed.',
@@ -720,6 +728,8 @@ export function parsePlanMarkdown(
         dependencies: metaDependencies ?? known?.dependencies,
         acceptanceCriteria: metaAcceptance ?? known?.acceptanceCriteria,
         contextBudget: metaContextBudget(meta) ?? known?.contextBudget,
+        dispatchId: typeof meta.dispatchId === "string" ? meta.dispatchId : known?.dispatchId,
+        judge: meta.judge && ["PASS", "FAIL"].includes(meta.judge.verdict) && typeof meta.judge.rationale === "string" ? meta.judge : known?.judge,
         result: typeof meta.result === "string" ? meta.result : known?.result,
         context: metaTaskContext(meta) ?? known?.context,
         researchResult: metaResearchResult(meta) ?? known?.researchResult,
@@ -807,6 +817,8 @@ export function parsePlanMarkdown(
     task.dependencies ??= known.dependencies;
     task.acceptanceCriteria ??= known.acceptanceCriteria;
     task.contextBudget ??= known.contextBudget;
+    task.dispatchId ??= known.dispatchId;
+    task.judge ??= known.judge;
     task.result ??= known.result;
     task.attempts ??= known.attempts;
     task.check ??= known.check;

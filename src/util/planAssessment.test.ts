@@ -106,7 +106,7 @@ describe("plan assessment policy eval", () => {
     ).toBeUndefined();
     expect(parseComplexityAssessment("not json")).toBeUndefined();
   });
-  it("decision gate is exactly once, timeout continues Agent", async () => {
+  it("decision gate is exactly once, timeout defaults to Plan", async () => {
     vi.useFakeTimers();
     const gate = new PlanDecisionGate();
     const waiting = gate.wait("t1", 10_000);
@@ -115,7 +115,7 @@ describe("plan assessment policy eval", () => {
     await expect(waiting).resolves.toBe("plan");
     const timed = gate.wait("t2", 10_000);
     await vi.advanceTimersByTimeAsync(10_000);
-    await expect(timed).resolves.toBe("agent");
+    await expect(timed).resolves.toBe("plan");
     vi.useRealTimers();
   });
 });

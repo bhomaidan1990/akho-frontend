@@ -9,7 +9,7 @@ export const PLAN_COUNTDOWN_SECONDS = 10;
 /**
  * After-send Plan offer. The prompt is already in chat and execution
  * is held before any tool runs. Switch reroutes that same prompt to
- * Plan once. Skip or timeout continues in Agent once. Never shown
+ * Plan once. Skip continues in Agent once, timeout routes to Plan. Never shown
  * while typing.
  */
 export function PlanSuggestion() {
@@ -48,8 +48,7 @@ export function PlanSuggestion() {
         </div>
         <p className="mt-1 text-sm">
           {offered.rationale || "This request has several dependent steps."}{" "}
-          Switch to Plan to review a plan before anything changes, or continue
-          in Agent in {remainingSeconds}s.
+          Switch to Plan to review a plan before anything changes. Plan starts in {remainingSeconds}s unless you Skip to Agent.
         </p>
         {!!offered.subtaskOutline?.length && (
           <ul className="mt-1 list-disc pl-5 text-xs text-description">
@@ -77,7 +76,7 @@ export function PlanSuggestion() {
       </div>
       <div
         role="progressbar"
-        aria-label="Time until continuing in Agent"
+        aria-label="Time until Plan starts"
         aria-valuemin={0}
         aria-valuemax={PLAN_COUNTDOWN_SECONDS}
         aria-valuenow={remainingSeconds}

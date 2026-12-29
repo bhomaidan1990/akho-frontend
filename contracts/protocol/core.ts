@@ -1,3 +1,6 @@
+import type { PermissionMode, PermissionRule } from "../tools/permissions/permissionModes";
+import type { ToolAccess, ToolMode } from "../tools/toolSettings";
+import type { ToolPolicy } from "../tools/terminalSecurity";
 import type { McpErrorRecord, ToolOperation } from "../tools/operations";
 import type {
   BlockType,
@@ -5,7 +8,6 @@ import type {
   DevDataLogEvent,
   ModelRole,
 } from "../config/yaml-schema/browser";
-import type { ToolPolicy } from "../tools/terminalSecurity";
 import type { OrchestrationRuntimeState } from "../subagents/orchestrationRuntime";
 
 import type {
@@ -111,6 +113,15 @@ export interface ListHistoryOptions {
   offset?: number;
   limit?: number;
   workspaceDirectory?: string;
+}
+
+export interface ToolAuthorization {
+  permissionMode: PermissionMode;
+  autonomousOptedIn: boolean;
+  delegateResearchPolicy: ToolPolicy;
+  permissionRules: PermissionRule[];
+  toolModeAccess: Record<ToolMode, readonly ToolAccess[]>;
+  effectiveTools: string[];
 }
 
 export type ToCoreFromIdeOrWebviewProtocol = {
@@ -360,6 +371,10 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       title: string;
       modelKey?: string;
       messageOptions?: MessageOption;
+      sessionId?: string;
+      mode?: MessageModes;
+      toolAuthorization?: ToolAuthorization;
+      contextWindowId?: string;
     },
     AsyncGenerator<ChatMessage, PromptLog>,
   ];
@@ -371,6 +386,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       modelKey?: string;
       composerText?: string;
       recallText?: string;
+      contextWindowId?: string;
     },
     CompiledMessagesResult,
   ];

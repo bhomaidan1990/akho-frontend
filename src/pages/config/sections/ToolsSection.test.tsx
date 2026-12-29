@@ -175,6 +175,18 @@ describe("Tools settings", () => {
       screen.queryByRole("radiogroup", { name: "Search engine" }),
     ).not.toBeInTheDocument();
   });
+
+  it("center tool access override is editable and resettable", async () => {
+    const { user, store } = await renderSeeded(<ToolsSection />);
+    expect(screen.getByLabelText("chat write tools")).not.toBeChecked();
+    expect(screen.getByLabelText("plan write tools")).toBeChecked();
+    await user.click(screen.getByLabelText("chat write tools"));
+    expect(store.getState().ui.toolModeAccess.chat).toEqual(["read", "write"]);
+    await user.click(screen.getByRole("button", { name: "Reset chat" }));
+    expect(store.getState().ui.toolModeAccess.chat).toBeUndefined();
+    await user.click(screen.getByLabelText("plan write tools"));
+    expect(store.getState().ui.toolModeAccess.plan).toEqual(["read"]);
+  });
 });
 
 describe("Web search settings", () => {

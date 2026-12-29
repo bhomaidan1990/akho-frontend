@@ -1139,6 +1139,7 @@ describe("streamResponseThunk - tool calls", () => {
         expect.anything(),
         tools,
         "what is in my open file?",
+        {},
       );
       if (loaded) {
         expect(names).toEqual(["ls", "read_currently_open_file"]);
@@ -2069,7 +2070,7 @@ describe("streamResponseThunk - tool calls", () => {
       {
         modelKey: "Claude 3.5 Sonnet",
         completionOptions: { tools: [grepTool] },
-        messageOptions: { precompiled: true },
+        messageOptions: { precompiled: true, contextPlanId: undefined },
         messages: [
           {
             role: "user",
@@ -2077,6 +2078,21 @@ describe("streamResponseThunk - tool calls", () => {
           },
         ],
         title: "Claude 3.5 Sonnet",
+        sessionId: "session-123",
+        mode: "agent",
+        toolAuthorization: {
+          permissionMode: "smart",
+          autonomousOptedIn: false,
+          delegateResearchPolicy: "allowedWithPermission",
+          permissionRules: [],
+          toolModeAccess: {
+            chat: ["read"],
+            plan: ["read", "write"],
+            agent: ["read", "write"],
+            background: ["read", "write"],
+          },
+          effectiveTools: ["grep_search"],
+        },
       },
       expect.any(AbortSignal),
     );

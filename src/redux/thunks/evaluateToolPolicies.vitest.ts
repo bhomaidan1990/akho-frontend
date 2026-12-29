@@ -403,7 +403,7 @@ describe("MCP invocation tool policies", () => {
     expect(result.policy).toBe("allowedWithPermission");
   });
 
-  it("denies terminal execution in Plan mode: Plan is read-only", async () => {
+  it("allows terminal execution in Plan mode, Manual asks", async () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
@@ -435,15 +435,12 @@ describe("MCP invocation tool policies", () => {
       "plan",
     );
 
-    expect(result.policy).toBe("disabled");
-    expect(result.auditEntry?.reason).toBe("plan-mode-deny");
-    expect(request).not.toHaveBeenCalledWith(
-      "tools/evaluatePolicy",
-      expect.anything(),
-    );
+    expect(result.policy).toBe("allowedWithPermission");
+    expect(result.auditEntry?.reason).toBe("manual-ask");
+    expect(result.toolCallState.awaitingApproval).toBe(true);
   });
 
-  it("terminal_session Plan policy is action-aware with named reasons", async () => {
+  it("terminal_session follows center tool settings by mode", async () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
@@ -475,23 +472,21 @@ describe("MCP invocation tool policies", () => {
         {},
         mode,
       );
-    for (const action of ["list", "poll"]) {
+    for (const action of ["list", "poll", "run", "interrupt", "close"]) {
       const result = await evaluate(action, "plan");
       expect(result.policy).not.toBe("disabled");
     }
-    for (const action of ["run", "interrupt", "close"]) {
-      const result = await evaluate(action, "plan");
-      expect(result.policy).toBe("disabled");
-      expect(result.auditEntry?.reason).toBe("plan-mode-deny");
-      expect(result.displayValue).toContain(`action "${action}"`);
-      expect(result.displayValue).toContain("Plan mode");
-      expect(result.displayValue).not.toContain("security risk");
-    }
+    const chatRun = await evaluate("run", "chat");
+    expect(chatRun.policy).toBe("disabled");
+    expect(chatRun.auditEntry?.reason).toBe("tool-mode-deny");
+    expect(chatRun.displayValue).toContain(
+      "unavailable in chat mode by center tool settings",
+    );
     const agent = await evaluate("run", "agent");
     expect(agent.policy).not.toBe("disabled");
   });
 
-  it("Plan denial output names the reason, never bare generic risk text", async () => {
+  it("mode denial output names center tool settings, never bare generic risk text", async () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
@@ -525,17 +520,18 @@ describe("MCP invocation tool policies", () => {
       {},
       [terminalTool as any],
       {},
-      "plan",
+      "chat",
     );
     expect(results[0].policy).toBe("disabled");
     const output = actions.find((action) => action.payload?.contextItems)
       ?.payload.contextItems[0];
-    expect(output.content).toContain('action "run"');
-    expect(output.content).toContain("Plan mode");
+    expect(output.content).toContain(
+      "unavailable in chat mode by center tool settings",
+    );
     expect(output.content).not.toContain("may pose a security risk");
   });
 
-  it("allows write-capable MCP tools in Plan mode with per-call approval", async () => {
+  it("allows write-capable MCP tools in Plan mode, approval follows permission mode", async () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
@@ -558,7 +554,7 @@ describe("MCP invocation tool policies", () => {
     );
   });
 
-  it("rejects shell, write-capable, and MCP tools in Chat mode", async () => {
+  it("rejects write-classified tools in Chat mode, allows read MCP", async () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
@@ -595,10 +591,10 @@ describe("MCP invocation tool policies", () => {
         "chat",
       );
       expect(result.policy).toBe("disabled");
-      expect(result.auditEntry?.reason).toBe("chat-mode-deny");
+      expect(result.auditEntry?.reason).toBe("tool-mode-deny");
     }
 
-    const mcp = await evaluateToolPolicy(
+    const readMcp = await evaluateToolPolicy(
       { request } as any,
       [callMcpToolTool],
       makeCallState(),
@@ -607,8 +603,19 @@ describe("MCP invocation tool policies", () => {
       {},
       "chat",
     );
-    expect(mcp.policy).toBe("disabled");
-    expect(mcp.auditEntry?.reason).toBe("chat-mode-deny");
+    expect(readMcp.policy).not.toBe("disabled");
+
+    const writeMcp = await evaluateToolPolicy(
+      { request } as any,
+      [callMcpToolTool],
+      makeCallState(),
+      {},
+      [targetTool(false)],
+      {},
+      "chat",
+    );
+    expect(writeMcp.policy).toBe("disabled");
+    expect(writeMcp.auditEntry?.reason).toBe("tool-mode-deny");
   });
 
   it("rejects malformed target arguments before dynamic policy evaluation", async () => {

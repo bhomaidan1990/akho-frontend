@@ -237,6 +237,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
     (state) => state.session.contextPercentage,
   );
   const breakdown = useAppSelector((state) => state.session.contextBreakdown);
+  const contextWindow = useAppSelector((state) => state.session.contextWindow);
   const currentWindow = useAppSelector((state) => {
     const model = state.config.config.selectedModelByRole.chat;
     return model?.effectiveContextLength ?? model?.contextLength;
@@ -280,7 +281,11 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
   }, [history.length, selectedChatModel]);
 
   if (contextPercentage === undefined) {
-    return null;
+    return showLabel && contextWindow ? (
+      <span data-testid="context-window-id" title={`Context window ${contextWindow.id}${contextWindow.taskId ? ` for plan task ${contextWindow.taskId}` : ""}. Meter resets for each new window.`}>
+        ctx {contextWindow.id.slice(0, 8)}
+      </span>
+    ) : null;
   }
 
   // if user changed to a different model, we shouldn't show the context status until the user sends a new message
@@ -313,7 +318,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
               : "model ctx";
   const trained = breakdown?.trainedContextLength;
   const capacity = windowTokens
-    ? `Current session only: required ctx ${requiredTokens.toLocaleString("en")} / ${sourceName} ${windowTokens.toLocaleString("en")}` +
+    ? `Current context window ${contextWindow?.id.slice(0, 8) ?? "unknown"} only: required ctx ${requiredTokens.toLocaleString("en")} / ${sourceName} ${windowTokens.toLocaleString("en")}` +
       (trained && trained !== windowTokens
         ? ` (trained max ${trained.toLocaleString("en")})`
         : "")
@@ -340,6 +345,17 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
               {`${percent}% of context filled.`}
             </span>
             {capacity && <span className="inline-block">{capacity}</span>}
+            {contextWindow && (
+              <span className="inline-block" data-testid="context-window-id">
+                Window {contextWindow.id.slice(0, 8)}
+                {contextWindow.taskId ? `, plan task ${contextWindow.taskId}` : ""}
+                {contextWindow.startPromptTokens !== undefined
+                  ? `, provider prompt ${contextWindow.startPromptTokens.toLocaleString("en")} to ${contextWindow.endPromptTokens?.toLocaleString("en")}`
+                  : contextWindow.seedEstimatedTokens !== undefined
+                    ? `, seed estimate ${contextWindow.seedEstimatedTokens.toLocaleString("en")} tokens`
+                    : ""}
+              </span>
+            )}
             {isPruned && (
               <span className="inline-block">
                 {`Oldest messages are being removed.`}

@@ -14,10 +14,18 @@ import { useMemo, useState } from "react";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import {
   DEFAULT_TOOL_SETTING,
+  setToolModeAccess,
   setToolPolicy,
   toggleToolGroupSetting,
   toolDefinition,
 } from "../../../redux/slices/uiSlice";
+import {
+  TOOL_MODES,
+  modeAccess,
+  modesForAccess,
+  toolAccess,
+  type ToolAccess,
+} from "@akho/contracts/tools/toolSettings";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { PolicySwitch, ToolPolicyItem } from "../components/ToolPolicyItem";
 
@@ -41,6 +49,7 @@ export function ToolsSection() {
   const availableTools = useAppSelector((state) => state.config.config.tools);
   const mode = useAppSelector((state) => state.session.mode);
   const toolSettings = useAppSelector((state) => state.ui.toolSettings);
+  const toolModeAccess = useAppSelector((state) => state.ui.toolModeAccess);
   const isGroupEnabled = useAppSelector(
     (state) => state.ui.toolGroupSettings[BUILT_IN_GROUP_NAME] !== "exclude",
   );
@@ -83,18 +92,18 @@ export function ToolsSection() {
     {
       id: "read",
       title: "Read and search",
-      hint: "Every mode",
+      hint: modesForAccess("read", toolModeAccess).join(", ") + " modes",
       Icon: DocumentMagnifyingGlassIcon,
       iconTile: "bg-sky-500/15 text-sky-400",
-      tools: builtInTools.filter((tool) => tool.readonly),
+      tools: builtInTools.filter((tool) => toolAccess(tool) === "read"),
     },
     {
       id: "change",
       title: "Make changes",
-      hint: "Plan and Agent modes",
+      hint: modesForAccess("write", toolModeAccess).join(", ") + " modes",
       Icon: PencilSquareIcon,
       iconTile: "bg-amber-500/15 text-amber-400",
-      tools: builtInTools.filter((tool) => !tool.readonly),
+      tools: builtInTools.filter((tool) => toolAccess(tool) === "write"),
     },
   ];
   const shownCount = builtInTools.filter(matches).length;
@@ -160,11 +169,26 @@ export function ToolsSection() {
         </div>
       )}
 
-      {mode === "chat" && (
-        <p className="m-0 -mt-2 text-xs text-description">
-          Chat mode uses only the read and search tools.
-        </p>
-      )}
+      <p className="m-0 -mt-2 text-xs text-description">
+        {mode} mode tools by center settings: {modeAccess(mode, toolModeAccess).join(" and ") || "none"}. Approval follows the selected permission mode and tool policy.
+      </p>
+
+      <section aria-label="Tool access by mode" className="rounded-default border border-solid border-border bg-input px-3 py-2.5">
+        <h3 className="m-0 text-base font-semibold">Tool access by mode</h3>
+        <p className="m-0 text-xs text-description-muted">Center settings defaults, your overrides win in selector, policy, execution, and system guidance.</p>
+        {TOOL_MODES.map((toolMode) => (
+          <div key={toolMode} className="flex flex-wrap items-center gap-3 py-1">
+            <span className="w-24 capitalize">{toolMode}</span>
+            {(["read", "write"] as ToolAccess[]).map((access) => (
+              <label key={access} className="flex items-center gap-1 capitalize">
+                <input type="checkbox" aria-label={`${toolMode} ${access} tools`} checked={modeAccess(toolMode, toolModeAccess).includes(access)} onChange={(event) => { const current = modeAccess(toolMode, toolModeAccess); const next = event.target.checked ? [...current, access] : current.filter((item) => item !== access); dispatch(setToolModeAccess({ mode: toolMode, access: next })); }} />
+                {access}
+              </label>
+            ))}
+            {toolModeAccess[toolMode] && (<button type="button" onClick={() => dispatch(setToolModeAccess({ mode: toolMode, access: null }))}>Reset {toolMode}</button>)}
+          </div>
+        ))}
+      </section>
 
       {groups.map((group) => {
         const shown = group.tools.filter(matches);

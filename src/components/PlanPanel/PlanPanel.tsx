@@ -245,6 +245,15 @@ export function PlanPanel() {
                 {STATUS_LABELS[task.status]}
               </span>
             </div>
+            {task.contextBudget && (
+              <p className="ml-4 mt-0.5 text-2xs text-description" data-testid={`plan-task-context-${task.id}`}>
+                Window {task.contextBudget.contextWindowId?.slice(0, 8) ?? "unknown"}, seed est {task.contextBudget.estimatedTokens.toLocaleString("en")}
+                {task.contextBudget.startPromptTokens !== undefined
+                  ? `, provider prompt ${task.contextBudget.startPromptTokens.toLocaleString("en")} to ${task.contextBudget.endPromptTokens?.toLocaleString("en")}, completion ${(task.contextBudget.completionTokens ?? 0).toLocaleString("en")}`
+                  : ", provider usage pending"}
+                {task.judge ? `, judge ${task.judge.verdict}` : ""}
+              </p>
+            )}
             {task.checkResult?.review && (
               <div className="ml-4 mt-1 flex flex-col items-start gap-1.5">
                 <span className="text-2xs text-description">
@@ -288,7 +297,7 @@ export function PlanPanel() {
             void run(() =>
               waitsForApproval
                 ? dispatch(approveChangedPlan())
-                : dispatch(startPlanImplementation()).unwrap(),
+                : dispatch(startPlanImplementation({ explicitRetry: true })).unwrap(),
             )
           }
           disabled={

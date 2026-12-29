@@ -184,8 +184,14 @@ export interface PlanTaskCheck {
 
 export interface PlanTaskContextBudget {
   sessionId: string;
+  contextWindowId?: string;
   packetChars: number;
   estimatedTokens: number;
+  startPromptTokens?: number;
+  endPromptTokens?: number;
+  promptTokens?: number;
+  completionTokens?: number;
+  usageSource?: "provider" | "estimate";
   dependencyResults: number;
   truncatedSections?: string[];
   sources: {
@@ -230,6 +236,15 @@ export interface PlanTask {
   dependencies?: string[];
   acceptanceCriteria?: string[];
   contextBudget?: PlanTaskContextBudget;
+  dispatchId?: string;
+  judge?: {
+    verdict: "PASS" | "FAIL";
+    rationale: string;
+    steering?: string;
+    modelTitle?: string;
+    judgedAt: number;
+    attempts: number;
+  };
   check?: PlanTaskCheck;
   /** Concise handoff result for later tasks and validation. */
   result?: string;
@@ -290,6 +305,7 @@ export interface Session {
   chatModelTitle?: string | null;
   /** Optional structured plan for Plan → Review → Implement workflows. */
   plan?: PlanDocument;
+  contextWindowId?: string;
   /** Optional: unsent composer content, including plain attachments and images. */
   composerState?: any;
   /** Optional: cumulative usage and cost for all LLM API calls in this session */

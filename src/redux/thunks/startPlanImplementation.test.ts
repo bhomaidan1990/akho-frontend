@@ -43,6 +43,8 @@ import {
   formatTaskForImplementation,
   formatValidationForImplementation,
   measurePlanTaskContext,
+  parsePlanJudgeVerdict,
+  planTaskResumeAction,
   readyResearchBatch,
   startPlanImplementation,
 } from "./startPlanImplementation";
@@ -182,7 +184,7 @@ function setup(
     };
   }
   const request = vi.spyOn(messenger, "request");
-  const start = () => store.dispatch(startPlanImplementation()).unwrap();
+  const start = () => store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap();
   const session = () => (store.getState() as typeof state).session;
   const chatModel = () =>
     (store.getState() as typeof state).config.config.selectedModelByRole.chat;
@@ -2355,5 +2357,108 @@ describe("Plan to Act review regressions", () => {
     expect(
       request.mock.calls.some(([type]) => type === "llm/compileChat"),
     ).toBe(false);
+  });
+});
+
+describe("plan judge and resume semantics", () => {
+  it("parses strict judge verdicts only", () => {
+    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "FAIL", rationale: "missing test", steering: "add regression test" }))).toMatchObject({ verdict: "FAIL", steering: "add regression test" });
+    expect(parsePlanJudgeVerdict("looks good")).toBeUndefined();
+    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "ok", extra: 1 }))).toBeUndefined();
+  });
+  it("blocked and in-progress tasks need explicit retry, completed skip", () => {
+    const base: any = { id: "t", title: "t", description: "d", files: [] };
+    expect(planTaskResumeAction({ ...base, status: "completed" }, false)).toBe("skip-completed");
+    expect(planTaskResumeAction({ ...base, status: "pending" }, false)).toBe("dispatch");
+    expect(planTaskResumeAction({ ...base, status: "blocked" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe("retry-explicit");
+  });
+  it("research fallback wording does not claim Plan is read only", () => {
+    const packet = formatResearchTaskForAgent(plan, { ...plan.tasks[0], execution: "research" }, 0);
+    expect(packet).not.toContain("only the read-only tools");
+    expect(packet).toContain("not dispatched");
+  });
+});
+
+describe("plan handover integration", () => {
+  it("approval automatically starts executor without re-prompting", async () => {
+    const { session, store } = setup();
+    await store.dispatch(approveChangedPlan() as any);
+    expect(session().plan?.status).toBe("completed");
+    expect(session().plan?.tasks[0].judge?.verdict).toBe("PASS");
+  });
+  it("judge FAIL steers executor once then re-judges before advancing", async () => {
+    const { messenger, session, start } = setup();
+    const verdicts = [
+      JSON.stringify({ verdict: "FAIL", rationale: "No regression evidence.", steering: "Add and run the regression check." }),
+      JSON.stringify({ verdict: "PASS", rationale: "Regression evidence present." }),
+    ];
+    messenger.responseHandlers["llm/complete"] = async () => verdicts.shift()!;
+    messenger.responseHandlers["llm/compileChat"] = async (data: any) => ({ compiledChatMessages: data.messages, didPrune: false, contextPercentage: 0.01 }) as any;
+    const packets: string[] = [];
+    const inner = messenger.llmStreamChat.bind(messenger);
+    messenger.llmStreamChat = async function* (msg: any, signal: any) {
+      packets.push(JSON.stringify(msg.messages));
+      yield* inner(msg, signal);
+      return undefined;
+    } as any;
+    await start();
+    expect(session().plan?.status).toBe("completed");
+    expect(session().plan?.tasks[0].judge).toMatchObject({ verdict: "PASS", attempts: 2 });
+    expect(packets.join("\n")).toContain("Planner judge FAIL");
+    expect(packets.join("\n")).toContain("Add and run the regression check");
+  });
+  it("blocked task is not silently redispatched without explicit retry", async () => {
+    const { messenger, session, store } = setup();
+    store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [{ ...plan.tasks[0], status: "blocked", dispatchId: "plan-plan-1-task-1-1", result: "blocked earlier" }] }));
+    const stream = vi.spyOn(messenger, "llmStreamChat");
+    await store.dispatch(startPlanImplementation()).unwrap();
+    expect(stream).not.toHaveBeenCalled();
+    expect(session().userNotice?.message).toContain("not silently redispatched");
+    expect(session().plan?.tasks[0].status).toBe("blocked");
+  });
+  it("duplicate dispatch of same plan is rejected while running", async () => {
+    const { start, store } = setup();
+    const first = start();
+    await expect(store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap()).rejects.toThrow();
+    await first;
+  });
+  it("each sub-task gets a fresh window and provider token table, task 2 starts near seed", async () => {
+    const { messenger, session, start, store } = setup();
+    const twoTasks: PlanDocument = { ...plan, tasks: [plan.tasks[0], { id: "task-2", title: "Update tests", description: "Cover both names", files: ["src/settings.test.ts"], status: "pending", dependencies: ["task-1"] }] };
+    store.dispatch(setPlan(twoTasks));
+    messenger.responseHandlers["llm/compileChat"] = async (data: any) => ({ compiledChatMessages: data.messages, didPrune: false, contextPercentage: 0.01, breakdown: { totalTokens: 700, availableTokens: 262144, contextPercentage: 0.01, prunedTokens: 0, summarizedToolOutputs: 0, categories: {} } }) as any;
+    const calls: any[] = [];
+    let promptTokens = 700;
+    messenger.llmStreamChat = async function* (msg: any) {
+      calls.push(msg);
+      const current = session();
+      if (current.plan?.currentTaskId) {
+        store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((t) => t.id === current.plan!.currentTaskId ? { ...t, status: "completed" as const, result: "done" } : t) }));
+      } else if (current.plan?.tasks.every((t) => t.status === "completed")) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: "done" }] as any;
+      const usage = { promptTokens, completionTokens: 25 };
+      promptTokens += 50;
+      return { usage } as any;
+    } as any;
+    await start();
+    const tasks = session().plan!.tasks;
+    expect(session().plan?.status).toBe("completed");
+    expect(tasks[0].contextBudget?.contextWindowId).toBeTruthy();
+    expect(tasks[1].contextBudget?.contextWindowId).toBeTruthy();
+    expect(tasks[0].contextBudget?.contextWindowId).not.toBe(tasks[1].contextBudget?.contextWindowId);
+    expect(tasks[0].contextBudget).toMatchObject({ startPromptTokens: 700, usageSource: "provider" });
+    expect(tasks[1].contextBudget?.startPromptTokens).toBe(750);
+    expect(tasks[1].contextBudget!.startPromptTokens!).toBeLessThan(tasks[1].contextBudget!.estimatedTokens + 1000);
+    const taskCalls = calls.filter((c) => c.toolAuthorization);
+    expect(taskCalls[0].mode).toBe("agent");
+    expect(taskCalls[0].sessionId).not.toBe(taskCalls[1].sessionId);
+    expect(taskCalls[0].contextWindowId).toBe(tasks[0].contextBudget?.contextWindowId);
+    expect(taskCalls[1].contextWindowId).toBe(tasks[1].contextBudget?.contextWindowId);
+    expect(JSON.stringify(taskCalls[1].messages)).not.toContain("PLANNING NOTES");
+    expect(JSON.stringify(taskCalls[1].messages)).toContain("Fresh context for plan task 2");
   });
 });

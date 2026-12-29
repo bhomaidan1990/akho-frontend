@@ -15,6 +15,7 @@ const PERSISTED_UI_FIELDS = [
   "toolSettings",
   "approvedToolDefinitions",
   "toolGroupSettings",
+  "toolModeAccess",
   "ruleSettings",
   "reasoningSettings",
   "permissionMode",

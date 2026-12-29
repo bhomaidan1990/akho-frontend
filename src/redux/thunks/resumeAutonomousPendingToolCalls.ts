@@ -98,6 +98,8 @@ export const resumeAutonomousPendingToolCalls = createAsyncThunk<
             state.config.config.experimental?.modelRoles?.imageDescription,
           ),
           mcpServerStatuses: state.config.config.mcpServerStatuses,
+          toolModeAccess: state.ui.toolModeAccess,
+          hasPlan: Boolean(state.session.plan),
           modelKind: modelKindForModel(
             selectedChatModel,
             state.config.config.experimental?.onlyUseSystemMessageTools,

@@ -36,7 +36,7 @@ export function ModeSelect() {
       plan.tasks.length > 0 &&
       !isStreaming
     ) {
-      void dispatch(startPlanImplementation());
+      void dispatch(startPlanImplementation({ explicitRetry: true }));
       return;
     }
     dispatch(setMode("agent"));

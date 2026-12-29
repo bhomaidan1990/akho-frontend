@@ -13,7 +13,16 @@ import {
   sanitizePermissionMode,
 } from "@akho/contracts/tools/permissions/permissionModes";
 import { getRuleId } from "@akho/contracts/llm/rules/getSystemMessageWithRules";
-import { ToCoreProtocol } from "@akho/contracts/protocol";
+import { ToCoreProtocol, type ToolAuthorization } from "@akho/contracts/protocol";
+import {
+  modeAccess,
+  TOOL_MODES,
+  type ToolAccess,
+  type ToolMode,
+  type ToolModeAccessOverrides,
+} from "@akho/contracts/tools/toolSettings";
+import type { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
+import type { PermissionMode, PermissionRule } from "@akho/contracts/tools/permissions/permissionModes";
 import {
   BUILT_IN_GROUP_NAME,
   BuiltInToolNames,
@@ -41,6 +50,7 @@ import {
   setActive,
   setAppliedRulesAtIndex,
   setContextBreakdown,
+  recordContextWindowUsage,
   setContextPercentage,
   setInactive,
   setInlineErrorMessage,
@@ -150,6 +160,44 @@ export function resolveWebSearchQuery(
     range = `date range ${fmt(new Date(now.getTime() - 30 * day))} to ${fmt(new Date(now.getTime() - day))}`;
   }
   return `${question} (${range ? `${range}; ` : ""}today ${fmt(now)}; results with exact names, dates and source URLs)`;
+}
+
+export function resolveToolAuthorization(input: {
+  sessionId: string;
+  permissionMode: unknown;
+  autonomousOptInSessionId?: string | null;
+  toolSettings?: Record<string, ToolPolicy>;
+  permissionRules?: PermissionRule[];
+  toolModeAccess?: ToolModeAccessOverrides;
+  requestTools?: ReadonlyArray<{
+    function: { name: string };
+    defaultToolPolicy?: ToolPolicy;
+  }>;
+}): ToolAuthorization {
+  const requestTools = input.requestTools ?? [];
+  const delegateTool = requestTools.find(
+    (tool) => tool.function.name === BuiltInToolNames.DelegateResearch,
+  );
+  return {
+    permissionMode: sanitizePermissionMode(input.permissionMode),
+    autonomousOptedIn:
+      input.autonomousOptInSessionId != null &&
+      input.autonomousOptInSessionId === input.sessionId,
+    delegateResearchPolicy:
+      input.toolSettings?.[BuiltInToolNames.DelegateResearch] ??
+      delegateTool?.defaultToolPolicy ??
+      "allowedWithPermission",
+    permissionRules: (input.permissionRules ?? []).filter(
+      (rule) => rule.toolName === BuiltInToolNames.DelegateResearch,
+    ),
+    toolModeAccess: Object.fromEntries(
+      TOOL_MODES.map((mode: ToolMode) => [
+        mode,
+        modeAccess(mode, input.toolModeAccess),
+      ]),
+    ) as Record<ToolMode, readonly ToolAccess[]>,
+    effectiveTools: requestTools.map((tool) => tool.function.name),
+  };
 }
 
 export const WEB_SEARCH_GROUNDING_INSTRUCTION =
@@ -366,6 +414,7 @@ export const streamNormalInput = createAsyncThunk<
         .flatMap((item) => normalizeToMessageParts(item.message))
         .flatMap((part) => (part.type === "text" ? [part.text] : []))
         .join("\n"),
+      state.ui.toolModeAccess,
     );
     if (reviewChanges) {
       baseSystemMessage +=
@@ -589,6 +638,9 @@ export const streamNormalInput = createAsyncThunk<
             modelKey: state.session.runModelKey,
             ...(composerText ? { composerText } : {}),
             ...(recallText ? { recallText } : {}),
+            ...(state.session.contextWindow?.id
+              ? { contextWindowId: state.session.contextWindow.id }
+              : {}),
           },
           ...(selectedChatModel.underlyingProviderName === "ollama"
             ? [streamAborter.signal]
@@ -659,6 +711,20 @@ export const streamNormalInput = createAsyncThunk<
               title: selectedChatModel.title,
               modelKey: state.session.runModelKey,
               messages: compiledChatMessages,
+              sessionId: state.session.id,
+              mode: state.session.mode,
+              ...(state.session.contextWindow?.id
+                ? { contextWindowId: state.session.contextWindow.id }
+                : {}),
+              toolAuthorization: resolveToolAuthorization({
+                sessionId: state.session.id,
+                permissionMode: state.ui.permissionMode,
+                autonomousOptInSessionId: state.ui.autonomousOptInSessionId,
+                toolSettings: state.ui.toolSettings,
+                permissionRules: state.ui.permissionRules,
+                toolModeAccess: state.ui.toolModeAccess,
+                requestTools,
+              }),
               ...(composerText ? { composerText } : {}),
               ...(recallText ? { recallText } : {}),
               messageOptions: { precompiled: true, contextPlanId },
@@ -703,13 +769,23 @@ export const streamNormalInput = createAsyncThunk<
         streamAborter.signal.aborted
       )
         return;
-      if (next?.done && next.value?.usage && current.contextBreakdown)
+      if (next?.done && next.value?.usage) {
         dispatch(
-          setContextBreakdown({
-            ...current.contextBreakdown,
-            providerUsage: next.value.usage,
+          recordContextWindowUsage({
+            sessionId: current.id,
+            contextWindowId: current.contextWindow?.id,
+            promptTokens: next.value.usage.promptTokens,
+            completionTokens: next.value.usage.completionTokens,
           }),
         );
+        if (current.contextBreakdown)
+          dispatch(
+            setContextBreakdown({
+              ...current.contextBreakdown,
+              providerUsage: next.value.usage,
+            }),
+          );
+      }
       if (structured && !directCall) {
         let proposal;
         try {
@@ -1110,6 +1186,8 @@ export const streamNormalInput = createAsyncThunk<
           state3.config.config.experimental?.modelRoles?.imageDescription,
         ),
         mcpServerStatuses: state3.config.config.mcpServerStatuses,
+        toolModeAccess: state3.ui.toolModeAccess,
+        hasPlan: Boolean(state3.session.plan),
         modelKind: modelKindForModel(
           selectSelectedChatModel(state3),
           state3.config.config.experimental?.onlyUseSystemMessageTools,
@@ -1142,8 +1220,8 @@ export const streamNormalInput = createAsyncThunk<
     // 4. Execute remaining tool calls. Independent proven read-only
     // calls may run in parallel; side-effecting and unknown calls are
     // sequential barriers. Results settle in call order. Calls that
-    // need approval are never executed here: per-call approval in the
-    // pending toolbar is unchanged.
+    // need approval are never executed here: approval follows the
+    // selected permission mode and tool policy.
     const executeAutoApproved = async (
       toRun: typeof autoApprovedPolicies,
     ): Promise<void> => {

@@ -150,6 +150,12 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
 };
 
 const DEFAULT_MOCK_CORE_RESPONSE_HANDLERS: MockResponseHandlers = {
+  "llm/complete": async (data) => {
+    if (data.prompt.startsWith("Judge this plan sub-task")) {
+      return JSON.stringify({ verdict: "PASS", rationale: "Evidence satisfies the task." });
+    }
+    throw new Error("MockIdeMessenger: No llm/complete response defined");
+  },
   "audit/append": async (data) => {
     // Mirror core: raw sessionId is never persisted/returned.
     const { sessionId: _sessionId, ...entry } = data;
@@ -267,8 +273,19 @@ export class MockIdeMessenger implements IIdeMessenger {
     messageType: T,
     data: FromWebviewProtocol[T][0],
   ): Promise<WebviewSingleProtocolMessage<T>> {
-    if (this.responseHandlers[messageType]) {
-      const content = await this.responseHandlers[messageType](data);
+    const handler = this.responseHandlers[messageType];
+    const explicitResponse =
+      messageType in this.responses &&
+      this.responses[messageType] !==
+        DEFAULT_MOCK_CORE_RESPONSES[messageType];
+    if (
+      handler &&
+      !(
+        explicitResponse &&
+        handler === DEFAULT_MOCK_CORE_RESPONSE_HANDLERS[messageType]
+      )
+    ) {
+      const content = await handler(data);
       return {
         status: "success",
         content,

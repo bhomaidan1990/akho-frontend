@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import {
+  DEFAULT_TOOL_MODE_ACCESS,
+  TOOL_MODES,
+  TOOL_SETTINGS,
+  isToolAvailableInMode,
+  toolAccess,
+  toolModeGuidance,
+  toolRisk,
+} from "./toolSettings";
+import { decidePermission } from "./permissions/permissionModes";
+
+function tool(name: string, readonly: boolean) {
+  return { function: { name }, readonly };
+}
+
+describe("generated matrix", () => {
+  for (const mode of TOOL_MODES) {
+    it(`matches defaults for mode ${mode}`, () => {
+      for (const [name, setting] of Object.entries(TOOL_SETTINGS)) {
+        if (setting.transport) continue;
+        expect(isToolAvailableInMode(tool(name, setting.access === "read"), mode, undefined, { hasPlan: true })).toBe(
+          DEFAULT_TOOL_MODE_ACCESS[mode].includes(setting.access)
+        );
+      }
+    });
+  }
+});
+
+describe("chat defaults", () => {
+  it("includes delegate_research and read_file", () => {
+    expect(isToolAvailableInMode(tool("delegate_research", false), "chat", undefined, { hasPlan: true })).toBe(true);
+    expect(isToolAvailableInMode(tool("read_file", true), "chat", undefined, { hasPlan: true })).toBe(true);
+  });
+
+  it("excludes plan and write tools", () => {
+    expect(isToolAvailableInMode(tool("create_plan", false), "chat", undefined, { hasPlan: true })).toBe(false);
+    expect(isToolAvailableInMode(tool("update_plan", false), "chat", undefined, { hasPlan: true })).toBe(false);
+    expect(isToolAvailableInMode(tool("run_terminal_command", false), "chat", undefined, { hasPlan: true })).toBe(false);
+    expect(isToolAvailableInMode(tool("delegate_write", false), "chat", undefined, { hasPlan: true })).toBe(false);
+    expect(isToolAvailableInMode(tool("edit_existing_file", false), "chat", undefined, { hasPlan: true })).toBe(false);
+  });
+
+  it("background includes plan and write tools", () => {
+    expect(isToolAvailableInMode(tool("create_plan", false), "background", undefined, { hasPlan: true })).toBe(true);
+    expect(isToolAvailableInMode(tool("run_terminal_command", false), "background", undefined, { hasPlan: true })).toBe(true);
+    expect(isToolAvailableInMode(tool("delegate_write", false), "background", undefined, { hasPlan: true })).toBe(true);
+    expect(isToolAvailableInMode(tool("edit_existing_file", false), "background", undefined, { hasPlan: true })).toBe(true);
+    expect(isToolAvailableInMode(tool("delegate_research", false), "background", undefined, { hasPlan: true })).toBe(true);
+  });
+});
+
+describe("update_plan without plan", () => {
+  it("is unavailable in agent without plan", () => {
+    expect(isToolAvailableInMode(tool("update_plan", false), "agent", undefined, { hasPlan: false })).toBe(false);
+  });
+
+  it("is available in agent with plan", () => {
+    expect(isToolAvailableInMode(tool("update_plan", false), "agent", undefined, { hasPlan: true })).toBe(true);
+  });
+});
+
+describe("overrides", () => {
+  it("chat read+write makes run_terminal_command available", () => {
+    const result = isToolAvailableInMode(tool("run_terminal_command", false), "chat", { chat: ["read", "write"] }, { hasPlan: true });
+    expect(result).toBe(true);
+    expect(toolModeGuidance("chat", { chat: ["read", "write"] })).toContain("Read and write");
+  });
+
+  it("plan read only makes run_terminal_command unavailable", () => {
+    const result = isToolAvailableInMode(tool("run_terminal_command", false), "plan", { plan: ["read"] }, { hasPlan: true });
+    expect(result).toBe(false);
+    expect(toolModeGuidance("plan", { plan: ["read"] })).toContain("read tools only");
+  });
+});
+
+describe("MCP classification", () => {
+  it("classifies read and write MCP tools", () => {
+    expect(toolAccess({ function: { name: "x_read" }, readonly: true, uri: "mcp://s/x_read" })).toBe("read");
+    expect(toolAccess({ function: { name: "x_write" }, readonly: false, uri: "mcp://s/x_write" })).toBe("write");
+  });
+
+  it("call_mcp_tool respects target access in chat", () => {
+    expect(isToolAvailableInMode(tool("call_mcp_tool", false), "chat", undefined, { hasPlan: true, targetTool: { function: { name: "x_read" }, readonly: true, uri: "mcp://s/x_read" } })).toBe(true);
+    expect(isToolAvailableInMode(tool("call_mcp_tool", false), "chat", undefined, { hasPlan: true, targetTool: { function: { name: "x_write" }, readonly: false, uri: "mcp://s/x_write" } })).toBe(false);
+  });
+
+  it("call_mcp_tool allows write target in plan", () => {
+    expect(isToolAvailableInMode(tool("call_mcp_tool", false), "plan", undefined, { hasPlan: false, targetTool: { function: { name: "x_write" }, readonly: false, uri: "mcp://s/x_write" } })).toBe(true);
+  });
+});
+
+describe("guidance for every mode", () => {
+  for (const mode of TOOL_MODES) {
+    it(`mode ${mode} guidance is correct`, () => {
+      const guidance = toolModeGuidance(mode);
+      expect(guidance).toContain("selected permission mode");
+      expect(guidance).not.toContain("per-call approval");
+    });
+  }
+});
+describe("risk classification by actual effect", () => {
+  const readRisk = [
+    "delegate_research",
+    "expand_tool_output",
+    "load_tools",
+    "search_skills",
+    "recall_memory",
+    "search_sessions",
+  ];
+  it("read-only tools are read risk and Smart auto-approves them", () => {
+    for (const name of readRisk) {
+      expect(toolRisk(name)).toBe("read");
+      expect(
+        decidePermission({
+          mode: "smart",
+          autonomousOptedIn: false,
+          toolName: name,
+          basePolicy: "allowedWithoutPermission",
+          defaultToolPolicy: "allowedWithoutPermission",
+        }).policy,
+      ).toBe("allowedWithoutPermission");
+      expect(
+        decidePermission({
+          mode: "manual",
+          autonomousOptedIn: false,
+          toolName: name,
+          basePolicy: "allowedWithoutPermission",
+          defaultToolPolicy: "allowedWithoutPermission",
+        }).policy,
+      ).toBe("allowedWithPermission");
+    }
+  });
+
+  it("control, write, shell, network and sensitive tools still ask in Smart", () => {
+    const asking: Array<[string, string]> = [
+      ["delegate_status", "write"],
+      ["delegate_write", "write"],
+      ["remember_fact", "write"],
+      ["forget_fact", "write"],
+      ["terminal_session", "shell"],
+      ["run_terminal_command", "shell"],
+      ["search_web", "network"],
+      ["read_image", "sensitive"],
+      ["call_mcp_tool", "unknown"],
+    ];
+    for (const [name, risk] of asking) {
+      expect(toolRisk(name)).toBe(risk);
+      expect(
+        decidePermission({
+          mode: "smart",
+          autonomousOptedIn: false,
+          toolName: name,
+          basePolicy: "allowedWithPermission",
+          defaultToolPolicy: "allowedWithPermission",
+        }).policy,
+      ).toBe("allowedWithPermission");
+    }
+  });
+
+  it("Autonomous opted in has zero prompts and disabled still blocks", () => {
+    for (const name of [...readRisk, "delegate_status", "terminal_session"]) {
+      expect(
+        decidePermission({
+          mode: "autonomous",
+          autonomousOptedIn: true,
+          toolName: name,
+          basePolicy: "allowedWithPermission",
+          defaultToolPolicy: "allowedWithPermission",
+        }).policy,
+      ).toBe("allowedWithoutPermission");
+      expect(
+        decidePermission({
+          mode: "autonomous",
+          autonomousOptedIn: true,
+          toolName: name,
+          basePolicy: "disabled",
+          defaultToolPolicy: "allowedWithoutPermission",
+        }).policy,
+      ).toBe("disabled");
+    }
+  });
+
+  it("user explicit ask override wins over Smart read auto", () => {
+    expect(
+      decidePermission({
+        mode: "smart",
+        autonomousOptedIn: false,
+        toolName: "delegate_research",
+        basePolicy: "allowedWithPermission",
+        defaultToolPolicy: "allowedWithoutPermission",
+      }).policy,
+    ).toBe("allowedWithPermission");
+  });
+});
