@@ -20,7 +20,8 @@
     "contracts:check": "node scripts/check-contracts.mjs",
     "contracts:update": "node scripts/check-contracts.mjs --update",
     "design:check": "node scripts/check-design-conformance.mjs",
-    "design:coverage": "node scripts/check-design-coverage.mjs"
+    "design:coverage": "node scripts/check-design-coverage.mjs",
+    "design:export": "node scripts/export-design-references.mjs"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",
@@ -77,6 +78,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@argos-ci/playwright": "^8.3.2",
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@swc/core": "^1.16.32",

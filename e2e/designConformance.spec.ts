@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { argosScreenshot } from "@argos-ci/playwright";
 import { readFileSync } from "node:fs";
 const registry = JSON.parse(readFileSync("design/registry.json", "utf8"));
 import { installMockHost } from "./mockHost";
@@ -180,6 +181,47 @@ test("chat.composer.submit.running element visual compare against Penpot export"
     name: "chat-composer-submit-running-drift",
   });
   expect(drift.ratio).toBeGreaterThan(visual.maxDiffRatio);
+});
+
+
+test("design.chat.decluttered whole-screen Penpot visual and Argos mock capture", async ({ page }, testInfo) => {
+  const target = registry.approvedTargets.find((t: any) => t.penpot.boardName.includes("decluttered") && t.unitType === "screen");
+  const actualPng = await page.screenshot({ animations: "disabled" });
+  const result = await compareRegionToPenpotExport(page, {
+    actualPng,
+    referencePng: readFileSync(target.reference),
+    region: { x: 0, y: 0, width: target.viewport.width, height: target.viewport.height },
+    mask: [],
+    name: "approved-decluttered-chat-whole-screen",
+  });
+  await testInfo.attach("whole-screen-visual", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
+  console.log(`whole-screen decluttered ratio=${result.ratio} changed=${result.changed}/${result.compared}`);
+  expect(result.ratio).toBeLessThanOrEqual(0.15);
+  if (process.env.ARGOS_ENABLED === "true") await argosScreenshot(page, "approved-decluttered-chat-mock");
+});
+
+test("validator sensitivity geometry color typography defects are detected", async ({ page }) => {
+  const entry = registry.entries.find((e: any) => e.designId === "chat.composer.submit.running");
+  const submit = page.getByTestId("submit-input-button");
+  const editor = page.getByTestId("continue-input-box-main-editor-input").locator('[contenteditable="true"]').first();
+  await editor.fill("Sensitivity check");
+  const measure = () => submit.evaluate((el) => {
+    const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
+    return { height: Math.round(r.height), backgroundColor: s.backgroundColor, fontSize: s.fontSize, fontWeight: s.fontWeight, fontFamily: s.fontFamily };
+  });
+  await expect.poll(async () => (await measure()).backgroundColor).toBe("rgb(18, 134, 99)");
+  const clean = await measure();
+  expect(clean.height).toBe(entry.geometry.submitPill.height);
+  expect(clean.backgroundColor).toBe("rgb(18, 134, 99)");
+  expect(clean.fontSize).toBe(`${entry.typography.fontSize}px`);
+  expect(clean.fontWeight).toBe(String(entry.typography.fontWeight));
+  expect(clean.fontFamily).toContain(entry.typography.fontFamily);
+  await submit.evaluate((el) => { const h = el as HTMLElement; h.style.height = "64px"; h.style.backgroundColor = "rgb(255, 0, 0)"; h.style.fontSize = "24px"; });
+  await expect.poll(async () => (await measure()).backgroundColor).not.toBe("rgb(18, 134, 99)");
+  const drift = await measure();
+  expect(drift.height).not.toBe(entry.geometry.submitPill.height);
+  expect(drift.backgroundColor).not.toBe("rgb(18, 134, 99)");
+  expect(drift.fontSize).not.toBe(`${entry.typography.fontSize}px`);
 });
 
 const batchScreens = [

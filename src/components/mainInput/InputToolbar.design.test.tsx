@@ -108,6 +108,22 @@ describe("chat.composer.submit.running snapshot update guard", () => {
 
   it("rejects reference hash mismatch", () => {
     expect(runValidator((copy) => { copy.entries[0].referenceSha256 = "0".repeat(64); }))
-      .toContain("reference sha256 mismatch");
+      .toContain("source fingerprint != reference sha256");
+  });
+
+  it("design.tokens.approved maps I01 tokens to theme code", () => {
+    const tokenEntry = registry.entries.find((e) => e.designId === "design.tokens.approved")!;
+    expect(tokenEntry.classification).toBe("approved-target");
+    expect(tokenEntry.tokens).toEqual({ accent: "#2fbf8f", primary: "#128663", surface: "#151920" });
+    expect(tokenEntry.component).toBe("src/styles/theme.ts");
+  });
+
+  it("rejects missing mapping, state, provenance, stale reference and duplicate ID", () => {
+    expect(runValidator((copy) => { copy.entries[0].component = "src/missing.tsx"; })).toContain("missing component");
+    expect(runValidator((copy) => { copy.entries[0].states = []; })).toContain("missing required states");
+    expect(runValidator((copy) => { delete copy.entries[0].penpot.pageId; })).toContain("missing Penpot file/page/board provenance");
+    expect(runValidator((copy) => { copy.entries[0].referenceStatus = "stale"; })).toContain("reference is stale");
+    expect(runValidator((copy) => { copy.entries[1].designId = copy.entries[0].designId; })).toContain("duplicate designId");
+    expect(runValidator((copy) => { copy.entries[0].viewport.width = 800; })).toContain("!= viewport");
   });
 });

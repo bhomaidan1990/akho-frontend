@@ -2,10 +2,18 @@ name: CI
 on:
   push:
     branches: [devel]
+    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
   pull_request:
+    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
+permissions:
+  contents: read
+  id-token: write
 jobs:
   check:
     runs-on: ubuntu-latest
+    env:
+      ARGOS_ENABLED: ${{ vars.ARGOS_ENABLED }}
+      ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,14 +22,27 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run contracts:check
-      - run: npm run design:check
-      - run: npm run design:coverage
+      - name: Gate 1 design inventory and mapping completeness
+        run: node scripts/check-design-coverage.mjs --summary design-summary.json
+      - name: Gate 2 reference provenance and freshness
+        run: npm run design:check && npm run design:export
+      - name: Gate 10 validator negative sensitivity
+        run: npx vitest run src/components/mainInput/InputToolbar.design.test.tsx
       - run: npm run tsc:check
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts
-      - if: failure()
+      - name: Gates 3 4 5 7 8 tokens geometry Penpot visual state axe
+        run: npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts
+      - name: Gate 6 Argos UI regression
+        run: |
+          if [ "$ARGOS_ENABLED" = "true" ]; then echo "Argos upload enabled through Playwright reporter, Penpot gates remain authoritative"; else echo "Argos NOT RUN: link Argos project, enable GitHub OIDC, set ARGOS_ENABLED=true"; fi
+      - name: Gate 9 Electron integration coverage
+        run: 'echo "Electron NOT RUN: legacy checkout absent and split architecture removed Desktop, renderer coverage is separate in design-summary.json"'
+      - name: Require complete design validation when configured
+        if: vars.DESIGN_REQUIRE_COMPLETE == 'true'
+        run: node scripts/check-design-coverage.mjs --require-complete --summary design-summary.json
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: design-conformance-artifacts
@@ -29,6 +50,7 @@ jobs:
             playwright-report
             test-results
             design-diff
+            design-summary.json
           if-no-files-found: ignore
           retention-days: 7
       - run: docker build -t akho-frontend .

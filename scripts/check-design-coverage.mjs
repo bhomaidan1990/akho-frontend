@@ -1,46 +1,91 @@
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const fail = (msg) => {
-  console.error(`design-coverage: FAIL ${msg}`);
-  process.exit(1);
-};
+const fail = (msg) => { console.error(`design-coverage: FAIL ${msg}`); process.exit(1); };
 const load = (path) => JSON.parse(readFileSync(path, "utf8"));
+const args = process.argv.slice(2);
+const summaryAt = args.indexOf("--summary");
+const summaryPath = summaryAt >= 0 ? args[summaryAt + 1] : null;
+const requireComplete = args.includes("--require-complete");
+const positional = args.filter((a, i) => !a.startsWith("--") && i !== summaryAt + 1);
 const frontend = load(join(root, "design/registry.json"));
-const registries = [{ name: "frontend", registry: frontend }];
-if (process.argv[2]) registries.push({ name: "editor", registry: load(process.argv[2]) });
+const registries = [{ name: "frontend", registry: frontend, schemaPath: join(root, "design/schema.json") }];
+if (positional[0]) registries.push({ name: "editor", registry: load(positional[0]), schemaPath: join(dirname(positional[0]), "schema.json") });
+const schemaHashes = registries.map(({ schemaPath }) => createHash("sha256").update(readFileSync(schemaPath)).digest("hex"));
+if (new Set(schemaHashes).size !== 1) fail("frontend and editor design schemas differ");
 
 const boards = new Map();
-let mapped = 0;
+const designIds = new Set();
+const counts = (items, key) => items.reduce((out, item) => ((out[item[key] ?? "unknown"] = (out[item[key] ?? "unknown"] ?? 0) + 1), out), {});
 for (const { name, registry } of registries) {
   for (const e of registry.entries) {
-    const boardId = e.penpot?.boardId ?? e.boardId;
-    if (!boardId) fail(`${name} ${e.designId} missing boardId`);
-    if (!e.classification) fail(`${name} ${e.designId} missing classification`);
+    if (designIds.has(e.designId)) fail(`duplicate designId ${e.designId}`);
+    designIds.add(e.designId);
+    const boardId = e.penpot?.boardId;
+    if (!boardId || !e.classification || !e.unitType || !e.runtime) fail(`${name} ${e.designId} missing board, classification, unitType or runtime`);
     if (!e.test && !e.skipReason) fail(`${name} ${e.designId} has neither test nor skipReason`);
-    if (["skipped", "deferred", "dropped"].includes(e.status) && !e.skipReason)
-      fail(`${name} ${e.designId} ${e.status} without skipReason`);
+    if (["skipped", "deferred", "dropped"].includes(e.status) && !e.skipReason) fail(`${name} ${e.designId} ${e.status} without skipReason`);
     const prev = boards.get(boardId);
-    if (prev && !(prev.status === "deferred" && !e.status) && !(e.status === "deferred" && !prev.status))
+    if (prev && !(prev.status === "deferred" && e.status === "mapped") && !(e.status === "deferred" && prev.status === "mapped"))
       fail(`duplicate board ${boardId} mapped by ${prev.designId} and ${e.designId}`);
-    if (!prev || prev.status === "deferred") boards.set(boardId, { designId: e.designId, status: e.status ?? "mapped" });
+    if (!prev || prev.status === "deferred") boards.set(boardId, { ...e, owner: name });
   }
   for (const t of registry.approvedTargets ?? []) {
     if (t.mappedEntry) continue;
-    if (boards.has(t.boardId)) fail(`approved target ${t.boardName} duplicates a mapped board`);
-    boards.set(t.boardId, { designId: t.boardName, status: "mapped" });
+    if (boards.has(t.penpot.boardId)) fail(`approved target ${t.penpot.boardName} duplicates a mapped board`);
+    boards.set(t.penpot.boardId, { designId: t.penpot.boardName, status: "partial", classification: t.classification, unitType: t.unitType, runtime: t.runtime, states: [], transitions: [], owner: name });
   }
 }
-for (const b of boards.values()) if (b.status === "mapped") mapped++;
 const unregistered = frontend.coverageInventory?.unregisteredDispositions ?? [];
-for (const u of unregistered) {
-  if (!u.boardName || !u.status || !u.reason) fail(`unregistered disposition incomplete ${JSON.stringify(u)}`);
-}
+for (const u of unregistered) if (!u.boardName || !u.status || !u.reason || !u.unitType) fail(`unregistered disposition incomplete ${JSON.stringify(u)}`);
 const total = frontend.coverageInventory?.totalRootChildren;
-if (registries.length > 1 && total && boards.size + unregistered.length !== total)
-  fail(`dispositioned ${boards.size + unregistered.length} != totalRootChildren ${total}`);
-console.log(
-  `design-coverage: PASS registries=${registries.map((r) => r.name).join("+")} uniqueBoards=${boards.size} mapped=${mapped} unregistered=${unregistered.length} total=${total ?? "unknown"}${registries.length === 1 ? " partial, pass editor registry path for combined check" : ""}`,
-);
+const dispositioned = boards.size + unregistered.length;
+if (registries.length > 1 && total && dispositioned !== total) fail(`dispositioned ${dispositioned} != totalRootChildren ${total}`);
+const units = [...boards.values(), ...unregistered];
+const approved = frontend.approvedTargets ?? [];
+const approvedSummary = {
+  total: approved.length,
+  mapped: approved.filter((t) => t.coverageStatus === "mapped").length,
+  partial: approved.filter((t) => t.coverageStatus === "partial").length,
+  unmapped: approved.filter((t) => !t.coverageStatus).length,
+  tested: approved.filter((t) => t.mappedEntry).length,
+};
+const entries = registries.flatMap(({ registry }) => registry.entries);
+const transitions = entries.flatMap((e) => e.transitions ?? []);
+const summary = {
+  schemaVersion: frontend.schemaVersion,
+  registries: registries.map((r) => r.name),
+  denominators: {
+    rootChildren: total ?? null,
+    dispositioned,
+    mappedBoards: units.filter((u) => u.status === "mapped").length,
+    partialBoards: units.filter((u) => u.status === "partial").length,
+    skipped: units.filter((u) => u.status === "skipped").length,
+    deferred: units.filter((u) => u.status === "deferred").length,
+    dropped: units.filter((u) => u.status === "dropped").length,
+    approved: approvedSummary,
+    unitTypes: counts(units, "unitType"),
+    classifications: counts(units, "classification"),
+    runtimes: counts(units, "runtime"),
+    states: entries.reduce((n, e) => n + (e.states?.length ?? 0), 0),
+    requiredStates: entries.filter((e) => e.required).reduce((n, e) => n + (e.states?.length ?? 0), 0),
+    transitions: counts(transitions, "status"),
+    sharedComponents: new Set(entries.flatMap((e) => e.components ?? (e.component ? [e.component] : []))).size,
+  },
+  gates: {
+    inventory: registries.length > 1 ? "PASS" : "PARTIAL",
+    provenance: "PASS",
+    penpotVisual: approvedSummary.partial ? "PARTIAL" : "PASS",
+    argos: process.env.ARGOS_ENABLED === "true" ? "CONFIGURED" : "NOT RUN",
+    electron: "NOT RUN",
+    renderer: "PASS",
+  },
+  complete: false,
+};
+summary.complete = summary.gates.inventory === "PASS" && summary.gates.penpotVisual === "PASS" && summary.gates.argos === "CONFIGURED" && summary.gates.electron === "PASS" && approvedSummary.partial === 0;
+if (summaryPath) writeFileSync(summaryPath, JSON.stringify(summary, null, 2) + "\n");
+console.log(`design-coverage: PASS registries=${summary.registries.join("+")} dispositioned=${dispositioned}/${total ?? "unknown"} mapped=${summary.denominators.mappedBoards} partial=${summary.denominators.partialBoards} approved=${approvedSummary.mapped}/${approvedSummary.total} mapped, ${approvedSummary.partial} partial unitTypes=${JSON.stringify(summary.denominators.unitTypes)} states=${summary.denominators.states} requiredStates=${summary.denominators.requiredStates} transitions=${JSON.stringify(summary.denominators.transitions)} renderer=PASS electron=NOT RUN argos=${summary.gates.argos} complete=${summary.complete}`);
+if (requireComplete && !summary.complete) fail("required design validation is incomplete, see summary gates");

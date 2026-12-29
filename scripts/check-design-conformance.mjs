@@ -80,6 +80,23 @@ function checkReferenceSource(owner, item) {
 
 const registryPath = process.argv[2] ?? join(root, "design/registry.json");
 const registry = JSON.parse(readFileSync(registryPath, "utf8"));
+
+const schema = JSON.parse(readFileSync(join(root, "design/schema.json"), "utf8"));
+if (registry.schemaVersion !== schema.version) fail(`registry schemaVersion ${registry.schemaVersion} != schema ${schema.version}`);
+function checkProvenance(owner, item) {
+  const p = item.penpot;
+  if (!p?.fileId || !p?.fileName || !p?.pageId || !p?.pageName || !p?.boardId || !p?.boardName)
+    fail(`${owner} missing Penpot file/page/board provenance`);
+  if (!p.fileRevision && !p.sourceFingerprint) fail(`${owner} missing Penpot revision or fingerprint`);
+  if (p.sourceFingerprint !== item.referenceSha256) fail(`${owner} source fingerprint != reference sha256`);
+  if (!schema.themes.includes(item.theme)) fail(`${owner} bad theme ${item.theme}`);
+  if (!schema.unitTypes.includes(item.unitType)) fail(`${owner} bad unitType ${item.unitType}`);
+  if (!schema.runtimes.includes(item.runtime)) fail(`${owner} bad runtime ${item.runtime}`);
+  if (item.referenceStatus !== "current") fail(`${owner} reference is stale`);
+  if (typeof item.required !== "boolean") fail(`${owner} required must be boolean`);
+  if (item.classification === "approved-target" && item.required !== true)
+    fail(`${owner} approved-target must be required`);
+}
 if (!Array.isArray(registry.entries) || registry.entries.length === 0) fail("registry has no entries");
 const seen = new Set();
 for (const e of registry.entries) {
@@ -88,6 +105,8 @@ for (const e of registry.entries) {
   if (!["approved-target", "as-built/reference", "behavior-spec", "proposed", "missing-surface"].includes(e.classification))
     fail(`${e.designId} bad classification ${e.classification}`);
   checkReferenceSource(e.designId, e);
+  checkProvenance(e.designId, e);
+  if (!Array.isArray(e.states) || e.states.length === 0) fail(`${e.designId} missing required states`);
   if (e.browserTest && !existsSync(join(root, e.browserTest)))
     fail(`${e.designId} missing browserTest ${e.browserTest}`);
   if (["skipped", "deferred", "dropped"].includes(e.status) && !e.skipReason) fail(e.designId + " " + e.status + " without skipReason");
@@ -125,16 +144,16 @@ for (const e of registry.entries) {
 
 for (const t of registry.approvedTargets ?? []) {
   if (t.classification !== "approved-target" || !t.approvedAt)
-    fail(`approvedTargets ${t.boardName} not approved with date`);
-  if (!existsSync(join(root, t.reference))) fail(`approvedTargets ${t.boardName} missing reference`);
+    fail(`approvedTargets ${t.penpot.boardName} not approved with date`);
+  if (!existsSync(join(root, t.reference))) fail(`approvedTargets ${t.penpot.boardName} missing reference`);
   const ref = readFileSync(join(root, t.reference));
   const sha = createHash("sha256").update(ref).digest("hex");
-  if (sha !== t.referenceSha256) fail(`approvedTargets ${t.boardName} reference sha256 mismatch`);
+  if (sha !== t.referenceSha256) fail(`approvedTargets ${t.penpot.boardName} reference sha256 mismatch`);
   const info = pngInfo(ref);
   if (info.width !== t.viewport.width || info.height !== t.viewport.height)
-    fail(`approvedTargets ${t.boardName} reference ${info.width}x${info.height} != viewport`);
-  if (info.sampledColors <= 1) fail(`approvedTargets ${t.boardName} reference is blank`);
-  console.log(`design-conformance: PASS approved-target ${t.boardName} reference ${info.width}x${info.height}`);
+    fail(`approvedTargets ${t.penpot.boardName} reference ${info.width}x${info.height} != viewport`);
+  if (info.sampledColors <= 1) fail(`approvedTargets ${t.penpot.boardName} reference is blank`);
+  console.log(`design-conformance: PASS approved-target ${t.penpot.boardName} reference ${info.width}x${info.height}`);
 }
 
 const boardIds = new Map();
@@ -153,7 +172,7 @@ for (const e of registry.entries) {
     for (const m of v.mask ?? []) if (!m.reason) fail(`${e.designId} visual mask without reason`);
   }
 }
-for (const t of registry.approvedTargets ?? []) checkReferenceSource(t.boardName, t);
+for (const t of registry.approvedTargets ?? []) { checkReferenceSource(t.penpot.boardName, t); checkProvenance(t.penpot.boardName, t); }
 const byClassification = {};
 const byStatus = {};
 for (const e of registry.entries) {
