@@ -56,6 +56,12 @@ function InputToolbar(props: InputToolbarProps) {
   const hasDraft = useAppSelector((store) =>
     hasComposerDraft(store.session.composerDraft),
   );
+  const autonomousActive = useAppSelector(
+    (store) =>
+      store.ui.permissionMode === "autonomous" &&
+      store.ui.autonomousOptInSessionId !== null &&
+      store.ui.autonomousOptInSessionId === store.session.id,
+  );
   const isEnterDisabled =
     props.disabled || (isInEdit && codeToEdit.length === 0);
   // One submit control for the main composer, always in the same slot:
@@ -103,6 +109,15 @@ function InputToolbar(props: InputToolbarProps) {
             </ToolTip>
           )}
           {!props.toolbarOptions?.hideSelectModel && <ModelSelect />}
+          {props.isMainInput && autonomousActive && (
+            <span
+              data-testid="autonomous-badge"
+              title="Autonomous is active for this session: allowed tools run without approval prompts"
+              className="inline-flex shrink-0 items-center rounded-full border border-solid border-[#128663]/60 bg-[#128663]/10 px-2 py-0.5 text-[11px] font-semibold text-foreground"
+            >
+              Autonomous ON
+            </span>
+          )}
           <div className="-mb-1 hidden items-center text-description transition-colors duration-200 xs:flex">
             {!props.toolbarOptions?.hideImageUpload && (
               <ImageAttachControl

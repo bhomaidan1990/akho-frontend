@@ -190,9 +190,25 @@ export async function installMockHost(
                 displayValue: undefined,
               };
               break;
-            case "tools/call":
+            case "tools/call": {
               content = (window as any).__continueE2EToolCall(message.data);
+              const events =
+                (window as any).__continueE2EToolEvents?.(message.data) ?? [];
+              for (const event of events) {
+                window.setTimeout(
+                  () =>
+                    this.onmessage?.({
+                      data: JSON.stringify({
+                        messageId: crypto.randomUUID(),
+                        messageType: event.messageType,
+                        data: event.data,
+                      }),
+                    }),
+                  event.delayMs ?? 0,
+                );
+              }
               break;
+            }
             case "plan/snapshot":
               content = {
                 snapshot: "a".repeat(40),
@@ -216,10 +232,14 @@ export async function installMockHost(
               content = undefined;
           }
           const { messageId } = message;
+          const replyDelay =
+            message.messageType === "tools/call"
+              ? ((window as any).__continueE2EToolDelayMs ?? 0)
+              : 0;
           window.setTimeout(
             () =>
               this.reply(messageId, { status: "success", content, done: true }),
-            0,
+            replyDelay,
           );
           persistHostState();
         }

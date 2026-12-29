@@ -60,6 +60,7 @@ import type {
   StreamDiffLinesPayload,
   ToolCall,
   InternalToolCallOptions,
+  WebActivityMetrics,
 } from "../index";
 import type {
   MemoryFact,
@@ -450,6 +451,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       errorReason?: ContinueErrorReason;
       mcpUiState?: McpUiState;
       mcpError?: McpErrorRecord;
+      webActivity?: WebActivityMetrics;
     },
   ];
   // Stop path (#432): abort the exact in-flight core tool call.

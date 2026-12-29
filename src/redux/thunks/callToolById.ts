@@ -43,6 +43,7 @@ import {
   setToolCallCalling,
   failRun,
   setUserNotice,
+  setToolCallWebActivity,
   updateToolCallOutput,
 } from "../slices/sessionSlice";
 import { pinnedThunk } from "../sessionScope";
@@ -527,6 +528,14 @@ export const callToolById = pinnedThunk(
       } else {
         output = result.content.contextItems;
         mcpUiState = result.content.mcpUiState;
+        if (result.content.webActivity) {
+          dispatch(
+            setToolCallWebActivity({
+              toolCallId,
+              webActivity: result.content.webActivity,
+            }),
+          );
+        }
         mcpLoopStopSummary = result.content.mcpError?.loopStop?.summary;
         error = result.content.errorMessage
           ? new ContinueError(

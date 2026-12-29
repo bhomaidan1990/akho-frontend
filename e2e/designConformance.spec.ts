@@ -27,6 +27,7 @@ test.beforeEach(async ({ page }) => {
       ["run_terminal_command", "allowedWithPermission"],
       ["delegate_research", "allowedWithoutPermission"],
       ["search_web", "allowedWithoutPermission"],
+      ["fetch_url_content", "allowedWithoutPermission"],
     ].map(([name, defaultToolPolicy]) => ({
       type: "function",
       displayTitle: name,
@@ -609,3 +610,122 @@ test("missing.bottomPanel.planPanel plan panel part only", async ({ page }) => {
 test.skip("missing.editorExtras.previewAutocompleteBinary deferred to akho-code-editor", async () => {});
 test.skip("missing.nativeMenus.extensionBridge deferred to akho-chrome-extension", async () => {});
 test.skip("missing.computerControl.consent dropped, split removed xdotool control", async () => {});
+
+test("activity.a01.mainWorkspace throughput web bytes intent autonomous context", async ({ page }) => {
+  await page.evaluate(() => {
+    let turn = 0;
+    (window as any).__continueE2EReply = () => {
+      turn += 1;
+      if (turn === 1) {
+        return [
+          {
+            role: "assistant",
+            content: "",
+            toolCalls: [
+              {
+                id: "web-e2e-1",
+                type: "function",
+                function: {
+                  name: "search_web",
+                  arguments: JSON.stringify({ query: "akho metrics" }),
+                },
+              },
+            ],
+          },
+        ];
+      }
+      return [
+        { role: "assistant", content: "Metrics answer." },
+        {
+          role: "assistant",
+          content: "",
+          metrics: {
+            inputTokens: 100,
+            outputTokens: 84,
+            durationMs: 2500,
+            decodeMs: 2000,
+            throughputTokensPerSecond: 42,
+            throughputBasis: "decode",
+          },
+        },
+      ];
+    };
+    (window as any).__continueE2EToolDelayMs = 1500;
+    (window as any).__continueE2EToolEvents = () => [
+      {
+        messageType: "toolCallWebActivity",
+        data: {
+          toolCallId: "web-e2e-1",
+          webActivity: { state: "active", bytesOut: 128 },
+        },
+      },
+    ];
+    (window as any).__continueE2EToolCall = () => ({
+      contextItems: [
+        { name: "Web", description: "", content: "Source: Exa\nresult" },
+      ],
+      webActivity: { state: "rate-limited", bytesIn: 2048, bytesOut: 256 },
+    });
+  });
+  await expect(page.getByTestId("autonomous-badge")).toHaveCount(0);
+  await sendPrompt(page, "Search metrics");
+  await page.getByTestId(/^accept-tool-call-button-/).click({ timeout: 15_000 });
+  await expect(page.getByTestId("activity-intent")).toHaveText(
+    'Searching the web for "akho metrics".',
+    { timeout: 15_000 },
+  );
+  const webChip = page.getByTestId("web-activity-chip");
+  await expect(webChip).toHaveAttribute("data-state", "active");
+  await expect(webChip).toContainText("Web active, 128 B out");
+  await expect(page.getByTestId("web-activity-dot")).toHaveClass(/animate-pulse/);
+  await expect(page.getByText("Metrics answer.")).toBeVisible({ timeout: 15_000 });
+  await expect(webChip).toHaveAttribute("data-state", "rate-limited");
+  await expect(webChip).toContainText("Rate limited, 2.0 KB in, 256 B out");
+  await expect(page.getByTestId("tool-rail-web-engine")).toBeVisible();
+  const throughput = page.getByTestId("throughput-chip");
+  await expect(throughput).toHaveText("42.0 tok/s (decode)");
+  await expectInsideViewport(throughput);
+  await expectInsideViewport(webChip);
+  await expect(
+    page.getByTestId("continue-input-box-main-editor-input").getByTestId("context-xray-button"),
+  ).toBeVisible();
+  await expectAxeClean(page, "activity.a01.mainWorkspace");
+});
+
+test("activity.a02.genericStates absent throughput web error autonomous on off", async ({ page }) => {
+  await sendPrompt(page, "Plain answer please");
+  await expect(page.getByText("E2E assistant response")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("throughput-chip")).toHaveCount(0);
+  await expect(page.getByTestId("autonomous-badge")).toHaveCount(0);
+  await mockToolTurn(
+    page,
+    "fetch_url_content",
+    { url: "https://example.com" },
+    {
+      contextItems: [{ name: "Web", description: "", content: "failed" }],
+      webActivity: { state: "error", bytesIn: 512, bytesOut: 64 },
+    },
+    "Fetch failed honestly.",
+  );
+  await sendPrompt(page, "Fetch the page");
+  await page.getByTestId(/^accept-tool-call-button-/).click({ timeout: 15_000 });
+  await expect(page.getByText("Fetch failed honestly.")).toBeVisible({ timeout: 15_000 });
+  const webChip = page.getByTestId("web-activity-chip");
+  await expect(webChip).toHaveAttribute("data-state", "error");
+  await expect(webChip).toContainText("Web error, 512 B in, 64 B out");
+  await navigateTo(page, "/config?tab=permissions", "activity-a02-permissions");
+  await expect(page.getByRole("heading", { name: "Permissions" }).first()).toBeVisible();
+  await page.getByRole("radio", { name: /Autonomous/ }).click();
+  await navigateTo(page, "/", "activity-a02-chat");
+  const badge = page.getByTestId("autonomous-badge");
+  await expect(badge).toHaveText("Autonomous ON", { timeout: 15_000 });
+  await expectInsideViewport(badge);
+  await expectAxeClean(page, "activity.a02.genericStates autonomous on");
+  await navigateTo(page, "/config?tab=permissions", "activity-a02-permissions-off");
+  await expect(page.getByRole("heading", { name: "Permissions" }).first()).toBeVisible();
+  await page.getByRole("radio", { name: /Smart/ }).click();
+  await navigateTo(page, "/", "activity-a02-chat-off");
+  await expect(page.getByTestId("autonomous-badge")).toHaveCount(0, { timeout: 15_000 });
+});
+
+test.skip("activity.a03.placementBehavior dropped, Computer Control dropped, approval rules under F05", async () => {});

@@ -100,6 +100,14 @@ export async function* interceptSystemToolCalls(
         if (abortController.signal.aborted) {
           break;
         }
+        if (message.role === "assistant" && message.metrics && !message.toolCalls) {
+          if (buffer && !parseState) {
+            yield [{ role: "assistant", content: buffer }];
+            buffer = "";
+          }
+          yield [message];
+          continue;
+        }
         // Skip non-assistant messages or messages with native tool calls
         if (message.role !== "assistant" || message.toolCalls) {
           yield [message];

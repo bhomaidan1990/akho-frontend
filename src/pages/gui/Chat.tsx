@@ -59,6 +59,7 @@ import {
   setComposerDraft,
   setMainEditorContentTrigger,
   setMode,
+  setToolCallWebActivity,
   updateToolCallOutput,
 } from "../../redux/slices/sessionSlice";
 import { streamEditThunk } from "../../redux/thunks/edit";
@@ -847,6 +848,19 @@ export function Chat() {
         updateToolCallOutput({
           toolCallId: data.toolCallId,
           contextItems: data.contextItems,
+        }),
+      );
+    },
+    [dispatch],
+  );
+
+  useWebviewListener(
+    "toolCallWebActivity",
+    async (data) => {
+      dispatch(
+        setToolCallWebActivity({
+          toolCallId: data.toolCallId,
+          webActivity: data.webActivity,
         }),
       );
     },

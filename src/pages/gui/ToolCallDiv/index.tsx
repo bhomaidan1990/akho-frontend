@@ -12,6 +12,7 @@ import { isDesktopShell } from "../../../util";
 import {
   buildRunActivity,
   classifyTool,
+  intentSentence,
   PHASE_LABELS,
   RunActivity,
 } from "../../../util/runActivity";
@@ -42,6 +43,7 @@ function RunTimelineHeader({ activity }: { activity: RunActivity }) {
     (entry) => entry.category === "explore" && entry.call.status === "done",
   );
   const { fileCount, searchCount, phase } = activity;
+  const intent = intentSentence(activity);
   const label =
     phase !== "done"
       ? PHASE_LABELS[phase]
@@ -69,6 +71,14 @@ function RunTimelineHeader({ activity }: { activity: RunActivity }) {
       ) : (
         <div className="text-description" data-testid="run-timeline-phase">
           {label}
+        </div>
+      )}
+      {intent && (
+        <div
+          className="text-[12px] text-description"
+          data-testid="activity-intent"
+        >
+          {intent}
         </div>
       )}
       {expanded && (

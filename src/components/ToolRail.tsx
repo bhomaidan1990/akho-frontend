@@ -43,6 +43,8 @@ import { isDesktopShell } from "../util";
 import { ToolTip } from "./gui/Tooltip";
 import { BrainIcon } from "./svg/BrainIcon";
 import { formatCredits } from "./WebReaderCredits";
+import { formatCountedBytes, webActivityLabel } from "../util/runActivity";
+import type { WebActivityMetrics } from "@akho/contracts";
 import { WebSearchEngineIcon } from "./WebSearchEngineIcon";
 
 type IconType = ComponentType<{ className?: string }>;
@@ -130,6 +132,27 @@ function selectLatestSearch(store: {
   return "";
 }
 
+function selectLatestWebActivity(store: {
+  session: { history: { toolCallStates?: any[] }[] };
+}): string {
+  const history = store.session.history;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const states = history[i].toolCallStates ?? [];
+    for (let j = states.length - 1; j >= 0; j--) {
+      const state = states[j];
+      const name = state.toolCall?.function?.name;
+      if (
+        (name === BuiltInToolNames.SearchWeb ||
+          name === BuiltInToolNames.FetchUrlContent) &&
+        state.webActivity
+      ) {
+        return JSON.stringify(state.webActivity);
+      }
+    }
+  }
+  return "";
+}
+
 export function ToolRail() {
   const dispatch = useAppDispatch();
   const location = useLocation();
@@ -148,6 +171,10 @@ export function ToolRail() {
     (store) => store.ui.toolGroupSettings,
   );
   const latestSearch = useAppSelector(selectLatestSearch);
+  const latestWebActivityJson = useAppSelector(selectLatestWebActivity);
+  const webActivity: WebActivityMetrics | undefined = latestWebActivityJson
+    ? JSON.parse(latestWebActivityJson)
+    : undefined;
   const [webStatus, setWebStatus] = useState<WebSearchStatus>();
   const config = useAppSelector((store) => store.config.config);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -440,7 +467,7 @@ export function ToolRail() {
             key={tool.function.name}
             ref={pickerRef}
             data-testid="web-engine-chip"
-            className={`web-engine-chip flex max-w-full items-center rounded-[10px] border border-solid transition-colors duration-150 ${
+            className={`web-engine-chip flex max-w-full flex-wrap items-center rounded-[10px] border border-solid transition-colors duration-150 ${
               enabled
                 ? "border-[#128663]/60 bg-[#128663]/10 text-foreground"
                 : "border-transparent bg-transparent text-description"
@@ -519,6 +546,48 @@ export function ToolRail() {
                 </span>
               )}
             </button>
+            {webActivity && (
+              <span
+                data-testid="web-activity-chip"
+                data-state={webActivity.state}
+                role="status"
+                aria-label={`${webActivityLabel(webActivity)}, counted payload bytes`}
+                title={`${webActivityLabel(webActivity)} (counted payload bytes)`}
+                className={`flex min-w-0 basis-full items-center gap-1 whitespace-nowrap px-1 pb-1 text-[11px] tabular-nums leading-tight ${
+                  webActivity.state === "rate-limited" ||
+                  webActivity.state === "error"
+                    ? "font-semibold text-[#b7791f] dark:text-[#ffbf69]"
+                    : "opacity-80"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  data-testid="web-activity-dot"
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    webActivity.state === "active"
+                      ? "animate-pulse bg-[#128663]"
+                      : webActivity.state === "ok"
+                        ? "bg-[#42c47c]"
+                        : "bg-[#e8b34b]"
+                  }`}
+                />
+                <span className="truncate">
+                  {webActivity.state === "rate-limited"
+                    ? "Rate limited"
+                    : webActivity.state === "error"
+                      ? "Web error"
+                      : webActivity.state === "active"
+                        ? "Web active"
+                        : "Web done"}
+                  {formatCountedBytes(webActivity.bytesIn)
+                    ? `, ${formatCountedBytes(webActivity.bytesIn)} in`
+                    : ""}
+                  {formatCountedBytes(webActivity.bytesOut)
+                    ? `, ${formatCountedBytes(webActivity.bytesOut)} out`
+                    : ""}
+                </span>
+              </span>
+            )}
             {pickerOpen && pickerAnchor && (
               <div
                 role="listbox"

@@ -4,6 +4,7 @@ import { StopIcon } from "@heroicons/react/24/solid";
 import { useEffect, useState } from "react";
 import { useAppSelector } from "../redux/hooks";
 import { requestStop } from "../util/followUpQueue";
+import { buildRunActivity, intentSentence } from "../util/runActivity";
 
 const activeStatuses: ToolCallState["status"][] = [
   "generating",
@@ -132,6 +133,9 @@ export function AgentActivityBar({
     ]),
   );
   const activity = describeActivity(history, toolTitles);
+  const intent = queuedFor
+    ? undefined
+    : intentSentence(buildRunActivity(history, isStreaming));
   const { finished, total, needsUser } = activity;
   const label = queuedFor ? `Waiting for the ${queuedFor}` : activity.label;
   const step = Math.min(finished + 1, total);
@@ -171,6 +175,15 @@ export function AgentActivityBar({
       <span className="agent-activity-label">
         {total > 0 ? `Step ${step} of ${total} · ${label}` : label}
       </span>
+      {intent && (
+        <span
+          data-testid="activity-intent"
+          className="min-w-0 truncate text-xs text-description"
+          title={intent}
+        >
+          {intent}
+        </span>
+      )}
       <span className="agent-activity-meta">
         {formatElapsed(Math.max(0, now - startedAt))}
       </span>

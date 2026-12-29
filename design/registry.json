@@ -2308,6 +2308,217 @@
       },
       "status": "dropped",
       "skipReason": "Dropped by Belal bulk decision 2026-12-29, computer xdotool control removed in split, rebuild only if reopened as product decision"
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "proposed",
+      "codeChecks": [
+        "throughput-chip",
+        "metrics.throughputTokensPerSecond"
+      ],
+      "component": "src/components/StepContainer/StepContainer.tsx",
+      "components": [
+        "src/components/StepContainer/StepContainer.tsx",
+        "src/pages/gui/ToolCallDiv/index.tsx",
+        "src/components/AgentActivityBar.tsx",
+        "src/components/ToolRail.tsx",
+        "src/components/mainInput/InputToolbar.tsx",
+        "src/components/mainInput/ContextStatus.tsx"
+      ],
+      "designId": "activity.a01.mainWorkspace",
+      "domAnchor": "data-testid=\"throughput-chip\"",
+      "penpot": {
+        "boardId": "e4839f88-85e6-8032-8009-2ac52364db53",
+        "boardName": "A01 Main workspace improved",
+        "pageName": "11 Activity and Git proposal 2026-12-28"
+      },
+      "reference": "design/reference/activity-a01-main-workspace.png",
+      "referenceSha256": "faf63d885c35d89392ecab9249f28caeb638fb4860f918f756ebd1ef61e89284",
+      "states": [
+        "thought-elapsed",
+        "intent-sentence",
+        "explored-counts",
+        "throughput-final",
+        "web-activity-bytes",
+        "context-effective-window",
+        "autonomous-on"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Final streamChat chunk carries metrics with throughput",
+          "result": "Throughput chip shows tok/s with decode or total basis, absent metrics hide chip",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Web tool runs and settles",
+          "result": "Web chip shows counted payload bytes in and out, active pulse, rate-limited and error states",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Run phase and tool state known",
+          "result": "One harness-derived intent sentence shows in activity timeline, unknown hides it",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Autonomous opted in for current session",
+          "result": "Autonomous ON badge visible, absent otherwise, zero approval prompts unchanged",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Context meter",
+          "result": "Denominator is effective allocated window, trained max shown separately",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Board context denominator equals trained max",
+          "result": "Not implemented",
+          "status": "SKIPPED",
+          "reason": "Dropped part: superseded by Belal 2026-12-28 effective window rule, trained max separate"
+        },
+        {
+          "trigger": "Branch footer in frontend",
+          "result": "Not in frontend",
+          "status": "SKIPPED",
+          "reason": "Branch footer belongs to editor surface, not akho-frontend"
+        }
+      ],
+      "viewport": {
+        "height": 900,
+        "width": 1536
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "proposed",
+      "codeChecks": [
+        "web-activity-chip",
+        "webActivity"
+      ],
+      "component": "src/components/ToolRail.tsx",
+      "components": [
+        "src/components/ToolRail.tsx",
+        "src/components/StepContainer/StepContainer.tsx",
+        "src/components/mainInput/InputToolbar.tsx",
+        "src/components/WebReaderCredits.tsx"
+      ],
+      "designId": "activity.a02.genericStates",
+      "domAnchor": "data-testid=\"web-activity-chip\"",
+      "penpot": {
+        "boardId": "e4839f88-85e6-8032-8009-2ac525b7610d",
+        "boardName": "A02 Generic states",
+        "pageName": "11 Activity and Git proposal 2026-12-28"
+      },
+      "reference": "design/reference/activity-a02-generic-states.png",
+      "referenceSha256": "2c463eec01d6baefea2b46a6f1c3576fba57c9af68e8807b6664c32973d7941a",
+      "states": [
+        "throughput-absent",
+        "throughput-final",
+        "web-idle",
+        "web-active",
+        "web-ok",
+        "web-rate-limited",
+        "web-error",
+        "autonomous-on",
+        "autonomous-off-absent"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "No metrics on final chunk",
+          "result": "No throughput chip, no interim throughput shown",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Web activity active then rate-limited",
+          "result": "Chip pulses while active, then shows rate-limited with counted bytes",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Web activity error",
+          "result": "Chip shows error state with counted bytes when present",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Per-engine credit",
+          "result": "Credit label stays for displayed engine only, unchanged",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Autonomous off or not opted in",
+          "result": "No Autonomous badge",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Computer Control inactive and active states",
+          "result": "Not implemented",
+          "status": "SKIPPED",
+          "reason": "Dropped part: Computer Control dropped with split architecture and X11 drop, consistent with X11 disposition"
+        }
+      ],
+      "viewport": {
+        "height": 900,
+        "width": 1536
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "activity.a03.placementBehavior",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "e4839f88-85e6-8032-8009-2ac528b28a22",
+        "boardName": "A03 Placement and behavior",
+        "pageName": "11 Activity and Git proposal 2026-12-28"
+      },
+      "reference": "design/reference/activity-a03-placement-behavior.png",
+      "referenceSha256": "bcc11805b3290e53083ac269301c4f68a9a47dcf0c0467b1ddd81c3b11138309",
+      "skipReason": "Dropped by Belal bulk decision: Computer Control dropped in split architecture, no placement surface in akho-frontend. Approval rules part stays mapped under F05 behavior.approvalsPermissionsMcpTrust.",
+      "states": [
+        "computer-control-placement",
+        "computer-control-active",
+        "approval-rules"
+      ],
+      "status": "dropped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Computer Control entry in Settings, Tools, MCPs and inactive/active/stop flow",
+          "result": "Not implemented",
+          "status": "SKIPPED",
+          "reason": "Computer Control dropped, reopen only as explicit product decision"
+        },
+        {
+          "trigger": "Approval rules, Autonomous scope, out of scope fails not prompts, auto-approved logged",
+          "result": "Mapped under F05 behavior.approvalsPermissionsMcpTrust",
+          "status": "SKIPPED",
+          "reason": "Approval rules disposition lives under F05, not duplicated on dropped A03"
+        }
+      ],
+      "viewport": {
+        "height": 900,
+        "width": 1536
+      }
     }
   ]
 }

@@ -427,11 +427,28 @@ export interface Usage {
   };
 }
 
+export interface ResponseMetrics {
+  inputTokens?: number;
+  outputTokens?: number;
+  durationMs: number;
+  prefillMs?: number;
+  decodeMs?: number;
+  throughputTokensPerSecond?: number;
+  throughputBasis?: "decode" | "total";
+}
+
+export interface WebActivityMetrics {
+  state: "active" | "ok" | "rate-limited" | "error";
+  bytesIn?: number;
+  bytesOut?: number;
+}
+
 export interface AssistantChatMessage {
   role: "assistant";
   content: MessageContent;
   toolCalls?: ToolCallDelta[];
   usage?: Usage;
+  metrics?: ResponseMetrics;
   /** Arbitrary per-message metadata (IDs, provider-specific info, etc.) */
   metadata?: Record<string, unknown>;
 }
@@ -564,6 +581,7 @@ export interface ToolCallState {
   mcpSessionRecoveryApprovalBinding?: string;
   startedAt?: number;
   endedAt?: number;
+  webActivity?: WebActivityMetrics;
 }
 
 interface Reasoning {
