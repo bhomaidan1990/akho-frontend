@@ -34,6 +34,8 @@ export interface OrchestrationAvailability {
   runTrackingAndControl: OrchestrationCapabilityState;
   parallelWriters: OrchestrationCapabilityState;
   hostTestExecution: OrchestrationCapabilityState;
+  /** Whole fleet: parallel research and writers, decomposition, tracking. */
+  fleet: OrchestrationCapabilityState;
   researchWorkerLimit: number;
   writerLimit: number;
 }
@@ -206,7 +208,26 @@ export function deriveOrchestrationAvailability(
           "Write workers may run repository tests with your user permissions. This is not an OS sandbox; enable only for repositories you trust.",
         );
 
+  const fleetMissing = [
+    researchEnabled ? undefined : "read-only research workers",
+    writeEnabled ? undefined : "isolated write workers",
+    decompositionEnabled ? undefined : "task decomposition",
+    parallelPlanResearchEnabled ? undefined : "parallel research-plan subtasks",
+    asyncEnabled
+      ? undefined
+      : "async research, run tracking, and parallel writers",
+  ].filter((label): label is string => label !== undefined);
+  const fleet =
+    fleetMissing.length === 0
+      ? enabled(
+          `Fleet is active: up to ${researchWorkerLimit} research workers and ${writerLimit} writers in parallel, subject to trusted host capacity. Parallel writers must declare exclusive claimed paths with no overlap. Workers are visible in worker rows and through delegate_status, diffs still need human Apply or Reject, and center tool settings can still disable delegate tools.`,
+        )
+      : requires(
+          `Fleet is not active. Enable ${fleetMissing.join(", ")} in Settings > Experimental. Until then only the individually enabled capabilities above can start, and no fleet batch starts.`,
+        );
+
   return {
+    fleet,
     researchWorkers,
     writeWorkers,
     researchPlanDecomposition,

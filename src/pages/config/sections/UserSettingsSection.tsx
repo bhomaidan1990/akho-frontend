@@ -194,6 +194,11 @@ export function UserSettingsSection() {
   const disableTelemetryToggle = false;
   const availabilityRows = [
     {
+      id: "orchestration-status-fleet",
+      label: "Fleet of agents",
+      state: orchestration.fleet,
+    },
+    {
       id: "orchestration-status-research-workers",
       label: "Read-only research workers",
       state: orchestration.researchWorkers,
