@@ -1,0 +1,62 @@
+{
+  "entries": [
+    {
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "h-8",
+        "min-w-[92px]",
+        "rounded-full",
+        "bg-[#159a72]",
+        "Queue follow-up",
+        "queue-count-badge"
+      ],
+      "component": "src/components/mainInput/InputToolbar.tsx",
+      "designId": "chat.composer.submit.running",
+      "domAnchor": "data-testid=\"submit-input-button\"",
+      "geometry": {
+        "stopPill": {
+          "borderRadius": 14,
+          "height": 28,
+          "width": 80,
+          "x": 1332,
+          "y": 660
+        },
+        "submitPill": {
+          "borderRadius": 16,
+          "height": 32,
+          "width": 104,
+          "x": 1306,
+          "y": 772
+        }
+      },
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296db008976e",
+        "boardName": "C02 Chat, running, plan panel, queue and stop",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 85,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
+        "pageName": "05 Chat"
+      },
+      "reference": "design/reference/chat-composer-running-queue.png",
+      "referenceSha256": "b22aaffbcaaa4a915d59efb1c2099c65228989733ca834309559349d98fea028",
+      "states": [
+        "idle-send",
+        "running-queue",
+        "running-queue-count-2",
+        "empty-draft-disabled"
+      ],
+      "surface": "chat",
+      "test": "src/components/mainInput/InputToolbar.design.test.tsx",
+      "tokens": {
+        "accent": "#2fbf8f",
+        "primary": "#159a72",
+        "surface": "#151920"
+      },
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    }
+  ]
+}

@@ -18,7 +18,8 @@
     "test:e2e": "playwright test --config playwright.config.ts",
     "benchmark:agent": "vitest run --mode benchmark --config benchmark/vitest.config.ts",
     "contracts:check": "node scripts/check-contracts.mjs",
-    "contracts:update": "node scripts/check-contracts.mjs --update"
+    "contracts:update": "node scripts/check-contracts.mjs --update",
+    "design:check": "node scripts/check-design-conformance.mjs"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",
