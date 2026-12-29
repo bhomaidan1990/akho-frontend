@@ -47,7 +47,7 @@ function setup(running: boolean, draft: string, queuedCount = 0) {
 
 describe("chat.composer.submit.running design conformance", () => {
   it("registry maps the slice to the Penpot board and this component", () => {
-    expect(entry.classification).toBe("as-built/reference");
+    expect(entry.classification).toBe("approved-target");
     expect(entry.penpot.boardName).toContain("C02");
     expect(entry.component).toBe(
       "src/components/mainInput/InputToolbar.tsx",

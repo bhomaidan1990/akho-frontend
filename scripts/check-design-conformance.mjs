@@ -74,6 +74,10 @@ for (const e of registry.entries) {
   seen.add(e.designId);
   if (!["approved-target", "as-built/reference", "behavior-spec", "proposed"].includes(e.classification))
     fail(`${e.designId} bad classification ${e.classification}`);
+  if (e.classification === "approved-target" && !e.approvedAt)
+    fail(`${e.designId} approved-target without approvedAt`);
+  if (e.browserTest && !existsSync(join(root, e.browserTest)))
+    fail(`${e.designId} missing browserTest ${e.browserTest}`);
   for (const key of ["component", "reference", "test"]) {
     if (!existsSync(join(root, e[key]))) fail(`${e.designId} missing ${key} ${e[key]}`);
   }
@@ -94,5 +98,19 @@ for (const e of registry.entries) {
   console.log(
     `design-conformance: PASS ${e.designId} ${e.classification} reference ${info.width}x${info.height} sampledColors>${info.sampledColors - 1}`,
   );
+}
+
+for (const t of registry.approvedTargets ?? []) {
+  if (t.classification !== "approved-target" || !t.approvedAt)
+    fail(`approvedTargets ${t.boardName} not approved with date`);
+  if (!existsSync(join(root, t.reference))) fail(`approvedTargets ${t.boardName} missing reference`);
+  const ref = readFileSync(join(root, t.reference));
+  const sha = createHash("sha256").update(ref).digest("hex");
+  if (sha !== t.referenceSha256) fail(`approvedTargets ${t.boardName} reference sha256 mismatch`);
+  const info = pngInfo(ref);
+  if (info.width !== t.viewport.width || info.height !== t.viewport.height)
+    fail(`approvedTargets ${t.boardName} reference ${info.width}x${info.height} != viewport`);
+  if (info.sampledColors <= 1) fail(`approvedTargets ${t.boardName} reference is blank`);
+  console.log(`design-conformance: PASS approved-target ${t.boardName} reference ${info.width}x${info.height}`);
 }
 console.log(`design-conformance: PASS ${registry.entries.length} entr${registry.entries.length === 1 ? "y" : "ies"}`);

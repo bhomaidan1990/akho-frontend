@@ -1,7 +1,59 @@
 {
+  "approvedTargets": [
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "boardId": "338b56b2-071b-806c-8009-296db008976e",
+      "boardName": "C02 Chat, running, plan panel, queue and stop",
+      "classification": "approved-target",
+      "mappedEntry": "chat.composer.submit.running",
+      "pageName": "05 Chat",
+      "reference": "design/reference/chat-composer-running-queue.png",
+      "referenceSha256": "b22aaffbcaaa4a915d59efb1c2099c65228989733ca834309559349d98fea028",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "boardId": "5c1990a8-cf87-4672-aa38-2f015219a255",
+      "boardName": "05 Chat Agent (decluttered)",
+      "classification": "approved-target",
+      "mappedEntry": null,
+      "note": "Approved after blank fix verified non-blank and Queue/Stop aligned. Whole-screen mapping not yet claimed, composer region covered by chat.composer.submit.running.",
+      "pageName": "00 Index and actual tokens",
+      "reference": "design/reference/chat-agent-decluttered.png",
+      "referenceSha256": "4b72986b3bfbe6b5d7a737f0485d20da35a31228f6ca815ed010186bc1b18b02",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "boardId": "15b09042-960a-4dab-9cbb-c92287c6cab5",
+      "boardName": "I01 Tokens (decluttered)",
+      "classification": "approved-target",
+      "mappedEntry": null,
+      "note": "Tokens actual from src/styles/theme.ts primary #159a72 accent #2fbf8f. Token-by-token mapping not yet claimed.",
+      "pageName": "00 Index and actual tokens",
+      "reference": "design/reference/tokens-decluttered.png",
+      "referenceSha256": "1a696641fb6cf3840078a1c50ed038337b57ac075dd684bfe401985a77ea9691",
+      "viewport": {
+        "height": 1044,
+        "width": 1440
+      }
+    }
+  ],
   "entries": [
     {
-      "classification": "as-built/reference",
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "approved-target",
       "codeChecks": [
         "h-8",
         "min-w-[92px]",
