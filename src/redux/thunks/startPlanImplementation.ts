@@ -215,6 +215,7 @@ export function planJudgePrompt(plan: PlanDocument, task: PlanTask, evidence: st
     "Judge this plan sub-task. Reply with one JSON object only, no markdown.",
     "Schema: {verdict:PASS|FAIL,rationale:string,steering:string required on FAIL}",
     "PASS only when acceptance criteria and check evidence prove the task. FAIL when evidence is missing, contradicted, or scope was exceeded. Steering must be one concrete correction for the executor.",
+    "A typed worker result separates verified findings (evidence marked verified, with file and line locations) from its summary and blockers. That structure satisfies fact and inference separation and absent-concept reporting when the substance is present; do not FAIL solely for missing prose section headings. FAIL for missing or contradicted substance.",
     `Plan objective: ${plan.objective}`,
     `Task: ${task.title} (${task.id})`,
     task.description,

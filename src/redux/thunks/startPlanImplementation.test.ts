@@ -44,6 +44,7 @@ import {
   formatValidationForImplementation,
   measurePlanTaskContext,
   parsePlanJudgeVerdict,
+  planJudgePrompt,
   planTaskResumeAction,
   readyResearchBatch,
   startPlanImplementation,
@@ -2403,6 +2404,7 @@ describe("plan judge and resume semantics", () => {
     expect(parsePlanJudgeVerdict("looks good")).toBeUndefined();
     expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "ok", extra: 1 }))?.verdict).toBe("PASS");
     expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }))?.rationale.length).toBeLessThanOrEqual(1000);
+    expect(planJudgePrompt(plan, plan.tasks[0], "evidence")).toContain("typed worker result");
   });
   it("blocked and in-progress tasks need explicit retry, completed skip", () => {
     const base: any = { id: "t", title: "t", description: "d", files: [] };
