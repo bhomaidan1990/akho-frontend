@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
@@ -75,5 +79,35 @@ describe("chat.composer.submit.running design conformance", () => {
     expect(button).toHaveAttribute("data-mode", "send");
     expect(button).toHaveTextContent("Send");
     expect(button).toBeDisabled();
+  });
+});
+
+describe("chat.composer.submit.running snapshot update guard", () => {
+  const runValidator = (mutate: (copy: any) => void) => {
+    const copy = JSON.parse(JSON.stringify(registry));
+    mutate(copy);
+    const path = join(mkdtempSync(join(tmpdir(), "design-guard-")), "registry.json");
+    writeFileSync(path, JSON.stringify(copy));
+    try {
+      execFileSync("node", ["scripts/check-design-conformance.mjs", path], { encoding: "utf8" });
+      return "";
+    } catch (error: any) {
+      return String(error.stdout ?? "") + String(error.stderr ?? "");
+    }
+  };
+
+  it("rejects app screenshot promotion as approved reference", () => {
+    expect(runValidator((copy) => { copy.entries[0].referenceSource = "app-screenshot"; }))
+      .toContain("referenceSource must be penpot-export");
+  });
+
+  it("rejects approved target without approval metadata", () => {
+    expect(runValidator((copy) => { delete copy.entries[0].approvedBy; }))
+      .toContain("approved-target without approvedAt and approvedBy");
+  });
+
+  it("rejects reference hash mismatch", () => {
+    expect(runValidator((copy) => { copy.entries[0].referenceSha256 = "0".repeat(64); }))
+      .toContain("reference sha256 mismatch");
   });
 });

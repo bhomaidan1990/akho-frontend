@@ -14,7 +14,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run contracts:check
+      - run: npm run design:check
+      - run: npm run design:coverage
       - run: npm run tsc:check
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-conformance-artifacts
+          path: |
+            playwright-report
+            test-results
+            design-diff
+          if-no-files-found: ignore
+          retention-days: 7
       - run: docker build -t akho-frontend .

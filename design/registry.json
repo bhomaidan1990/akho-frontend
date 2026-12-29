@@ -10,6 +10,7 @@
       "pageName": "05 Chat",
       "reference": "design/reference/chat-composer-running-queue.png",
       "referenceSha256": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406",
+      "referenceSource": "penpot-export",
       "viewport": {
         "height": 920,
         "width": 1440
@@ -26,6 +27,7 @@
       "pageName": "00 Index and actual tokens",
       "reference": "design/reference/chat-agent-decluttered.png",
       "referenceSha256": "d8b70c135beef35179dbc1f1e458bdf5e396a0e633ac46c01e764f6a4ad3c6c2",
+      "referenceSource": "penpot-export",
       "viewport": {
         "height": 920,
         "width": 1440
@@ -42,12 +44,21 @@
       "pageName": "00 Index and actual tokens",
       "reference": "design/reference/tokens-decluttered.png",
       "referenceSha256": "7e44840b1b5caec126c85192a7fd1ca672f01fdaf0b79824f81f2c283739735f",
+      "referenceSource": "penpot-export",
       "viewport": {
         "height": 1044,
         "width": 1440
       }
     }
   ],
+  "coverageInventory": {
+    "totalRootChildren": 67,
+    "unregisteredDispositions": [
+      { "boardName": "M01 command palette", "reason": "desktop shell surface, no frontend mount", "status": "skipped" },
+      { "boardName": "M02 native menus", "reason": "Electron native menus dropped in split", "status": "skipped" },
+      { "boardName": "search commands stray text", "reason": "stray text shape, not a board", "status": "skipped" }
+    ]
+  },
   "entries": [
     {
       "approvedAt": "2026-12-29",
@@ -92,6 +103,7 @@
       },
       "reference": "design/reference/chat-composer-running-queue.png",
       "referenceSha256": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406",
+      "referenceSource": "penpot-export",
       "states": [
         "idle-send",
         "running-queue",
@@ -108,6 +120,20 @@
       "viewport": {
         "height": 920,
         "width": 1440
+      },
+      "visual": {
+        "mask": [
+          {
+            "height": 32,
+            "reason": "queue count badge value differs between Penpot state and mock state",
+            "width": 28,
+            "x": 76,
+            "y": 0
+          }
+        ],
+        "maxDiffRatio": 0.25,
+        "provenance": "C02 Penpot export crop, submit pill geometry from registry, measured clean ratio 0.198 on 2026-12-29, tolerance 0.25, secondary to geometry token state axe",
+        "region": { "height": 32, "width": 104, "x": 1306, "y": 772 }
       }
     },
     {
@@ -130,6 +156,7 @@
       },
       "reference": "design/reference/chat-idle-empty.png",
       "referenceSha256": "c32a7a51745b5eabb59e35abeb4aba45edc1a3f47f4a921f069eec0a4c4e4aab",
+      "referenceSource": "penpot-export",
       "states": [
         "idle-empty"
       ],
@@ -165,6 +192,7 @@
       },
       "reference": "design/reference/settings-models.png",
       "referenceSha256": "77e3965f66641a2e3d959ffc89f84959f3dffe42cad96c75aafb5f3d0ef5987e",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -201,6 +229,7 @@
       },
       "reference": "design/reference/settings-mcp-servers.png",
       "referenceSha256": "bb459cda44a505ce43889eb8b32c3a7fa5ed8dae079abf66921a6f3a514e8d07",
+      "referenceSource": "penpot-export",
       "states": [
         "presets"
       ],
@@ -237,6 +266,7 @@
       },
       "reference": "design/reference/history.png",
       "referenceSha256": "6b745c210be049f328aa115a02d6572174e69bee5cb2225ff4defaf19408ccd5",
+      "referenceSource": "penpot-export",
       "states": [
         "empty-list"
       ],
@@ -273,6 +303,7 @@
       },
       "reference": "design/reference/dashboard.png",
       "referenceSha256": "a8f23f97b38f792addb653f36357b6ed03a1bdfdea6efbbafdaa7c502c10e45a",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -308,6 +339,7 @@
       },
       "reference": "design/reference/settings-providers-connect.png",
       "referenceSha256": "4059efb3ca46a5bb6885a8a3bee13ed4b949018f4e9d13a4cdf38527627753b8",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -343,6 +375,7 @@
       },
       "reference": "design/reference/settings-general-advanced.png",
       "referenceSha256": "fba9189b889ce19d47e2e35d55eb5788469261aeeb254654105a475f78a350b8",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -378,6 +411,7 @@
       },
       "reference": "design/reference/settings-providers-usage.png",
       "referenceSha256": "48fad71e83bd3095f611053bb09b9ffdc259be80f050dc4c6e5aedd3d1bbb7fb",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -413,6 +447,7 @@
       },
       "reference": "design/reference/settings-tools-read-search.png",
       "referenceSha256": "47deb4e84cf58ba5d8b0914549e84290865bf6fe3114c564699afb85715b907b",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -448,6 +483,7 @@
       },
       "reference": "design/reference/settings-tools-make-changes.png",
       "referenceSha256": "8d036d6c3ee89c004980b6ac1dd263848552539c26cf426afdc17555f02556d5",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -483,6 +519,7 @@
       },
       "reference": "design/reference/settings-web-search.png",
       "referenceSha256": "885357d957a0b37849edf0c23c5c23ee98bf497cc219cf2c28e5e26c9922e5b8",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -518,6 +555,7 @@
       },
       "reference": "design/reference/settings-mcp-server-card.png",
       "referenceSha256": "6a6dda8503b5116bf214c507d50e2649d505b02bf855e00eded65048072c9aaf",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -553,6 +591,7 @@
       },
       "reference": "design/reference/settings-rules-prompts.png",
       "referenceSha256": "a0297394efd7b50a935fe0fd56e91b2ad3481718ad45d2a670878f4bcb0e6c70",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -588,6 +627,7 @@
       },
       "reference": "design/reference/settings-memory.png",
       "referenceSha256": "4e38edf51abadaa53a46865e3ca58dfd50a9c6dee82a4ccfa2083dc0508210f2",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -623,6 +663,7 @@
       },
       "reference": "design/reference/settings-diagnostics.png",
       "referenceSha256": "b7fa78c244c2f6dd70fd6d23b4775bc22eb4905d4601a02ba602425a13c66289",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -658,6 +699,7 @@
       },
       "reference": "design/reference/settings-permissions.png",
       "referenceSha256": "f5a13349ccd5016bdc23ccb2cfac64343519465913aa03a9c6a94cbd358fb0a0",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -693,6 +735,7 @@
       },
       "reference": "design/reference/settings-indexing.png",
       "referenceSha256": "24d69122584dd3c6f428382e231651fbba6f3fd4a0356e2feefd95f94935df5c",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -728,6 +771,7 @@
       },
       "reference": "design/reference/settings-appearance.png",
       "referenceSha256": "0b59d1aec079e5c814d9ab75143be265a1c81ec056ba2f267efa3db041f6aad2",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -763,6 +807,7 @@
       },
       "reference": "design/reference/settings-experimental.png",
       "referenceSha256": "af2d2aa4620ecca5771118ad2d814ff99cf8390c2cdca973401adf6eb0092ef2",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -798,6 +843,7 @@
       },
       "reference": "design/reference/settings-models-roles-custom-provider.png",
       "referenceSha256": "918251d257a4976b19fdaed8db1d04a5e431ef8a1de4c0582de677863b8f1931",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -833,6 +879,7 @@
       },
       "reference": "design/reference/settings-configs.png",
       "referenceSha256": "1a7a25001e9d897a834af2330bf215ebf4809a8e6e1306f06196f51c46398416",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -868,6 +915,7 @@
       },
       "reference": "design/reference/settings-help.png",
       "referenceSha256": "4a6b908963c98dfe60ce813a2c58a26b17f64b6729b4a76c77f54dce1bb7cfe8",
+      "referenceSource": "penpot-export",
       "states": [
         "default"
       ],
@@ -906,6 +954,7 @@
       },
       "reference": "design/reference/chat-composer-toolbar-states.png",
       "referenceSha256": "a78a414c222cfa700294d532751e0740a14fd6c1299436e8aa056920633ecece",
+      "referenceSource": "penpot-export",
       "states": [
         "idle-empty-disabled",
         "idle-text-send",
@@ -946,6 +995,7 @@
       },
       "reference": "design/reference/composer-menus.png",
       "referenceSha256": "cf83961a67317e0dcf21ef300135c9420b0347aa3ee59b88ffd38f6ccb3f6eba",
+      "referenceSource": "penpot-export",
       "states": [
         "mode-menu-open",
         "model-menu-open",
@@ -986,6 +1036,7 @@
       },
       "reference": "design/reference/chat-config-tabs.png",
       "referenceSha256": "e4247f6acc1bfef41b777af48307f705c8c157ec246668e6c455c45529401aa6",
+      "referenceSource": "penpot-export",
       "states": [
         "models-tab",
         "tools-tab-switch"
@@ -1020,6 +1071,7 @@
       },
       "reference": "design/reference/behavior-shell-explorer-editor-save.png",
       "referenceSha256": "09eadff4808de3978e5b20cd870e201514a66b2b95ddad4eac156ffadc0d7cee",
+      "referenceSource": "penpot-export",
       "states": [
         "explorer-toggle",
         "tab-open",
@@ -1077,6 +1129,7 @@
       },
       "reference": "design/reference/behavior-bottom-panel-terminal-logs-palette.png",
       "referenceSha256": "28bf306096633f3ae0ae5dd625aba4c366ac9a61e09b6af0df0a700600069efc",
+      "referenceSource": "penpot-export",
       "states": [
         "panel-tabs",
         "terminal-run",
@@ -1137,6 +1190,7 @@
       },
       "reference": "design/reference/behavior-chat-send-queue-stop-mode.png",
       "referenceSha256": "a8874ed52ddc8b7963f8b9c4e9de442668808e6e55886dfb64fc27ab3beae71d",
+      "referenceSource": "penpot-export",
       "states": [
         "send-streaming",
         "queue-follow-up",
@@ -1197,6 +1251,7 @@
       },
       "reference": "design/reference/behavior-plan-manual-start-validation.png",
       "referenceSha256": "ed6d548afabe66998e11837926e5d3d9589f3098860aa83fc76d86eaf3385fa2",
+      "referenceSource": "penpot-export",
       "states": [
         "plan-created-awaiting-start",
         "manual-start-task-session",
@@ -1252,6 +1307,7 @@
       },
       "reference": "design/reference/behavior-approvals-permissions-mcp-trust.png",
       "referenceSha256": "5655313ab7642c29e0c67ab88cd6e99d3bb787c22e8497dab75d8beedd2795e0",
+      "referenceSource": "penpot-export",
       "states": [
         "tool-approval-allow",
         "permission-mode-switch",
@@ -1313,6 +1369,7 @@
       },
       "reference": "design/reference/behavior-model-settings-history-dialogs.png",
       "referenceSha256": "3ad606ebac224c6d8dea6a23cfcdb1013b1dd62e6b3ad034e1d0287d7816734b",
+      "referenceSource": "penpot-export",
       "states": [
         "model-menu",
         "settings-switch",
@@ -1377,6 +1434,7 @@
       },
       "reference": "design/reference/behavior-appendix-shell-editor.png",
       "referenceSha256": "396e0d933b8584ccde5aa400ce8231b2dfaff100a15bc2b901425d64254b6148",
+      "referenceSource": "penpot-export",
       "states": [
         "duplicates-f01"
       ],
@@ -1420,6 +1478,7 @@
       },
       "reference": "design/reference/behavior-appendix-editor-panel-palette.png",
       "referenceSha256": "24be730bcb788f1d12d8ce57d3efdbb4bce33df34380aae3a9c40d81e348f620",
+      "referenceSource": "penpot-export",
       "states": [
         "duplicates-f02"
       ],
@@ -1466,6 +1525,7 @@
       },
       "reference": "design/reference/behavior-appendix-chat-composer-plan.png",
       "referenceSha256": "9ff1697c6e63fd505e4df2ccd6677e28ed4bdf05ad4ac424353edb6c540e57f2",
+      "referenceSource": "penpot-export",
       "states": [
         "duplicates-f03-f04"
       ],
@@ -1523,6 +1583,7 @@
       },
       "reference": "design/reference/behavior-appendix-config-history-dialogs.png",
       "referenceSha256": "cf94a8f8ff50471febcc2782f44e455e4bf80445648adb1bed9c79fd112a8b30",
+      "referenceSource": "penpot-export",
       "states": [
         "duplicates-f06"
       ],
@@ -1577,6 +1638,7 @@
       },
       "reference": "design/reference/missing-dialogs-error-feedback.png",
       "referenceSha256": "28506b19ab99a0e37afa43417615f65404745f7d794846aec37e7d333170593c",
+      "referenceSource": "penpot-export",
       "states": [
         "confirmation",
         "feedback",
@@ -1640,6 +1702,7 @@
       },
       "reference": "design/reference/missing-context-xray-run-details.png",
       "referenceSha256": "4c68caf71ac490356fab37423480a8061f001508465a784a5c27653e37949e27",
+      "referenceSource": "penpot-export",
       "states": [
         "context-meter",
         "xray-dialog",
@@ -1691,6 +1754,7 @@
       },
       "reference": "design/reference/missing-stats-analytics.png",
       "referenceSha256": "ea145c23263d297b0c1c2ed91fa6312ff3715515f9d05a556a4ef62d1169badf",
+      "referenceSource": "penpot-export",
       "states": [
         "tokens-per-day",
         "tokens-per-model",
@@ -1736,6 +1800,7 @@
       },
       "reference": "design/reference/missing-chat-chrome-thread.png",
       "referenceSha256": "bbf19de8ccb66bef4a9a2de84ea848924011f027183aec4f22b6ca2de452d281",
+      "referenceSource": "penpot-export",
       "states": [
         "user-bubble",
         "assistant-response",
@@ -1795,6 +1860,7 @@
       },
       "reference": "design/reference/missing-changes-review-diff.png",
       "referenceSha256": "2971b4924327e14d6df6fb07284c6ebf722df166da20c5cc5c14a044a0b15832",
+      "referenceSource": "penpot-export",
       "states": [
         "edited-files-card",
         "changes-panel",
@@ -1858,6 +1924,7 @@
       },
       "reference": "design/reference/missing-composer-extras.png",
       "referenceSha256": "e4dc76c9bf73ef1b9d55739f8c5d4dd0d98179b0c0510a5c696e83ab2a35574a",
+      "referenceSource": "penpot-export",
       "states": [
         "tool-rail",
         "status-row",
@@ -1916,6 +1983,7 @@
       },
       "reference": "design/reference/missing-tool-call-rows.png",
       "referenceSha256": "50d768f02fa3ad3638f57811a4558250f4009dfdac10850358d53c753d105161",
+      "referenceSource": "penpot-export",
       "states": [
         "tool-row",
         "approval",
@@ -1974,6 +2042,7 @@
       },
       "reference": "design/reference/missing-notices-gentle-cards.png",
       "referenceSha256": "98ba597eb69ec3672d849bf194901c0ccaf379b83536ae7dea46c24e16a89945",
+      "referenceSource": "penpot-export",
       "states": [
         "gentle-card",
         "mcp-ssh-stack",
@@ -2027,6 +2096,7 @@
       },
       "reference": "design/reference/missing-onboarding-add-model.png",
       "referenceSha256": "7a0bc156ff992fdf956a030aa93db68b3f0a95796709b18ab80557d8a5beec2f",
+      "referenceSource": "penpot-export",
       "states": [
         "onboarding-api-key",
         "onboarding-local",
@@ -2086,6 +2156,7 @@
       },
       "reference": "design/reference/missing-workers-delegate.png",
       "referenceSha256": "e803ea10e62de14448a6289cedad55823aae84ccdd56184c92c54e07669cf925",
+      "referenceSource": "penpot-export",
       "states": [
         "worker-row",
         "delegate-write-approval",
@@ -2137,6 +2208,7 @@
       },
       "reference": "design/reference/missing-bottom-panel-plan.png",
       "referenceSha256": "9e18f75775edd95160cc67f0062e05e9ffd988386c30c264e2c7d2b2d1a9a578",
+      "referenceSource": "penpot-export",
       "states": [
         "plan-panel",
         "terminal",
@@ -2191,6 +2263,7 @@
       },
       "reference": "design/reference/missing-editor-extras.png",
       "referenceSha256": "73910d92d35645202edbdb93f6858ed1211de92fb8fcce5468e94fb4517f0240",
+      "referenceSource": "penpot-export",
       "states": [
         "editor-extras",
         "preview",
@@ -2237,6 +2310,7 @@
       },
       "reference": "design/reference/missing-native-menus-extension.png",
       "referenceSha256": "2971054f47d0f18d298e039d85fa7b49ac0547dea61ac1b2a1102f78a86c7f07",
+      "referenceSource": "penpot-export",
       "states": [
         "native-menus",
         "extension-pairing",
@@ -2282,6 +2356,7 @@
       },
       "reference": "design/reference/missing-computer-control-consent.png",
       "referenceSha256": "bd67564996402cb6ef031aa3e6b491711ac6c039ce86f28c4baed0f4bd0101e1",
+      "referenceSource": "penpot-export",
       "states": [
         "consent-off",
         "consent-active",
@@ -2334,6 +2409,7 @@
       },
       "reference": "design/reference/activity-a01-main-workspace.png",
       "referenceSha256": "faf63d885c35d89392ecab9249f28caeb638fb4860f918f756ebd1ef61e89284",
+      "referenceSource": "penpot-export",
       "states": [
         "thought-elapsed",
         "intent-sentence",
@@ -2417,6 +2493,7 @@
       },
       "reference": "design/reference/activity-a02-generic-states.png",
       "referenceSha256": "2c463eec01d6baefea2b46a6f1c3576fba57c9af68e8807b6664c32973d7941a",
+      "referenceSource": "penpot-export",
       "states": [
         "throughput-absent",
         "throughput-final",
@@ -2487,6 +2564,7 @@
       },
       "reference": "design/reference/activity-a03-placement-behavior.png",
       "referenceSha256": "bcc11805b3290e53083ac269301c4f68a9a47dcf0c0467b1ddd81c3b11138309",
+      "referenceSource": "penpot-export",
       "skipReason": "Dropped by Belal bulk decision: Computer Control dropped in split architecture, no placement surface in akho-frontend. Approval rules part stays mapped under F05 behavior.approvalsPermissionsMcpTrust.",
       "states": [
         "computer-control-placement",

@@ -8,10 +8,9 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   timeout: 45_000,
-  reporter: [
-    ["list"],
-    ["html", { outputFolder: "playwright-report", open: "never" }],
-  ],
+  reporter: process.env.CI
+    ? [["list"], ["github"], ["html", { outputFolder: "playwright-report", open: "never" }], ["json", { outputFile: "test-results/results.json" }]]
+    : [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
   use: {
     baseURL: "http://127.0.0.1:4173",
     browserName: "chromium",

@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const registry = JSON.parse(readFileSync("design/registry.json", "utf8"));
 import { installMockHost } from "./mockHost";
+import { compareRegionToPenpotExport } from "./visualCompare";
 
 // chat.composer.submit.running approved-target slice, browser surface.
 test.beforeEach(async ({ page }) => {
@@ -128,6 +131,55 @@ test("chat.composer.submit.running shows Queue and Stop while streaming", async 
     await clearQueue.click();
   }
   await expect(page.getByRole("button", { name: /^Stop/ })).toHaveCount(0);
+});
+
+
+test("chat.composer.submit.running element visual compare against Penpot export", async ({ page }, testInfo) => {
+  const entry = registry.entries.find((e) => e.designId === "chat.composer.submit.running")!;
+  const visual = (entry as any).visual;
+  await page.evaluate(() => {
+    (window as any).__continueE2EReplyDelayMs = 20_000;
+  });
+  const editor = page
+    .getByTestId("continue-input-box-main-editor-input")
+    .locator('[contenteditable="true"]')
+    .first();
+  const submit = page
+    .getByTestId("continue-input-box-main-editor-input")
+    .getByTestId("submit-input-button");
+  await editor.fill("First prompt while streaming");
+  await submit.click();
+  await editor.fill("Second queued prompt");
+  await expect(submit).toContainText("Queue");
+  await submit.click();
+  await expect(page.getByTestId("queue-count-badge")).toHaveText("1");
+  await editor.fill("Third queued prompt");
+  await expect(submit).toBeEnabled();
+  const actualPng = await submit.screenshot({ animations: "disabled" });
+  const result = await compareRegionToPenpotExport(page, {
+    actualPng,
+    referencePng: readFileSync(entry.reference),
+    region: visual.region,
+    mask: visual.mask,
+    name: "chat-composer-submit-running",
+  });
+  await testInfo.attach("visual-compare", {
+    body: JSON.stringify(result, null, 2),
+    contentType: "application/json",
+  });
+  console.log(`visual chat.composer.submit.running ratio=${result.ratio} changed=${result.changed}/${result.compared} tolerance=${visual.maxDiffRatio}`);
+  expect(result.ratio).toBeLessThanOrEqual(visual.maxDiffRatio);
+  await submit.evaluate((el) => {
+    (el as HTMLElement).style.backgroundColor = "rgb(255, 0, 0)";
+  });
+  const drift = await compareRegionToPenpotExport(page, {
+    actualPng: await submit.screenshot({ animations: "disabled" }),
+    referencePng: readFileSync(entry.reference),
+    region: visual.region,
+    mask: visual.mask,
+    name: "chat-composer-submit-running-drift",
+  });
+  expect(drift.ratio).toBeGreaterThan(visual.maxDiffRatio);
 });
 
 const batchScreens = [
