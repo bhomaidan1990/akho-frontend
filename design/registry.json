@@ -2005,6 +2005,309 @@
         "height": 920,
         "width": 1440
       }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "OnboardingProvidersTab",
+        "OnboardingLocalTab"
+      ],
+      "component": "src/components/OnboardingCard/OnboardingCard.tsx",
+      "designId": "missing.onboarding.addModelMemory",
+      "domAnchor": "testId=\"onboarding-card\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987f05bd361",
+        "boardName": "X14 Onboarding add model memory suggestions",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-onboarding-add-model.png",
+      "referenceSha256": "7a0bc156ff992fdf956a030aa93db68b3f0a95796709b18ab80557d8a5beec2f",
+      "states": [
+        "onboarding-api-key",
+        "onboarding-local",
+        "add-model",
+        "memory-suggestions",
+        "starters"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Help Quickstart click",
+          "result": "Onboarding card opens with API key tab, Local tab switches",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Memory suggestions in empty chat",
+          "result": "Suggestion cards keep or dismiss",
+          "status": "SKIPPED",
+          "reason": "Mock host returns no memory suggestions, actions need backend state"
+        },
+        {
+          "trigger": "Conversation starters",
+          "result": "Bookmarked starter cards insert prompt",
+          "status": "SKIPPED",
+          "reason": "Mock config has no bookmarked slash commands, starter grid renders null"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"worker-rows-recovered\"",
+        "delegate_write"
+      ],
+      "component": "src/pages/gui/ToolCallDiv/WorkerRows.tsx",
+      "designId": "missing.workers.delegateRecovered",
+      "domAnchor": "data-testid=\"worker-rows\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987a4869463",
+        "boardName": "X10 Workers delegate write recovered runs",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-workers-delegate.png",
+      "referenceSha256": "e803ea10e62de14448a6289cedad55823aae84ccdd56184c92c54e07669cf925",
+      "states": [
+        "worker-row",
+        "delegate-write-approval",
+        "recovered-run"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "delegate_research tool result with worker snapshot",
+          "result": "Worker row renders title and completed state",
+          "status": "PASS"
+        },
+        {
+          "trigger": "delegate_write approval and recovered run",
+          "result": "Write diff approval card, recovered rows",
+          "status": "SKIPPED",
+          "reason": "Mock host has no live worker backend or recovered run state, covered by WorkerRows unit tests"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"start-plan-implementation\"",
+        "done"
+      ],
+      "component": "src/components/PlanPanel/PlanPanel.tsx",
+      "designId": "missing.bottomPanel.planPanel",
+      "domAnchor": "data-testid=\"plan-panel\"",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986c119a500",
+        "boardName": "X03 Bottom panel states terminal logs plan",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-bottom-panel-plan.png",
+      "referenceSha256": "9e18f75775edd95160cc67f0062e05e9ffd988386c30c264e2c7d2b2d1a9a578",
+      "states": [
+        "plan-panel",
+        "terminal",
+        "logs"
+      ],
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "create_plan tool result",
+          "result": "PlanPanel shows Plan 0 of 1 done and task row",
+          "status": "PASS"
+        },
+        {
+          "trigger": "Terminal tab",
+          "result": "Terminal idle, running, finished states",
+          "status": "SKIPPED",
+          "reason": "No bottom panel tab row or terminal mount in akho-frontend, desktop shell owned, Belal approved PlanPanel part only"
+        },
+        {
+          "trigger": "Logs tab",
+          "result": "Logs panel with copy and save",
+          "status": "SKIPPED",
+          "reason": "No Logs panel mount in akho-frontend, building logs was not approved in bulk decision"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "missing.editorExtras.previewAutocompleteBinary",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986b0b0a490",
+        "boardName": "X01 Editor extras, preview autocomplete binary",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-editor-extras.png",
+      "referenceSha256": "73910d92d35645202edbdb93f6858ed1211de92fb8fcce5468e94fb4517f0240",
+      "states": [
+        "editor-extras",
+        "preview",
+        "autocomplete",
+        "binary"
+      ],
+      "surface": "editor",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Editor preview, autocomplete, binary tab",
+          "result": "Monaco extras and previews",
+          "status": "SKIPPED",
+          "reason": "Deferred to akho-code-editor by Belal bulk decision, no Monaco mount in akho-frontend, binary file blank pane placeholder gap noted for editor repo"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "status": "deferred",
+      "skipReason": "Deferred to akho-code-editor by Belal bulk decision 2026-12-29, binary blank pane placeholder is the real gap to fix there"
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "missing.nativeMenus.extensionBridge",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29872d581089",
+        "boardName": "X08 Native menus browser extension bridge",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-native-menus-extension.png",
+      "referenceSha256": "2971054f47d0f18d298e039d85fa7b49ac0547dea61ac1b2a1102f78a86c7f07",
+      "states": [
+        "native-menus",
+        "extension-pairing",
+        "side-panel"
+      ],
+      "surface": "extension",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Native menu, Chrome pairing, extension popup",
+          "result": "Extension bridge surfaces",
+          "status": "SKIPPED",
+          "reason": "Deferred to akho-chrome-extension by Belal bulk decision, no pairing or browser bridge mount in akho-frontend"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "status": "deferred",
+      "skipReason": "Deferred to akho-chrome-extension by Belal bulk decision 2026-12-29, pairing still pending in extension repo"
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "missing.computerControl.consent",
+      "domAnchor": "",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987d63550da",
+        "boardName": "X11 Computer control consent banner states",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 88,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)"
+      },
+      "reference": "design/reference/missing-computer-control-consent.png",
+      "referenceSha256": "bd67564996402cb6ef031aa3e6b491711ac6c039ce86f28c4baed0f4bd0101e1",
+      "states": [
+        "consent-off",
+        "consent-active",
+        "consent-expired"
+      ],
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "trigger": "Computer control consent banner",
+          "result": "Consent, active, stopped, expired states",
+          "status": "SKIPPED",
+          "reason": "Dropped by Belal bulk decision, split architecture removed computer xdotool control, no component in akho-frontend"
+        }
+      ],
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "status": "dropped",
+      "skipReason": "Dropped by Belal bulk decision 2026-12-29, computer xdotool control removed in split, rebuild only if reopened as product decision"
     }
   ]
 }

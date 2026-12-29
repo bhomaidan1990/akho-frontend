@@ -72,13 +72,13 @@ const seen = new Set();
 for (const e of registry.entries) {
   if (seen.has(e.designId)) fail(`duplicate designId ${e.designId}`);
   seen.add(e.designId);
-  if (!["approved-target", "as-built/reference", "behavior-spec", "proposed"].includes(e.classification))
+  if (!["approved-target", "as-built/reference", "behavior-spec", "proposed", "missing-surface"].includes(e.classification))
     fail(`${e.designId} bad classification ${e.classification}`);
   if (e.classification === "approved-target" && !e.approvedAt)
     fail(`${e.designId} approved-target without approvedAt`);
   if (e.browserTest && !existsSync(join(root, e.browserTest)))
     fail(`${e.designId} missing browserTest ${e.browserTest}`);
-  if (e.status === "skipped" && !e.skipReason) fail(e.designId + " skipped without skipReason");
+  if (["skipped", "deferred", "dropped"].includes(e.status) && !e.skipReason) fail(e.designId + " " + e.status + " without skipReason");
   for (const t of e.transitions ?? []) {
     if (!t.trigger || !t.result || !["PASS", "SKIPPED", "NOT RUN"].includes(t.status))
       fail(e.designId + " bad transition " + JSON.stringify(t));
@@ -89,7 +89,7 @@ for (const e of registry.entries) {
   }
   if (e.component && !existsSync(join(root, e.component)))
     fail(e.designId + " missing component " + e.component);
-  if (!e.component && e.status !== "skipped") fail(e.designId + " missing component");
+  if (!e.component && !["skipped", "deferred", "dropped"].includes(e.status)) fail(e.designId + " missing component");
   const ref = readFileSync(join(root, e.reference));
   const sha = createHash("sha256").update(ref).digest("hex");
   if (sha !== e.referenceSha256) fail(`${e.designId} reference sha256 mismatch ${sha}`);

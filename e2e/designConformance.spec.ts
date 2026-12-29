@@ -526,3 +526,86 @@ test("missing.notices.gentleCards host notice card dismiss", async ({ page }) =>
   await page.getByRole("button", { name: /Dismiss/ }).first().click();
   await expect(page.getByText("A gentle card for conformance")).toHaveCount(0);
 });
+
+test("missing.onboarding.addModelMemory quickstart onboarding tabs", async ({ page }) => {
+  await navigateTo(page, "/config?tab=help", "missing-x14-help");
+  await expect(page.getByRole("heading", { name: "Help Center" })).toBeVisible({ timeout: 15_000 });
+  await page.getByText("Quickstart", { exact: true }).click();
+  const card = page.getByTestId("onboarding-card");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expectInsideViewport(card);
+  await expectAxeClean(page, "missing.onboarding.addModelMemory api tab");
+  const localTab = card.getByRole("button", { name: /Local/ }).first();
+  if (await localTab.isVisible().catch(() => false)) {
+    await localTab.click();
+    await expectAxeClean(page, "missing.onboarding.addModelMemory local tab");
+  }
+});
+
+test("missing.workers.delegateRecovered delegate worker row renders", async ({ page }) => {
+  await mockToolTurn(
+    page,
+    "delegate_research",
+    { tasks: [{ title: "Trace callers", prompt: "trace" }] },
+    {
+      contextItems: [
+        {
+          name: "Delegate Research",
+          description: "results",
+          content: JSON.stringify({
+            runId: "run-x10",
+            createdAt: 1,
+            workers: [
+              {
+                workerId: "w1",
+                title: "Trace callers",
+                modelTitle: "E2E Mock Model",
+                modelLocation: "Local",
+                elapsedMs: 5000,
+                tokensUsed: 120,
+                contextTokens: 900,
+                toolsAllowed: ["ls", "grep_search", "submit_result"],
+                toolsCalled: ["grep_search"],
+                validationFailures: 0,
+                status: "completed",
+              },
+            ],
+          }),
+        },
+      ],
+    },
+    "Worker finished.",
+  );
+  await sendPrompt(page, "Delegate research");
+  await expect(page.getByTestId("worker-rows")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("worker-row-w1")).toContainText("Trace callers");
+  await expect(page.getByText("Worker finished.")).toBeVisible({ timeout: 15_000 });
+  await expectAxeClean(page, "missing.workers.delegateRecovered");
+});
+
+test("missing.bottomPanel.planPanel plan panel part only", async ({ page }) => {
+  await mockToolTurn(
+    page,
+    "create_plan",
+    {
+      title: "Fix the total",
+      objective: "Correct totals",
+      summary: "Fix the sum",
+      tasks: [{ title: "Fix sum", description: "Correct the sum", check: { command: "npm test" } }],
+    },
+    { contextItems: [{ name: "Plan", description: "", content: "created" }] },
+    "The plan is ready.",
+  );
+  await page.getByTestId("mode-select-button").click();
+  await page.getByRole("option", { name: /^Plan mode/ }).click();
+  await sendPrompt(page, "Plan the fix");
+  await expect(page.getByTestId("plan-panel")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Plan 0 of 1 done")).toBeVisible();
+  await expect(page.getByTestId("plan-panel").getByText("Fix sum")).toBeVisible();
+  await expectInsideViewport(page.getByTestId("plan-panel"));
+  await expectAxeClean(page, "missing.bottomPanel.planPanel");
+});
+
+test.skip("missing.editorExtras.previewAutocompleteBinary deferred to akho-code-editor", async () => {});
+test.skip("missing.nativeMenus.extensionBridge deferred to akho-chrome-extension", async () => {});
+test.skip("missing.computerControl.consent dropped, split removed xdotool control", async () => {});
