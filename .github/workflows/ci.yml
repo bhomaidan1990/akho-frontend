@@ -2,9 +2,9 @@ name: CI
 on:
   push:
     branches: [devel]
-    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
+    paths: ["contracts/**", "src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
   pull_request:
-    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
+    paths: ["contracts/**", "src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
 permissions:
   contents: read
   id-token: write
@@ -13,8 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ARGOS_ENABLED: ${{ vars.ARGOS_ENABLED }}
-      ARGOS_UPLOAD_VERIFIED: ${{ vars.ARGOS_UPLOAD_VERIFIED }}
-      ARGOS_BUILD_URL: ${{ vars.ARGOS_BUILD_URL }}
       ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -35,10 +33,22 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Gates 3 4 5 7 8 tokens geometry Penpot visual state axe
-        run: npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts
+        run: |
+          set -o pipefail
+          npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts 2>&1 | tee playwright.log
       - name: Gate 6 Argos UI regression
         run: |
-          if [ "$ARGOS_ENABLED" = "true" ]; then node scripts/check-design-coverage.mjs && echo "Argos configured, complete stays false until an actual Argos build with the uploaded screenshot is verified and ARGOS_UPLOAD_VERIFIED=true plus ARGOS_BUILD_URL are set, Penpot gates remain authoritative"; else echo "Argos NOT RUN, fail-closed: Belal must link the Argos project to bhomaidan1990/akho-frontend, install the Argos GitHub App, enable GitHub OIDC in Argos Project Settings Authentication (or set ARGOS_TOKEN secret), then set ARGOS_ENABLED=true, verify the Argos PR check and uploaded screenshot, then set ARGOS_UPLOAD_VERIFIED=true and ARGOS_BUILD_URL, no Argos reporting is claimed until then"; fi
+          if [ "$ARGOS_ENABLED" != "true" ]; then
+            echo "Argos NOT RUN, fail-closed: Belal must link the Argos project to bhomaidan1990/akho-frontend, install the Argos GitHub App, enable GitHub OIDC in Argos Project Settings Authentication (or set ARGOS_TOKEN secret), then set ARGOS_ENABLED=true, no Argos reporting is claimed until then"
+            exit 0
+          fi
+          ARGOS_BUILD_URL="$(grep -Eo 'Argos build created: https://[^ ]+' playwright.log | tail -1 | sed 's/^Argos build created: //')"
+          if [ -z "$ARGOS_BUILD_URL" ]; then
+            echo "Argos FAIL: ARGOS_ENABLED=true but Playwright reporter created no Argos build in this run"
+            exit 1
+          fi
+          echo "Argos build created in this run: $ARGOS_BUILD_URL" >> "$GITHUB_STEP_SUMMARY"
+          ARGOS_UPLOAD_VERIFIED=true ARGOS_BUILD_URL="$ARGOS_BUILD_URL" node scripts/check-design-coverage.mjs --summary design-summary.json
       - name: Gate 9 web runtime integration, Electron obsolete
         run: |
           echo "Electron OBSOLETE: split architecture removed Desktop, frontend is a Dockerized web app"
@@ -60,6 +70,7 @@ jobs:
             test-results
             design-diff
             design-summary.json
+            playwright.log
           if-no-files-found: ignore
           retention-days: 7
       - run: docker build -t akho-frontend .

@@ -197,7 +197,7 @@ test("design.chat.decluttered whole-screen Penpot visual and Argos mock capture"
   await testInfo.attach("whole-screen-visual", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
   console.log(`whole-screen decluttered ratio=${result.ratio} changed=${result.changed}/${result.compared}`);
   expect(result.ratio).toBeLessThanOrEqual(0.15);
-  if (process.env.ARGOS_ENABLED === "true") await argosScreenshot(page, "approved-decluttered-chat-mock");
+  if (process.env.CI === "true") await argosScreenshot(page, "approved-decluttered-chat-mock");
 });
 
 test("validator sensitivity geometry color typography defects are detected", async ({ page }) => {

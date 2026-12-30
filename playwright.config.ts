@@ -13,7 +13,7 @@ export default defineConfig({
     ...(process.env.CI
       ? [["list"], ["github"], ["html", { outputFolder: "playwright-report", open: "never" }], ["json", { outputFile: "test-results/results.json" }]]
       : [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]]),
-    ["@argos-ci/playwright/reporter", createArgosReporterOptions({ uploadToArgos: process.env.CI === "true" && process.env.ARGOS_ENABLED === "true" })],
+    ["@argos-ci/playwright/reporter", createArgosReporterOptions({ uploadToArgos: process.env.CI === "true" && process.env.ARGOS_ENABLED === "true", ignoreUploadFailures: false })],
   ] as any,
   use: {
     baseURL: "http://127.0.0.1:4173",
