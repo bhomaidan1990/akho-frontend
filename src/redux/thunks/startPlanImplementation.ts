@@ -2744,15 +2744,7 @@ export const startPlanImplementation = createAsyncThunk<
       throw new Error("No plan is loaded in this session.");
     }
     if (runningPlans.has(key)) {
-      // Dispatch guard preserved, but never silent: Resume and mode
-      // switch callers fire and forget, so the notice is the feedback.
-      dispatch(
-        setUserNotice({
-          message:
-            "Plan implementation is already running for this plan. The duplicate dispatch was not started; wait for the current run to settle, then use Resume for an explicit retry.",
-        }),
-      );
-      throw new Error("Plan implementation is already running for this plan.");
+      return;
     }
     runningPlans.add(key);
     try {
