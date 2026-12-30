@@ -95,7 +95,7 @@ export function deriveOrchestrationAvailability(
         `Multi-task research batches can use up to ${researchWorkerLimit} workers, subject to trusted model-host capacity.`,
       )
     : disabled(
-        "Read-only research workers are off. Enable “Enable read-only research workers” in Settings > Experimental. No research workers can start.",
+        "Read-only research workers are off. Enable “Enable read-only research workers” in Settings > Subagents. No research workers can start.",
       );
 
   const writeWorkers = writeEnabled
@@ -103,7 +103,7 @@ export function deriveOrchestrationAvailability(
         `Isolated write workers are enabled, with a configured cap of up to ${writerLimit} writers per batch. Actual concurrency is limited by trusted model-host capacity.`,
       )
     : disabled(
-        "Isolated write workers are off. Enable “Enable isolated write workers” in Settings > Experimental. No write worker can start.",
+        "Isolated write workers are off. Enable “Enable isolated write workers” in Settings > Subagents. No write worker can start.",
       );
 
   const researchPlanDecomposition = !decompositionEnabled
@@ -112,7 +112,7 @@ export function deriveOrchestrationAvailability(
       )
     : !researchEnabled
       ? requires(
-          "Research-plan decomposition requires read-only research workers. Enable “Enable read-only research workers” in Settings > Experimental.",
+          "Research-plan decomposition requires read-only research workers. Enable “Enable read-only research workers” in Settings > Subagents.",
         )
       : enabled(
           "Validated research plans can run through read-only workers with dependency and budget checks.",
@@ -124,7 +124,7 @@ export function deriveOrchestrationAvailability(
       )
     : !writeEnabled
       ? requires(
-          "Write-plan decomposition requires isolated write workers. Enable “Enable isolated write workers” in Settings > Experimental.",
+          "Write-plan decomposition requires isolated write workers. Enable “Enable isolated write workers” in Settings > Subagents.",
         )
       : enabled(
           "Validated write plans can use isolated worktrees and the existing human Apply/Reject gate.",
@@ -151,7 +151,7 @@ export function deriveOrchestrationAvailability(
         `Regular multi-task research batches can use up to ${researchWorkerLimit} workers, even when parallel research-plan subtasks are off. Trusted host capacity still applies.`,
       )
     : disabled(
-        `Regular multi-task research batches cannot start because read-only research workers are off. Enable “Enable read-only research workers” in Settings > Experimental. The configured cap is ${researchWorkerLimit} workers once enabled.`,
+        `Regular multi-task research batches cannot start because read-only research workers are off. Enable “Enable read-only research workers” in Settings > Subagents. The configured cap is ${researchWorkerLimit} workers once enabled.`,
       );
 
   const asynchronousResearchLaunch = !asyncEnabled
@@ -168,7 +168,7 @@ export function deriveOrchestrationAvailability(
 
   const runTrackingAndControl = !asyncEnabled
     ? disabled(
-        "Run inspection, cancellation, and retry controls are off. Enable “Enable async research, run tracking, and parallel writers” in Settings > Experimental.",
+        "Run inspection, cancellation, and retry controls are off. Enable “Enable async research, run tracking, and parallel writers” in Settings > Subagents.",
       )
     : !researchEnabled && !writeEnabled
       ? requires(
@@ -184,7 +184,7 @@ export function deriveOrchestrationAvailability(
       )
     : !writeEnabled
       ? requires(
-          "Parallel writing requires isolated write workers. Enable “Enable isolated write workers” in Settings > Experimental.",
+          "Parallel writing requires isolated write workers. Enable “Enable isolated write workers” in Settings > Subagents.",
         )
       : writerLimit === 1
         ? serial(
