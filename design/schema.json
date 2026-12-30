@@ -1,0 +1,40 @@
+{
+  "classifications": [
+    "approved-target",
+    "as-built/reference",
+    "behavior-spec",
+    "proposed",
+    "missing-surface"
+  ],
+  "name": "akho-design-registry",
+  "referenceStatuses": [
+    "current",
+    "stale"
+  ],
+  "runtimes": [
+    "renderer",
+    "electron",
+    "extension"
+  ],
+  "statuses": [
+    "mapped",
+    "skipped",
+    "deferred",
+    "dropped"
+  ],
+  "themes": [
+    "dark",
+    "light"
+  ],
+  "transitionStatuses": [
+    "PASS",
+    "SKIPPED",
+    "NOT RUN"
+  ],
+  "unitTypes": [
+    "screen",
+    "component",
+    "behavior"
+  ],
+  "version": 1
+}

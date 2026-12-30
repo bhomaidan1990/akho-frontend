@@ -61,7 +61,7 @@ it("shows response metrics with throughput basis and token counts", async () => 
     />,
   );
   const chip = screen.getByTestId("response-metrics");
-  expect(chip.textContent).toContain("50 tok/s decode");
+  expect(chip.textContent).toContain("50.0 tok/s (decode)");
   expect(chip.textContent).toContain("100 in / 50 out");
   expect(chip.textContent).toContain("1.2s");
 });
@@ -96,6 +96,44 @@ it("shows interrupted metrics from the prompt log when the message has none", as
     />,
   );
   expect(screen.getByTestId("response-metrics").textContent).toContain(
-    "10 tok/s total",
+    "10.0 tok/s (total)",
   );
+});
+
+it("shows throughput chip only when final metrics are present", async () => {
+  const view = await renderWithProviders(
+    <StepContainer
+      index={0}
+      isLast={false}
+      item={{
+        message: {
+          role: "assistant",
+          content: "Done.",
+          metrics: {
+            durationMs: 2000,
+            outputTokens: 84,
+            throughputTokensPerSecond: 42,
+            throughputBasis: "decode",
+          },
+        },
+        contextItems: [],
+      }}
+    />,
+  );
+  expect(screen.getByTestId("throughput-chip")).toHaveTextContent(
+    "42.0 tok/s (decode)",
+  );
+  view.unmount();
+  await renderWithProviders(
+    <StepContainer
+      index={0}
+      isLast={false}
+      item={{
+        message: { role: "assistant", content: "Done." },
+        contextItems: [],
+      }}
+    />,
+  );
+  expect(screen.queryByTestId("throughput-chip")).toBeNull();
+  expect(screen.queryByTestId("response-metrics")).toBeNull();
 });

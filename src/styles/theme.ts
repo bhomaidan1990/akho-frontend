@@ -29,7 +29,7 @@ export const THEME_COLORS = {
   },
   "primary-background": {
     vars: ["--vscode-button-background"],
-    default: "#159a72", // deep teal primary
+    default: "#128663", // deep teal primary
   },
   "primary-foreground": {
     vars: ["--vscode-button-foreground"],
@@ -82,7 +82,7 @@ export const THEME_COLORS = {
   },
   "description-muted": {
     vars: ["--vscode-list-deemphasizedForeground"],
-    default: "#8c8c8c", // medium gray
+    default: "#a3adc2", // muted, AA on dark input
   },
   "input-background": {
     vars: ["--vscode-input-background"],
@@ -130,7 +130,7 @@ export const THEME_COLORS = {
       "--vscode-gitDecoration-addedResourceForeground",
       "--vscode-charts-green",
     ],
-    default: "#4caf50", // green
+    default: "#81c784", // green, AA on dark
   },
   warning: {
     vars: [
@@ -174,7 +174,7 @@ export const THEME_COLORS = {
   },
   "list-active": {
     vars: ["--vscode-list-activeSelectionBackground"],
-    default: "#159a7250", // translucent deep teal
+    default: "#12866350", // translucent deep teal
   },
   "list-active-foreground": {
     vars: ["--vscode-list-activeSelectionForeground"],

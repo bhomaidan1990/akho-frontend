@@ -109,6 +109,10 @@ export async function* interceptSystemToolCalls(
           (message.usage || message.metrics) &&
           !(typeof message.content === "string" && message.content)
         ) {
+          if (buffer && !parseState) {
+            yield [{ role: "assistant", content: buffer }];
+            buffer = "";
+          }
           yield [message];
           continue;
         }

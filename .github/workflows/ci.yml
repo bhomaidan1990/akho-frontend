@@ -2,7 +2,12 @@ name: CI
 on:
   push:
     branches: [devel]
+    paths: ["contracts/**", "src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
   pull_request:
+    paths: ["contracts/**", "src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
+permissions:
+  contents: read
+  id-token: write
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -14,7 +19,42 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run contracts:check
+      - name: Gate 1 design inventory and mapping completeness
+        run: node scripts/check-design-coverage.mjs --summary design-summary.json
+      - name: Gate 2 reference provenance and export-time freshness, not continuous Penpot monitoring
+        run: npm run design:check && npm run design:export
+      - name: Gate 10 validator negative sensitivity
+        run: npx vitest run src/components/mainInput/InputToolbar.design.test.tsx
       - run: npm run tsc:check
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Gates 3 4 5 7 8 tokens geometry Penpot visual state axe
+        run: |
+          set -o pipefail
+          npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts 2>&1 | tee playwright.log
+      - name: Gate 6 web runtime integration, Electron obsolete
+        run: |
+          echo "Electron OBSOLETE: split architecture removed Desktop, frontend is a Dockerized web app"
+          npm run preview -- --host 127.0.0.1 --port 4175 --strictPort &
+          PREVIEW_PID=$!
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4175/ -o /tmp/preview.html && break || sleep 1; done
+          kill $PREVIEW_PID || true
+          grep -qi 'root' /tmp/preview.html
+          echo "built frontend preview smoke PASS"
+      - name: Require complete design validation when configured
+        if: vars.DESIGN_REQUIRE_COMPLETE == 'true'
+        run: node scripts/check-design-coverage.mjs --require-complete --summary design-summary.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: design-conformance-artifacts
+          path: |
+            playwright-report
+            test-results
+            design-diff
+            design-summary.json
+            playwright.log
+          if-no-files-found: ignore
+          retention-days: 7
       - run: docker build -t akho-frontend .

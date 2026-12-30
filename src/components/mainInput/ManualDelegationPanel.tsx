@@ -149,7 +149,9 @@ export function ManualDelegationControl() {
             />
           </label>
           <label className={labelClass}>
-            Files (one workspace relative path per line, optional)
+            {kind === "write"
+              ? "Claimed files (required, one workspace relative path per line, backend blocks edits outside this claim)"
+              : "Files (one workspace relative path per line, optional)"}
             <textarea
               data-testid="manual-delegation-files"
               className={fieldClass}

@@ -9,12 +9,12 @@ import { classifyModelLocation, ModelLocationKind } from "./modelLocation";
 
 const KIND_STYLES: Record<ModelLocationKind, string> = {
   local:
-    "border-green-600/40 text-green-700 dark:border-green-400/40 dark:text-green-300",
+    "border-green-400/40 text-green-300",
   cloud:
-    "border-sky-600/40 text-sky-700 dark:border-sky-400/40 dark:text-sky-300",
-  ssh: "border-yellow-500/60 text-yellow-700 dark:border-yellow-400/60 dark:text-yellow-300",
+    "border-sky-400/40 text-sky-300",
+  ssh: "border-yellow-400/60 text-yellow-300",
   remote:
-    "border-amber-600/50 text-amber-700 dark:border-amber-400/40 dark:text-amber-300",
+    "border-amber-400/40 text-amber-300",
   unknown: "border-description text-description",
 };
 
@@ -61,7 +61,6 @@ export function ModelLocationBadge({
       data-testid="model-location-badge"
       data-model-location={location.kind}
       title={location.tooltip}
-      aria-label={location.tooltip}
       className={`inline-flex min-w-20 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-solid px-1.5 py-px text-[10px] font-medium leading-4 ${KIND_STYLES[location.kind]} ${className}`}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />

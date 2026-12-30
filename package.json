@@ -18,7 +18,11 @@
     "test:e2e": "playwright test --config playwright.config.ts",
     "benchmark:agent": "vitest run --mode benchmark --config benchmark/vitest.config.ts",
     "contracts:check": "node scripts/check-contracts.mjs",
-    "contracts:update": "node scripts/check-contracts.mjs --update"
+    "contracts:update": "node scripts/check-contracts.mjs --update",
+    "design:check": "node scripts/check-design-conformance.mjs",
+    "design:coverage": "node scripts/check-design-coverage.mjs",
+    "design:export": "node scripts/export-design-references.mjs",
+    "design:sync": "node scripts/sync-canonical-registry.mjs"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",
@@ -75,11 +79,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
     "@swc/core": "^1.16.32",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
+    "@types/jsdom": "^30.0.0",
     "@types/lodash": "^4.17.28",
     "@types/mustache": "^4.2.6",
     "@types/node": "^26.6.12",
@@ -87,10 +94,13 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/styled-components": "^5.1.36",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",
     "autoprefixer": "^10.7.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-plugin-no-barrel-files": "^3.0.0",
     "jsdom": "^31.3.0",
@@ -98,11 +108,7 @@
     "tailwindcss": "3.4.19",
     "typescript": "^6.0.3",
     "vite": "^8.4.5",
-    "vitest": "^5.1.2",
-    "@typescript-eslint/eslint-plugin": "^8.77.0",
-    "@typescript-eslint/parser": "^8.76.0",
-    "esbuild": "^0.28.2",
-    "@types/jsdom": "^30.0.0"
+    "vitest": "^5.1.2"
   },
   "engine-strict": true,
   "engines": {

@@ -157,18 +157,11 @@ function ModelOption({
   showMissingApiKeyMsg,
   isSelected,
 }: ModelOptionProps) {
-  const navigate = useNavigate();
-
   function handleOptionClick(e: any) {
     if (showMissingApiKeyMsg) {
       e.preventDefault();
       e.stopPropagation();
     }
-  }
-
-  function handleConfigureClick(e: React.MouseEvent) {
-    e.stopPropagation();
-    navigate(CONFIG_ROUTES.MODELS);
   }
 
   return (
@@ -197,16 +190,6 @@ function ModelOption({
             )}
           </span>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label="Configure models"
-          title="Configure models"
-          className="my-0 h-4 w-4 p-0 text-description-muted opacity-0 transition-opacity hover:enabled:text-foreground group-hover:opacity-100"
-          onClick={handleConfigureClick}
-        >
-          <Cog6ToothIcon className="h-3.5 w-3.5" />
-        </Button>
       </div>
     </ListboxOption>
   );
@@ -398,11 +381,12 @@ function ModelSelect() {
         );
       }}
     >
+      {({ open }) => (
       <div className="relative flex min-w-0" title={selectedTitle}>
         <ListboxButton
           data-testid="model-select-button"
           ref={buttonRef}
-          aria-label={`Select model: ${selectedTitle}`}
+          aria-label={selectedModel ? undefined : "Select model"}
           className="min-w-0 gap-1 border-none text-foreground"
         >
           {selectedModel && (
@@ -417,12 +401,14 @@ function ModelSelect() {
             />
           )}
           <span className="truncate">{selectedTitle}</span>
+          {selectedModel && <span className="sr-only">, select model</span>}
           <ChevronDownIcon
             className="hidden h-2 w-2 flex-shrink-0 hover:brightness-110 min-[200px]:flex"
             aria-hidden="true"
           />
         </ListboxButton>
-        <ListboxOptions className="max-w-[min(400px,95vw)]">
+        {open && (
+        <div className="absolute bottom-full left-0 z-[200000] mb-1 flex w-max min-w-[160px] max-w-[min(400px,95vw)] flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md">
           <div className="flex items-center justify-between px-1.5 py-1">
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
@@ -448,17 +434,18 @@ function ModelSelect() {
             error={machineError}
             onToggle={onToggleMachine}
           />
-          <div className="no-scrollbar max-h-[300px] overflow-y-auto">
-            {isConfigLoading ? (
-              <div className="flex items-center gap-2 px-2 pb-2 pt-1 text-xs text-description">
-                <ArrowPathIcon className="h-3 w-3 animate-spin-slow" />
-                <span>Loading config</span>
-              </div>
-            ) : hasNoModels ? (
-              <div className="px-2 py-4 text-center text-sm text-description-muted">
-                No models configured
-              </div>
-            ) : (
+          {isConfigLoading ? (
+            <div className="flex items-center gap-2 px-2 pb-2 pt-1 text-xs text-description">
+              <ArrowPathIcon className="h-3 w-3 animate-spin-slow" />
+              <span>Loading config</span>
+            </div>
+          ) : hasNoModels ? (
+            <div className="px-2 py-4 text-center text-sm text-description-muted">
+              No models configured
+            </div>
+          ) : null}
+          <ListboxOptions anchor={undefined} portal={false} modal={false} className="no-scrollbar static max-h-[300px] overflow-y-auto" style={{ border: "none", boxShadow: "none" }}>
+            {!isConfigLoading &&
               sortedOptions.map((option, idx) => (
                 <ModelOption
                   option={option}
@@ -470,12 +457,9 @@ function ModelSelect() {
                     option.value === modelSelectionKey(selectedModel)
                   }
                 />
-              ))
-            )}
-          </div>
-
-          {!isConfigLoading && (
-            <>
+              ))}
+            {!isConfigLoading && (
+              <>
               <Divider className="!mb-0" />
               <ListboxOption
                 key={options.length}
@@ -489,7 +473,11 @@ function ModelSelect() {
                   Add Chat model
                 </span>
               </ListboxOption>
-
+              </>
+            )}
+          </ListboxOptions>
+          {!isConfigLoading && (
+            <>
               <Divider className="!my-0" />
               <div className="flex items-center justify-start p-2 text-description">
                 <span className="block" style={{ fontSize: tinyFont }}>
@@ -498,8 +486,10 @@ function ModelSelect() {
               </div>
             </>
           )}
-        </ListboxOptions>
+        </div>
+        )}
       </div>
+      )}
     </Listbox>
   );
 }

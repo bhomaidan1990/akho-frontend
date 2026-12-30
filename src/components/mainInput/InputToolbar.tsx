@@ -122,15 +122,16 @@ function InputToolbar(props: InputToolbarProps) {
               </HoverItem>
             </ToolTip>
           )}
-          {autonomousActive && (
+          {!props.toolbarOptions?.hideSelectModel && <ModelSelect />}
+          {props.isMainInput && autonomousActive && (
             <span
               data-testid="autonomous-badge"
-              className="whitespace-nowrap rounded-full border border-solid border-vsc-input-border px-2 py-0.5 text-description"
+              title="Autonomous is active for this session: allowed tools run without approval prompts"
+              className="inline-flex shrink-0 items-center rounded-full border border-solid border-[#128663]/60 bg-[#128663]/10 px-2 py-0.5 text-[11px] font-semibold text-foreground"
             >
               Autonomous ON
             </span>
           )}
-          {!props.toolbarOptions?.hideSelectModel && <ModelSelect />}
           {props.isMainInput && !isInEdit && <ManualDelegationControl />}
           <div className="-mb-1 hidden items-center text-description transition-colors duration-200 xs:flex">
             {!props.toolbarOptions?.hideImageUpload && (
@@ -177,7 +178,7 @@ function InputToolbar(props: InputToolbarProps) {
                 className={`flex h-8 min-w-[92px] items-center justify-center gap-1.5 rounded-full border border-solid px-3.5 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf8f] ${
                   submitDisabled
                     ? "cursor-not-allowed border-vsc-input-border bg-secondary text-description opacity-70"
-                    : "cursor-pointer border-transparent bg-[#159a72] text-white hover:bg-[#17ad80]"
+                    : "cursor-pointer border-transparent bg-[#128663] text-white hover:bg-[#0f7a5a]"
                 }`}
               >
                 {isRunning ? (

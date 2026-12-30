@@ -19,9 +19,8 @@ import ThinkingIndicator from "./ThinkingIndicator";
 export function describeResponseMetrics(metrics: ResponseMetrics) {
   const parts: string[] = [];
   if (metrics.throughputTokensPerSecond !== undefined) {
-    const rate = metrics.throughputTokensPerSecond;
     parts.push(
-      `${Number.isInteger(rate) ? rate : rate.toFixed(1)} tok/s ${metrics.throughputBasis ?? "total"}`,
+      `${metrics.throughputTokensPerSecond.toFixed(1)} tok/s (${metrics.throughputBasis ?? "total"})`,
     );
   }
   if (metrics.inputTokens !== undefined && metrics.outputTokens !== undefined) {
@@ -133,17 +132,42 @@ export default function StepContainer(props: StepContainerProps) {
             />
           </>
         )}
+        {responseMetrics && responseMetricsText && (
+          <div
+            className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-description"
+            data-testid="response-metrics"
+          >
+            {responseMetrics.throughputTokensPerSecond !== undefined && (
+              <span
+                data-testid="throughput-chip"
+                title={`Final response throughput, ${responseMetrics.throughputBasis ?? "total"} basis${
+                  responseMetrics.outputTokens !== undefined
+                    ? `, ${responseMetrics.outputTokens} output tokens`
+                    : ""
+                }, ${(responseMetrics.durationMs / 1000).toFixed(1)}s total`}
+                className="inline-flex items-center rounded-full border border-solid border-[#128663]/50 bg-[#128663]/10 px-2 py-0.5 text-[11px] tabular-nums text-foreground"
+              >
+                {responseMetrics.throughputTokensPerSecond.toFixed(1)} tok/s (
+                {responseMetrics.throughputBasis ?? "total"})
+              </span>
+            )}
+            <span>
+              {[
+                responseMetrics.inputTokens !== undefined &&
+                responseMetrics.outputTokens !== undefined
+                  ? `${responseMetrics.inputTokens} in / ${responseMetrics.outputTokens} out`
+                  : undefined,
+                responseMetrics.durationMs > 0
+                  ? `${(responseMetrics.durationMs / 1000).toFixed(1)}s`
+                  : undefined,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
+        )}
         {props.isLast && <ThinkingIndicator historyItem={props.item} />}
       </div>
-
-      {responseMetricsText && (
-        <div
-          className="mx-2 text-xs text-description"
-          data-testid="response-metrics"
-        >
-          {responseMetricsText}
-        </div>
-      )}
 
       {showResponseActions && <UsedMemories index={props.index} />}
       {showResponseActions && (

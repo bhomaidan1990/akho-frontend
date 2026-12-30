@@ -11,9 +11,10 @@ export function CopyButton({ text }: CopyButtonProps) {
   const { copyText, copied } = useCopy(text);
 
   return (
-    <ToolTip place="top" content="Copy Code">
-      <HoverItem className="!p-0">
-        <div
+    <HoverItem className="!p-0">
+      <ToolTip place="top" content="Copy Code">
+        <button
+          type="button"
           className="flex cursor-pointer items-center border-none bg-transparent text-xs text-lightgray outline-none hover:brightness-125"
           onClick={copyText}
         >
@@ -24,8 +25,8 @@ export function CopyButton({ text }: CopyButtonProps) {
               <ClipboardIcon className="h-3.5 w-3.5 hover:brightness-125" />
             )}
           </div>
-        </div>
-      </HoverItem>
-    </ToolTip>
+        </button>
+      </ToolTip>
+    </HoverItem>
   );
 }

@@ -889,6 +889,7 @@ export const sessionSlice = createSlice({
               .responsesOutputItemId as string;
           }
 
+
           if (
             message.role === "thinking" &&
             message.reasoning_details &&

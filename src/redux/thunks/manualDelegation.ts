@@ -42,6 +42,21 @@ export const MANUAL_DELEGATION_LIMITS = {
   fileMax: 300,
 } as const;
 
+export function normalizeManualClaimedPaths(files: string[]): string[] {
+  const normalized: string[] = [];
+  for (const file of files) {
+    const path = file
+      .trim()
+      .replace(/\\/g, "/")
+      .replace(/^(\.\/)+/, "")
+      .replace(/\/+$/, "");
+    if (path && !normalized.includes(path)) {
+      normalized.push(path);
+    }
+  }
+  return normalized;
+}
+
 export function validateManualDelegation(
   input: ManualDelegationInput,
 ): string[] {
@@ -50,6 +65,11 @@ export function validateManualDelegation(
   const instructions = input.instructions.trim();
   const acceptance = input.acceptanceCriteria.trim();
   const files = input.files.map((file) => file.trim()).filter(Boolean);
+  if (input.kind === "write" && files.length === 0) {
+    errors.push(
+      "Write workers require at least one claimed file path. The backend blocks edits outside the claim.",
+    );
+  }
   if (
     objective.length < MANUAL_DELEGATION_LIMITS.objectiveMin ||
     objective.length > MANUAL_DELEGATION_LIMITS.objectiveMax
@@ -80,12 +100,17 @@ export function validateManualDelegation(
     );
   }
   for (const file of files) {
+    const normalized = normalizeManualClaimedPaths([file])[0] ?? "";
     if (
       file.length > MANUAL_DELEGATION_LIMITS.fileMax ||
       file.startsWith("/") ||
       file.startsWith("~") ||
       /^[a-zA-Z]:[\\/]/.test(file) ||
-      file.split(/[\\/]/).includes("..")
+      file.includes("\0") ||
+      !normalized ||
+      normalized
+        .split("/")
+        .some((segment) => segment === "" || segment === "." || segment === "..")
     ) {
       errors.push(`File must be a bounded workspace relative path: ${file}`);
     }
@@ -95,11 +120,11 @@ export function validateManualDelegation(
 
 export function buildManualDelegationArgs(input: ManualDelegationInput) {
   const objective = input.objective.trim();
-  const files = input.files.map((file) => file.trim()).filter(Boolean);
+  const files = normalizeManualClaimedPaths(input.files);
   const scope =
     input.kind === "research"
       ? "Scope: read-only research only. Return evidence with file and line references."
-      : "Scope: one isolated write worker only. The main tree stays untouched and the returned diff needs explicit human Apply or Reject. Delegation approval is not Apply approval.";
+      : "Scope: one isolated write worker only. The selected files are sent as structured claimed paths and the backend blocks edits outside that claim. The main tree stays untouched and the returned diff needs explicit human Apply or Reject. Delegation approval is not Apply approval.";
   const prompt = [
     `Objective: ${objective}`,
     `Task instructions:\n${input.instructions.trim()}`,
@@ -108,7 +133,13 @@ export function buildManualDelegationArgs(input: ManualDelegationInput) {
     scope,
   ].join("\n\n");
   return {
-    tasks: [{ title: objective.slice(0, 80), prompt }],
+    tasks: [
+      {
+        title: objective.slice(0, 80),
+        prompt,
+        ...(input.kind === "write" ? { paths: files } : {}),
+      },
+    ],
   };
 }
 

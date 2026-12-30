@@ -944,6 +944,14 @@ export async function* stripMistralToolCallMarkers(
         !text &&
         !message.toolCalls?.length
       ) {
+        const flushed = segmentMessages(
+          { role: "assistant", content: "" },
+          filter.flush(),
+          false,
+        );
+        if (flushed.length) {
+          yield flushed;
+        }
         yield [message];
         continue;
       }
@@ -996,6 +1004,15 @@ export async function* stripMistralToolCallMarkers(
                 : text,
           } as ChatMessage,
         ];
+        continue;
+      }
+      if (message.role === "assistant" && (message.usage || message.metrics)) {
+        const messages = segmentMessages(
+          message,
+          [...filter.push(text), ...filter.flush()],
+          false,
+        );
+        yield messages.length ? messages : [{ ...message, content: "" }];
         continue;
       }
       const messages = segmentMessages(message, filter.push(text), false);

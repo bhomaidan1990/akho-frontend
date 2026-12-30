@@ -110,10 +110,10 @@ export function ModeSelect() {
             aria-hidden="true"
           />
         </ListboxButton>
-        <ListboxOptions className="min-w-32 max-w-48">
+        <ListboxOptions anchor={undefined} portal={false} modal={false} className="absolute bottom-full left-0 z-[200000] mb-1 min-w-32 max-w-48">
           <ListboxOption
             value="chat"
-            aria-label="Chat mode: read-only tools only; shell and write tools disabled"
+            aria-label={`Chat ${metaKeyLabel}L mode: read-only tools only; shell and write tools disabled`}
           >
             <div className="flex flex-row items-center gap-1.5">
               <ModeIcon mode="chat" />
@@ -130,10 +130,10 @@ export function ModeSelect() {
                 />
               </ToolTip>
               <span
-                className="mr-auto text-description-muted"
+                aria-hidden="true" className="mr-auto text-description-muted"
                 style={{ fontSize: `${getFontSize() - 3}px` }}
               >
-                {metaKeyLabel}L
+                {" "}{metaKeyLabel}L
               </span>
             </div>
             {mode === "chat" && <CheckIcon className="ml-auto h-3 w-3" />}

@@ -43,6 +43,8 @@ import { isDesktopShell } from "../util";
 import { ToolTip } from "./gui/Tooltip";
 import { BrainIcon } from "./svg/BrainIcon";
 import { formatCredits } from "./WebReaderCredits";
+import { formatCountedBytes, webActivityLabel } from "../util/runActivity";
+import type { WebActivityMetrics } from "@akho/contracts";
 import { WebSearchEngineIcon } from "./WebSearchEngineIcon";
 
 type IconType = ComponentType<{ className?: string }>;
@@ -77,15 +79,15 @@ function RailButton({
         type="button"
         data-testid={testId}
         aria-pressed={enabled}
-        aria-label={tooltip}
+        aria-label={`${label}: ${tooltip}`}
         title={tooltip}
         aria-disabled={disabled}
         onClick={disabled ? undefined : onToggle}
         className={`relative flex h-[52px] w-[54px] flex-col items-center justify-center gap-1 rounded-[10px] border border-solid px-0 transition-colors duration-150 ${
           enabled
             ? "cursor-pointer border-[#7c8cff] bg-[#e3e7f7] text-foreground dark:border-[#4b56a8] dark:bg-[#1d2340]"
-            : "cursor-pointer border-transparent bg-transparent text-description hover:text-foreground"
-        } ${disabled ? "!cursor-not-allowed opacity-50" : ""}`}
+            : "cursor-pointer border-transparent bg-transparent text-description-muted hover:text-foreground"
+        } ${disabled ? "!cursor-not-allowed" : ""}`}
       >
         <Icon className="h-5 w-5" />
         <span className="max-w-12 truncate text-[11px] leading-tight">
@@ -130,6 +132,27 @@ function selectLatestSearch(store: {
   return "";
 }
 
+function selectLatestWebActivity(store: {
+  session: { history: { toolCallStates?: any[] }[] };
+}): string {
+  const history = store.session.history;
+  for (let i = history.length - 1; i >= 0; i--) {
+    const states = history[i].toolCallStates ?? [];
+    for (let j = states.length - 1; j >= 0; j--) {
+      const state = states[j];
+      const name = state.toolCall?.function?.name;
+      if (
+        (name === BuiltInToolNames.SearchWeb ||
+          name === BuiltInToolNames.FetchUrlContent) &&
+        state.webActivity
+      ) {
+        return JSON.stringify(state.webActivity);
+      }
+    }
+  }
+  return "";
+}
+
 export function ToolRail() {
   const dispatch = useAppDispatch();
   const location = useLocation();
@@ -148,6 +171,10 @@ export function ToolRail() {
     (store) => store.ui.toolGroupSettings,
   );
   const latestSearch = useAppSelector(selectLatestSearch);
+  const latestWebActivityJson = useAppSelector(selectLatestWebActivity);
+  const webActivity: WebActivityMetrics | undefined = latestWebActivityJson
+    ? JSON.parse(latestWebActivityJson)
+    : undefined;
   const [webStatus, setWebStatus] = useState<WebSearchStatus>();
   const config = useAppSelector((store) => store.config.config);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -413,7 +440,7 @@ export function ToolRail() {
           : "flex w-[70px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-0 border-l border-solid border-vsc-input-border px-2 py-2.5"
       }
     >
-      <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description">
+      <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
       </span>
       {model && (
@@ -440,9 +467,9 @@ export function ToolRail() {
             key={tool.function.name}
             ref={pickerRef}
             data-testid="web-engine-chip"
-            className={`web-engine-chip flex max-w-full items-center rounded-[10px] border border-solid transition-colors duration-150 ${
+            className={`web-engine-chip flex max-w-full flex-wrap items-center rounded-[10px] border border-solid transition-colors duration-150 ${
               enabled
-                ? "border-[#159a72]/60 bg-[#159a72]/10 text-foreground"
+                ? "border-[#128663]/60 bg-[#128663]/10 text-foreground"
                 : "border-transparent bg-transparent text-description"
             }`}
           >
@@ -519,6 +546,48 @@ export function ToolRail() {
                 </span>
               )}
             </button>
+            {webActivity && (
+              <span
+                data-testid="web-activity-chip"
+                data-state={webActivity.state}
+                role="status"
+                aria-label={`${webActivityLabel(webActivity)}, counted payload bytes`}
+                title={`${webActivityLabel(webActivity)} (counted payload bytes)`}
+                className={`flex min-w-0 basis-full items-center gap-1 whitespace-nowrap px-1 pb-1 text-[11px] tabular-nums leading-tight ${
+                  webActivity.state === "rate-limited" ||
+                  webActivity.state === "error"
+                    ? "font-semibold text-[#b7791f] dark:text-[#ffbf69]"
+                    : "opacity-80"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  data-testid="web-activity-dot"
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    webActivity.state === "active"
+                      ? "animate-pulse bg-[#128663]"
+                      : webActivity.state === "ok"
+                        ? "bg-[#42c47c]"
+                        : "bg-[#e8b34b]"
+                  }`}
+                />
+                <span className="truncate">
+                  {webActivity.state === "rate-limited"
+                    ? "Rate limited"
+                    : webActivity.state === "error"
+                      ? "Web error"
+                      : webActivity.state === "active"
+                        ? "Web active"
+                        : "Web done"}
+                  {formatCountedBytes(webActivity.bytesIn)
+                    ? `, ${formatCountedBytes(webActivity.bytesIn)} in`
+                    : ""}
+                  {formatCountedBytes(webActivity.bytesOut)
+                    ? `, ${formatCountedBytes(webActivity.bytesOut)} out`
+                    : ""}
+                </span>
+              </span>
+            )}
             {pickerOpen && pickerAnchor && (
               <div
                 role="listbox"
@@ -530,7 +599,7 @@ export function ToolRail() {
                 }}
                 className="web-engine-picker fixed z-[1000] flex max-h-[min(420px,calc(100vh-32px))] w-[300px] max-w-[calc(100vw-16px)] flex-col gap-1 overflow-y-auto rounded-xl border border-solid border-border bg-vsc-input-background p-2 text-foreground shadow-lg"
               >
-                <p className="m-0 px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description">
+                <p className="m-0 px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
                   Web search engine
                 </p>
                 {order.map((id, index) => {
@@ -552,7 +621,7 @@ export function ToolRail() {
                       onClick={() => void chooseEngine(id)}
                       className={`hover:bg-foreground/5 flex cursor-pointer items-center gap-2 rounded-lg border border-solid px-2 py-2 text-left text-inherit disabled:cursor-wait disabled:opacity-60 ${
                         primary
-                          ? "border-[#159a72]/60 bg-[#159a72]/10"
+                          ? "border-[#128663]/60 bg-[#128663]/10"
                           : "border-transparent bg-transparent"
                       }`}
                     >
