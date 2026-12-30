@@ -163,6 +163,14 @@ export class IdeMessenger implements IIdeMessenger {
       schemaVersion: protocol.schemaVersion,
     };
     const text = JSON.stringify(msg);
+    if (
+      messageType.startsWith("host/") &&
+      typeof window !== "undefined" &&
+      window.parent !== window
+    ) {
+      window.parent.postMessage(text, window.location.origin);
+      return;
+    }
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(text);
     } else {
