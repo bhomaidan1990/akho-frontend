@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ARGOS_ENABLED: ${{ vars.ARGOS_ENABLED }}
+      ARGOS_UPLOAD_VERIFIED: ${{ vars.ARGOS_UPLOAD_VERIFIED }}
+      ARGOS_BUILD_URL: ${{ vars.ARGOS_BUILD_URL }}
       ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +38,7 @@ jobs:
         run: npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts
       - name: Gate 6 Argos UI regression
         run: |
-          if [ "$ARGOS_ENABLED" = "true" ]; then node scripts/check-design-coverage.mjs && echo "Argos upload enabled through Playwright reporter, Penpot gates remain authoritative"; else echo "Argos NOT RUN, fail-closed: Belal must link the Argos project, install the GitHub App, enable OIDC, then set ARGOS_ENABLED=true, no Argos reporting is claimed until then"; fi
+          if [ "$ARGOS_ENABLED" = "true" ]; then node scripts/check-design-coverage.mjs && echo "Argos configured, complete stays false until an actual Argos build with the uploaded screenshot is verified and ARGOS_UPLOAD_VERIFIED=true plus ARGOS_BUILD_URL are set, Penpot gates remain authoritative"; else echo "Argos NOT RUN, fail-closed: Belal must link the Argos project to bhomaidan1990/akho-frontend, install the Argos GitHub App, enable GitHub OIDC in Argos Project Settings Authentication (or set ARGOS_TOKEN secret), then set ARGOS_ENABLED=true, verify the Argos PR check and uploaded screenshot, then set ARGOS_UPLOAD_VERIFIED=true and ARGOS_BUILD_URL, no Argos reporting is claimed until then"; fi
       - name: Gate 9 web runtime integration, Electron obsolete
         run: |
           echo "Electron OBSOLETE: split architecture removed Desktop, frontend is a Dockerized web app"

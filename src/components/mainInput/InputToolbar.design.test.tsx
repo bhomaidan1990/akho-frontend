@@ -139,7 +139,7 @@ describe("chat.composer.submit.running snapshot update guard", () => {
   it("Argos gate fails closed when enabled without token or OIDC", () => {
     const runCoverage = (env: Record<string, string>) => {
       try {
-        return execFileSync("node", ["scripts/check-design-coverage.mjs"], { encoding: "utf8", env: { ...process.env, ...env } });
+        return execFileSync("node", ["scripts/check-design-coverage.mjs"], { encoding: "utf8", env: { ...process.env, ARGOS_UPLOAD_VERIFIED: "", ARGOS_BUILD_URL: "", ...env } });
       } catch (error: any) {
         return String(error.stdout ?? "") + String(error.stderr ?? "");
       }
@@ -149,5 +149,9 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("electron=OBSOLETE");
     expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("dispositioned=67/67 mapped=57 skipped=7 deferred=1 dropped=2");
     expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("freshness=export-time-only-not-continuous-penpot-monitoring");
+    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real" })).toContain("argos=CONFIGURED_UNVERIFIED");
+    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real" })).toContain("complete=false");
+    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real", ARGOS_UPLOAD_VERIFIED: "true" })).toContain("no https ARGOS_BUILD_URL");
+    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real", ARGOS_UPLOAD_VERIFIED: "true", ARGOS_BUILD_URL: "https://app.argos-ci.com/example/builds/1" })).toContain("argos=VERIFIED");
   }, 30000);
 });
