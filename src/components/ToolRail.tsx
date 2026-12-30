@@ -496,11 +496,6 @@ export function ToolRail() {
               data-testid="tool-rail-web-engine"
               aria-haspopup="listbox"
               aria-expanded={pickerOpen}
-              aria-label={
-                selectEngine
-                  ? "Select engine: select a Web search engine"
-                  : `${definition.name}${chipLabel ? ` ${chipLabel}` : ""}: Web search engine, select`
-              }
               title="Select Web search engine"
               onClick={openPicker}
               className={`flex min-w-0 cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground ${
@@ -539,6 +534,7 @@ export function ToolRail() {
                   {chipLabel}
                 </span>
               )}
+              <span className="sr-only">: Web search engine, select</span>
             </button>
             {webActivity && (
               <span
