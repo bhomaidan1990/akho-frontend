@@ -46,6 +46,7 @@ export const selectActiveTools = createSelector(
     (store: RootState) => store.ui.toolGroupSettings,
     (store: RootState) => store.ui.toolModeAccess,
     (store: RootState) => store.session.plan,
+    (store: RootState) => store.session.history,
     (store: RootState) => store.ui.memoryEnabled,
     selectSelectedChatModel,
     (store: RootState) => store.config.config?.modelsByRole?.chat,
@@ -62,6 +63,7 @@ export const selectActiveTools = createSelector(
     groupPolicies,
     toolModeAccess,
     plan,
+    history,
     memoryEnabled,
     chatModel,
     chatModels,
@@ -102,6 +104,20 @@ export const selectActiveTools = createSelector(
 
       // State-gated tools wait for their state.
       if (toolSetting(tool)?.requiresPlan && !plan) {
+        return false;
+      }
+      if (
+        tool.function.name === BuiltInToolNames.ExpandToolOutput &&
+        !(history ?? []).some((item: any) =>
+          (item.toolCallStates ?? []).some((call: any) =>
+            (call.output ?? []).some((part: any) =>
+              /expand_tool_output with ref "[^"]+"/.test(
+                String(part?.modelContent ?? part?.content ?? ""),
+              ),
+            ),
+          ),
+        )
+      ) {
         return false;
       }
 
