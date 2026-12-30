@@ -479,12 +479,13 @@ export function ToolRail() {
                 type="button"
                 data-testid={`tool-rail-${tool.function.name}`}
                 aria-pressed={enabled}
+                data-web-active={webActivity?.state === "active"}
                 aria-label={`${enabled ? "Disable" : "Enable"} ${tool.displayTitle}`}
                 title={`${enabled ? "Disable" : "Enable"} ${tool.displayTitle}`}
                 onClick={() => toggleTool(tool)}
                 className="flex cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground"
               >
-                <Icon className={`h-5 w-5 shrink-0 ${enabled ? "text-[#38bdf8]" : "text-description-muted opacity-70"}`} />
+                <Icon className={`h-5 w-5 shrink-0 ${webActivity?.state === "active" ? "text-[#38bdf8] drop-shadow-[0_0_6px_rgba(56,189,248,0.95)] motion-safe:animate-pulse" : enabled ? "text-[#38bdf8]" : "text-description-muted opacity-70"}`} />
                 <span className="text-[11px] leading-tight">{label}</span>
               </button>
             </ToolTip>

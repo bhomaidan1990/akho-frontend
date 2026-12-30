@@ -569,6 +569,10 @@ describe("ToolRail web activity chip", () => {
     expect(chip).toHaveAttribute("data-state", "rate-limited");
     expect(chip).toHaveTextContent("Rate limited, 2.0 KB in, 256 B out");
     expect(chip.getAttribute("title")).toContain("counted payload bytes");
+    expect(screen.getByTestId("tool-rail-search_web")).toHaveAttribute(
+      "data-web-active",
+      "false",
+    );
   });
 
   it("pulses while web activity is active and hides when absent", async () => {
@@ -597,6 +601,14 @@ describe("ToolRail web activity chip", () => {
     expect(chip).toHaveTextContent("Web active, 128 B out");
     expect(screen.getByTestId("web-activity-dot").className).toContain(
       "animate-pulse",
+    );
+    const webButton = screen.getByTestId("tool-rail-search_web");
+    expect(webButton).toHaveAttribute("data-web-active", "true");
+    expect(webButton.querySelector("svg")?.getAttribute("class")).toContain(
+      "motion-safe:animate-pulse",
+    );
+    expect(webButton.querySelector("svg")?.getAttribute("class")).toContain(
+      "drop-shadow",
     );
   });
 });
