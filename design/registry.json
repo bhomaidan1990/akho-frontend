@@ -32,7 +32,7 @@
       "26 Registry coverage and dispositions",
       "27 Missing, deferred, dropped surfaces"
     ],
-    "captureMethod": "Playwright 1440x920 mock host, mocked data labeled, HTML2PP NOT RUN",
+    "captureMethod": "Playwright 1440x920 mock host, mocked data labeled, HTML2PP RUN phase 3 (25 boards imported, context and theme FAIL)",
     "captures": [
       "chat-idle",
       "chat-running-queue",
@@ -67,6 +67,22 @@
     "deltaBoard": "25 Delta actual vs approved Design Fixed",
     "fileId": "ab7dfb32-080f-808f-8009-2ccf372a61ad",
     "fileName": "Akho actual mapped complete design 2026-12-30 (from UI 773b32e)",
+    "html2pp": {
+      "boardCount": 25,
+      "capturedPlanned": 27,
+      "classification": "as-built/reference",
+      "failed": [
+        "composer-context-menu: no dropdown rendered in mock host",
+        "theme: plugin replay heartbeat suspended over 834s"
+      ],
+      "fileId": "ab7dfb32-080f-808f-8009-2ccf372a61ad",
+      "indexBoard": "H2P 26 index provenance failures",
+      "pageId": "831ed981-6671-809a-8009-2cd714c93771",
+      "pageName": "HTML2PP actual capture 2026-12-30 (UI 8ff25f5, mock, as-built not approved)",
+      "qa": "inner Root 1440x920, raster 0, editable texts 10-107 per board, exports non-blank, icon and overlap defects remain, no pixel fidelity claim",
+      "sourceHead": "8ff25f5",
+      "tokenAudit": "Token Lint plugin NOT RUN, equivalent audit: 124 tokens in 8 html-to-penpot sets, library colors 0, typographies 0, components 0"
+    },
     "note": "Actual ground truth only, not approved-target until Belal approves specific boards. Approved Design Fixed baseline unchanged.",
     "pageName": "Actual mapped complete from UI 773b32e",
     "projectName": "Current_Design",
