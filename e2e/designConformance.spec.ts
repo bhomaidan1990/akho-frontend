@@ -1,6 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { argosScreenshot } from "@argos-ci/playwright";
 import { readFileSync } from "node:fs";
 const registry = JSON.parse(readFileSync("design/registry.json", "utf8"));
 import { installMockHost } from "./mockHost";
@@ -184,7 +183,7 @@ test("chat.composer.submit.running element visual compare against Penpot export"
 });
 
 
-test("design.chat.decluttered whole-screen Penpot visual and Argos mock capture", async ({ page }, testInfo) => {
+test("design.chat.decluttered whole-screen Penpot visual mock capture", async ({ page }, testInfo) => {
   const target = registry.approvedTargets.find((t: any) => t.penpot.boardName.includes("decluttered") && t.unitType === "screen");
   const actualPng = await page.screenshot({ animations: "disabled" });
   const result = await compareRegionToPenpotExport(page, {
@@ -197,7 +196,7 @@ test("design.chat.decluttered whole-screen Penpot visual and Argos mock capture"
   await testInfo.attach("whole-screen-visual", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
   console.log(`whole-screen decluttered ratio=${result.ratio} changed=${result.changed}/${result.compared}`);
   expect(result.ratio).toBeLessThanOrEqual(0.15);
-  if (process.env.CI === "true") await argosScreenshot(page, "approved-decluttered-chat-mock");
+  await testInfo.attach("approved-decluttered-chat-mock", { body: actualPng, contentType: "image/png" });
 });
 
 test("validator sensitivity geometry color typography defects are detected", async ({ page }) => {

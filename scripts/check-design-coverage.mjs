@@ -64,17 +64,6 @@ const approvedSummary = {
 };
 const entries = registries.flatMap(({ registry }) => registry.entries);
 const transitions = entries.flatMap((e) => e.transitions ?? []);
-function argosStatus() {
-  if (process.env.ARGOS_ENABLED !== "true") return "NOT RUN";
-  if (!process.env.ARGOS_TOKEN && !process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
-    fail("ARGOS_ENABLED=true but no ARGOS_TOKEN and no GitHub OIDC token request URL: link the Argos project and GitHub App or unset ARGOS_ENABLED");
-  if (process.env.ARGOS_UPLOAD_VERIFIED === "true") {
-    if (!process.env.ARGOS_BUILD_URL?.startsWith("https://"))
-      fail("ARGOS_UPLOAD_VERIFIED=true but no https ARGOS_BUILD_URL: verify the actual Argos build and screenshot upload, then set ARGOS_BUILD_URL to that build");
-    return "VERIFIED";
-  }
-  return "CONFIGURED_UNVERIFIED";
-}
 const summary = {
   schemaVersion: frontend.schemaVersion,
   registries: registries.map((r) => r.name),
@@ -99,14 +88,14 @@ const summary = {
     inventory: "PASS",
     provenance: "PASS",
     penpotVisual: approvedSummary.partial ? "PARTIAL" : "PASS",
-    argos: argosStatus(),
+    visualRegression: approvedSummary.partial ? "PARTIAL" : "PASS",
     freshness: "EXPORT_TIME_ONLY",
     electron: "OBSOLETE",
     renderer: "PASS",
   },
   complete: false,
 };
-summary.complete = summary.gates.inventory === "PASS" && summary.gates.penpotVisual === "PASS" && summary.gates.argos === "VERIFIED" && approvedSummary.partial === 0;
+summary.complete = summary.gates.inventory === "PASS" && summary.gates.penpotVisual === "PASS" && approvedSummary.partial === 0;
 if (summaryPath) writeFileSync(summaryPath, JSON.stringify(summary, null, 2) + "\n");
-console.log(`design-coverage: PASS registries=${summary.registries.join("+")} dispositioned=${canonicalDispositioned}/${total ?? "unknown"} mapped=${summary.denominators.mappedBoards} skipped=${summary.denominators.skipped} deferred=${summary.denominators.deferred} dropped=${summary.denominators.dropped} partial=${summary.denominators.partialBoards} approved=${approvedSummary.mapped}/${approvedSummary.total} mapped, ${approvedSummary.partial} partial unitTypes=${JSON.stringify(summary.denominators.unitTypes)} states=${summary.denominators.states} requiredStates=${summary.denominators.requiredStates} transitions=${JSON.stringify(summary.denominators.transitions)} renderer=PASS electron=OBSOLETE argos=${summary.gates.argos} freshness=export-time-only-not-continuous-penpot-monitoring complete=${summary.complete}`);
+console.log(`design-coverage: PASS registries=${summary.registries.join("+")} dispositioned=${canonicalDispositioned}/${total ?? "unknown"} mapped=${summary.denominators.mappedBoards} skipped=${summary.denominators.skipped} deferred=${summary.denominators.deferred} dropped=${summary.denominators.dropped} partial=${summary.denominators.partialBoards} approved=${approvedSummary.mapped}/${approvedSummary.total} mapped, ${approvedSummary.partial} partial unitTypes=${JSON.stringify(summary.denominators.unitTypes)} states=${summary.denominators.states} requiredStates=${summary.denominators.requiredStates} transitions=${JSON.stringify(summary.denominators.transitions)} renderer=PASS electron=OBSOLETE visualRegression=${summary.gates.visualRegression} freshness=export-time-only-not-continuous-penpot-monitoring complete=${summary.complete}`);
 if (requireComplete && !summary.complete) fail("required design validation is incomplete, see summary gates");

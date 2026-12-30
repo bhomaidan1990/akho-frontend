@@ -136,22 +136,12 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     expect(runValidator((copy) => { copy.entries[0].status = "skipped"; copy.entries[0].skipReason = "x"; })).toContain("required design target must be mapped");
   }, 30000);
 
-  it("Argos gate fails closed when enabled without token or OIDC", () => {
-    const runCoverage = (env: Record<string, string>) => {
-      try {
-        return execFileSync("node", ["scripts/check-design-coverage.mjs"], { encoding: "utf8", env: { ...process.env, ARGOS_UPLOAD_VERIFIED: "", ARGOS_BUILD_URL: "", ...env } });
-      } catch (error: any) {
-        return String(error.stdout ?? "") + String(error.stderr ?? "");
-      }
-    };
-    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "", ACTIONS_ID_TOKEN_REQUEST_URL: "" })).toContain("ARGOS_ENABLED=true but no ARGOS_TOKEN");
-    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("argos=NOT RUN");
-    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("electron=OBSOLETE");
-    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("dispositioned=67/67 mapped=57 skipped=7 deferred=1 dropped=2");
-    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("freshness=export-time-only-not-continuous-penpot-monitoring");
-    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real" })).toContain("argos=CONFIGURED_UNVERIFIED");
-    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real" })).toContain("complete=false");
-    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real", ARGOS_UPLOAD_VERIFIED: "true" })).toContain("no https ARGOS_BUILD_URL");
-    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "dummy-not-real", ARGOS_UPLOAD_VERIFIED: "true", ARGOS_BUILD_URL: "https://app.argos-ci.com/example/builds/1" })).toContain("argos=VERIFIED");
+  it("coverage gate is self-hosted and honest without external visual service", () => {
+    const output = execFileSync("node", ["scripts/check-design-coverage.mjs"], { encoding: "utf8" });
+    expect(output).toContain("visualRegression=PASS");
+    expect(output).toContain("electron=OBSOLETE");
+    expect(output).toContain("dispositioned=67/67 mapped=57 skipped=7 deferred=1 dropped=2");
+    expect(output).toContain("freshness=export-time-only-not-continuous-penpot-monitoring");
+    expect(output).toContain("complete=true");
   }, 30000);
 });

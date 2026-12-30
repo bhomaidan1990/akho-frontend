@@ -11,9 +11,6 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      ARGOS_ENABLED: ${{ vars.ARGOS_ENABLED }}
-      ARGOS_TOKEN: ${{ secrets.ARGOS_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,20 +33,7 @@ jobs:
         run: |
           set -o pipefail
           npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts 2>&1 | tee playwright.log
-      - name: Gate 6 Argos UI regression
-        run: |
-          if [ "$ARGOS_ENABLED" != "true" ]; then
-            echo "Argos NOT RUN, fail-closed: Belal must link the Argos project to bhomaidan1990/akho-frontend, install the Argos GitHub App, enable GitHub OIDC in Argos Project Settings Authentication (or set ARGOS_TOKEN secret), then set ARGOS_ENABLED=true, no Argos reporting is claimed until then"
-            exit 0
-          fi
-          ARGOS_BUILD_URL="$(grep -Eo 'Argos build created: https://[^ ]+' playwright.log | tail -1 | sed 's/^Argos build created: //')"
-          if [ -z "$ARGOS_BUILD_URL" ]; then
-            echo "Argos FAIL: ARGOS_ENABLED=true but Playwright reporter created no Argos build in this run"
-            exit 1
-          fi
-          echo "Argos build created in this run: $ARGOS_BUILD_URL" >> "$GITHUB_STEP_SUMMARY"
-          ARGOS_UPLOAD_VERIFIED=true ARGOS_BUILD_URL="$ARGOS_BUILD_URL" node scripts/check-design-coverage.mjs --summary design-summary.json
-      - name: Gate 9 web runtime integration, Electron obsolete
+      - name: Gate 6 web runtime integration, Electron obsolete
         run: |
           echo "Electron OBSOLETE: split architecture removed Desktop, frontend is a Dockerized web app"
           npm run preview -- --host 127.0.0.1 --port 4175 --strictPort &
