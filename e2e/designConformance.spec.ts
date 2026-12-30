@@ -776,14 +776,17 @@ test("activity.a01.mainWorkspace throughput web bytes intent autonomous context"
   );
   const webChip = page.getByTestId("web-activity-chip");
   await expect(webChip).toHaveAttribute("data-state", "active");
-  await expect(webChip).toContainText("Web active, 128 B out");
-  await expect(page.getByTestId("web-activity-dot")).toHaveClass(/animate-pulse/);
+  await expect(webChip).toContainText("↑ 128 B");
+  await expect(webChip).toHaveAttribute("title", /Web search active, 128 B out/);
+  await expect(page.getByTestId("tool-rail-search_web")).toHaveAttribute("data-web-active", "true");
   await expect(page.getByText("Metrics answer.")).toBeVisible({ timeout: 15_000 });
   await expect(webChip).toHaveAttribute("data-state", "rate-limited");
-  await expect(webChip).toContainText("Rate limited, 2.0 KB in, 256 B out");
+  await expect(webChip).toContainText("⚠↑ 256 B↓ 2.0 KB");
+  await expect(webChip).toHaveAttribute("title", /rate limited, 256 B out, 2\.0 KB in/);
   await expect(page.getByTestId("tool-rail-web-engine")).toBeVisible();
   const throughput = page.getByTestId("throughput-chip");
-  await expect(throughput).toHaveText("42.0 tok/s (decode)");
+  await expect(throughput).toHaveText(/42\.0 tok\/s/);
+  await expect(throughput).toHaveAttribute("title", /decode basis/);
   await expectInsideViewport(throughput);
   await expectInsideViewport(webChip);
   await expect(
@@ -812,7 +815,8 @@ test("activity.a02.genericStates absent throughput web error autonomous on off",
   await expect(page.getByText("Fetch failed honestly.")).toBeVisible({ timeout: 15_000 });
   const webChip = page.getByTestId("web-activity-chip");
   await expect(webChip).toHaveAttribute("data-state", "error");
-  await expect(webChip).toContainText("Web error, 512 B in, 64 B out");
+  await expect(webChip).toContainText("⚠↑ 64 B↓ 512 B");
+  await expect(webChip).toHaveAttribute("title", /Web search error, 64 B out, 512 B in/);
   await navigateTo(page, "/config?tab=permissions", "activity-a02-permissions");
   await expect(page.getByRole("heading", { name: "Permissions" }).first()).toBeVisible();
   await page.getByRole("radio", { name: /Autonomous/ }).click();

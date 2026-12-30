@@ -23,6 +23,7 @@ const editorModulePattern = modulePathPattern([
   String.raw`prosemirror-[^\\/]+`,
 ]);
 const sharedEditModulePattern = /contracts(?:\/|\\)edit(?:\/|\\)/;
+const zodModulePattern = modulePathPattern(["zod"]);
 
 const markdownModulePattern = modulePathPattern([
   "lowlight",
@@ -104,6 +105,14 @@ export default defineConfig({
               test: editorModulePattern,
               minSize: 20_000,
               priority: 30,
+            },
+            {
+              // One Zod instance: chatCsp sets jitless on it, a second
+              // copy in a lazy chunk would still probe eval under CSP.
+              name: "zod",
+              test: zodModulePattern,
+              minSize: 10_000,
+              priority: 26,
             },
             {
               name: "shared-edit",

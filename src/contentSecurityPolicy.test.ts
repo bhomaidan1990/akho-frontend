@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { config } from "zod";
 import { chatCsp } from "./util/chatCsp";
 
 it("allows only the app's own scripts", () => {
@@ -7,4 +8,8 @@ it("allows only the app's own scripts", () => {
     "object-src 'none'",
     "base-uri 'self'",
   ]);
+});
+
+it("configures Zod jitless so it never probes eval under CSP", () => {
+  expect(config().jitless).toBe(true);
 });

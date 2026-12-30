@@ -26,7 +26,9 @@ export const cancelStream = pinnedThunk(
       // the backend, which cancels MCP calls and blocks any automatic
       // retry from landing after Stop.
       const calling = getState().session.history.flatMap((item) =>
-        (item.toolCallStates ?? []).filter((call) => call.status === "calling"),
+        (item.toolCallStates ?? []).filter((call) =>
+          ["generating", "generated", "calling"].includes(call.status),
+        ),
       );
       await Promise.all(
         calling.map(async (call) => {

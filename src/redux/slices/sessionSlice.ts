@@ -44,7 +44,6 @@ import {
   findUriInDirs,
   getUriPathBasename,
 } from "@akho/contracts/util/uri";
-import { findLastIndex } from "lodash";
 import { v4 as uuidv4 } from "uuid";
 import { type InlineErrorMessageType } from "../../components/mainInput/InlineErrorMessage";
 import { toolCallCtxItemToCtxItemWithId } from "../../pages/gui/ToolCallDiv/utils";
@@ -469,8 +468,7 @@ export const sessionSlice = createSlice({
         return;
       }
 
-      const lastUserIdx = findLastIndex(
-        state.history,
+      const lastUserIdx = state.history.findLastIndex(
         (item) => item.message.role === "user",
       );
       let target = state.history[state.history.length - 1];
@@ -527,8 +525,7 @@ export const sessionSlice = createSlice({
         return;
       }
 
-      const lastUserOrToolIdx = findLastIndex(
-        state.history,
+      const lastUserOrToolIdx = state.history.findLastIndex(
         (item) => item.message.role === "tool" || item.message.role === "user",
       );
 
@@ -814,8 +811,7 @@ export const sessionSlice = createSlice({
             !messageContent &&
             !message.toolCalls?.length
           ) {
-            const lastUserIdx = findLastIndex(
-              state.history,
+            const lastUserIdx = state.history.findLastIndex(
               (item) => item.message.role === "user",
             );
             for (let i = state.history.length - 1; i > lastUserIdx; i--) {
@@ -1537,8 +1533,7 @@ export const sessionSlice = createSlice({
       state.interrupted = undefined;
       state.unknownOutcomes = undefined;
       state.runModelKey = payload;
-      const lastKept = findLastIndex(
-        state.history,
+      const lastKept = state.history.findLastIndex(
         (item) =>
           item.message.role === "user" ||
           item.message.role === "tool" ||

@@ -14,15 +14,7 @@ import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { updateSelectedModelByRole } from "../../redux/thunks/updateSelectedModelByRole";
 import { getMetaKeyLabel, isMetaEquivalentKeyPressed } from "../../util";
 import { CONFIG_ROUTES } from "../../util/navigation";
-import {
-  Button,
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-  useFontSize,
-} from "../ui";
-import { Divider } from "../ui/Divider";
+import { Button, useFontSize } from "../ui";
 import { ModelLocationBadge } from "./ModelLocationBadge";
 
 interface ModelOptionProps {
@@ -145,7 +137,7 @@ export function SshMachineRows({
               target="_blank"
               rel="noreferrer"
               className="font-semibold text-yellow-300 underline"
-              onMouseDown={(e) => e.stopPropagation()}
+              onMouseDownCapture={(e) => e.stopPropagation()}
             >
               Approve in Tailscale
             </a>{" "}
@@ -162,7 +154,7 @@ export function SshMachineRows({
               target="_blank"
               rel="noreferrer"
               className="font-semibold underline"
-              onMouseDown={(e) => e.stopPropagation()}
+              onMouseDownCapture={(e) => e.stopPropagation()}
             >
               Approve in Tailscale
             </a>
@@ -196,35 +188,35 @@ function modelSelectTitle(model: any): string {
   return model?.class_name;
 }
 
-/**makeshift way to close the headlessui listbox due to absence of open state on the listbox */
-function closeDropDown(button: HTMLButtonElement | null) {
-  if (!button) return;
-  button.classList.add("hidden");
-  setTimeout(() => {
-    button.classList.remove("hidden");
-  });
-}
-
 function ModelOption({
   option,
   idx,
   showMissingApiKeyMsg,
   isSelected,
-}: ModelOptionProps) {
-  function handleOptionClick(e: any) {
-    if (showMissingApiKeyMsg) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  }
-
+  isActive,
+  onSelect,
+  onActivate,
+}: ModelOptionProps & {
+  isActive?: boolean;
+  onSelect?: (value: string) => void;
+  onActivate?: (idx: number) => void;
+}) {
   return (
-    <ListboxOption
-      key={idx}
-      disabled={showMissingApiKeyMsg}
-      value={option.value}
-      onClick={handleOptionClick}
-      className={`group ${isSelected ? "bg-list-active text-list-active-foreground" : ""}`}
+    <li
+      id={`model-option-${idx}`}
+      role="option"
+      aria-selected={!!isSelected}
+      aria-disabled={showMissingApiKeyMsg || undefined}
+      onMouseEnter={() => onActivate?.(idx)}
+      onClick={(e) => {
+        if (showMissingApiKeyMsg) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
+        onSelect?.(option.value);
+      }}
+      className={`group flex cursor-pointer select-none flex-row items-center justify-between px-2 py-1 text-foreground hover:bg-list-active hover:text-list-active-foreground ${isSelected || isActive ? "bg-list-active text-list-active-foreground" : ""} ${showMissingApiKeyMsg ? "opacity-50" : ""}`}
     >
       <div className="flex w-full items-center justify-between gap-5">
         <div className="flex min-w-0 items-center gap-2 py-0.5">
@@ -245,7 +237,7 @@ function ModelOption({
           </span>
         </div>
       </div>
-    </ListboxOption>
+    </li>
   );
 }
 
@@ -261,6 +253,9 @@ function ModelSelect() {
   const [machines, setMachines] = useState<SshMachineRow[]>([]);
   const [machineBusyId, setMachineBusyId] = useState<string>();
   const [machineError, setMachineError] = useState<string>();
+  const [open, setOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [sortedOptions, setSortedOptions] = useState<Option[]>([]);
   const { selectedProfile } = useAuth();
   const tinyFont = useFontSize(-4);
@@ -359,6 +354,22 @@ function ModelSelect() {
     }
   }
 
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   const connectedSsh = new Set(
     machines
       .filter((machine) => machine.state === "connected")
@@ -436,7 +447,7 @@ function ModelSelect() {
     e.stopPropagation();
     e.preventDefault();
 
-    closeDropDown(buttonRef.current);
+    setOpen(false);
 
     dispatch(setShowDialog(true));
     dispatch(
@@ -454,7 +465,7 @@ function ModelSelect() {
     e.stopPropagation();
     e.preventDefault();
 
-    closeDropDown(buttonRef.current);
+    setOpen(false);
 
     navigate(CONFIG_ROUTES.MODELS);
   }
@@ -476,26 +487,48 @@ function ModelSelect() {
   const hasNoModels = allModels?.length === 0;
   const selectedTitle = modelSelectTitle(visibleSelectedModel) || "Select model";
 
+  const selectModel = (val: string) => {
+    setOpen(false);
+    if (selectedModel && val === modelSelectionKey(selectedModel)) return;
+    void dispatch(
+      updateSelectedModelByRole({
+        selectedProfile,
+        role: isInEdit ? "edit" : "chat",
+        modelTitle: val,
+      }),
+    );
+  };
+  const onButtonKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) {
+        setOpen(true);
+        return;
+      }
+      setActiveIndex((i) =>
+        Math.min(
+          sortedOptions.length - 1,
+          Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)),
+        ),
+      );
+    } else if (e.key === "Enter" && open && sortedOptions[activeIndex]) {
+      e.preventDefault();
+      selectModel(sortedOptions[activeIndex].value);
+    }
+  };
+
   return (
-    <Listbox
-      onChange={async (val: string) => {
-        if (selectedModel && val === modelSelectionKey(selectedModel)) return;
-        void dispatch(
-          updateSelectedModelByRole({
-            selectedProfile,
-            role: isInEdit ? "edit" : "chat",
-            modelTitle: val,
-          }),
-        );
-      }}
-    >
-      {({ open }) => (
-      <div className="relative flex min-w-[140px] max-w-full flex-1" title={selectedTitle}>
-        <ListboxButton
+      <div ref={rootRef} className="relative flex min-w-[140px] max-w-full flex-1" title={selectedTitle}>
+        <button
+          type="button"
           data-testid="model-select-button"
           ref={buttonRef}
+          aria-haspopup="listbox"
+          aria-expanded={open}
           aria-label={visibleSelectedModel ? undefined : "Select model"}
-          className="w-full min-w-0 gap-1 border-none text-foreground"
+          onClick={() => setOpen((v) => !v)}
+          onKeyDown={onButtonKeyDown}
+          className="m-0 flex w-full min-w-0 flex-1 cursor-pointer flex-row items-center gap-1 border border-solid border-border bg-vsc-input-background px-1 py-0.5 text-left text-foreground"
         >
           {visibleSelectedModel && (
             <ModelLocationBadge
@@ -515,10 +548,10 @@ function ModelSelect() {
             className="hidden h-2 w-2 flex-shrink-0 hover:brightness-110 min-[200px]:flex"
             aria-hidden="true"
           />
-        </ListboxButton>
+        </button>
         {open && (
-        <ListboxOptions anchor={undefined} portal={false} modal={false} data-testid="model-select-popover" className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
-          <div className="flex items-center justify-between px-1.5 py-1">
+        <div data-testid="model-select-popover" className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
+          <div className="flex items-center justify-between px-1.5 py-1" onMouseDown={(e) => e.preventDefault()}>
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
               <Button
@@ -536,7 +569,6 @@ function ModelSelect() {
               </Button>
             </div>
           </div>
-
           <SshMachineRows
             machines={machines}
             busyId={machineBusyId}
@@ -553,7 +585,7 @@ function ModelSelect() {
               No models configured
             </div>
           ) : null}
-          <div className="no-scrollbar overflow-y-auto">
+          <ul role="listbox" aria-label="Models" aria-activedescendant={`model-option-${activeIndex}`} className="no-scrollbar m-0 list-none overflow-y-auto p-0">
             {!isConfigLoading &&
               sortedOptions.map((option, idx) => (
                 <ModelOption
@@ -561,6 +593,9 @@ function ModelSelect() {
                   idx={idx}
                   key={idx}
                   showMissingApiKeyMsg={option.hasKey === false}
+                  isActive={idx === activeIndex}
+                  onSelect={selectModel}
+                  onActivate={setActiveIndex}
                   isSelected={
                     !!selectedModel &&
                     option.value === modelSelectionKey(selectedModel)
@@ -568,38 +603,30 @@ function ModelSelect() {
                 />
               ))}
             {!isConfigLoading && (
-              <>
-              <Divider className="!mb-0" />
-              <ListboxOption
+              <li
                 key={options.length}
-                onClick={onClickAddModel}
-                value={"addModel" as any}
-                fontSizeModifier={-2}
-                className="px-2 py-2"
+                role="option"
+                aria-selected={false}
+                onClick={(e) => onClickAddModel(e as any)}
+                className="flex cursor-pointer select-none flex-row items-center justify-between px-2 py-2 text-foreground hover:bg-list-active hover:text-list-active-foreground"
               >
                 <span className="flex flex-row items-center text-2xs text-description">
                   <PlusIcon className="mr-1.5 h-3.5 w-3.5" />
                   Add Chat model
                 </span>
-              </ListboxOption>
-              </>
+              </li>
             )}
-          </div>
+          </ul>
           {!isConfigLoading && (
-            <>
-              <Divider className="!my-0" />
-              <div className="flex items-center justify-start p-2 text-description">
-                <span className="block" style={{ fontSize: tinyFont }}>
-                  <code>{getMetaKeyLabel()}'</code> to toggle model
-                </span>
-              </div>
-            </>
+            <div className="flex items-center justify-start border-t border-solid border-border p-2 text-description" onMouseDown={(e) => e.preventDefault()}>
+              <span className="block" style={{ fontSize: tinyFont }}>
+                <code>{getMetaKeyLabel()}'</code> to toggle model
+              </span>
+            </div>
           )}
-        </ListboxOptions>
+        </div>
         )}
       </div>
-      )}
-    </Listbox>
   );
 }
 

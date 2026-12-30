@@ -155,6 +155,7 @@ export const streamResponseThunk = pinnedThunk(
           // After-send Plan assessment: prompt is in chat, execution
           // held before streamNormalInput, so zero tools run before
           // the decision. Explicit Plan/Edit mode is respected.
+          const streamAborter = state.session.streamAborter;
           const assessState = getState();
           const preference = resolvePlanSwitchPreference(
             assessState.config.config.ui,
@@ -184,11 +185,13 @@ export const streamResponseThunk = pinnedThunk(
                     completionOptions: { maxTokens: 400, temperature: 0 },
                     title: selectedChatModel.title,
                   },
+                  streamAborter.signal,
                 );
                 if (result.status === "success") {
                   assessment = parseComplexityAssessment(result.content);
                 }
               }
+              if (streamAborter.signal.aborted) return;
               if (assessment && planOffered(assessment)) {
                 if (preference === "always") {
                   dispatch(routePlanAssessment({ turnId, decision: "plan" }));
@@ -208,7 +211,17 @@ export const streamResponseThunk = pinnedThunk(
                       subtaskOutline: assessment.subtaskOutline,
                     }),
                   );
-                  const decision = await planDecisionGate.wait(turnId, 10_000, "plan");
+                  const decision = await Promise.race([
+                    planDecisionGate.wait(turnId, 10_000, "plan"),
+                    new Promise<"plan">((resolve) =>
+                      streamAborter.signal.addEventListener(
+                        "abort",
+                        () => resolve("plan"),
+                        { once: true },
+                      ),
+                    ),
+                  ]);
+                  if (streamAborter.signal.aborted) return;
                   dispatch(routePlanAssessment({ turnId, decision }));
                   if (decision === "plan") {
                     dispatch(setMode("plan"));
@@ -232,6 +245,7 @@ export const streamResponseThunk = pinnedThunk(
                 dispatch(setUserNotice({ level: "warning", message: "Complexity assessment did not return valid structured output after retry, so this request was routed to Plan instead of producing a textual plan in Agent. Create and review PLAN.md there, or switch to Agent explicitly to override." }));
               }
             } catch {
+              if (streamAborter.signal.aborted) return;
               dispatch(routePlanAssessment({ turnId, decision: "plan" }));
               dispatch(setMode("plan"));
               dispatch(setUserNotice({ level: "warning", message: "Complexity assessment could not be completed, so this request was routed to Plan instead of producing a textual plan in Agent. Create and review PLAN.md there, or switch to Agent explicitly to override." }));
@@ -240,6 +254,7 @@ export const streamResponseThunk = pinnedThunk(
             }
             if (getState().session.id !== state.session.id) return;
           }
+          if (streamAborter.signal.aborted) return;
 
           const paragraph = editorState.content?.[0];
           const input = paragraph?.content?.[0];

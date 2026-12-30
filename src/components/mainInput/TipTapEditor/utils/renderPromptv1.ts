@@ -30,7 +30,7 @@ export async function getRenderedV1Prompt(
     return "";
   }
   const handleBarHelpers = LEGACY_PLACEHOLDERS.map(
-    (name): [string, Handlebars.HelperDelegate] => [
+    (name): [string, () => Promise<string>] => [
       name,
       async () =>
         `[Legacy context placeholder "${name}" was removed. Use Agent tools to gather this instead.]`,
@@ -39,9 +39,7 @@ export async function getRenderedV1Prompt(
   const workspaceDirs = await ideMessenger.ide.getWorkspaceDirs();
   const getUriFromPath = (path: string) =>
     resolveRelativePathInDir(path, ideMessenger.ide, workspaceDirs);
-  const handlebars = (await import("handlebars")).default;
   let rendered = await renderTemplatedString(
-    handlebars,
     command.prompt,
     { input: userInput },
     handleBarHelpers,
