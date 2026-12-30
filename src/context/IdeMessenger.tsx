@@ -79,6 +79,21 @@ export class IdeMessenger implements IIdeMessenger {
       window.addEventListener("message", (event) => {
         if (event.origin !== window.location.origin) return;
         const data = event.data;
+        if (data?.type === "akho/chat" && data.messageType) {
+          window.dispatchEvent(
+            new MessageEvent("message", {
+              data: {
+                messageType: String(data.messageType).replace(
+                  /^desktop\//,
+                  "host/",
+                ),
+                data: data.data,
+                messageId: data.messageId,
+              },
+            }),
+          );
+          return;
+        }
         if (data?.type !== "akho/workspace" || !data.workspaceId) return;
         if (this.configOverride?.workspaceId === data.workspaceId) return;
         this.configOverride = {
@@ -165,6 +180,7 @@ export class IdeMessenger implements IIdeMessenger {
     const text = JSON.stringify(msg);
     if (
       messageType.startsWith("host/") &&
+      messageType !== "host/requestContextGrowth" &&
       typeof window !== "undefined" &&
       window.parent !== window
     ) {
