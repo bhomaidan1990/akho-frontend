@@ -344,5 +344,10 @@ describe("interrupted grouping", () => {
     fireEvent.click(screen.getByTestId("interrupted-group"));
     expect(screen.getByText("Add hello file")).toBeTruthy();
     expect(screen.getAllByText("Resume")).toHaveLength(2);
+    expect(screen.getAllByText("Stop")).toHaveLength(2);
+    expect(screen.getAllByText("Close")).toHaveLength(2);
+    expect(screen.getByRole("menu", { name: "Interrupted tasks" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu", { name: "Interrupted tasks" })).toBeNull();
   });
 });

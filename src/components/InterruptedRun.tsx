@@ -5,7 +5,7 @@ import { stopBackgroundRun } from "../redux/thunks/backgroundRuns";
 import { OutcomeDecision, resumeRun } from "../redux/thunks/resumeRun";
 import { getTerminalCommand } from "../util/toolCallState";
 
-const BUTTON = "cursor-pointer text-xs hover:underline";
+const BUTTON = "cursor-pointer rounded border border-solid border-[#f59e0b] bg-[#451a03] px-3 py-1.5 text-xs font-medium text-[#fde68a] hover:bg-[#78350f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fbbf24]";
 
 export function InterruptedRun() {
   const dispatch = useAppDispatch();
@@ -85,6 +85,7 @@ export function InterruptedRun() {
             type="button"
             className={BUTTON}
             disabled={resuming}
+            title="Resume interrupted run"
             onClick={() => void resume()}
           >
             {resuming ? "Resuming" : "Resume"}
@@ -93,9 +94,18 @@ export function InterruptedRun() {
         <button
           type="button"
           className={BUTTON}
+          title="Stop interrupted run"
           onClick={() => void dispatch(stopBackgroundRun(id))}
         >
           Stop
+        </button>
+        <button
+          type="button"
+          className={BUTTON}
+          title="Close interrupted run notice"
+          onClick={() => void dispatch(stopBackgroundRun(id))}
+        >
+          Close
         </button>
       </div>
     </div>

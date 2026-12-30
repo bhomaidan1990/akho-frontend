@@ -1011,17 +1011,49 @@ body {
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  min-width: 220px;
-  padding: 4px;
-  border: 1px solid var(--vscode-panel-border);
+  gap: 2px;
+  min-width: 340px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  border: 1px solid var(--vscode-panel-border, #4b5563);
   border-radius: 8px;
-  background: var(--vscode-editor-background, var(--vscode-panel-background));
-  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  background: var(--vscode-editor-background, #111827);
+  color: var(--vscode-editor-foreground, #f9fafb);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
 }
 .task-interrupted-item {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
+  color: inherit;
+}
+.task-interrupted-menu button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid var(--vscode-panel-border, #4b5563);
+  border-radius: 6px;
+  background: var(--vscode-button-secondaryBackground, #1f2937);
+  color: var(--vscode-button-secondaryForeground, #f9fafb);
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.task-interrupted-menu .task-interrupted-title {
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-start;
+  background: transparent;
+  border-color: transparent;
+}
+.task-interrupted-menu button:hover,
+.task-interrupted-menu button:focus-visible {
+  background: var(--vscode-list-hoverBackground, #374151);
+  color: var(--vscode-editor-foreground, #ffffff);
+  outline: 2px solid var(--vscode-focusBorder, #38bdf8);
+  outline-offset: 1px;
 }
 
 .task-header nav button {
