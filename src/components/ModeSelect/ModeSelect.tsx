@@ -150,7 +150,7 @@ export function ModeSelect() {
                 style={{
                   zIndex: 200001,
                 }}
-                content="Read-only tools only. Inspect and create PLAN.md; approving it starts a fresh Agent session per task in sequence."
+                content="Read and plan artifact tools by center settings by default. Inspect and create PLAN.md; approving it starts a fresh Agent session per task in sequence."
               >
                 <InformationCircleIcon className="h-2.5 w-2.5 flex-shrink-0" />
               </ToolTip>

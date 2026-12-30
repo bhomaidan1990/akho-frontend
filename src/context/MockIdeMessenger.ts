@@ -83,6 +83,76 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
     verification: { ok: true, checked: 0 },
   },
   "subagents/getOrchestrationState": {
+    availability: {
+      researchWorkers: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Read-only research workers are off. Enable “Enable read-only research workers” in Settings > Subagents. No research workers can start.",
+      },
+      writeWorkers: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Isolated write workers are off. Enable “Enable isolated write workers” in Settings > Subagents. No write worker can start.",
+      },
+      researchPlanDecomposition: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Task decomposition is off (disabled). Research plans use the single-agent fallback and start no workers.",
+      },
+      writePlanDecomposition: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Task decomposition is off (disabled). Write plans are blocked before any worker starts.",
+      },
+      parallelResearchPlanSubtasks: {
+        active: false,
+        status: "requires",
+        explanation:
+          "Parallel research-plan subtasks require “Enable task decomposition”. No decomposed research worker starts until that prerequisite is enabled.",
+      },
+      researchBatchWorkers: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Regular multi-task research batches cannot start because read-only research workers are off. Enable “Enable read-only research workers” in Settings > Subagents. The configured cap is 3 workers once enabled.",
+      },
+      asynchronousResearchLaunch: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Asynchronous research launch is off. Research calls wait for workers to finish before returning.",
+      },
+      runTrackingAndControl: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Run inspection, cancellation, and retry controls are off. Enable “Enable async research, run tracking, and parallel writers” in Settings > Subagents.",
+      },
+      parallelWriters: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Parallel writing is off; writes remain single-worker. Enable “Enable async research, run tracking, and parallel writers” to activate parallel write scheduling.",
+      },
+      hostTestExecution: {
+        active: false,
+        status: "disabled",
+        explanation:
+          "Write workers cannot run repository tests with host permissions. Their test-execution tool remains blocked.",
+      },
+      fleet: {
+        active: false,
+        status: "requires",
+        explanation:
+          "Fleet is not active. Enable read-only research workers, isolated write workers, task decomposition, parallel research-plan subtasks, async research, run tracking, and parallel writers in Settings > Subagents. Until then only the individually enabled capabilities above can start, and no fleet batch starts.",
+      },
+      researchWorkerLimit: 3,
+      writerLimit: 2,
+    },
     selectedModel: null,
     research: null,
     writes: null,
@@ -156,6 +226,7 @@ const DEFAULT_MOCK_CORE_RESPONSE_HANDLERS: MockResponseHandlers = {
     }
     throw new Error("MockIdeMessenger: No llm/complete response defined");
   },
+  "config/updateSharedConfig": async (data) => data,
   "audit/append": async (data) => {
     // Mirror core: raw sessionId is never persisted/returned.
     const { sessionId: _sessionId, ...entry } = data;

@@ -2229,7 +2229,7 @@ async function runPlanImplementation(
             message:
               "This task requires isolated write-worker capability. Enable Phase B and task decomposition, then edit writeDispatchId in PLAN.md to retry. The normal Agent path was not used.",
             details:
-              "Enable isolated write workers and task decomposition in Settings > Experimental.",
+              "Enable isolated write workers and task decomposition in Settings > Subagents.",
           }),
         );
         return;
