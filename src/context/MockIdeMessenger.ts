@@ -26,6 +26,7 @@ type MockResponseHandlers = Partial<{
 }>;
 
 const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
+  "tools/approve": { approved: true },
   fileExists: true,
   getCurrentFile: {
     isUntitled: false,

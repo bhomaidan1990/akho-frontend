@@ -472,6 +472,15 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       mcpError?: McpErrorRecord;
     },
   ];
+  "tools/approve": [
+    {
+      sessionId: string;
+      toolCallId: string;
+      toolName: string;
+      argsFingerprint: string;
+    },
+    { approved: boolean },
+  ];
   // Stop path (#432): abort the exact in-flight core tool call.
   // aborted is false when the call already settled or is unknown.
   "tools/abort": [{ toolCallId: string }, { aborted: boolean }];

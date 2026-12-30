@@ -8,6 +8,7 @@ import {
   singleFindAndReplaceTool,
 } from "@akho/contracts/tools/definitions";
 import { describe, expect, it, vi } from "vitest";
+import { argsFingerprint } from "@akho/contracts/tools/permissions/permissionModes";
 
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
 import { ChatHistoryItemWithMessageId } from "../slices/sessionSlice";
@@ -968,5 +969,61 @@ describe("client tool abort", () => {
       .flatMap((item) => item.toolCallStates ?? [])
       .find((c) => c.toolCallId === "create");
     expect(result?.status).toBe("canceled");
+  });
+});
+
+
+describe("backend tool approval binding", () => {
+  it("user approval registers exact session call tool args before tools/call", async () => {
+    const next = call(
+      "approve-1",
+      "run_terminal_command",
+      { command: "ls" },
+      "generated",
+    );
+    const { store, request } = storeWith([user("run it"), assistant(next)]);
+    request.mockResolvedValue({
+      status: "success",
+      content: { contextItems: [] },
+    } as any);
+    await store.dispatch(
+      callToolById({ toolCallId: "approve-1", deferStreamResponse: true }) as any,
+    );
+    const types = request.mock.calls.map(([type]) => type);
+    expect(types.indexOf("tools/approve")).toBeGreaterThanOrEqual(0);
+    expect(types.indexOf("tools/approve")).toBeLessThan(
+      types.indexOf("tools/call"),
+    );
+    const approve = request.mock.calls[types.indexOf("tools/approve")][1] as any;
+    expect(approve).toEqual({
+      sessionId: (store.getState() as RootState).session.id,
+      toolCallId: "approve-1",
+      toolName: "run_terminal_command",
+      argsFingerprint: argsFingerprint({ command: "ls" }),
+    });
+  });
+
+  it("auto-approved calls register no approval and prompt zero times", async () => {
+    const next = call(
+      "auto-1",
+      "run_terminal_command",
+      { command: "ls" },
+      "generated",
+    );
+    const { store, request } = storeWith([user("run it"), assistant(next)]);
+    request.mockResolvedValue({
+      status: "success",
+      content: { contextItems: [] },
+    } as any);
+    await store.dispatch(
+      callToolById({
+        toolCallId: "auto-1",
+        isAutoApproved: true,
+        deferStreamResponse: true,
+      }) as any,
+    );
+    const types = request.mock.calls.map(([type]) => type);
+    expect(types).not.toContain("tools/approve");
+    expect(types).toContain("tools/call");
   });
 });

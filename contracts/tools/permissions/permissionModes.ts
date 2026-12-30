@@ -543,7 +543,8 @@ export function resolveToolAuthorization(input: {
       ? (input.permissionRules ?? []).filter(
           (rule) =>
             rule.toolName === BuiltInToolNames.DelegateResearch ||
-            rule.toolName === input.toolName,
+            rule.toolName === input.toolName ||
+            requestTools.some((tool) => tool.function.name === rule.toolName),
         )
       : [...(input.permissionRules ?? [])],
     toolPolicies: { ...(input.toolSettings ?? {}) },

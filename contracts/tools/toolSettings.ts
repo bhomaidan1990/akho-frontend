@@ -123,7 +123,12 @@ export function modeAccess(
 ): readonly ToolAccess[] {
   const knownMode = (TOOL_MODES as readonly string[]).includes(mode);
   if (knownMode && overrides && mode in overrides && overrides[mode as ToolMode] !== undefined) {
-    return overrides[mode as ToolMode] as readonly ToolAccess[];
+    const override = overrides[mode as ToolMode];
+    return Array.isArray(override)
+      ? override.filter((access) =>
+          (TOOL_ACCESSES as readonly string[]).includes(access),
+        )
+      : DEFAULT_TOOL_MODE_ACCESS[mode as ToolMode];
   }
   if (knownMode) {
     return DEFAULT_TOOL_MODE_ACCESS[mode as ToolMode];
