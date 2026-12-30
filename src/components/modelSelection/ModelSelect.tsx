@@ -408,7 +408,7 @@ function ModelSelect() {
           />
         </ListboxButton>
         {open && (
-        <div className="absolute bottom-full left-0 z-[200000] mb-1 flex w-max min-w-[160px] max-w-[min(400px,95vw)] flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md">
+        <div className="absolute left-0 z-[200000] flex max-h-[min(420px,80vh)] w-max min-w-[160px] max-w-[min(400px,95vw)] flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ [buttonRef.current && buttonRef.current.getBoundingClientRect().top < 440 ? "top" : "bottom"]: "calc(100% + 4px)" }}>
           <div className="flex items-center justify-between px-1.5 py-1">
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
