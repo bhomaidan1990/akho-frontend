@@ -115,7 +115,7 @@ function InputToolbar(props: InputToolbarProps) {
         }}
       >
         <div className="flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1 xs:gap-1.5">
-          {!isInEdit && !desktopMainInput && (
+          {!isInEdit && (
             <ToolTip place="top" content="Select Mode">
               <HoverItem className="!p-0">
                 <ModeSelect />
