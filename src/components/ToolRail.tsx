@@ -83,13 +83,13 @@ function RailButton({
         title={tooltip}
         aria-disabled={disabled}
         onClick={disabled ? undefined : onToggle}
-        className={`relative flex h-[52px] w-[54px] flex-col items-center justify-center gap-1 rounded-[10px] border border-solid px-0 transition-colors duration-150 ${
+        className={`relative flex h-6 w-auto shrink-0 flex-row items-center justify-center gap-1.5 rounded-md border border-solid px-2 transition-colors duration-150 ${
           enabled
             ? "cursor-pointer border-[#7c8cff] bg-[#e3e7f7] text-foreground dark:border-[#4b56a8] dark:bg-[#1d2340]"
             : "cursor-pointer border-transparent bg-transparent text-description-muted hover:text-foreground"
         } ${disabled ? "!cursor-not-allowed" : ""}`}
       >
-        <Icon className="h-5 w-5" />
+        <Icon className={`h-5 w-5 ${disabled ? "opacity-40 grayscale" : enabled ? "" : "opacity-75 saturate-50"}`} />
         <span className="max-w-12 truncate text-[11px] leading-tight">
           {label}
         </span>
@@ -434,27 +434,25 @@ export function ToolRail() {
     <nav
       aria-label="Tools"
       data-testid="tool-rail"
-      className={
-        isDesktopShell()
-          ? "task-tools"
-          : "flex w-[70px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-0 border-l border-solid border-vsc-input-border px-2 py-2.5"
-      }
+      className="task-tools flex flex-row flex-wrap items-center"
     >
       <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
       </span>
-      {model && (
+      {(
         <RailButton
           testId="tool-rail-thinking"
           label="Think"
           tooltip={
-            !supportsReasoning
-              ? "This model does not support reasoning"
-              : hasReasoningEnabled
-                ? "Disable model reasoning"
-                : "Enable model reasoning"
+            !model
+              ? "Select a model first"
+              : !supportsReasoning
+                ? "This model does not support reasoning"
+                : hasReasoningEnabled
+                  ? "Disable model reasoning"
+                  : "Enable model reasoning"
           }
-          disabled={!supportsReasoning}
+          disabled={!model || !supportsReasoning}
           icon={BrainIcon}
           enabled={supportsReasoning && !!hasReasoningEnabled}
           onToggle={toggleReasoning}
@@ -467,26 +465,27 @@ export function ToolRail() {
             key={tool.function.name}
             ref={pickerRef}
             data-testid="web-engine-chip"
-            className={`web-engine-chip flex max-w-full flex-wrap items-center rounded-[10px] border border-solid transition-colors duration-150 ${
+            className={`web-engine-chip flex max-w-full shrink-0 flex-nowrap items-center rounded-md border border-solid transition-colors duration-150 ${
               enabled
                 ? "border-[#128663]/60 bg-[#128663]/10 text-foreground"
                 : "border-transparent bg-transparent text-description"
             }`}
           >
             <ToolTip
-              place={isDesktopShell() ? "top" : "left"}
+              place="top"
               content={`${enabled ? "Disable" : "Enable"} ${tool.displayTitle}`}
             >
               <button
                 type="button"
                 data-testid={`tool-rail-${tool.function.name}`}
                 aria-pressed={enabled}
+                data-web-active={webActivity?.state === "active"}
                 aria-label={`${enabled ? "Disable" : "Enable"} ${tool.displayTitle}`}
                 title={`${enabled ? "Disable" : "Enable"} ${tool.displayTitle}`}
                 onClick={() => toggleTool(tool)}
                 className="flex cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground"
               >
-                <Icon className="h-5 w-5 shrink-0" />
+                <Icon className={`h-5 w-5 shrink-0 ${webActivity?.state === "active" ? "text-[#38bdf8] drop-shadow-[0_0_6px_rgba(56,189,248,0.95)] motion-safe:animate-pulse" : enabled ? "text-[#38bdf8]" : "text-description-muted opacity-70"}`} />
                 <span className="text-[11px] leading-tight">{label}</span>
               </button>
             </ToolTip>
@@ -500,13 +499,6 @@ export function ToolRail() {
               data-testid="tool-rail-web-engine"
               aria-haspopup="listbox"
               aria-expanded={pickerOpen}
-              aria-label={
-                selectEngine
-                  ? "Select a Web search engine"
-                  : `Web search engine ${definition.name}${
-                      chipLabel ? `, ${chipLabel}` : ""
-                    }. Select Web search engine`
-              }
               title="Select Web search engine"
               onClick={openPicker}
               className={`flex min-w-0 cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground ${
@@ -545,47 +537,32 @@ export function ToolRail() {
                   {chipLabel}
                 </span>
               )}
+              <span className="sr-only">: Web search engine, select</span>
             </button>
             {webActivity && (
               <span
                 data-testid="web-activity-chip"
                 data-state={webActivity.state}
                 role="status"
-                aria-label={`${webActivityLabel(webActivity)}, counted payload bytes`}
-                title={`${webActivityLabel(webActivity)} (counted payload bytes)`}
-                className={`flex min-w-0 basis-full items-center gap-1 whitespace-nowrap px-1 pb-1 text-[11px] tabular-nums leading-tight ${
+                aria-label={`${webActivityLabel(webActivity)}, counted request and response bytes`}
+                title={`${webActivityLabel(webActivity)} (counted request and response bytes)`}
+                className={`flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-[11px] tabular-nums leading-tight ${
                   webActivity.state === "rate-limited" ||
                   webActivity.state === "error"
-                    ? "font-semibold text-[#b7791f] dark:text-[#ffbf69]"
+                    ? "font-semibold text-[#e8b34b]"
                     : "opacity-80"
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  data-testid="web-activity-dot"
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                    webActivity.state === "active"
-                      ? "animate-pulse bg-[#128663]"
-                      : webActivity.state === "ok"
-                        ? "bg-[#42c47c]"
-                        : "bg-[#e8b34b]"
-                  }`}
-                />
-                <span className="truncate">
-                  {webActivity.state === "rate-limited"
-                    ? "Rate limited"
-                    : webActivity.state === "error"
-                      ? "Web error"
-                      : webActivity.state === "active"
-                        ? "Web active"
-                        : "Web done"}
-                  {formatCountedBytes(webActivity.bytesIn)
-                    ? `, ${formatCountedBytes(webActivity.bytesIn)} in`
-                    : ""}
-                  {formatCountedBytes(webActivity.bytesOut)
-                    ? `, ${formatCountedBytes(webActivity.bytesOut)} out`
-                    : ""}
-                </span>
+                {(webActivity.state === "rate-limited" ||
+                  webActivity.state === "error") && (
+                  <span aria-hidden="true">⚠</span>
+                )}
+                {formatCountedBytes(webActivity.bytesOut) && (
+                  <span>↑ {formatCountedBytes(webActivity.bytesOut)}</span>
+                )}
+                {formatCountedBytes(webActivity.bytesIn) && (
+                  <span>↓ {formatCountedBytes(webActivity.bytesIn)}</span>
+                )}
               </span>
             )}
             {pickerOpen && pickerAnchor && (

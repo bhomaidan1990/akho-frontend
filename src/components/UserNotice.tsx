@@ -91,7 +91,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
       role={notice.level === "action" ? "alertdialog" : "status"}
       aria-live={notice.level === "action" ? "assertive" : "polite"}
       aria-label={notice.title ?? notice.message}
-      className="bg-vsc-input-background/95 pointer-events-auto w-[320px] max-w-[calc(100vw-32px)] rounded-xl border border-solid border-border p-3 text-foreground shadow-lg"
+      className="bg-vsc-input-background/95 pointer-events-auto w-full max-w-full rounded-xl border border-solid border-border p-3 text-foreground shadow-lg"
     >
       <div className="flex items-start gap-2.5">
         <span
@@ -252,7 +252,7 @@ export default function UserNotice() {
   return (
     <>
       <SingularUserNotice />
-      <div className="pointer-events-none fixed bottom-[132px] left-1/2 z-[1000] flex w-[min(420px,calc(100vw-32px))] -translate-x-1/2 flex-col items-stretch gap-2.5">
+      <div className="pointer-events-none fixed right-3 top-14 z-[1000] flex w-[min(360px,calc(100vw-24px))] flex-col items-stretch gap-2.5">
         <style>
           {`@keyframes notice-progress { from { margin-left: 0; } to { margin-left: 55%; } }`}
         </style>

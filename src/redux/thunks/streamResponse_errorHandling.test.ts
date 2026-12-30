@@ -513,7 +513,7 @@ describe("streamResponseThunk", () => {
         },
       ],
       options: {},
-    });
+    }, expect.any(AbortSignal));
     expect(chatSpy).not.toHaveBeenCalled();
 
     // Verify final state shows error condition
@@ -832,7 +832,7 @@ describe("streamResponseThunk", () => {
         },
       ],
       options: {},
-    });
+    }, expect.any(AbortSignal));
     expect(chatSpy).not.toHaveBeenCalled();
 
     // Verify final state shows error dialog and inactive streaming

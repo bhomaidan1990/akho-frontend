@@ -56,7 +56,14 @@ export function fontSize(n: number): string {
 }
 
 export function isDesktopShell() {
-  return (window as { isDesktopShell?: boolean }).isDesktopShell === true;
+  if ((window as { isDesktopShell?: boolean }).isDesktopShell === true) {
+    return true;
+  }
+  try {
+    return window.parent !== window;
+  } catch {
+    return false;
+  }
 }
 
 export function isWebEnvironment(): boolean {

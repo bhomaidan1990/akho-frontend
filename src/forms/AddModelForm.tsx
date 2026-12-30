@@ -322,7 +322,8 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                   <label className="mb-1 block text-sm font-medium">
                     API key
                   </label>
-                  <Input
+                  <form onSubmit={(event) => event.preventDefault()}>
+<Input
                     id="apiKey"
                     className={
                       apiKeyWarning ? "w-full border-warning" : "w-full"
@@ -331,6 +332,7 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                     placeholder={`Enter your ${selectedProvider.title} API key`}
                     {...formMethods.register("apiKey")}
                   />
+                  </form>
                   {apiKeyWarning && (
                     <span className="mt-1 block text-xs text-warning">
                       {apiKeyWarning}

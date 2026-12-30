@@ -75,6 +75,35 @@ export class IdeMessenger implements IIdeMessenger {
       },
       () => {},
     );
+    if (typeof window !== "undefined") {
+      window.addEventListener("message", (event) => {
+        if (event.origin !== window.location.origin) return;
+        const data = event.data;
+        if (data?.type === "akho/chat" && data.messageType) {
+          window.dispatchEvent(
+            new MessageEvent("message", {
+              data: {
+                messageType: String(data.messageType).replace(
+                  /^desktop\//,
+                  "host/",
+                ),
+                data: data.data,
+                messageId: data.messageId,
+              },
+            }),
+          );
+          return;
+        }
+        if (data?.type !== "akho/workspace" || !data.workspaceId) return;
+        if (this.configOverride?.workspaceId === data.workspaceId) return;
+        this.configOverride = {
+          ...(this.configOverride ?? {}),
+          workspaceId: data.workspaceId,
+        };
+        if (this.socket?.readyState === WebSocket.OPEN) this.socket.close();
+        else void this.connect();
+      });
+    }
     void this.connect();
   }
 
@@ -96,7 +125,7 @@ export class IdeMessenger implements IIdeMessenger {
           workspaces.find((w: any) => w.id === workspaceId) ?? workspaces[0];
         if (entry) {
           workspaceId = entry.id;
-          window.workspacePaths = [entry.path];
+          window.workspacePaths = [entry.hostPath ?? entry.path];
           window.windowId = entry.id;
         }
       }
@@ -124,7 +153,7 @@ export class IdeMessenger implements IIdeMessenger {
         return;
       }
       if (msg.messageType === "akho/hello" && msg.data?.workspace) {
-        window.workspacePaths = [msg.data.workspace.path];
+        window.workspacePaths = [msg.data.workspace.hostPath ?? msg.data.workspace.path];
         window.windowId = msg.data.workspace.id;
       }
       window.dispatchEvent(new MessageEvent("message", { data: msg }));
@@ -149,6 +178,15 @@ export class IdeMessenger implements IIdeMessenger {
       schemaVersion: protocol.schemaVersion,
     };
     const text = JSON.stringify(msg);
+    if (
+      messageType.startsWith("host/") &&
+      messageType !== "host/requestContextGrowth" &&
+      typeof window !== "undefined" &&
+      window.parent !== window
+    ) {
+      window.parent.postMessage(text, window.location.origin);
+      return;
+    }
     if (this.socket?.readyState === WebSocket.OPEN) {
       this.socket.send(text);
     } else {

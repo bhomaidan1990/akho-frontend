@@ -134,7 +134,6 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
         </button>
       </div>
       {expanded && files.map((file) => {
-        const reviewable = getReviewableApplyStates(file.applyStates);
         return (
           <div
             key={file.filepath}
@@ -148,13 +147,6 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
             </span>
             <Stats file={file} />
             <span className="text-xs text-description-muted">{fileStatus(file)}</span>
-            {reviewable.length > 0 && (
-              <AcceptRejectDiffButtons
-                applyStates={reviewable}
-                variant="icon"
-                testIdPrefix={`edited-card-file-${file.filepath}`}
-              />
-            )}
           </div>
         );
       })}

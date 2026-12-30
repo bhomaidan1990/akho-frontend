@@ -3,6 +3,12 @@ import {
   renderChatMessage,
   sanitizeAssistantText,
 } from "@akho/contracts/util/messageContent";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  BoltIcon,
+  ClockIcon,
+} from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "../../redux/hooks";
@@ -20,11 +26,11 @@ export function describeResponseMetrics(metrics: ResponseMetrics) {
   const parts: string[] = [];
   if (metrics.throughputTokensPerSecond !== undefined) {
     parts.push(
-      `${metrics.throughputTokensPerSecond.toFixed(1)} tok/s (${metrics.throughputBasis ?? "total"})`,
+      `${metrics.throughputTokensPerSecond.toFixed(1)} tok/s`,
     );
   }
   if (metrics.inputTokens !== undefined && metrics.outputTokens !== undefined) {
-    parts.push(`${metrics.inputTokens} in / ${metrics.outputTokens} out`);
+    parts.push(`↓ ${metrics.inputTokens} ↑ ${metrics.outputTokens}`);
   }
   if (metrics.durationMs > 0) {
     parts.push(`${(metrics.durationMs / 1000).toFixed(1)}s`);
@@ -134,8 +140,9 @@ export default function StepContainer(props: StepContainerProps) {
         )}
         {responseMetrics && responseMetricsText && (
           <div
-            className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-description"
+            className="mt-1 flex flex-wrap items-center gap-2 text-[11px] tabular-nums text-description"
             data-testid="response-metrics"
+            aria-label={responseMetricsText}
           >
             {responseMetrics.throughputTokensPerSecond !== undefined && (
               <span
@@ -146,24 +153,42 @@ export default function StepContainer(props: StepContainerProps) {
                     : ""
                 }, ${(responseMetrics.durationMs / 1000).toFixed(1)}s total`}
                 className="inline-flex h-6 items-center rounded-md border border-solid border-primary/50 bg-success-tint px-2 text-[11px] font-semibold tabular-nums text-foreground"
+                aria-label={`${responseMetrics.throughputTokensPerSecond.toFixed(1)} tokens per second, ${responseMetrics.throughputBasis ?? "total"} basis`}
               >
-                {responseMetrics.throughputTokensPerSecond.toFixed(1)} tok/s (
-                {responseMetrics.throughputBasis ?? "total"})
+                <BoltIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#e8b34b]" />
+                {responseMetrics.throughputTokensPerSecond.toFixed(1)} tok/s
               </span>
             )}
-            <span>
-              {[
-                responseMetrics.inputTokens !== undefined &&
-                responseMetrics.outputTokens !== undefined
-                  ? `${responseMetrics.inputTokens} in / ${responseMetrics.outputTokens} out`
-                  : undefined,
-                responseMetrics.durationMs > 0
-                  ? `${(responseMetrics.durationMs / 1000).toFixed(1)}s`
-                  : undefined,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </span>
+            {responseMetrics.inputTokens !== undefined && (
+              <span
+                title={`${responseMetrics.inputTokens} input tokens`}
+                aria-label={`${responseMetrics.inputTokens} input tokens`}
+                className="inline-flex items-center gap-0.5"
+              >
+                <ArrowDownIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#38bdf8]" />
+                {responseMetrics.inputTokens}
+              </span>
+            )}
+            {responseMetrics.outputTokens !== undefined && (
+              <span
+                title={`${responseMetrics.outputTokens} output tokens`}
+                aria-label={`${responseMetrics.outputTokens} output tokens`}
+                className="inline-flex items-center gap-0.5"
+              >
+                <ArrowUpIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#2fbf8f]" />
+                {responseMetrics.outputTokens}
+              </span>
+            )}
+            {responseMetrics.durationMs > 0 && (
+              <span
+                title={`${(responseMetrics.durationMs / 1000).toFixed(1)} seconds duration`}
+                aria-label={`${(responseMetrics.durationMs / 1000).toFixed(1)} seconds duration`}
+                className="inline-flex items-center gap-1"
+              >
+                <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />
+                {(responseMetrics.durationMs / 1000).toFixed(1)}s
+              </span>
+            )}
           </div>
         )}
         {props.isLast && <ThinkingIndicator historyItem={props.item} />}

@@ -43,6 +43,7 @@ function setup({
   experimental,
   webStatus,
   history,
+  noModel = false,
 }: {
   mode?: string;
   reasoning?: boolean;
@@ -52,6 +53,7 @@ function setup({
   experimental?: Record<string, unknown>;
   webStatus?: Record<string, unknown>;
   history?: unknown[];
+  noModel?: boolean;
 } = {}) {
   const empty = getEmptyRootState();
   const { mockIdeMessenger, ...store } = createMockStore({
@@ -62,17 +64,19 @@ function setup({
         tools: [searchWebTool, readImageTool, runTerminalCommandTool],
         experimental: experimental as any,
         mcpServerStatuses: servers as any,
-        selectedModelByRole: {
-          ...empty.config.config.selectedModelByRole,
-          chat: {
+        selectedModelByRole: noModel
+          ? ({} as any)
+          : {
+              ...empty.config.config.selectedModelByRole,
+              chat: {
             title: "Local model",
             provider: "ollama",
             model: "qwen3",
             underlyingProviderName: "ollama",
             completionOptions: { reasoning },
             capabilities: { uploadImage: images },
-          } as any,
-        },
+              } as any,
+            },
       },
     },
     session: {
@@ -229,6 +233,17 @@ describe("ToolRail", () => {
 
     fireEvent.click(think);
     expect((store.getState() as RootState).ui.reasoningSettings).toEqual({});
+  });
+
+  it("shows Think disabled with reason when no model is selected", async () => {
+    setup({ noModel: true });
+    await screen.findByTestId("tool-rail-web-credit");
+    const think = button("tool-rail-thinking");
+    expect(think).toHaveAccessibleName("Think: Select a model first");
+    expect(think).toHaveAttribute("aria-disabled", "true");
+    expect(
+      button(`tool-rail-${BuiltInToolNames.SearchWeb}`),
+    ).toBeInTheDocument();
   });
 
   it("keys reasoning settings by model identity, not only title", () => {
@@ -552,8 +567,12 @@ describe("ToolRail web activity chip", () => {
     });
     const chip = await screen.findByTestId("web-activity-chip");
     expect(chip).toHaveAttribute("data-state", "rate-limited");
-    expect(chip).toHaveTextContent("Rate limited, 2.0 KB in, 256 B out");
-    expect(chip.getAttribute("title")).toContain("counted payload bytes");
+    expect(chip).toHaveTextContent("⚠↑ 256 B↓ 2.0 KB");
+    expect(chip.getAttribute("title")).toContain("counted request and response bytes");
+    expect(screen.getByTestId("tool-rail-search_web")).toHaveAttribute(
+      "data-web-active",
+      "false",
+    );
   });
 
   it("pulses while web activity is active and hides when absent", async () => {
@@ -579,9 +598,14 @@ describe("ToolRail web activity chip", () => {
       ],
     });
     const chip = await screen.findByTestId("web-activity-chip");
-    expect(chip).toHaveTextContent("Web active, 128 B out");
-    expect(screen.getByTestId("web-activity-dot").className).toContain(
-      "animate-pulse",
+    expect(chip).toHaveTextContent("↑ 128 B");
+    const webButton = screen.getByTestId("tool-rail-search_web");
+    expect(webButton).toHaveAttribute("data-web-active", "true");
+    expect(webButton.querySelector("svg")?.getAttribute("class")).toContain(
+      "motion-safe:animate-pulse",
+    );
+    expect(webButton.querySelector("svg")?.getAttribute("class")).toContain(
+      "drop-shadow",
     );
   });
 });

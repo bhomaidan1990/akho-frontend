@@ -7,6 +7,7 @@
   src: url("/fonts/Inter/InterVariable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
@@ -14,6 +15,7 @@
   src: url("/fonts/JetBrainsMono/JetBrainsMono-Variable.woff2") format("woff2");
   font-weight: 100 800;
   font-style: normal;
+  font-display: swap;
 }
 
 @layer base {
@@ -304,6 +306,10 @@ body {
 
 .agent-activity-reserved {
   visibility: hidden;
+  min-height: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .agent-activity-stop {
@@ -1058,11 +1064,12 @@ body {
 
 .task-tools {
   display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
-  overflow-x: auto;
+  overflow: visible;
   padding: 4px 10px 8px;
-  scrollbar-width: auto;
 }
 
 .task-tools > span {
@@ -1086,8 +1093,8 @@ body {
   border-color: color-mix(in srgb, var(--vscode-focusBorder) 35%, transparent);
 }
 
-.task-tools button[aria-pressed="true"] svg {
-  color: var(--vscode-focusBorder);
+.task-tools button[data-testid="tool-rail-search_web"][aria-pressed="true"] svg {
+  color: #38bdf8;
 }
 
 .task-tools button:hover {
@@ -1095,13 +1102,15 @@ body {
 }
 
 .task-tools button svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .task-tools .web-engine-chip {
   height: 24px;
   border-radius: 6px;
+  flex: none;
+  flex-wrap: nowrap;
   overflow: hidden;
 }
 
