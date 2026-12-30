@@ -241,6 +241,7 @@
     "subprocess",
     "toggleDevTools",
     "toolCallPartialOutput",
+    "toolCallWebActivity",
     "tools/abort",
     "tools/approve",
     "tools/call",
@@ -478,6 +479,7 @@
       "indexProgress",
       "setTTSActive",
       "toolCallPartialOutput",
+      "toolCallWebActivity",
       "ttsUnavailable",
       "webReader/status"
     ],
