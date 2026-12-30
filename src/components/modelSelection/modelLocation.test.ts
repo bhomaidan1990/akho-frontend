@@ -180,6 +180,15 @@ describe("classifyModelLocation", () => {
       expect(location.tooltip).toContain("Remote/SSH-tunnel");
     });
 
+    it("treats host.docker.internal as the local host", () => {
+      const location = classifyModelLocation(
+        "ollama",
+        "http://host.docker.internal:11434",
+      );
+      expect(location.kind).toBe("local");
+      expect(location.badgeLabel).toBe("Local·Ollama");
+    });
+
     it("treats a public plain-http self-hosted endpoint as remote", () => {
       const location = classifyModelLocation(
         "ollama",

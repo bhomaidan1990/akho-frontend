@@ -240,6 +240,8 @@ function parseIpv4(host: string): number[] | undefined {
 }
 
 function isLoopbackHost(host: string): boolean {
+  if (host === "host.docker.internal" || host === "host.containers.internal")
+    return true;
   if (host === "localhost" || host.endsWith(".localhost")) return true;
   if (host === "::1" || host === "::" || host === "0.0.0.0") return true;
   const ipv4 = parseIpv4(host);

@@ -36,6 +36,8 @@ export interface AddCustomProviderModelInput {
   secretRef?: string;
   model: string;
   contextLength?: number;
+  origin?: "ssh";
+  originName?: string;
 }
 
 export interface AddCustomProviderModelResult {
@@ -66,6 +68,8 @@ export interface CustomProviderIdentity {
  */
 export interface CustomProviderModelInfo extends CustomProviderIdentity {
   contextLength?: number;
+  origin?: "ssh";
+  originName?: string;
   hasKey: boolean;
   plaintextKey?: boolean;
 }
