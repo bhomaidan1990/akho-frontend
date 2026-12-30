@@ -276,7 +276,9 @@ export class IdeMessenger implements IIdeMessenger {
     };
     window.addEventListener("message", handler);
 
+    let abortAt: number | undefined;
     const handleAbort = () => {
+      abortAt = Date.now();
       this.post("abort", undefined, messageId);
     };
     cancelToken?.addEventListener("abort", handleAbort);
@@ -284,11 +286,15 @@ export class IdeMessenger implements IIdeMessenger {
     try {
       this.post(messageType, data, messageId);
       while (!done) {
-        if (cancelToken?.aborted) return undefined;
         if (error) {
           throw new Error(error);
         }
-        if (buffer.length > index) {
+        if (cancelToken?.aborted) {
+          abortAt ??= Date.now();
+          if (Date.now() - abortAt > 6000) {
+            return undefined;
+          }
+        } else if (buffer.length > index) {
           const chunks = buffer.slice(index);
           index = buffer.length;
           yield chunks;

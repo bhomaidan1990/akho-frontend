@@ -1,4 +1,4 @@
-import { ChatHistoryItem } from "@akho/contracts";
+import { ChatHistoryItem, ResponseMetrics } from "@akho/contracts";
 import {
   renderChatMessage,
   sanitizeAssistantText,
@@ -15,6 +15,23 @@ import StyledMarkdownPreview from "../StyledMarkdownPreview";
 import ConversationSummary from "./ConversationSummary";
 import ResponseActions from "./ResponseActions";
 import ThinkingIndicator from "./ThinkingIndicator";
+
+export function describeResponseMetrics(metrics: ResponseMetrics) {
+  const parts: string[] = [];
+  if (metrics.throughputTokensPerSecond !== undefined) {
+    const rate = metrics.throughputTokensPerSecond;
+    parts.push(
+      `${Number.isInteger(rate) ? rate : rate.toFixed(1)} tok/s ${metrics.throughputBasis ?? "total"}`,
+    );
+  }
+  if (metrics.inputTokens !== undefined && metrics.outputTokens !== undefined) {
+    parts.push(`${metrics.inputTokens} in / ${metrics.outputTokens} out`);
+  }
+  if (metrics.durationMs > 0) {
+    parts.push(`${(metrics.durationMs / 1000).toFixed(1)}s`);
+  }
+  return parts.join(" · ");
+}
 
 interface StepContainerProps {
   item: ChatHistoryItem;
@@ -42,6 +59,13 @@ export default function StepContainer(props: StepContainerProps) {
   const showResponseActions =
     (props.isLast || roleAfterThis === "user") &&
     !(props.isLast && (isStreaming || props.item.toolCallStates));
+  const responseMetrics =
+    (props.item.message.role === "assistant"
+      ? props.item.message.metrics
+      : undefined) ?? props.item.promptLogs?.at(-1)?.metrics;
+  const responseMetricsText = responseMetrics
+    ? describeResponseMetrics(responseMetrics)
+    : "";
 
   useEffect(() => {
     if (!isStreaming) {
@@ -111,6 +135,15 @@ export default function StepContainer(props: StepContainerProps) {
         )}
         {props.isLast && <ThinkingIndicator historyItem={props.item} />}
       </div>
+
+      {responseMetricsText && (
+        <div
+          className="mx-2 text-xs text-description"
+          data-testid="response-metrics"
+        >
+          {responseMetricsText}
+        </div>
+      )}
 
       {showResponseActions && <UsedMemories index={props.index} />}
       {showResponseActions && (

@@ -938,6 +938,15 @@ export async function* stripMistralToolCallMarkers(
         break;
       }
       const text = assistantText(message);
+      if (
+        message.role === "assistant" &&
+        (message.usage || message.metrics) &&
+        !text &&
+        !message.toolCalls?.length
+      ) {
+        yield [message];
+        continue;
+      }
       if (text === undefined) {
         // Keep any held partial marker: it may complete in the next
         // assistant chunk after this tool or thinking message.

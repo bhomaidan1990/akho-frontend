@@ -2,6 +2,7 @@ import type { ConfigResult } from "../config/yaml-schema/browser";
 import type {
   BrowserSerializedContinueConfig,
   IndexingProgressUpdate,
+  WebActivityMetrics,
 } from "../index";
 import type { ProfileDescription } from "../contracts/profile";
 import type { WebReaderStatus } from "../contracts/webReader";
@@ -20,5 +21,9 @@ export type ToWebviewFromIdeOrCoreProtocol = {
   setTTSActive: [boolean, void];
   ttsUnavailable: [{ message: string }, void];
   toolCallPartialOutput: [{ toolCallId: string; contextItems: any[] }, void];
+  toolCallWebActivity: [
+    { toolCallId: string; webActivity: WebActivityMetrics },
+    void,
+  ];
   "webReader/status": [WebReaderStatus, void];
 };

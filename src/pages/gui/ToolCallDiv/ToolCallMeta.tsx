@@ -37,6 +37,16 @@ function describeLsMeta(state: ToolCallState): string | undefined {
   return undefined;
 }
 
+function formatCountedBytes(bytes: number) {
+  if (bytes < 1000) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1000 * 1000) {
+    return `${(bytes / 1000).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1000 * 1000)).toFixed(1)} MB`;
+}
+
 export function describeToolCallMeta(state: ToolCallState, now: number) {
   const parts: string[] = [];
   const shown = (state.output ?? []).filter((item) => !item.hidden);
@@ -52,6 +62,20 @@ export function describeToolCallMeta(state: ToolCallState, now: number) {
   ) {
     const lines = shown[0].content.split("\n").length;
     parts.push(`${lines} line${lines === 1 ? "" : "s"}`);
+  }
+  if (state.webActivity) {
+    const counted: string[] = [];
+    if (state.webActivity.bytesIn !== undefined) {
+      counted.push(`${formatCountedBytes(state.webActivity.bytesIn)} in`);
+    }
+    if (state.webActivity.bytesOut !== undefined) {
+      counted.push(`${formatCountedBytes(state.webActivity.bytesOut)} out`);
+    }
+    parts.push(
+      counted.length
+        ? `web ${state.webActivity.state} · counted ${counted.join(" · ")}`
+        : `web ${state.webActivity.state}`,
+    );
   }
   if (state.startedAt && (state.endedAt || state.status === "calling")) {
     const ms = (state.endedAt ?? now) - state.startedAt;

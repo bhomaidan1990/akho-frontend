@@ -31,6 +31,7 @@ import {
   Tool,
   ToolCallDelta,
   ToolCallState,
+  WebActivityMetrics,
 } from "@akho/contracts";
 import { mergeReasoningDetails } from "../util/mergeReasoningDetails";
 import type { DesktopNotice } from "@akho/contracts/protocol/ideWebview";
@@ -380,16 +381,36 @@ export const sessionSlice = createSlice({
         return;
       }
 
-      const lastMessage = state.history[state.history.length - 1];
+      const lastUserIdx = findLastIndex(
+        state.history,
+        (item) => item.message.role === "user",
+      );
+      let target = state.history[state.history.length - 1];
+      for (let i = state.history.length - 1; i > lastUserIdx; i--) {
+        if (state.history[i].message.role === "assistant") {
+          target = state.history[i];
+          break;
+        }
+      }
 
-      lastMessage.promptLogs = lastMessage.promptLogs
-        ? lastMessage.promptLogs.concat(payload)
+      target.promptLogs = target.promptLogs
+        ? target.promptLogs.concat(payload)
         : payload;
+      if (target.message.role === "assistant") {
+        for (const log of payload) {
+          if (log.usage) {
+            target.message.usage = log.usage;
+          }
+          if (log.metrics) {
+            target.message.metrics = log.metrics;
+          }
+        }
+      }
 
       // Inactive thinking for reasoning models when '</think>' tag is not received on request completion
-      if (lastMessage.reasoning?.active) {
-        lastMessage.reasoning.active = false;
-        lastMessage.reasoning.endAt = Date.now();
+      if (target.reasoning?.active) {
+        target.reasoning.active = false;
+        target.reasoning.endAt = Date.now();
       }
     },
     setActive: (state) => {
@@ -699,6 +720,31 @@ export const sessionSlice = createSlice({
             ? renderChatMessage(message)
             : "";
 
+          if (
+            message.role === "assistant" &&
+            (message.usage || message.metrics) &&
+            !messageContent &&
+            !message.toolCalls?.length
+          ) {
+            const lastUserIdx = findLastIndex(
+              state.history,
+              (item) => item.message.role === "user",
+            );
+            for (let i = state.history.length - 1; i > lastUserIdx; i--) {
+              const item = state.history[i];
+              if (item.message.role === "assistant") {
+                if (message.usage) {
+                  item.message.usage = message.usage;
+                }
+                if (message.metrics) {
+                  item.message.metrics = message.metrics;
+                }
+                break;
+              }
+            }
+            continue;
+          }
+
           // OpenAI-compatible models in agent mode sometimes send
           // all of their data in one message, so we handle that case early.
           if (messageContent && message.role !== "tool") {
@@ -727,6 +773,12 @@ export const sessionSlice = createSlice({
                   role: "assistant",
                   content: thinkMatches[2].trim(),
                   id: uuidv4(),
+                  ...(message.role === "assistant" && message.usage
+                    ? { usage: message.usage }
+                    : {}),
+                  ...(message.role === "assistant" && message.metrics
+                    ? { metrics: message.metrics }
+                    : {}),
                 },
                 contextItems: [],
               });
@@ -803,6 +855,18 @@ export const sessionSlice = createSlice({
             lastMessage.role === "assistant"
           ) {
             handleStreamingToolCallUpdates(message, lastItem);
+          }
+
+          if (
+            message.role === "assistant" &&
+            lastMessage.role === "assistant"
+          ) {
+            if (message.usage) {
+              lastMessage.usage = message.usage;
+            }
+            if (message.metrics) {
+              lastMessage.metrics = message.metrics;
+            }
           }
 
           // Attach Responses API output item id to the current assistant message if present
@@ -1153,6 +1217,30 @@ export const sessionSlice = createSlice({
           toolCallCtxItemToCtxItemWithId(item, action.payload.toolCallId),
         );
       }
+    },
+    updateToolCallWebActivity: (
+      state,
+      action: PayloadAction<{
+        toolCallId: string;
+        webActivity: WebActivityMetrics;
+      }>,
+    ) => {
+      const toolCallState = findToolCallById(
+        state.history,
+        action.payload.toolCallId,
+      );
+      if (!toolCallState) {
+        return;
+      }
+      const current = toolCallState.webActivity;
+      if (
+        current &&
+        current.state !== "active" &&
+        action.payload.webActivity.state === "active"
+      ) {
+        return;
+      }
+      toolCallState.webActivity = action.payload.webActivity;
     },
     setInternalToolCallOptions: (
       state,
@@ -1530,6 +1618,7 @@ export const {
   setToolGenerated,
   repairToolCall,
   updateToolCallOutput,
+  updateToolCallWebActivity,
   setProcessedToolCallArgs,
   setInternalToolCallOptions,
   setMode,

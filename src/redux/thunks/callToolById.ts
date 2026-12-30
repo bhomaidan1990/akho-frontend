@@ -44,6 +44,7 @@ import {
   failRun,
   setUserNotice,
   updateToolCallOutput,
+  updateToolCallWebActivity,
 } from "../slices/sessionSlice";
 import { pinnedThunk } from "../sessionScope";
 import { RootState, ThunkApiType } from "../store";
@@ -519,6 +520,14 @@ export const callToolById = pinnedThunk(
         )?.id,
         modelKey: state.session.runModelKey,
       });
+      if (result.status === "success" && result.content.webActivity) {
+        dispatch(
+          updateToolCallWebActivity({
+            toolCallId,
+            webActivity: result.content.webActivity,
+          }),
+        );
+      }
       if (wasStopped()) return { streamResponse: false };
       if (result.status === "error") {
         error = new ContinueError(

@@ -105,6 +105,13 @@ export async function* interceptSystemToolCalls(
           yield [message];
           continue;
         }
+        if (
+          (message.usage || message.metrics) &&
+          !(typeof message.content === "string" && message.content)
+        ) {
+          yield [message];
+          continue;
+        }
 
         const parts = normalizeToMessageParts(message);
 
