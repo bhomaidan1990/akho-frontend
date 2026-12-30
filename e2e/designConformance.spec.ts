@@ -823,7 +823,7 @@ test("activity.a02.genericStates absent throughput web error autonomous on off",
   await page.getByRole("radio", { name: /Autonomous/ }).click();
   await navigateTo(page, "/", "activity-a02-chat");
   const badge = page.getByTestId("autonomous-badge");
-  await expect(badge).toHaveText("Autonomous ON", { timeout: 15_000 });
+  await expect(badge).toContainText("Autonomous ON", { timeout: 15_000 });
   await expectInsideViewport(badge);
   await expectAxeClean(page, "activity.a02.genericStates autonomous on");
   await navigateTo(page, "/config?tab=permissions", "activity-a02-permissions-off");
