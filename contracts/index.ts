@@ -562,6 +562,8 @@ export interface ToolCallState {
   processedArgs?: Record<string, any>; // Added in preprocesing step
   /** Policy evaluation decided this generated call needs user approval. */
   awaitingApproval?: boolean;
+  // User launched from the composer, so completion never streams to the model.
+  manual?: boolean;
   output?: ContextItem[];
   tool?: Tool;
   /**

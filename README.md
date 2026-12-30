@@ -18,22 +18,21 @@ updated contract files and pin together.
 
 ```bash
 docker build -t akho-frontend .
-docker run --rm -p 3000:80 \
-  -e AKHO_BACKEND_URL=http://host.docker.internal:8080 \
-  -e AKHO_TOKEN=<backend token> \
-  --add-host=host.docker.internal:host-gateway \
-  akho-frontend
+docker run --rm -p 3000:80 akho-frontend
 ```
 
-Open http://127.0.0.1:3000. Nginx serves the app and proxies `/api`
-and `/ws` to the backend, injecting the token server-side because
-browser WebSockets cannot set an Authorization header. Keep the
-frontend on localhost or a trusted LAN: anyone who can open it can
-use the backend workspace.
+Open http://127.0.0.1:3000. Nginx serves static assets only; it has
+no backend URL, API proxy, or backend credential. In the Akho stack,
+Caddy owns both browser entry points (8090 and 8091), routes `/api`
+and `/ws` to the backend, and injects the token server-side. The
+frontend's port 8091 compatibility URL remains unchanged, but is now
+served by Caddy rather than a second proxy configuration.
 
 Runtime config is `public/config.json`: `backendUrl` empty means
 same origin through the proxy, `workspaceId` empty means first
-registered workspace.
+registered workspace. It contains no backend token. Nginx injects
+`AKHO_TOKEN` server-side for `/api` and `/ws`; browser JavaScript never
+receives or sends backend credentials.
 
 ## Run locally
 

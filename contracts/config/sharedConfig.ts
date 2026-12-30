@@ -37,6 +37,8 @@ export const sharedConfigSchema = z
     enableSubagentsPhaseB: z.boolean(),
     enableSubagentsPhaseBTestExecution: z.boolean(),
     enableSubagentsPhaseC: z.boolean(),
+    subagentsMaxWorkers: z.number().int().min(1).max(3),
+    subagentsMaxWriters: z.number().int().min(1).max(3),
     imageDescriptionModel: z.string(),
     onlyUseSystemMessageTools: z.boolean(),
     codebaseToolCallingOnly: z.boolean(),
@@ -275,6 +277,14 @@ export function modifyAnyConfigWithSharedConfig<
   if (sharedConfig.enableSubagentsPhaseC !== undefined) {
     configCopy.experimental.enableSubagentsPhaseC =
       sharedConfig.enableSubagentsPhaseC;
+  }
+  if (sharedConfig.subagentsMaxWorkers !== undefined) {
+    configCopy.experimental.subagentsMaxWorkers =
+      sharedConfig.subagentsMaxWorkers;
+  }
+  if (sharedConfig.subagentsMaxWriters !== undefined) {
+    configCopy.experimental.subagentsMaxWriters =
+      sharedConfig.subagentsMaxWriters;
   }
 
   if (sharedConfig.enableToolOutputCompression !== undefined) {

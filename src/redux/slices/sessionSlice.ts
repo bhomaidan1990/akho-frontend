@@ -1074,6 +1074,34 @@ export const sessionSlice = createSlice({
     },
 
     // TOOL CALL STATE
+    appendManualDelegationTurn: (
+      state,
+      action: PayloadAction<{
+        userText: string;
+        toolCallState: ToolCallState;
+      }>,
+    ) => {
+      state.history.push(
+        {
+          message: {
+            id: uuidv4(),
+            role: "user",
+            content: action.payload.userText,
+          },
+          contextItems: [],
+        },
+        {
+          message: {
+            id: uuidv4(),
+            role: "assistant",
+            content: "",
+            toolCalls: [action.payload.toolCallState.toolCall],
+          },
+          contextItems: [],
+          toolCallStates: [action.payload.toolCallState],
+        },
+      );
+    },
     setToolGenerated: (
       state,
       action: PayloadAction<{
@@ -1539,6 +1567,7 @@ export const {
   cancelToolCall,
   errorToolCall,
   acceptToolCall,
+  appendManualDelegationTurn,
   setToolGenerated,
   repairToolCall,
   updateToolCallOutput,
