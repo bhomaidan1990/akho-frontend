@@ -60,11 +60,12 @@ function Stats() {
   }, []);
 
   return (
-    <div
+    <main
       style={{
         backgroundColor: vscBackground,
       }}
     >
+      <h1 className="sr-only">Stats</h1>
       <PageHeader title="More" onTitleClick={() => navigate(-1)} showBorder />
 
       <div className="p-2">
@@ -134,7 +135,7 @@ function Stats() {
           </tbody>
         </table>
       </div>
-    </div>
+    </main>
   );
 }
 

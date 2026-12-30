@@ -83,7 +83,7 @@ function MemoryFacts({
   const refresh = useCallback(async () => {
     const result = await ideMessenger.request("memory/list", { scope });
     if (result.status === "success") {
-      setFacts(result.content);
+      setFacts(result.content ?? []);
     } else {
       setError(result.error);
     }

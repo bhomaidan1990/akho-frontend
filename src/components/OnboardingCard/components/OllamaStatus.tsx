@@ -38,7 +38,7 @@ export function OllamaStatus({ isOllamaConnected }: OllamaStatusProps) {
     case OllamaConnectionStatuses.WaitingToDownload:
       return (
         <StyledActionButton onClick={onClickDownload}>
-          <span className="mr-1 line-clamp-1 py-2 text-sm text-link underline">
+          <span className="mr-1 line-clamp-1 py-2 text-sm text-[#8fc1f5] underline">
             {downloadUrl}
           </span>
           <ArrowTopRightOnSquareIcon width={16} height={16} />

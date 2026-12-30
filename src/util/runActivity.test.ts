@@ -9,7 +9,10 @@ import {
   activityCallLabel,
   buildRunActivity,
   classifyTool,
+  formatCountedBytes,
+  intentSentence,
   PHASE_LABELS,
+  webActivityLabel,
 } from "./runActivity";
 
 let callSeq = 0;
@@ -243,5 +246,37 @@ describe("buildRunActivity", () => {
     for (const phase of phases) {
       expect(PHASE_LABELS[phase as keyof typeof PHASE_LABELS]).not.toBe("");
     }
+  });
+});
+
+describe("intentSentence and web activity labels", () => {
+  it("derives one sentence from tool state and hides unknown intent", () => {
+    const web = buildRunActivity([
+      user("go"),
+      assistantRound([
+        call(BuiltInToolNames.SearchWeb, { query: "akho metrics" }, "calling"),
+      ]),
+    ]);
+    expect(intentSentence(web)).toBe('Searching the web for "akho metrics".');
+    const unknown = buildRunActivity([
+      user("go"),
+      assistantRound([call("some_third_party_tool", {}, "calling")]),
+    ]);
+    expect(intentSentence(unknown)).toBeUndefined();
+    const done = buildRunActivity([
+      user("go"),
+      assistantRound([call(BuiltInToolNames.ReadFile, { filepath: "/repo/a.ts" })]),
+    ]);
+    expect(intentSentence(done)).toBeUndefined();
+  });
+
+  it("labels counted payload bytes honestly", () => {
+    expect(formatCountedBytes(512)).toBe("512 B");
+    expect(formatCountedBytes(2048)).toBe("2.0 KB");
+    expect(formatCountedBytes(undefined)).toBeUndefined();
+    expect(
+      webActivityLabel({ state: "rate-limited", bytesIn: 1024, bytesOut: 128 }),
+    ).toBe("Web rate limited, 1.0 KB in, 128 B out");
+    expect(webActivityLabel({ state: "error" })).toBe("Web error");
   });
 });

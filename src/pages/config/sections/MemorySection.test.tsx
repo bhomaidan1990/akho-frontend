@@ -17,7 +17,7 @@ it("requires opt-in and a separate action to save or share a legacy fact", async
   const { user } = await renderWithProviders(<MemorySection />, {
     mockIdeMessenger,
   });
-  const toggle = screen.getByRole("button", { name: "Workspace memory" });
+  const toggle = screen.getByRole("button", { name: /Workspace memory:/ });
   await waitFor(() => expect(toggle).toBeEnabled());
   expect(toggle).toHaveAttribute("aria-pressed", "false");
   expect(screen.queryByLabelText("New memory")).toBeNull();

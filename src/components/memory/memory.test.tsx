@@ -85,7 +85,7 @@ it("marks the memory toggle only while suggestions wait", async () => {
   expect(
     await screen.findByTestId("memory-suggestions-dot"),
   ).toBeInTheDocument();
-  expect(screen.getByLabelText("Workspace memory").title).toContain(
+  expect(screen.getByLabelText(/Workspace memory:/).title).toContain(
     "1 suggested to review",
   );
   act(() => void store.dispatch(setMemorySuggestions([])));

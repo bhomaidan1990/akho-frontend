@@ -236,11 +236,10 @@ it("announces each effective capability independently and distinguishes serial e
   const statusList = screen.getByRole("list", {
     name: "Orchestration capability states",
   });
-  const rows = statusList.querySelectorAll('li[role="status"]');
+  const rows = statusList.querySelectorAll("li[id^=orchestration-status-]");
   expect(rows).toHaveLength(10);
   for (const row of Array.from(rows)) {
-    expect(row).toHaveAttribute("aria-live", "polite");
-    expect(row).toHaveAttribute("aria-atomic", "true");
+    expect(row).not.toHaveAttribute("role");
   }
 
   const parallelResearch = screen

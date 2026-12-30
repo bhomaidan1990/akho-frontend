@@ -222,7 +222,9 @@ describe("ToolRail", () => {
     const store = setup({ reasoning: false });
     await screen.findByTestId("tool-rail-web-credit");
     const think = button("tool-rail-thinking");
-    expect(think).toHaveAccessibleName("This model does not support reasoning");
+    expect(think).toHaveAccessibleName(
+      "Think: This model does not support reasoning",
+    );
     expect(think).toHaveAttribute("aria-disabled", "true");
 
     fireEvent.click(think);
@@ -518,5 +520,68 @@ describe("ToolRail", () => {
     );
     expect(button("tool-rail-web-engine-name")).toHaveTextContent("Exa");
     expect(button("location-probe")).toHaveTextContent(/^\/$/);
+  });
+});
+
+describe("ToolRail web activity chip", () => {
+  it("shows counted bytes and rate-limited state from tool state", async () => {
+    setup({
+      history: [
+        {
+          message: { role: "assistant", content: "" },
+          contextItems: [],
+          toolCallStates: [
+            {
+              toolCallId: "web-1",
+              toolCall: {
+                id: "web-1",
+                type: "function",
+                function: { name: "search_web", arguments: "{}" },
+              },
+              status: "done",
+              parsedArgs: { query: "akho" },
+              webActivity: {
+                state: "rate-limited",
+                bytesIn: 2048,
+                bytesOut: 256,
+              },
+            },
+          ],
+        },
+      ],
+    });
+    const chip = await screen.findByTestId("web-activity-chip");
+    expect(chip).toHaveAttribute("data-state", "rate-limited");
+    expect(chip).toHaveTextContent("Rate limited, 2.0 KB in, 256 B out");
+    expect(chip.getAttribute("title")).toContain("counted payload bytes");
+  });
+
+  it("pulses while web activity is active and hides when absent", async () => {
+    setup({
+      history: [
+        {
+          message: { role: "assistant", content: "" },
+          contextItems: [],
+          toolCallStates: [
+            {
+              toolCallId: "web-2",
+              toolCall: {
+                id: "web-2",
+                type: "function",
+                function: { name: "fetch_url_content", arguments: "{}" },
+              },
+              status: "calling",
+              parsedArgs: { url: "https://example.com" },
+              webActivity: { state: "active", bytesOut: 128 },
+            },
+          ],
+        },
+      ],
+    });
+    const chip = await screen.findByTestId("web-activity-chip");
+    expect(chip).toHaveTextContent("Web active, 128 B out");
+    expect(screen.getByTestId("web-activity-dot").className).toContain(
+      "animate-pulse",
+    );
   });
 });

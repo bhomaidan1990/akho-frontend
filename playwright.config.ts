@@ -9,13 +9,15 @@ export default defineConfig({
   workers: 1,
   timeout: 45_000,
   reporter: [
-    ["list"],
-    ["html", { outputFolder: "playwright-report", open: "never" }],
-  ],
+    ...(process.env.CI
+      ? [["list"], ["github"], ["html", { outputFolder: "playwright-report", open: "never" }], ["json", { outputFile: "test-results/results.json" }]]
+      : [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]]),
+  ] as any,
   use: {
     baseURL: "http://127.0.0.1:4173",
     browserName: "chromium",
     headless: true,
+    launchOptions: { args: ["--disable-lcd-text", "--font-render-hinting=none"] },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
     video: "retain-on-failure",
