@@ -37,6 +37,18 @@ export interface SshMachineRow {
   label: string;
   state: "connecting" | "connected" | "offline" | "failed" | "disconnected";
   detail?: string;
+  approvalUrl?: string;
+}
+
+export function approvalUrlFrom(text?: string): string | undefined {
+  const match = text?.match(/https:\/\/[^\s"'<>]+/);
+  if (!match) return undefined;
+  const url = match[0].replace(/[.,)]+$/, "");
+  try {
+    return new URL(url).protocol === "https:" ? url : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 interface SshMachineBridge {
@@ -65,7 +77,12 @@ export function SshMachineRows({
     <div
       className="sticky top-0 z-10 border-b border-border bg-vsc-input-background px-1.5 py-1"
       aria-label="SSH machines"
-      onMouseDown={(e) => e.stopPropagation()}
+      onMouseDown={(e) => {
+        // Keep the picker open: HeadlessUI closes on mousedown outside
+        // its options, which used to unmount Connect before click fired.
+        e.preventDefault();
+        e.stopPropagation();
+      }}
     >
       {machines.map((machine) => {
         const connected = machine.state === "connected";
@@ -112,9 +129,44 @@ export function SshMachineRows({
           </div>
         );
       })}
+      {machines.map((machine) => {
+        const url =
+          approvalUrlFrom(machine.approvalUrl) ||
+          approvalUrlFrom(machine.detail);
+        return url ? (
+          <div
+            key={`approval-${machine.id}`}
+            role="alert"
+            className="my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]"
+          >
+            Tailscale approval needed for {machine.label}:{" "}
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-yellow-300 underline"
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              Approve in Tailscale
+            </a>{" "}
+            <span className="break-all text-description">{url}</span>
+          </div>
+        ) : null;
+      })}
       {error && (
-        <div role="alert" className="py-1 text-[10px] text-error">
-          {error}
+        <div role="alert" className="py-1 text-[11px] text-error">
+          {error}{" "}
+          {approvalUrlFrom(error) && (
+            <a
+              href={approvalUrlFrom(error)}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold underline"
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              Approve in Tailscale
+            </a>
+          )}
         </div>
       )}
     </div>
@@ -213,8 +265,8 @@ function ModelSelect() {
   const { selectedProfile } = useAuth();
   const tinyFont = useFontSize(-4);
 
-  let selectedModel = null;
-  let allModels = null;
+  let selectedModel: any = null;
+  let allModels: any[] | null = null;
   if (isInEdit) {
     allModels = config.modelsByRole.edit;
     selectedModel = config.selectedModelByRole.edit;
@@ -269,11 +321,35 @@ function ModelSelect() {
     setMachineBusyId(machine.id);
     setMachineError(undefined);
     try {
-      const rows = await bridge.setConnected(
-        machine.id,
-        machine.state !== "connected",
-      );
+      const wasConnected = machine.state === "connected";
+      const rows = await bridge.setConnected(machine.id, !wasConnected);
       setMachines(rows);
+      if (
+        wasConnected &&
+        selectedModel?.origin === "ssh" &&
+        selectedModel?.originName === machine.label
+      ) {
+        const local = (allModels ?? []).find(
+          (model: any) =>
+            model.origin !== "ssh" &&
+            !model.unavailable &&
+            model.hasKey !== false &&
+            model.model !== "AUTODETECT",
+        );
+        if (local) {
+          void dispatch(
+            updateSelectedModelByRole({
+              selectedProfile,
+              role: "chat",
+              modelTitle: modelSelectionKey(local),
+            }),
+          );
+        } else {
+          setMachineError(
+            `Disconnected ${machine.label}. No local model is available, select a model.`,
+          );
+        }
+      }
     } catch (e) {
       setMachineError(
         `Could not ${machine.state === "connected" ? "disconnect" : "connect"} ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
@@ -425,7 +501,7 @@ function ModelSelect() {
           />
         </ListboxButton>
         {open && (
-        <div data-testid="model-select-popover" className="absolute z-[200000] flex flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
+        <ListboxOptions anchor={undefined} portal={false} modal={false} data-testid="model-select-popover" className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
           <div className="flex items-center justify-between px-1.5 py-1">
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
@@ -461,7 +537,7 @@ function ModelSelect() {
               No models configured
             </div>
           ) : null}
-          <ListboxOptions anchor={undefined} portal={false} modal={false} className="no-scrollbar static max-h-[300px] overflow-y-auto" style={{ border: "none", boxShadow: "none" }}>
+          <div className="no-scrollbar overflow-y-auto">
             {!isConfigLoading &&
               sortedOptions.map((option, idx) => (
                 <ModelOption
@@ -492,7 +568,7 @@ function ModelSelect() {
               </ListboxOption>
               </>
             )}
-          </ListboxOptions>
+          </div>
           {!isConfigLoading && (
             <>
               <Divider className="!my-0" />
@@ -503,7 +579,7 @@ function ModelSelect() {
               </div>
             </>
           )}
-        </div>
+        </ListboxOptions>
         )}
       </div>
       )}
