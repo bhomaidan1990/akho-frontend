@@ -2728,7 +2728,7 @@ async function runPlanImplementation(
 
 export const startPlanImplementation = createAsyncThunk<
   void,
-  { explicitRetry?: boolean } | undefined,
+  { explicitRetry?: boolean; silentDuplicate?: boolean } | undefined,
   ThunkApiType
 >(
   "session/startPlanImplementation",
@@ -2744,7 +2744,14 @@ export const startPlanImplementation = createAsyncThunk<
       throw new Error("No plan is loaded in this session.");
     }
     if (runningPlans.has(key)) {
-      return;
+      if (arg?.silentDuplicate) return;
+      dispatch(
+        setUserNotice({
+          message:
+            "Plan implementation is already running for this plan. The duplicate dispatch was not started; wait for the current run to settle, then use Resume for an explicit retry.",
+        }),
+      );
+      throw new Error("Plan implementation is already running for this plan.");
     }
     runningPlans.add(key);
     try {

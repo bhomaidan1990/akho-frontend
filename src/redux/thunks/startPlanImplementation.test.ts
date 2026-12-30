@@ -2498,7 +2498,7 @@ describe("plan handover integration", () => {
     const { session, start, store } = setup();
     const first = start();
     await expect(
-      store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap(),
+      store.dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true })).unwrap(),
     ).resolves.toBeUndefined();
     expect(session().userNotice?.message ?? "").not.toContain("already running");
     await first;
