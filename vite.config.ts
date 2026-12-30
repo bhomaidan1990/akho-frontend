@@ -93,9 +93,9 @@ export default defineConfig({
         index: resolve(import.meta.dirname, "index.html"),
       },
       output: {
-        entryFileNames: `assets/[name].js`,
-        chunkFileNames: `assets/[name].js`,
-        assetFileNames: `assets/[name].[ext]`,
+        entryFileNames: `assets/[name]-[hash].js`,
+        chunkFileNames: `assets/[name]-[hash].js`,
+        assetFileNames: `assets/[name]-[hash].[ext]`,
         // Group only the large ESM diagram/Markdown packages.
         codeSplitting: {
           groups: [
