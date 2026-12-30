@@ -107,6 +107,36 @@ describe("manual delegation validation and args", () => {
     expect(args.tasks[0].prompt).toContain(
       "Delegation approval is not Apply approval",
     );
+    expect(args.tasks[0].paths).toEqual([
+      "src/redux/thunks/manualDelegation.ts",
+    ]);
+  });
+
+  it("normalizes write claims and requires them for write workers", () => {
+    const args = buildManualDelegationArgs({
+      ...research,
+      kind: "write",
+      files: ["./src/a.ts", "src\\b.ts", "src/a.ts", " docs/c.md/ "],
+    });
+    expect(args.tasks[0].paths).toEqual(["src/a.ts", "src/b.ts", "docs/c.md"]);
+    expect(
+      validateManualDelegation({ ...research, kind: "write", files: [] }),
+    ).toContain(
+      "Write workers require at least one claimed file path. The backend blocks edits outside the claim.",
+    );
+    expect(
+      validateManualDelegation({ ...research, files: ["src//a.ts"] }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      validateManualDelegation({
+        ...research,
+        kind: "write",
+        files: ["./src/a.ts", "docs/c.md/"],
+      }),
+    ).toEqual([]);
+    expect(
+      buildManualDelegationArgs(research).tasks[0].paths,
+    ).toBeUndefined();
   });
 });
 
