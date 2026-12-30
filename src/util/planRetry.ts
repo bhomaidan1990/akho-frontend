@@ -27,3 +27,20 @@ export function planCorrection(input: {
     "Use evidence already gathered, including any skill you read and any read-only MCP result. Do not install skills or servers. If a skill or MCP tool was unavailable, record that in risks and plan without it.",
   ].join("\n");
 }
+
+export function planHaltedAfterTools(
+  historySinceInput: readonly {
+    message: { role: string };
+    toolCallStates?: readonly { toolCallId: string }[];
+  }[],
+  originalToolCallIds: readonly string[],
+): boolean {
+  const lastAssistant = [...historySinceInput]
+    .reverse()
+    .find((item) => item.message.role === "assistant");
+  return Boolean(
+    lastAssistant?.toolCallStates?.some((call) =>
+      originalToolCallIds.includes(call.toolCallId),
+    ),
+  );
+}
