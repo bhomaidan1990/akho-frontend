@@ -140,3 +140,43 @@ describe("IdeMessenger WebSocket transport", () => {
     ]);
   });
 });
+
+describe("IdeMessenger interrupted stream", () => {
+  it("drains after abort and returns the PromptLog with metrics", async () => {
+    await setup();
+    const controller = new AbortController();
+    const gen = messenger.llmStreamChat({} as any, controller.signal);
+    const firstPromise = gen.next();
+    await vi.waitFor(() => expect(socket.sent.length).toBe(1));
+    const id = socket.sent[0].messageId;
+    socket.reply(id, {
+      done: false,
+      content: [{ role: "assistant", content: "partial" }],
+    });
+    const first = await firstPromise;
+    expect(first.done).toBe(false);
+    const restPromise = gen.next();
+    await new Promise((resolve) => setTimeout(resolve, 70));
+    controller.abort();
+    await new Promise((resolve) => setTimeout(resolve, 120));
+    const promptLog = {
+      prompt: "hi",
+      completion: "partial",
+      modelProvider: "ollama",
+      modelTitle: "m",
+      usage: { promptTokens: 10, completionTokens: 5 },
+      metrics: {
+        inputTokens: 10,
+        outputTokens: 5,
+        durationMs: 500,
+        throughputTokensPerSecond: 10,
+        throughputBasis: "total",
+      },
+    };
+    socket.reply(id, { done: true, content: promptLog });
+    const rest = await restPromise;
+    expect(rest.done).toBe(true);
+    expect(rest.value).toEqual(promptLog);
+    expect(socket.sent.map((m) => m.messageType)).toContain("abort");
+  });
+});

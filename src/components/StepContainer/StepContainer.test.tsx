@@ -35,6 +35,71 @@ it("never renders a leaked tool marker in text or reasoning", async () => {
   expect(document.body.textContent).not.toContain("tool]");
 });
 
+it("shows response metrics with throughput basis and token counts", async () => {
+  await renderWithProviders(
+    <StepContainer
+      index={0}
+      isLast={false}
+      item={
+        {
+          message: {
+            role: "assistant",
+            content: "Done.",
+            usage: { promptTokens: 100, completionTokens: 50 },
+            metrics: {
+              inputTokens: 100,
+              outputTokens: 50,
+              durationMs: 1200,
+              decodeMs: 1000,
+              throughputTokensPerSecond: 50,
+              throughputBasis: "decode",
+            },
+          },
+          contextItems: [],
+        } as any
+      }
+    />,
+  );
+  const chip = screen.getByTestId("response-metrics");
+  expect(chip.textContent).toContain("50.0 tok/s (decode)");
+  expect(chip.textContent).toContain("100 in / 50 out");
+  expect(chip.textContent).toContain("1.2s");
+});
+
+it("shows interrupted metrics from the prompt log when the message has none", async () => {
+  await renderWithProviders(
+    <StepContainer
+      index={0}
+      isLast={true}
+      item={
+        {
+          message: { role: "assistant", content: "Partial" },
+          contextItems: [],
+          promptLogs: [
+            {
+              prompt: "hi",
+              completion: "Partial",
+              modelProvider: "ollama",
+              modelTitle: "m",
+              usage: { promptTokens: 10, completionTokens: 5 },
+              metrics: {
+                inputTokens: 10,
+                outputTokens: 5,
+                durationMs: 500,
+                throughputTokensPerSecond: 10,
+                throughputBasis: "total",
+              },
+            },
+          ],
+        } as any
+      }
+    />,
+  );
+  expect(screen.getByTestId("response-metrics").textContent).toContain(
+    "10.0 tok/s (total)",
+  );
+});
+
 it("shows throughput chip only when final metrics are present", async () => {
   const view = await renderWithProviders(
     <StepContainer
@@ -70,4 +135,5 @@ it("shows throughput chip only when final metrics are present", async () => {
     />,
   );
   expect(screen.queryByTestId("throughput-chip")).toBeNull();
+  expect(screen.queryByTestId("response-metrics")).toBeNull();
 });

@@ -471,3 +471,213 @@ describe("sessionSlice streamUpdate", () => {
     });
   });
 });
+
+describe("activity metrics and web activity", () => {
+  const metrics = {
+    inputTokens: 100,
+    outputTokens: 50,
+    durationMs: 1200,
+    decodeMs: 1000,
+    throughputTokensPerSecond: 50,
+    throughputBasis: "decode" as const,
+  };
+  const usage = { promptTokens: 100, completionTokens: 50, decodeMs: 1000 };
+  const stateWith = (history: any[]) =>
+    ({
+      history,
+      isStreaming: true,
+      title: "Test",
+      id: "test-session-id",
+      streamAborter: new AbortController(),
+      codeBlockApplyStates: { states: [], curIndex: 0 },
+      applyStatesBySession: {},
+      newestToolbarPreviewForInput: {},
+      compactionLoading: {},
+      workspaceDirectory: "",
+    }) as any;
+  const userItem = {
+    message: { role: "user", content: "hi", id: "u1" },
+    contextItems: [],
+  };
+  const assistantItem = (content = "answer") => ({
+    message: { role: "assistant", content, id: "a1" },
+    contextItems: [],
+    toolCallStates: [
+      {
+        toolCallId: "call-web",
+        toolCall: {
+          id: "call-web",
+          type: "function",
+          function: { name: "search_web", arguments: "{}" },
+        },
+        status: "calling",
+        parsedArgs: {},
+      },
+      {
+        toolCallId: "call-other",
+        toolCall: {
+          id: "call-other",
+          type: "function",
+          function: { name: "ls", arguments: "{}" },
+        },
+        status: "done",
+        parsedArgs: {},
+      },
+    ],
+  });
+
+  it("assigns usage and metrics from a stream chunk to the existing assistant message", () => {
+    const next = sessionSlice.reducer(
+      stateWith([userItem, assistantItem()]),
+      sessionSlice.actions.streamUpdate([
+        { role: "assistant", content: "", usage, metrics } as any,
+      ]),
+    );
+    expect(next.history).toHaveLength(2);
+    expect((next.history[1].message as any).usage).toEqual(usage);
+    expect((next.history[1].message as any).metrics).toEqual(metrics);
+  });
+
+  it("assigns a usage-only chunk after a tool result to the turn assistant without an empty message", () => {
+    const toolItem = {
+      message: { role: "tool", content: "result", toolCallId: "call-web", id: "t1" },
+      contextItems: [],
+    };
+    const next = sessionSlice.reducer(
+      stateWith([userItem, assistantItem(""), toolItem]),
+      sessionSlice.actions.streamUpdate([
+        { role: "assistant", content: "", usage, metrics } as any,
+      ]),
+    );
+    expect(next.history).toHaveLength(3);
+    expect((next.history[1].message as any).metrics).toEqual(metrics);
+  });
+
+  it("creates no empty assistant message for a usage-only chunk with no assistant in the turn", () => {
+    const next = sessionSlice.reducer(
+      stateWith([userItem]),
+      sessionSlice.actions.streamUpdate([
+        { role: "assistant", content: "", usage, metrics } as any,
+      ]),
+    );
+    expect(next.history).toHaveLength(1);
+  });
+
+  it("replaces web activity on the correct tool call and keeps the final state", () => {
+    let next = sessionSlice.reducer(
+      stateWith([userItem, assistantItem("")]),
+      (sessionSlice.actions as any).updateToolCallWebActivity({
+        toolCallId: "call-web",
+        webActivity: { state: "active", bytesOut: 10 },
+      }),
+    );
+    expect(next.history[1].toolCallStates![0].webActivity).toEqual({
+      state: "active",
+      bytesOut: 10,
+    });
+    expect(next.history[1].toolCallStates![1].webActivity).toBeUndefined();
+    next = sessionSlice.reducer(
+      next,
+      (sessionSlice.actions as any).updateToolCallWebActivity({
+        toolCallId: "call-web",
+        webActivity: { state: "active", bytesOut: 10, bytesIn: 200 },
+      }),
+    );
+    expect(next.history[1].toolCallStates![0].webActivity).toEqual({
+      state: "active",
+      bytesOut: 10,
+      bytesIn: 200,
+    });
+    next = sessionSlice.reducer(
+      next,
+      (sessionSlice.actions as any).updateToolCallWebActivity({
+        toolCallId: "call-web",
+        webActivity: { state: "rate-limited", bytesOut: 10, bytesIn: 200 },
+      }),
+    );
+    next = sessionSlice.reducer(
+      next,
+      (sessionSlice.actions as any).updateToolCallWebActivity({
+        toolCallId: "call-web",
+        webActivity: { state: "active", bytesOut: 1 },
+      }),
+    );
+    expect(next.history[1].toolCallStates![0].webActivity).toEqual({
+      state: "rate-limited",
+      bytesOut: 10,
+      bytesIn: 200,
+    });
+    const unchanged = sessionSlice.reducer(
+      next,
+      (sessionSlice.actions as any).updateToolCallWebActivity({
+        toolCallId: "missing",
+        webActivity: { state: "ok" },
+      }),
+    );
+    expect(unchanged.history[1].toolCallStates![0].webActivity?.state).toBe(
+      "rate-limited",
+    );
+  });
+
+  it("attaches an interrupted prompt log to the turn assistant and copies metrics onto its message", () => {
+    const toolItem = {
+      message: { role: "tool", content: "result", toolCallId: "call-web", id: "t1" },
+      contextItems: [],
+    };
+    const log = {
+      prompt: "hi",
+      completion: "partial",
+      modelProvider: "ollama",
+      modelTitle: "m",
+      usage,
+      metrics,
+    };
+    const next = sessionSlice.reducer(
+      stateWith([userItem, assistantItem("partial"), toolItem]),
+      sessionSlice.actions.addPromptCompletionPair([log] as any),
+    );
+    expect(next.history[1].promptLogs).toEqual([log]);
+    expect((next.history[1].message as any).metrics).toEqual(metrics);
+    expect((next.history[1].message as any).usage).toEqual(usage);
+    expect(next.history[2].promptLogs).toBeUndefined();
+  });
+
+  it("preserves web activity and metrics through save serialization and restoration", () => {
+    const item: any = assistantItem("answer");
+    item.message.metrics = metrics;
+    item.message.usage = usage;
+    item.toolCallStates[0].webActivity = {
+      state: "ok",
+      bytesIn: 1234,
+      bytesOut: 56,
+    };
+    item.promptLogs = [
+      {
+        prompt: "hi",
+        completion: "answer",
+        modelProvider: "ollama",
+        modelTitle: "m",
+        usage,
+        metrics,
+      },
+    ];
+    const saved = JSON.parse(
+      JSON.stringify({
+        sessionId: "s2",
+        title: "Saved",
+        history: [userItem, item],
+      }),
+    );
+    const restored = sessionSlice.reducer(
+      stateWith([]),
+      sessionSlice.actions.newSession(saved),
+    );
+    expect((restored.history[1].message as any).metrics).toEqual(metrics);
+    expect(restored.history[1].toolCallStates![0].webActivity).toEqual({
+      state: "ok",
+      bytesIn: 1234,
+      bytesOut: 56,
+    });
+    expect(restored.history[1].promptLogs![0].metrics).toEqual(metrics);
+  });
+});

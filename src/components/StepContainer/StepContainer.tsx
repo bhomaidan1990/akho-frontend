@@ -1,4 +1,4 @@
-import { ChatHistoryItem } from "@akho/contracts";
+import { ChatHistoryItem, ResponseMetrics } from "@akho/contracts";
 import {
   renderChatMessage,
   sanitizeAssistantText,
@@ -15,6 +15,22 @@ import StyledMarkdownPreview from "../StyledMarkdownPreview";
 import ConversationSummary from "./ConversationSummary";
 import ResponseActions from "./ResponseActions";
 import ThinkingIndicator from "./ThinkingIndicator";
+
+export function describeResponseMetrics(metrics: ResponseMetrics) {
+  const parts: string[] = [];
+  if (metrics.throughputTokensPerSecond !== undefined) {
+    parts.push(
+      `${metrics.throughputTokensPerSecond.toFixed(1)} tok/s (${metrics.throughputBasis ?? "total"})`,
+    );
+  }
+  if (metrics.inputTokens !== undefined && metrics.outputTokens !== undefined) {
+    parts.push(`${metrics.inputTokens} in / ${metrics.outputTokens} out`);
+  }
+  if (metrics.durationMs > 0) {
+    parts.push(`${(metrics.durationMs / 1000).toFixed(1)}s`);
+  }
+  return parts.join(" · ");
+}
 
 interface StepContainerProps {
   item: ChatHistoryItem;
@@ -42,6 +58,13 @@ export default function StepContainer(props: StepContainerProps) {
   const showResponseActions =
     (props.isLast || roleAfterThis === "user") &&
     !(props.isLast && (isStreaming || props.item.toolCallStates));
+  const responseMetrics =
+    (props.item.message.role === "assistant"
+      ? props.item.message.metrics
+      : undefined) ?? props.item.promptLogs?.at(-1)?.metrics;
+  const responseMetricsText = responseMetrics
+    ? describeResponseMetrics(responseMetrics)
+    : "";
 
   useEffect(() => {
     if (!isStreaming) {
@@ -109,24 +132,40 @@ export default function StepContainer(props: StepContainerProps) {
             />
           </>
         )}
-        {props.item.message.role === "assistant" &&
-          props.item.message.metrics?.throughputTokensPerSecond !==
-            undefined && (
-            <div className="mt-1">
+        {responseMetrics && responseMetricsText && (
+          <div
+            className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-description"
+            data-testid="response-metrics"
+          >
+            {responseMetrics.throughputTokensPerSecond !== undefined && (
               <span
                 data-testid="throughput-chip"
-                title={`Final response throughput, ${props.item.message.metrics.throughputBasis ?? "total"} basis${
-                  props.item.message.metrics.outputTokens !== undefined
-                    ? `, ${props.item.message.metrics.outputTokens} output tokens`
+                title={`Final response throughput, ${responseMetrics.throughputBasis ?? "total"} basis${
+                  responseMetrics.outputTokens !== undefined
+                    ? `, ${responseMetrics.outputTokens} output tokens`
                     : ""
-                }, ${(props.item.message.metrics.durationMs / 1000).toFixed(1)}s total`}
+                }, ${(responseMetrics.durationMs / 1000).toFixed(1)}s total`}
                 className="inline-flex items-center rounded-full border border-solid border-[#128663]/50 bg-[#128663]/10 px-2 py-0.5 text-[11px] tabular-nums text-foreground"
               >
-                {props.item.message.metrics.throughputTokensPerSecond.toFixed(1)}{" "}
-                tok/s ({props.item.message.metrics.throughputBasis ?? "total"})
+                {responseMetrics.throughputTokensPerSecond.toFixed(1)} tok/s (
+                {responseMetrics.throughputBasis ?? "total"})
               </span>
-            </div>
-          )}
+            )}
+            <span>
+              {[
+                responseMetrics.inputTokens !== undefined &&
+                responseMetrics.outputTokens !== undefined
+                  ? `${responseMetrics.inputTokens} in / ${responseMetrics.outputTokens} out`
+                  : undefined,
+                responseMetrics.durationMs > 0
+                  ? `${(responseMetrics.durationMs / 1000).toFixed(1)}s`
+                  : undefined,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
+        )}
         {props.isLast && <ThinkingIndicator historyItem={props.item} />}
       </div>
 

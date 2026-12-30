@@ -111,3 +111,54 @@ describe("describeToolCallMeta", () => {
     );
   });
 });
+
+describe("web activity meta", () => {
+  it("shows active, ok, and rate-limited web states with counted bytes", () => {
+    const web = {
+      ...base,
+      status: "calling",
+      toolCall: {
+        id: "1",
+        type: "function",
+        function: { name: "search_web", arguments: "{}" },
+      },
+    } as unknown as ToolCallState;
+    expect(
+      describeToolCallMeta(
+        { ...web, webActivity: { state: "active", bytesOut: 300 } } as any,
+        0,
+      ),
+    ).toContain("web active");
+    expect(
+      describeToolCallMeta(
+        {
+          ...web,
+          status: "done",
+          webActivity: { state: "ok", bytesIn: 2048, bytesOut: 64 },
+        } as any,
+        0,
+      ),
+    ).toContain("web ok");
+    expect(
+      describeToolCallMeta(
+        {
+          ...web,
+          status: "errored",
+          webActivity: { state: "rate-limited", bytesOut: 64 },
+        } as any,
+        0,
+      ),
+    ).toContain("web rate-limited");
+    const ok = describeToolCallMeta(
+      {
+        ...web,
+        status: "done",
+        webActivity: { state: "ok", bytesIn: 2048, bytesOut: 64 },
+      } as any,
+      0,
+    );
+    expect(ok).toContain("counted");
+    expect(ok).toContain("2.0 KB in");
+    expect(ok).toContain("64 B out");
+  });
+});
