@@ -231,7 +231,7 @@ export function appendAssistantContent(
   chunk: string,
 ): void {
   let buffer = (item.thinkPending ?? "") + chunk;
-  item.thinkPending = "";
+  delete item.thinkPending;
   const ensureReasoning = (active: boolean) => {
     if (!item.reasoning) {
       item.reasoning = { text: "", startAt: Date.now(), active };
@@ -244,7 +244,7 @@ export function appendAssistantContent(
       if (idx === -1) {
         const hold = partialTagSuffix(buffer, [THINK_CLOSE]);
         item.reasoning.text += buffer.slice(0, buffer.length - hold.length);
-        item.thinkPending = hold;
+        if (hold) item.thinkPending = hold; else delete item.thinkPending;
         return;
       }
       item.reasoning.text += buffer.slice(0, idx).trimEnd();
@@ -281,7 +281,7 @@ export function appendAssistantContent(
     if (item.message.content.length > 0 || visible.trim().length > 0) {
       item.message.content += visible;
     }
-    item.thinkPending = hold;
+    if (hold) item.thinkPending = hold; else delete item.thinkPending;
     return;
   }
 }
@@ -861,7 +861,7 @@ export const sessionSlice = createSlice({
               } else {
                 lastMessage.content += lastItem.thinkPending;
               }
-              lastItem.thinkPending = "";
+              delete lastItem.thinkPending;
             }
             if (lastItem.reasoning) {
               lastItem.reasoning.text = lastItem.reasoning.text.trim();
