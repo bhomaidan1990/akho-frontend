@@ -152,6 +152,33 @@ describe("selectActiveTools state gates", () => {
     ).map((tool) => tool.function.name);
     expect(withRef).toContain(BuiltInToolNames.ExpandToolOutput);
   });
+
+  it("offers only create_plan after the Plan investigation budget", () => {
+    const history = [
+      { message: { role: "user" } },
+      {
+        message: { role: "assistant" },
+        toolCallStates: Array.from({ length: 12 }, (_, i) => ({
+          toolCallId: String(i),
+        })),
+      },
+    ];
+    const names = select(
+      "plan",
+      false,
+      true,
+      [expandToolOutputTool],
+      {},
+      true,
+      {},
+      {},
+      undefined,
+      {},
+      {},
+      history,
+    ).map((tool) => tool.function.name);
+    expect(names).toEqual([BuiltInToolNames.CreatePlan]);
+  });
 });
 
 describe("selectActiveTools with MCP discovery", () => {

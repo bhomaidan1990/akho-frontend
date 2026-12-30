@@ -217,12 +217,31 @@ export const selectActiveTools = createSelector(
         return false;
       }
     };
-    return sentTools.filter(
+    const active = sentTools.filter(
       (tool) =>
         isToolAvailableInMode(tool, mode, toolModeAccess, {
           hasPlan: Boolean(plan),
         }) &&
         (!tool.uri?.startsWith("mcp://") || isActiveMcpTool(tool)),
     );
+    if (mode === "plan" && !plan) {
+      const items = history ?? [];
+      const inputIndex = items.findLastIndex(
+        (item: any) => item.message?.role === "user",
+      );
+      const used = items
+        .slice(inputIndex + 1)
+        .reduce(
+          (count: number, item: any) =>
+            count + (item.toolCallStates?.length ?? 0),
+          0,
+        );
+      if (used >= 12) {
+        return active.filter(
+          (tool) => tool.function.name === BuiltInToolNames.CreatePlan,
+        );
+      }
+    }
+    return active;
   },
 );
