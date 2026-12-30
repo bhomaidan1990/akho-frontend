@@ -5,6 +5,7 @@ import { createPlanTool } from "@akho/contracts/tools/definitions/createPlan";
 import { updatePlanTool } from "@akho/contracts/tools/definitions/updatePlan";
 import { searchMcpToolsTool } from "@akho/contracts/tools/definitions/searchMcpTools";
 import { readImageTool } from "@akho/contracts/tools/definitions/readImage";
+import { expandToolOutputTool } from "@akho/contracts/tools/definitions/expandToolOutput";
 
 import { directMcpToolsBudget, selectActiveTools } from "./selectActiveTools";
 
@@ -70,6 +71,7 @@ function select(
   contextLength?: number,
   toolGroupSettings: Record<string, string> = {},
   toolModeAccess: Record<string, string[]> = {},
+  history: any[] = [],
 ) {
   const chat = {
     title: "Local model",
@@ -79,7 +81,7 @@ function select(
     capabilities: { uploadImage: images },
   };
   return selectActiveTools({
-    session: { mode, plan: withPlan ? existingPlan : undefined },
+    session: { mode, plan: withPlan ? existingPlan : undefined, history },
     config: {
       config: {
         tools: [
@@ -114,6 +116,70 @@ function select(
     ui: { toolSettings, toolGroupSettings, toolModeAccess },
   } as any);
 }
+
+describe("selectActiveTools state gates", () => {
+  it("offers expand_tool_output only after a budgeted ref exists", () => {
+    const without = select("plan", true, true, [expandToolOutputTool]).map(
+      (tool) => tool.function.name,
+    );
+    expect(without).not.toContain(BuiltInToolNames.ExpandToolOutput);
+    const withRef = select(
+      "plan",
+      true,
+      true,
+      [expandToolOutputTool],
+      {},
+      true,
+      {},
+      {},
+      undefined,
+      {},
+      {},
+      [
+        {
+          toolCallStates: [
+            {
+              output: [
+                {
+                  content:
+                    'Full original: call expand_tool_output with ref "abc123".',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    ).map((tool) => tool.function.name);
+    expect(withRef).toContain(BuiltInToolNames.ExpandToolOutput);
+  });
+
+  it("offers only create_plan after the Plan investigation budget", () => {
+    const history = [
+      { message: { role: "user" } },
+      {
+        message: { role: "assistant" },
+        toolCallStates: Array.from({ length: 12 }, (_, i) => ({
+          toolCallId: String(i),
+        })),
+      },
+    ];
+    const names = select(
+      "plan",
+      false,
+      true,
+      [expandToolOutputTool],
+      {},
+      true,
+      {},
+      {},
+      undefined,
+      {},
+      {},
+      history,
+    ).map((tool) => tool.function.name);
+    expect(names).toEqual([BuiltInToolNames.CreatePlan]);
+  });
+});
 
 describe("selectActiveTools with MCP discovery", () => {
   it("sends a small MCP catalogue directly instead of the lookup tools", () => {

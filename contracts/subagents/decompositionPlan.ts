@@ -48,6 +48,27 @@ export const WRITE_CAPABILITIES = [
 ] as const;
 export type WriteCapability = (typeof WRITE_CAPABILITIES)[number];
 
+/** Safe defaults when a planner omits write metadata. Declaring these
+ * in a plan grants no permission: execution and Apply stay separate. */
+export const DEFAULT_WRITE_CAPABILITIES: readonly WriteCapability[] = [
+  "edit_file",
+];
+export const DEFAULT_WRITE_BUDGET = {
+  contextTokens: 12000,
+  toolCalls: 20,
+  timeSeconds: 300,
+} as const;
+
+/** Capability labels are future worker allowlist entries, not callable
+ * tools. Map the real Agent tool names a model may send by mistake. */
+export const WRITE_CAPABILITY_ALIASES: Record<string, WriteCapability> = {
+  create_new_file: "write_file",
+  edit_existing_file: "edit_file",
+  single_find_and_replace: "edit_file",
+  multi_edit: "edit_file",
+  rename_file: "edit_file",
+};
+
 const budgetSchema = z
   .object({
     contextTokens: z.number().int().min(0).max(200000),

@@ -2494,11 +2494,13 @@ describe("plan handover integration", () => {
     expect(session().userNotice?.message).toContain("not silently redispatched");
     expect(session().plan?.tasks[0].status).toBe("blocked");
   });
-  it("duplicate dispatch of same plan is rejected while running", async () => {
+  it("duplicate dispatch of same plan is ignored while running", async () => {
     const { session, start, store } = setup();
     const first = start();
-    await expect(store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap()).rejects.toThrow("already running");
-    expect(session().userNotice?.message).toContain("already running");
+    await expect(
+      store.dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true })).unwrap(),
+    ).resolves.toBeUndefined();
+    expect(session().userNotice?.message ?? "").not.toContain("already running");
     await first;
   });
   it("each sub-task gets a fresh window and provider token table, task 2 starts near seed", async () => {

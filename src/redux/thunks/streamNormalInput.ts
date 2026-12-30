@@ -105,7 +105,7 @@ import {
 } from "./readmeUpdate";
 import { streamResponseAfterToolCall } from "./streamResponseAfterToolCall";
 import { executeAutoApprovedToolCalls } from "./executeAutoApprovedToolCalls";
-import { planCorrection } from "../../util/planRetry";
+import { planCorrection, planHaltedAfterTools } from "../../util/planRetry";
 
 /**
  * Builds completion options with reasoning configuration based on session state and model capabilities.
@@ -1211,10 +1211,10 @@ export const streamNormalInput = createAsyncThunk<
       });
     };
     const previousCalls = selectCurrentToolCalls(state);
-    if (originalToolCalls.length === 0) {
+    const maybePlanCorrection = async (): Promise<boolean> => {
       const historyNow = getState().session.history;
       const correction = planCorrection({
-        mode: state.session.mode,
+        mode: getState().session.mode,
         question,
         assistantText: historyNow
           .slice(inputIndex + 1)
@@ -1228,25 +1228,28 @@ export const streamNormalInput = createAsyncThunk<
           .map((call) => call.toolCall.function.name),
         corrections: planCorrections,
       });
-      if (correction) {
-        dispatch(
-          setUserNotice({
-            message:
-              "Plan turn ended without a plan. Correction feedback was sent to the model.",
-            level: "warning",
+      if (!correction) return false;
+      dispatch(
+        setUserNotice({
+          message:
+            "Plan turn ended without a plan. Correction feedback was sent to the model.",
+          level: "warning",
+        }),
+      );
+      unwrapResult(
+        await dispatch(
+          streamNormalInput({
+            composerText,
+            depth: depth + 1,
+            parseCorrection: correction,
+            planCorrections: planCorrections + 1,
           }),
-        );
-        return unwrapResult(
-          await dispatch(
-            streamNormalInput({
-              composerText,
-              depth: depth + 1,
-              parseCorrection: correction,
-              planCorrections: planCorrections + 1,
-            }),
-          ),
-        );
-      }
+        ),
+      );
+      return true;
+    };
+    if (originalToolCalls.length === 0) {
+      if (await maybePlanCorrection()) return;
       dispatch(setInactive());
     } else if (
       previousCalls.length > 0 &&
@@ -1319,6 +1322,16 @@ export const streamNormalInput = createAsyncThunk<
             ),
           );
         }
+      }
+      if (
+        !suppressToolContinuation &&
+        planHaltedAfterTools(
+          getState().session.history.slice(inputIndex + 1),
+          originalToolCalls.map((call) => call.toolCallId),
+        ) &&
+        (await maybePlanCorrection())
+      ) {
+        return;
       }
     }
   },

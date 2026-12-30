@@ -2728,7 +2728,7 @@ async function runPlanImplementation(
 
 export const startPlanImplementation = createAsyncThunk<
   void,
-  { explicitRetry?: boolean } | undefined,
+  { explicitRetry?: boolean; silentDuplicate?: boolean } | undefined,
   ThunkApiType
 >(
   "session/startPlanImplementation",
@@ -2744,8 +2744,7 @@ export const startPlanImplementation = createAsyncThunk<
       throw new Error("No plan is loaded in this session.");
     }
     if (runningPlans.has(key)) {
-      // Dispatch guard preserved, but never silent: Resume and mode
-      // switch callers fire and forget, so the notice is the feedback.
+      if (arg?.silentDuplicate) return;
       dispatch(
         setUserNotice({
           message:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planCorrection } from "./planRetry";
+import { planCorrection, planHaltedAfterTools } from "./planRetry";
 
 const base = {
   mode: "plan",
@@ -31,5 +31,21 @@ describe("planCorrection", () => {
         assistantText: "I recommend option A. Should I use it?",
       }),
     ).toBeUndefined();
+  });
+});
+
+describe("planHaltedAfterTools", () => {
+  it("detects a halted tool turn and ignores a continued turn", () => {
+    const halted = [
+      { message: { role: "assistant" }, toolCallStates: [{ toolCallId: "a" }] },
+      { message: { role: "tool" } },
+    ];
+    expect(planHaltedAfterTools(halted, ["a"])).toBe(true);
+    expect(
+      planHaltedAfterTools(
+        [...halted, { message: { role: "assistant" }, toolCallStates: [] }],
+        ["a"],
+      ),
+    ).toBe(false);
   });
 });

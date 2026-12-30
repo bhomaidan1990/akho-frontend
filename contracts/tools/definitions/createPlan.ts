@@ -1,4 +1,9 @@
 import type { Tool } from "../..";
+import {
+  DEFAULT_WRITE_BUDGET,
+  DEFAULT_WRITE_CAPABILITIES,
+  WRITE_CAPABILITIES,
+} from "../../subagents/decompositionPlan";
 import { BUILT_IN_GROUP_NAME, BuiltInToolNames } from "../builtIn";
 
 export const createPlanTool: Tool = {
@@ -13,7 +18,7 @@ export const createPlanTool: Tool = {
   function: {
     name: BuiltInToolNames.CreatePlan,
     description:
-      'Create or replace the structured plan for the current conversation. Use this in Plan mode after inspecting the workspace. Always include a short non-empty title, objective, concise summary, ordered tasks, relevant file paths, risks and testing strategy. Use execution "research" for read-only fleet work, "write" only for implementation that must use an isolated Phase B worktree, and "agent" for ordinary fresh Agent-session work. A write task must declare minimum write_capabilities, risk and write_budget. Plan approval is not write approval or Apply approval: delegate_write asks separately, and every diff still requires explicit human Apply/Reject. This changes only the plan; it does not edit project files.',
+      'Create or replace the structured plan for the current conversation. Use this in Plan mode after inspecting the workspace. Always include a short non-empty title, objective, concise summary, ordered tasks, relevant file paths, risks and testing strategy. Use execution "research" for read-only fleet work, "write" only for implementation that must use an isolated Phase B worktree, and "agent" for ordinary fresh Agent-session work. For execution "write", include write_capabilities, risk, and write_budget when known; omitted values use safe defaults. write_capabilities are future worker allowlist labels, not callable tools: never call write_file, edit_file, or delete_file in Plan mode. create_plan itself writes the PLAN.md artifact, which is allowed in Plan mode; it does not edit project files. Plan approval is not write approval or Apply approval: delegate_write asks separately, and every diff still requires explicit human Apply/Reject.',
     parameters: {
       type: "object",
       required: ["title", "objective", "summary", "tasks"],
@@ -43,43 +48,57 @@ export const createPlanTool: Tool = {
               execution: {
                 type: "string",
                 enum: ["agent", "research", "write"],
+                default: "agent",
                 description:
                   'Execution policy: "research" for read-only inspection through the constrained fleet; "write" for implementation dispatched through isolated Phase B worktrees with separate approval and human Apply/Reject; "agent" for the normal fresh Agent-session path. Omit to use "agent".',
               },
               write_capabilities: {
                 type: "array",
+                minItems: 1,
+                maxItems: WRITE_CAPABILITIES.length,
+                uniqueItems: true,
+                default: [...DEFAULT_WRITE_CAPABILITIES],
                 items: {
                   type: "string",
-                  enum: ["write_file", "edit_file", "delete_file"],
+                  enum: [...WRITE_CAPABILITIES],
                 },
                 description:
-                  'Required when execution is "write". Use the minimum capabilities needed; the worker allowlist is enforced again in the isolated worktree.',
+                  'For execution "write": minimum future worker capabilities, for example ["edit_file"] or ["write_file", "edit_file"]. These are allowlist labels, not tools to call in Plan mode. Omit to use ["edit_file"]. The worker allowlist is enforced again in the isolated worktree.',
               },
               risk: {
                 type: "string",
                 enum: ["low", "normal", "high"],
-                description: 'Required when execution is "write".',
+                default: "normal",
+                description:
+                  'For execution "write". Omit to use "normal".',
               },
               write_budget: {
                 type: "object",
-                required: ["context_tokens", "tool_calls", "time_seconds"],
+                default: {
+                  context_tokens: DEFAULT_WRITE_BUDGET.contextTokens,
+                  tool_calls: DEFAULT_WRITE_BUDGET.toolCalls,
+                  time_seconds: DEFAULT_WRITE_BUDGET.timeSeconds,
+                },
                 description:
-                  'Required when execution is "write". Bounded per-task resource budget. Unknown cost does not bypass a configured cost cap.',
+                  'For execution "write": bounded per-task resource budget. Omit the whole object or any field to use defaults context_tokens 12000, tool_calls 20, time_seconds 300. Unknown cost does not bypass a configured cost cap.',
                 properties: {
                   context_tokens: {
                     type: "integer",
                     minimum: 1,
                     maximum: 200000,
+                    default: DEFAULT_WRITE_BUDGET.contextTokens,
                   },
                   tool_calls: {
                     type: "integer",
                     minimum: 1,
                     maximum: 100,
+                    default: DEFAULT_WRITE_BUDGET.toolCalls,
                   },
                   time_seconds: {
                     type: "integer",
                     minimum: 1,
                     maximum: 3600,
+                    default: DEFAULT_WRITE_BUDGET.timeSeconds,
                   },
                   cost_usd: {
                     type: "number",
@@ -158,7 +177,7 @@ export const createPlanTool: Tool = {
       ],
       [
         "tasks",
-        '[{"title":"Add plan model","description":"Persist plan metadata","files":["shared/index.ts"]}]',
+        '[{"title":"Add plan model","description":"Persist plan metadata","execution":"agent","files":["shared/index.ts"]},{"title":"Implement writer","description":"Make the scoped change in an isolated worktree","execution":"write","write_capabilities":["edit_file"],"risk":"normal","write_budget":{"context_tokens":12000,"tool_calls":20,"time_seconds":300}}]',
       ],
     ],
   },
