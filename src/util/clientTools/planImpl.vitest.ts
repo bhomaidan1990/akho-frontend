@@ -196,23 +196,25 @@ describe("buildPlanDocument", () => {
     ).toThrow(message);
   });
 
-  it("rejects write-only metadata on Agent and research tasks", () => {
+  it("repairs write metadata on Agent and research tasks to write execution", () => {
     for (const execution of ["agent", "research"]) {
-      expect(() =>
-        buildPlanDocument({
-          title: "Plan",
-          objective: "Objective",
-          summary: "Summary",
-          tasks: [
-            {
-              title: "Task",
-              description: "Do the task.",
-              execution,
-              write_capabilities: ["edit_file"],
-            },
-          ],
-        }),
-      ).toThrow(/only valid when .*execution is "write"/);
+      const plan = buildPlanDocument({
+        title: "Plan",
+        objective: "Objective",
+        summary: "Summary",
+        tasks: [
+          {
+            title: "Task",
+            description: "Do the task.",
+            execution,
+            write_capabilities: ["edit_file"],
+          },
+        ],
+      });
+      expect(plan.tasks[0]).toMatchObject({
+        execution: "write",
+        writeCapabilities: ["edit_file"],
+      });
     }
   });
 
