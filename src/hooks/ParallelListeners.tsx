@@ -37,7 +37,8 @@ import {
   dismissUserNoticeByDedupeKey,
   setUserNotice,
 } from "../redux/slices/sessionSlice";
-import { setTTSActive } from "../redux/slices/uiSlice";
+import { setDialogMessage, setShowDialog, setTTSActive } from "../redux/slices/uiSlice";
+import ConfirmationDialog from "../components/dialogs/ConfirmationDialog";
 
 import {
   modelSupportsImages,
@@ -395,6 +396,34 @@ function ParallelListeners() {
       }
     }
   }, [dispatch, mcpStatuses]);
+
+  useWebviewListener(
+    "host/requestContextGrowth",
+    async ({ request }) => {
+      const key = `akho.contextGrowth.${request.apiBase}.${request.model}`;
+      if (Number(localStorage.getItem(key) ?? 0) >= request.proposed) {
+        return true;
+      }
+      return new Promise<boolean>((resolve) => {
+        dispatch(
+          setDialogMessage(
+            <ConfirmationDialog
+              title="Increase model context?"
+              text={`${request.model} is loaded with ${request.current} tokens, this request needs about ${request.required}. Allow ${request.proposed} tokens? This uses more memory on the model server.`}
+              confirmText="Allow once"
+              onConfirm={() => {
+                localStorage.setItem(key, String(request.proposed));
+                resolve(true);
+              }}
+              onCancel={() => resolve(false)}
+            />,
+          ),
+        );
+        dispatch(setShowDialog(true));
+      });
+    },
+    [dispatch],
+  );
 
   useWebviewListener(
     "updateApplyState",
