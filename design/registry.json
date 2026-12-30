@@ -1,0 +1,4035 @@
+{
+  "approvedTargets": [
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "chat.composer.submit.running",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296db008976e",
+        "boardName": "C02 Chat, running, plan panel, queue and stop",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
+        "pageName": "05 Chat",
+        "sourceFingerprint": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406"
+      },
+      "reference": "design/reference/chat-composer-running-queue.png",
+      "referenceSha256": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "design.chat.decluttered",
+      "penpot": {
+        "boardId": "5c1990a8-cf87-4672-aa38-2f015219a255",
+        "boardName": "05 Chat Agent (decluttered)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "0db21696-39ba-8032-8009-2961612f77be",
+        "pageName": "00 Index and actual tokens",
+        "sourceFingerprint": "d8b70c135beef35179dbc1f1e458bdf5e396a0e633ac46c01e764f6a4ad3c6c2"
+      },
+      "reference": "design/reference/chat-agent-decluttered.png",
+      "referenceSha256": "d8b70c135beef35179dbc1f1e458bdf5e396a0e633ac46c01e764f6a4ad3c6c2",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "design.tokens.approved",
+      "penpot": {
+        "boardId": "15b09042-960a-4dab-9cbb-c92287c6cab5",
+        "boardName": "I01 Tokens (decluttered)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "0db21696-39ba-8032-8009-2961612f77be",
+        "pageName": "00 Index and actual tokens",
+        "sourceFingerprint": "7e44840b1b5caec126c85192a7fd1ca672f01fdaf0b79824f81f2c283739735f"
+      },
+      "reference": "design/reference/tokens-decluttered.png",
+      "referenceSha256": "7e44840b1b5caec126c85192a7fd1ca672f01fdaf0b79824f81f2c283739735f",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "component",
+      "viewport": {
+        "height": 1044,
+        "width": 1440
+      }
+    }
+  ],
+  "canonical": {
+    "inventory": [
+      {
+        "boardId": "5c1990a8-cf87-4672-aa38-2f015219a255",
+        "boardName": "05 Chat Agent (decluttered)",
+        "classification": "approved-target",
+        "designId": "design.chat.decluttered",
+        "entryRequired": true,
+        "owner": "frontend",
+        "pageName": "00 Index and actual tokens",
+        "referenceSha256": "d8b70c135beef35179dbc1f1e458bdf5e396a0e633ac46c01e764f6a4ad3c6c2",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "15b09042-960a-4dab-9cbb-c92287c6cab5",
+        "boardName": "I01 Tokens (decluttered)",
+        "classification": "approved-target",
+        "designId": "design.tokens.approved",
+        "entryRequired": true,
+        "owner": "frontend",
+        "pageName": "00 Index and actual tokens",
+        "referenceSha256": "7e44840b1b5caec126c85192a7fd1ca672f01fdaf0b79824f81f2c283739735f",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2965e92e6848",
+        "boardName": "W01 Welcome home, empty and offline states",
+        "classification": "as-built/reference",
+        "designId": "editor.welcome.emptyOffline",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "01 Welcome",
+        "referenceSha256": "3ccad49a71f00d9fad7e45df79b3631038312a1038348a741dbfacffaa5fef67",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2965f02339f8",
+        "boardName": "W02 Welcome, recent and online states, terminal hint attention",
+        "classification": "as-built/reference",
+        "designId": "editor.welcome.recentOnline",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "01 Welcome",
+        "referenceSha256": "a658316bf3e2bc5b9712d3f11654173e08e934952b66d905adbac10d827945e7",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2966fe07fc58",
+        "boardName": "S01 Workspace, empty editor, panel closed",
+        "classification": "as-built/reference",
+        "designId": "editor.shell.emptyPanelClosed",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "02 Shell workspace",
+        "referenceSha256": "fcec728244ead3900b02aadeb4fccac54e874143a56b3f809961a12abbf66099",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2967080c3b66",
+        "boardName": "S02 Workspace, Terminal panel open",
+        "classification": "as-built/reference",
+        "designId": "editor.shell.terminalPanel",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "02 Shell workspace",
+        "referenceSha256": "be66af784c75265da624633f47aad47c79995d7fd3a2735d89b8b12bc902c4e2",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296712c5f1be",
+        "boardName": "S03 Workspace, Logs panel open",
+        "classification": "as-built/reference",
+        "designId": "editor.shell.logsPanel",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "02 Shell workspace",
+        "referenceSha256": "20a6a65f066d3660a850b821d388d65e6d680d14af9d2122aa972e5642bc851e",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29662233c639",
+        "boardName": "E01 Editor tabs, review bar, Monaco",
+        "classification": "as-built/reference",
+        "designId": "editor.tabs.reviewMonaco",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "03 Editor",
+        "referenceSha256": "e27632ce4c64e7fc297dbd8d6387ec22921acacf8fec0104cf8760f190cb5d10",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2966335e23a2",
+        "boardName": "E02 Empty editor, MCP notice, gentle card",
+        "classification": "as-built/reference",
+        "designId": "editor.empty.mcpNotice",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "03 Editor",
+        "referenceSha256": "01a2bd58bee8dbd1ccfc7bcfaf4a86797a2a246a9c5258a08afd133ffd9c000a",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2966171de882",
+        "boardName": "E03 Plan Execution panel open",
+        "classification": "as-built/reference",
+        "designId": "editor.planExecution.panel",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "03 Editor",
+        "referenceSha256": "b1c87a214211215ee3a4d5894dfed1550e29225fa4b11cd3eccf6cc4bca21b94",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29666d312273",
+        "boardName": "T01 Settings, Models section",
+        "classification": "as-built/reference",
+        "designId": "settings.models",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "77e3965f66641a2e3d959ffc89f84959f3dffe42cad96c75aafb5f3d0ef5987e",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29667a9b83a2",
+        "boardName": "T02 Settings, Connect a provider form",
+        "classification": "as-built/reference",
+        "designId": "settings.providers.connectForm",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "4059efb3ca46a5bb6885a8a3bee13ed4b949018f4e9d13a4cdf38527627753b8",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296687d77268",
+        "boardName": "T03 Settings, General and Advanced",
+        "classification": "as-built/reference",
+        "designId": "settings.generalAdvanced",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "fba9189b889ce19d47e2e35d55eb5788469261aeeb254654105a475f78a350b8",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-298311932de4",
+        "boardName": "T04 Settings, Providers usage dashboard",
+        "classification": "as-built/reference",
+        "designId": "settings.providers.usageDashboard",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "48fad71e83bd3095f611053bb09b9ffdc259be80f050dc4c6e5aedd3d1bbb7fb",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29831b45aba5",
+        "boardName": "T05 Settings, Tools read and search policies",
+        "classification": "as-built/reference",
+        "designId": "settings.tools.readSearch",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "47deb4e84cf58ba5d8b0914549e84290865bf6fe3114c564699afb85715b907b",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29836e5e0de6",
+        "boardName": "T06 Settings, Tools make changes policies",
+        "classification": "as-built/reference",
+        "designId": "settings.tools.makeChanges",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "8d036d6c3ee89c004980b6ac1dd263848552539c26cf426afdc17555f02556d5",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29838e29c4b3",
+        "boardName": "T07 Settings, Web search engines and reader",
+        "classification": "as-built/reference",
+        "designId": "settings.webSearch",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "885357d957a0b37849edf0c23c5c23ee98bf497cc219cf2c28e5e26c9922e5b8",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29839fa17617",
+        "boardName": "T08 Settings, MCP servers presets",
+        "classification": "as-built/reference",
+        "designId": "settings.mcpServers.presets",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "bb459cda44a505ce43889eb8b32c3a7fa5ed8dae079abf66921a6f3a514e8d07",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2983c5da08c0",
+        "boardName": "T09 Settings, MCP server card trust tools add form",
+        "classification": "as-built/reference",
+        "designId": "settings.mcpServers.serverCard",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "6a6dda8503b5116bf214c507d50e2649d505b02bf855e00eded65048072c9aaf",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2983da5c17df",
+        "boardName": "T10 Settings, Rules and Prompts",
+        "classification": "as-built/reference",
+        "designId": "settings.rulesPrompts",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "a0297394efd7b50a935fe0fd56e91b2ad3481718ad45d2a670878f4bcb0e6c70",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2983e6a43d00",
+        "boardName": "T11 Settings, Memory scopes and facts",
+        "classification": "as-built/reference",
+        "designId": "settings.memory",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "4e38edf51abadaa53a46865e3ca58dfd50a9c6dee82a4ccfa2083dc0508210f2",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29842ae6fc24",
+        "boardName": "T12 Settings, Diagnostics monitoring repairs failures",
+        "classification": "as-built/reference",
+        "designId": "settings.diagnostics",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "b7fa78c244c2f6dd70fd6d23b4775bc22eb4905d4601a02ba602425a13c66289",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29843a2524c5",
+        "boardName": "T13 Settings, Permissions mode rules audit",
+        "classification": "as-built/reference",
+        "designId": "settings.permissions",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "f5a13349ccd5016bdc23ccb2cfac64343519465913aa03a9c6a94cbd358fb0a0",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-298448d78711",
+        "boardName": "T14 Settings, Context and indexing codebase search",
+        "classification": "as-built/reference",
+        "designId": "settings.indexing",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "24d69122584dd3c6f428382e231651fbba6f3fd4a0356e2feefd95f94935df5c",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2984624ef293",
+        "boardName": "T15 Settings, Appearance user settings chat autocomplete",
+        "classification": "as-built/reference",
+        "designId": "settings.appearance",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "0b59d1aec079e5c814d9ab75143be265a1c81ec056ba2f267efa3db041f6aad2",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29847496548b",
+        "boardName": "T16 Settings, Experimental orchestration",
+        "classification": "as-built/reference",
+        "designId": "settings.experimental",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "af2d2aa4620ecca5771118ad2d814ff99cf8390c2cdca973401adf6eb0092ef2",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29848952e6b4",
+        "boardName": "T17 Settings, Models tab chat roles custom provider",
+        "classification": "as-built/reference",
+        "designId": "settings.models.rolesCustomProvider",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "918251d257a4976b19fdaed8db1d04a5e431ef8a1de4c0582de677863b8f1931",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2984a80b620f",
+        "boardName": "T18 Settings, Configs profiles list",
+        "classification": "as-built/reference",
+        "designId": "settings.configs",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "1a7a25001e9d897a834af2330bf215ebf4809a8e6e1306f06196f51c46398416",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2984b36e185d",
+        "boardName": "T19 Settings, Help Center shortcuts",
+        "classification": "as-built/reference",
+        "designId": "settings.help",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "04 Settings (shell)",
+        "referenceSha256": "4a6b908963c98dfe60ce813a2c58a26b17f64b6729b4a76c77f54dce1bb7cfe8",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296dacc5a8b3",
+        "boardName": "C01 Chat, empty, starters, composer idle",
+        "classification": "as-built/reference",
+        "designId": "chat.empty.starters.composerIdle",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "05 Chat",
+        "referenceSha256": "c32a7a51745b5eabb59e35abeb4aba45edc1a3f47f4a921f069eec0a4c4e4aab",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296db008976e",
+        "boardName": "C02 Chat, running, plan panel, queue and stop",
+        "classification": "approved-target",
+        "designId": "chat.composer.submit.running",
+        "entryRequired": true,
+        "owner": "frontend",
+        "pageName": "05 Chat",
+        "referenceSha256": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296db60dd220",
+        "boardName": "C03 Composer, toolbar, mode model context states",
+        "classification": "as-built/reference",
+        "designId": "chat.composer.toolbar.states",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "05 Chat",
+        "referenceSha256": "7c22fee652c43306e55e8bc5cfc59a3c4fd7685dfbc285f13c53821e1799adca",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296c0af082f6",
+        "boardName": "H01 History, search, groups, hover actions",
+        "classification": "as-built/reference",
+        "designId": "history.list",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "06 Chat config and history",
+        "referenceSha256": "6b745c210be049f328aa115a02d6572174e69bee5cb2225ff4defaf19408ccd5",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296c0e7df400",
+        "boardName": "H02 Chat config, tabs and sections (desktop settings overlay)",
+        "classification": "as-built/reference",
+        "designId": "config.chatTabs.sections",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "06 Chat config and history",
+        "referenceSha256": "e4247f6acc1bfef41b777af48307f705c8c157ec246668e6c455c45529401aa6",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296c16f4887e",
+        "boardName": "H03 Dashboard, stats and dialogs",
+        "classification": "as-built/reference",
+        "designId": "dashboard.stats",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "06 Chat config and history",
+        "referenceSha256": "a8f23f97b38f792addb653f36357b6ed03a1bdfdea6efbbafdaa7c502c10e45a",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296bfb414386",
+        "boardName": "search commands",
+        "classification": "as-built/reference",
+        "designId": null,
+        "entryRequired": false,
+        "owner": "unregistered",
+        "pageName": "06 Chat config and history",
+        "referenceSha256": null,
+        "required": true,
+        "status": "skipped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296748e9ce2d",
+        "boardName": "M01 Command palette over workspace",
+        "classification": "as-built/reference",
+        "designId": null,
+        "entryRequired": false,
+        "owner": "unregistered",
+        "pageName": "07 Menus dialogs popups",
+        "referenceSha256": null,
+        "required": true,
+        "status": "skipped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296752aa537f",
+        "boardName": "M02 Native menus, labels from code",
+        "classification": "as-built/reference",
+        "designId": null,
+        "entryRequired": false,
+        "owner": "unregistered",
+        "pageName": "07 Menus dialogs popups",
+        "referenceSha256": null,
+        "required": true,
+        "status": "skipped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296dfec42415",
+        "boardName": "M03 Composer menus, mode model slash mention",
+        "classification": "as-built/reference",
+        "designId": "menus.composer.modeModelSlash",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "07 Menus dialogs popups",
+        "referenceSha256": "cf83961a67317e0dcf21ef300135c9420b0347aa3ee59b88ffd38f6ccb3f6eba",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296d26b0915e",
+        "boardName": "B01 Behavior, shell and editor (actual)",
+        "classification": "behavior-spec",
+        "designId": "behavior.appendix.shellEditor",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "referenceSha256": "396e0d933b8584ccde5aa400ce8231b2dfaff100a15bc2b901425d64254b6148",
+        "required": true,
+        "status": "skipped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296d2a768d96",
+        "boardName": "B02 Behavior, editor panel and palette (actual)",
+        "classification": "behavior-spec",
+        "designId": "behavior.appendix.editorPanelPalette",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "referenceSha256": "24be730bcb788f1d12d8ce57d3efdbb4bce33df34380aae3a9c40d81e348f620",
+        "required": true,
+        "status": "skipped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296d2e6e1718",
+        "boardName": "B03 Behavior, chat composer and plan (actual)",
+        "classification": "behavior-spec",
+        "designId": "behavior.appendix.chatComposerPlan",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "referenceSha256": "9ff1697c6e63fd505e4df2ccd6677e28ed4bdf05ad4ac424353edb6c540e57f2",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296d39277119",
+        "boardName": "B04 Behavior, config history dialogs (actual)",
+        "classification": "behavior-spec",
+        "designId": "behavior.appendix.configHistoryDialogs",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "referenceSha256": "cf94a8f8ff50471febcc2782f44e455e4bf80445648adb1bed9c79fd112a8b30",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2985bb68f8ec",
+        "boardName": "F01 Behavior flows, shell explorer editor save",
+        "classification": "behavior-spec",
+        "designId": "behavior.shellExplorerEditorSave",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "09 Behavior flows (app, actual)",
+        "referenceSha256": "09eadff4808de3978e5b20cd870e201514a66b2b95ddad4eac156ffadc0d7cee",
+        "required": true,
+        "status": "skipped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2985c43f2b5e",
+        "boardName": "F02 Behavior flows, bottom panel terminal logs palette",
+        "classification": "behavior-spec",
+        "designId": "behavior.bottomPanelTerminalLogsPalette",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "09 Behavior flows (app, actual)",
+        "referenceSha256": "28bf306096633f3ae0ae5dd625aba4c366ac9a61e09b6af0df0a700600069efc",
+        "required": true,
+        "status": "skipped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2985de457313",
+        "boardName": "F03 Behavior flows, chat send queue stop mode",
+        "classification": "behavior-spec",
+        "designId": "behavior.chatSendQueueStopMode",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "09 Behavior flows (app, actual)",
+        "referenceSha256": "a8874ed52ddc8b7963f8b9c4e9de442668808e6e55886dfb64fc27ab3beae71d",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2985eba2b725",
+        "boardName": "F04 Behavior flows, plan manual start tasks validation",
+        "classification": "behavior-spec",
+        "designId": "behavior.planManualStartValidation",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "09 Behavior flows (app, actual)",
+        "referenceSha256": "ed6d548afabe66998e11837926e5d3d9589f3098860aa83fc76d86eaf3385fa2",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-298607b348bd",
+        "boardName": "F05 Behavior flows, approvals permissions MCP trust",
+        "classification": "behavior-spec",
+        "designId": "behavior.approvalsPermissionsMcpTrust",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "09 Behavior flows (app, actual)",
+        "referenceSha256": "5655313ab7642c29e0c67ab88cd6e99d3bb787c22e8497dab75d8beedd2795e0",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29861388927b",
+        "boardName": "F06 Behavior flows, model settings history dialogs",
+        "classification": "behavior-spec",
+        "designId": "behavior.modelSettingsHistoryDialogs",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "09 Behavior flows (app, actual)",
+        "referenceSha256": "3ad606ebac224c6d8dea6a23cfcdb1013b1dd62e6b3ad034e1d0287d7816734b",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2986b0b0a490",
+        "boardName": "X01 Editor extras, preview autocomplete binary",
+        "classification": "missing-surface",
+        "designId": "editor.extras.previewAutocompleteBinary",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "73910d92d35645202edbdb93f6858ed1211de92fb8fcce5468e94fb4517f0240",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2986b3c03d49",
+        "boardName": "X02 Notices banners gentle cards",
+        "classification": "as-built/reference",
+        "designId": "missing.notices.gentleCards",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "98ba597eb69ec3672d849bf194901c0ccaf379b83536ae7dea46c24e16a89945",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2986c119a500",
+        "boardName": "X03 Bottom panel states terminal logs plan",
+        "classification": "as-built/reference",
+        "designId": "missing.bottomPanel.planPanel",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "9e18f75775edd95160cc67f0062e05e9ffd988386c30c264e2c7d2b2d1a9a578",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2986c4c7e7e7",
+        "boardName": "X04 Chat chrome thread states",
+        "classification": "as-built/reference",
+        "designId": "missing.chatChrome.threadStates",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "bbf19de8ccb66bef4a9a2de84ea848924011f027183aec4f22b6ca2de452d281",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2986d1e5f222",
+        "boardName": "X05 Dialogs confirmation error feedback",
+        "classification": "as-built/reference",
+        "designId": "missing.dialogs.confirmationErrorFeedback",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "28506b19ab99a0e37afa43417615f65404745f7d794846aec37e7d333170593c",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2986e8238c79",
+        "boardName": "X06 Changes review edited files diff",
+        "classification": "as-built/reference",
+        "designId": "missing.changesReview.editedFilesDiff",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "2971b4924327e14d6df6fb07284c6ebf722df166da20c5cc5c14a044a0b15832",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29870a1a9cf7",
+        "boardName": "X07 Composer extras tool rail status row queue",
+        "classification": "as-built/reference",
+        "designId": "missing.composerExtras.toolRailStatus",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "e4dc76c9bf73ef1b9d55739f8c5d4dd0d98179b0c0510a5c696e83ab2a35574a",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-29872d581089",
+        "boardName": "X08 Native menus browser extension bridge",
+        "classification": "missing-surface",
+        "designId": "missing.nativeMenus.extensionBridge",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "2971054f47d0f18d298e039d85fa7b49ac0547dea61ac1b2a1102f78a86c7f07",
+        "required": true,
+        "status": "deferred"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-298787e3dc50",
+        "boardName": "X09 Tool call rows approval terminal code block",
+        "classification": "as-built/reference",
+        "designId": "missing.toolCallRows.approvalTerminalCode",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "50d768f02fa3ad3638f57811a4558250f4009dfdac10850358d53c753d105161",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2987a4869463",
+        "boardName": "X10 Workers delegate write recovered runs",
+        "classification": "as-built/reference",
+        "designId": "missing.workers.delegateRecovered",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "e803ea10e62de14448a6289cedad55823aae84ccdd56184c92c54e07669cf925",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2987d63550da",
+        "boardName": "X11 Computer control consent banner states",
+        "classification": "missing-surface",
+        "designId": "missing.computerControl.consent",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "bd67564996402cb6ef031aa3e6b491711ac6c039ce86f28c4baed0f4bd0101e1",
+        "required": true,
+        "status": "dropped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2987db557ece",
+        "boardName": "X12 Context X-Ray run details strip",
+        "classification": "as-built/reference",
+        "designId": "missing.contextXray.runDetails",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "4c68caf71ac490356fab37423480a8061f001508465a784a5c27653e37949e27",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2987ed5ea9f2",
+        "boardName": "X13 Stats analytics tokens tables",
+        "classification": "as-built/reference",
+        "designId": "missing.stats.analytics",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "ea145c23263d297b0c1c2ed91fa6312ff3715515f9d05a556a4ef62d1169badf",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-2987f05bd361",
+        "boardName": "X14 Onboarding add model memory suggestions",
+        "classification": "as-built/reference",
+        "designId": "missing.onboarding.addModelMemory",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "10 Missing surfaces (actual)",
+        "referenceSha256": "7a0bc156ff992fdf956a030aa93db68b3f0a95796709b18ab80557d8a5beec2f",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "e4839f88-85e6-8032-8009-2ac52364db53",
+        "boardName": "A01 Main workspace improved (proposal)",
+        "classification": "proposed",
+        "designId": "activity.a01.mainWorkspace",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "11 Activity and Git proposal 2026-12-28",
+        "referenceSha256": "faf63d885c35d89392ecab9249f28caeb638fb4860f918f756ebd1ef61e89284",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "e4839f88-85e6-8032-8009-2ac525b7610d",
+        "boardName": "A02 Generic states (proposal)",
+        "classification": "proposed",
+        "designId": "activity.a02.genericStates",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "11 Activity and Git proposal 2026-12-28",
+        "referenceSha256": "2c463eec01d6baefea2b46a6f1c3576fba57c9af68e8807b6664c32973d7941a",
+        "required": true,
+        "status": "mapped"
+      },
+      {
+        "boardId": "e4839f88-85e6-8032-8009-2ac528b28a22",
+        "boardName": "A03 Placement and behavior (proposal)",
+        "classification": "missing-surface",
+        "designId": "activity.a03.placementBehavior",
+        "entryRequired": false,
+        "owner": "frontend",
+        "pageName": "11 Activity and Git proposal 2026-12-28",
+        "referenceSha256": "bcc11805b3290e53083ac269301c4f68a9a47dcf0c0467b1ddd81c3b11138309",
+        "required": true,
+        "status": "dropped"
+      },
+      {
+        "boardId": "e4839f88-85e6-8032-8009-2ac52b308d26",
+        "boardName": "G01 Git integration in editor (proposal)",
+        "classification": "proposed",
+        "designId": "editor.git.sourceControl",
+        "entryRequired": true,
+        "owner": "editor",
+        "pageName": "11 Activity and Git proposal 2026-12-28",
+        "referenceSha256": "02aa119c5c205a6b89d52f8911ae708bdaab09d9942f5b48bbde194461d28455",
+        "required": true,
+        "status": "mapped"
+      }
+    ],
+    "owner": "akho-frontend",
+    "penpot": {
+      "boardCount": 67,
+      "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+      "fileName": "Continue_fixed",
+      "fileRevision": 90,
+      "freshness": "live bridge export-shape sha256 compared for every mapped board; C03 reference refreshed from Penpot export",
+      "verifiedAt": "2026-12-30"
+    }
+  },
+  "coverageInventory": {
+    "totalRootChildren": 67,
+    "unregisteredDispositions": [
+      {
+        "boardId": "338b56b2-071b-806c-8009-296748e9ce2d",
+        "boardName": "M01 Command palette over workspace",
+        "classification": "as-built/reference",
+        "pageName": "07 Menus dialogs popups",
+        "reason": "desktop shell surface, no frontend mount",
+        "runtime": "electron",
+        "status": "skipped",
+        "unitType": "component"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296752aa537f",
+        "boardName": "M02 Native menus, labels from code",
+        "classification": "as-built/reference",
+        "pageName": "07 Menus dialogs popups",
+        "reason": "Electron native menus dropped in split",
+        "runtime": "electron",
+        "status": "skipped",
+        "unitType": "component"
+      },
+      {
+        "boardId": "338b56b2-071b-806c-8009-296bfb414386",
+        "boardName": "search commands",
+        "classification": "as-built/reference",
+        "pageName": "06 Chat config and history",
+        "reason": "stray text shape, not a board",
+        "runtime": "renderer",
+        "status": "skipped",
+        "unitType": "component"
+      }
+    ]
+  },
+  "entries": [
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "approved-target",
+      "codeChecks": [
+        "h-8",
+        "min-w-[92px]",
+        "rounded-full",
+        "bg-[#128663]",
+        "Queue follow-up",
+        "queue-count-badge"
+      ],
+      "component": "src/components/mainInput/InputToolbar.tsx",
+      "designId": "chat.composer.submit.running",
+      "domAnchor": "data-testid=\"submit-input-button\"",
+      "geometry": {
+        "stopPill": {
+          "borderRadius": 14,
+          "height": 28,
+          "width": 80,
+          "x": 1332,
+          "y": 660
+        },
+        "submitPill": {
+          "borderRadius": 16,
+          "height": 32,
+          "width": 104,
+          "x": 1306,
+          "y": 772
+        }
+      },
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296db008976e",
+        "boardName": "C02 Chat, running, plan panel, queue and stop",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
+        "pageName": "05 Chat",
+        "sourceFingerprint": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406"
+      },
+      "reference": "design/reference/chat-composer-running-queue.png",
+      "referenceSha256": "79493818fe5cb2d8dd885d5a55ff6ae032ebda3f3ff5d1b9d2f4567ec21eb406",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "states": [
+        "idle-send",
+        "running-queue",
+        "running-queue-count-2",
+        "empty-draft-disabled"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "src/components/mainInput/InputToolbar.design.test.tsx",
+      "theme": "dark",
+      "tokens": {
+        "accent": "#2fbf8f",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "typography": {
+        "fontFamily": "Inter",
+        "fontSize": 12,
+        "fontWeight": 600
+      },
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "visual": {
+        "mask": [
+          {
+            "height": 32,
+            "reason": "queue count badge value differs between Penpot state and mock state",
+            "width": 28,
+            "x": 76,
+            "y": 0
+          }
+        ],
+        "maxDiffRatio": 0.25,
+        "provenance": "C02 Penpot export crop, submit pill geometry from registry, measured clean ratio 0.198 on 2026-12-29, tolerance 0.25, secondary to geometry token state axe",
+        "region": {
+          "height": 32,
+          "width": 104,
+          "x": 1306,
+          "y": 772
+        }
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"chat-main\""
+      ],
+      "component": "src/pages/gui/index.tsx",
+      "designId": "chat.empty.starters.composerIdle",
+      "domAnchor": "data-testid=\"chat-main\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296dacc5a8b3",
+        "boardName": "C01 Chat, empty, starters, composer idle",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
+        "pageName": "05 Chat",
+        "sourceFingerprint": "c32a7a51745b5eabb59e35abeb4aba45edc1a3f47f4a921f069eec0a4c4e4aab"
+      },
+      "reference": "design/reference/chat-idle-empty.png",
+      "referenceSha256": "c32a7a51745b5eabb59e35abeb4aba45edc1a3f47f4a921f069eec0a4c4e4aab",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "idle-empty"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Models\""
+      ],
+      "component": "src/pages/config/sections/ModelsSection.tsx",
+      "designId": "settings.models",
+      "domAnchor": "title=\"Models\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29666d312273",
+        "boardName": "T01 Settings, Models section",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "77e3965f66641a2e3d959ffc89f84959f3dffe42cad96c75aafb5f3d0ef5987e"
+      },
+      "reference": "design/reference/settings-models.png",
+      "referenceSha256": "77e3965f66641a2e3d959ffc89f84959f3dffe42cad96c75aafb5f3d0ef5987e",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"MCP Servers\"",
+        "Add server"
+      ],
+      "component": "src/pages/config/sections/McpSection.tsx",
+      "designId": "settings.mcpServers.presets",
+      "domAnchor": "title=\"MCP Servers\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29839fa17617",
+        "boardName": "T08 Settings, MCP servers presets",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "bb459cda44a505ce43889eb8b32c3a7fa5ed8dae079abf66921a6f3a514e8d07"
+      },
+      "reference": "design/reference/settings-mcp-servers.png",
+      "referenceSha256": "bb459cda44a505ce43889eb8b32c3a7fa5ed8dae079abf66921a6f3a514e8d07",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "presets"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"history-new-chat\"",
+        "History"
+      ],
+      "component": "src/pages/history/index.tsx",
+      "designId": "history.list",
+      "domAnchor": "data-testid=\"history-new-chat\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296c0af082f6",
+        "boardName": "H01 History, search, groups, hover actions",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd46d8a",
+        "pageName": "06 Chat config and history",
+        "sourceFingerprint": "6b745c210be049f328aa115a02d6572174e69bee5cb2225ff4defaf19408ccd5"
+      },
+      "reference": "design/reference/history.png",
+      "referenceSha256": "6b745c210be049f328aa115a02d6572174e69bee5cb2225ff4defaf19408ccd5",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "empty-list"
+      ],
+      "status": "mapped",
+      "surface": "history",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"dashboard-main\"",
+        "Dashboard"
+      ],
+      "component": "src/pages/dashboard.tsx",
+      "designId": "dashboard.stats",
+      "domAnchor": "data-testid=\"dashboard-main\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296c16f4887e",
+        "boardName": "H03 Dashboard, stats and dialogs",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd46d8a",
+        "pageName": "06 Chat config and history",
+        "sourceFingerprint": "a8f23f97b38f792addb653f36357b6ed03a1bdfdea6efbbafdaa7c502c10e45a"
+      },
+      "reference": "design/reference/dashboard.png",
+      "referenceSha256": "a8f23f97b38f792addb653f36357b6ed03a1bdfdea6efbbafdaa7c502c10e45a",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "dashboard",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Custom OpenAI-compatible provider"
+      ],
+      "component": "src/pages/config/sections/CustomProviderSection.tsx",
+      "designId": "settings.providers.connectForm",
+      "domAnchor": "Custom OpenAI-compatible provider",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29667a9b83a2",
+        "boardName": "T02 Settings, Connect a provider form",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "4059efb3ca46a5bb6885a8a3bee13ed4b949018f4e9d13a4cdf38527627753b8"
+      },
+      "reference": "design/reference/settings-providers-connect.png",
+      "referenceSha256": "4059efb3ca46a5bb6885a8a3bee13ed4b949018f4e9d13a4cdf38527627753b8",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"User Settings\""
+      ],
+      "component": "src/pages/config/sections/UserSettingsSection.tsx",
+      "designId": "settings.generalAdvanced",
+      "domAnchor": "title=\"User Settings\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296687d77268",
+        "boardName": "T03 Settings, General and Advanced",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "fba9189b889ce19d47e2e35d55eb5788469261aeeb254654105a475f78a350b8"
+      },
+      "reference": "design/reference/settings-general-advanced.png",
+      "referenceSha256": "fba9189b889ce19d47e2e35d55eb5788469261aeeb254654105a475f78a350b8",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Providers\""
+      ],
+      "component": "src/pages/config/sections/providers/ProvidersSection.tsx",
+      "designId": "settings.providers.usageDashboard",
+      "domAnchor": "title=\"Providers\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298311932de4",
+        "boardName": "T04 Settings, Providers usage dashboard",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "48fad71e83bd3095f611053bb09b9ffdc259be80f050dc4c6e5aedd3d1bbb7fb"
+      },
+      "reference": "design/reference/settings-providers-usage.png",
+      "referenceSha256": "48fad71e83bd3095f611053bb09b9ffdc259be80f050dc4c6e5aedd3d1bbb7fb",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Read and search"
+      ],
+      "component": "src/pages/config/sections/ToolsSection.tsx",
+      "designId": "settings.tools.readSearch",
+      "domAnchor": "Read and search",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29831b45aba5",
+        "boardName": "T05 Settings, Tools read and search policies",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "47deb4e84cf58ba5d8b0914549e84290865bf6fe3114c564699afb85715b907b"
+      },
+      "reference": "design/reference/settings-tools-read-search.png",
+      "referenceSha256": "47deb4e84cf58ba5d8b0914549e84290865bf6fe3114c564699afb85715b907b",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Make changes"
+      ],
+      "component": "src/pages/config/sections/ToolsSection.tsx",
+      "designId": "settings.tools.makeChanges",
+      "domAnchor": "Make changes",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29836e5e0de6",
+        "boardName": "T06 Settings, Tools make changes policies",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "8d036d6c3ee89c004980b6ac1dd263848552539c26cf426afdc17555f02556d5"
+      },
+      "reference": "design/reference/settings-tools-make-changes.png",
+      "referenceSha256": "8d036d6c3ee89c004980b6ac1dd263848552539c26cf426afdc17555f02556d5",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Web search\""
+      ],
+      "component": "src/pages/config/sections/WebSearchSection.tsx",
+      "designId": "settings.webSearch",
+      "domAnchor": "title=\"Web search\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29838e29c4b3",
+        "boardName": "T07 Settings, Web search engines and reader",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "885357d957a0b37849edf0c23c5c23ee98bf497cc219cf2c28e5e26c9922e5b8"
+      },
+      "reference": "design/reference/settings-web-search.png",
+      "referenceSha256": "885357d957a0b37849edf0c23c5c23ee98bf497cc219cf2c28e5e26c9922e5b8",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Add server"
+      ],
+      "component": "src/pages/config/sections/McpSection.tsx",
+      "designId": "settings.mcpServers.serverCard",
+      "domAnchor": "Add server",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2983c5da08c0",
+        "boardName": "T09 Settings, MCP server card trust tools add form",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "6a6dda8503b5116bf214c507d50e2649d505b02bf855e00eded65048072c9aaf"
+      },
+      "reference": "design/reference/settings-mcp-server-card.png",
+      "referenceSha256": "6a6dda8503b5116bf214c507d50e2649d505b02bf855e00eded65048072c9aaf",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Rules\""
+      ],
+      "component": "src/pages/config/sections/RulesSection.tsx",
+      "designId": "settings.rulesPrompts",
+      "domAnchor": "title=\"Rules\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2983da5c17df",
+        "boardName": "T10 Settings, Rules and Prompts",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "a0297394efd7b50a935fe0fd56e91b2ad3481718ad45d2a670878f4bcb0e6c70"
+      },
+      "reference": "design/reference/settings-rules-prompts.png",
+      "referenceSha256": "a0297394efd7b50a935fe0fd56e91b2ad3481718ad45d2a670878f4bcb0e6c70",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Memory\""
+      ],
+      "component": "src/pages/config/sections/MemorySection.tsx",
+      "designId": "settings.memory",
+      "domAnchor": "title=\"Memory\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2983e6a43d00",
+        "boardName": "T11 Settings, Memory scopes and facts",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "4e38edf51abadaa53a46865e3ca58dfd50a9c6dee82a4ccfa2083dc0508210f2"
+      },
+      "reference": "design/reference/settings-memory.png",
+      "referenceSha256": "4e38edf51abadaa53a46865e3ca58dfd50a9c6dee82a4ccfa2083dc0508210f2",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Diagnostics\""
+      ],
+      "component": "src/pages/config/sections/DiagnosticsSection.tsx",
+      "designId": "settings.diagnostics",
+      "domAnchor": "title=\"Diagnostics\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29842ae6fc24",
+        "boardName": "T12 Settings, Diagnostics monitoring repairs failures",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "b7fa78c244c2f6dd70fd6d23b4775bc22eb4905d4601a02ba602425a13c66289"
+      },
+      "reference": "design/reference/settings-diagnostics.png",
+      "referenceSha256": "b7fa78c244c2f6dd70fd6d23b4775bc22eb4905d4601a02ba602425a13c66289",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Permissions\""
+      ],
+      "component": "src/pages/config/sections/PermissionsSection.tsx",
+      "designId": "settings.permissions",
+      "domAnchor": "title=\"Permissions\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29843a2524c5",
+        "boardName": "T13 Settings, Permissions mode rules audit",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "f5a13349ccd5016bdc23ccb2cfac64343519465913aa03a9c6a94cbd358fb0a0"
+      },
+      "reference": "design/reference/settings-permissions.png",
+      "referenceSha256": "f5a13349ccd5016bdc23ccb2cfac64343519465913aa03a9c6a94cbd358fb0a0",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Codebase search\""
+      ],
+      "component": "src/pages/config/sections/IndexingSettingsSection.tsx",
+      "designId": "settings.indexing",
+      "domAnchor": "title=\"Codebase search\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298448d78711",
+        "boardName": "T14 Settings, Context and indexing codebase search",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "24d69122584dd3c6f428382e231651fbba6f3fd4a0356e2feefd95f94935df5c"
+      },
+      "reference": "design/reference/settings-indexing.png",
+      "referenceSha256": "24d69122584dd3c6f428382e231651fbba6f3fd4a0356e2feefd95f94935df5c",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Appearance\""
+      ],
+      "component": "src/pages/config/sections/UserSettingsSection.tsx",
+      "designId": "settings.appearance",
+      "domAnchor": "title=\"Appearance\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2984624ef293",
+        "boardName": "T15 Settings, Appearance user settings chat autocomplete",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "0b59d1aec079e5c814d9ab75143be265a1c81ec056ba2f267efa3db041f6aad2"
+      },
+      "reference": "design/reference/settings-appearance.png",
+      "referenceSha256": "0b59d1aec079e5c814d9ab75143be265a1c81ec056ba2f267efa3db041f6aad2",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Experimental\""
+      ],
+      "component": "src/pages/config/sections/UserSettingsSection.tsx",
+      "designId": "settings.experimental",
+      "domAnchor": "title=\"Experimental\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29847496548b",
+        "boardName": "T16 Settings, Experimental orchestration",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "af2d2aa4620ecca5771118ad2d814ff99cf8390c2cdca973401adf6eb0092ef2"
+      },
+      "reference": "design/reference/settings-experimental.png",
+      "referenceSha256": "af2d2aa4620ecca5771118ad2d814ff99cf8390c2cdca973401adf6eb0092ef2",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Additional model roles"
+      ],
+      "component": "src/pages/config/sections/ModelsSection.tsx",
+      "designId": "settings.models.rolesCustomProvider",
+      "domAnchor": "Additional model roles",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29848952e6b4",
+        "boardName": "T17 Settings, Models tab chat roles custom provider",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "918251d257a4976b19fdaed8db1d04a5e431ef8a1de4c0582de677863b8f1931"
+      },
+      "reference": "design/reference/settings-models-roles-custom-provider.png",
+      "referenceSha256": "918251d257a4976b19fdaed8db1d04a5e431ef8a1de4c0582de677863b8f1931",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Configs\""
+      ],
+      "component": "src/pages/config/sections/ConfigsSection.tsx",
+      "designId": "settings.configs",
+      "domAnchor": "title=\"Configs\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2984a80b620f",
+        "boardName": "T18 Settings, Configs profiles list",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "1a7a25001e9d897a834af2330bf215ebf4809a8e6e1306f06196f51c46398416"
+      },
+      "reference": "design/reference/settings-configs.png",
+      "referenceSha256": "1a7a25001e9d897a834af2330bf215ebf4809a8e6e1306f06196f51c46398416",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "title=\"Help Center\""
+      ],
+      "component": "src/pages/config/sections/HelpSection.tsx",
+      "designId": "settings.help",
+      "domAnchor": "title=\"Help Center\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2984b36e185d",
+        "boardName": "T19 Settings, Help Center shortcuts",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd18b94",
+        "pageName": "04 Settings (shell)",
+        "sourceFingerprint": "4a6b908963c98dfe60ce813a2c58a26b17f64b6729b4a76c77f54dce1bb7cfe8"
+      },
+      "reference": "design/reference/settings-help.png",
+      "referenceSha256": "4a6b908963c98dfe60ce813a2c58a26b17f64b6729b4a76c77f54dce1bb7cfe8",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "default"
+      ],
+      "status": "mapped",
+      "surface": "settings",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "ModeSelect",
+        "ModelSelect",
+        "ContextStatus",
+        "bg-[#128663]"
+      ],
+      "component": "src/components/mainInput/InputToolbar.tsx",
+      "designId": "chat.composer.toolbar.states",
+      "domAnchor": "data-testid=\"submit-input-button\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296db60dd220",
+        "boardName": "C03 Composer, toolbar, mode model context states",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd2b562",
+        "pageName": "05 Chat",
+        "sourceFingerprint": "7c22fee652c43306e55e8bc5cfc59a3c4fd7685dfbc285f13c53821e1799adca"
+      },
+      "reference": "design/reference/chat-composer-toolbar-states.png",
+      "referenceSha256": "7c22fee652c43306e55e8bc5cfc59a3c4fd7685dfbc285f13c53821e1799adca",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "idle-empty-disabled",
+        "idle-text-send",
+        "mode-model-context-visible"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "mode: read-only tools only; shell and write tools disabled",
+        "Plan mode",
+        "Agent mode",
+        "for next mode"
+      ],
+      "component": "src/components/ModeSelect/ModeSelect.tsx",
+      "designId": "menus.composer.modeModelSlash",
+      "domAnchor": "data-testid=\"mode-select-button\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296dfec42415",
+        "boardName": "M03 Composer menus, mode model slash mention",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-29643b91bbd2",
+        "pageName": "07 Menus dialogs popups",
+        "sourceFingerprint": "cf83961a67317e0dcf21ef300135c9420b0347aa3ee59b88ffd38f6ccb3f6eba"
+      },
+      "reference": "design/reference/composer-menus.png",
+      "referenceSha256": "cf83961a67317e0dcf21ef300135c9420b0347aa3ee59b88ffd38f6ccb3f6eba",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "mode-menu-open",
+        "model-menu-open",
+        "slash-menu-open",
+        "escape-closes"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "getAllTabs",
+        "data-config-tab",
+        "/config?tab="
+      ],
+      "component": "src/pages/config/index.tsx",
+      "designId": "config.chatTabs.sections",
+      "domAnchor": "aria-label=\"Settings\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296c0e7df400",
+        "boardName": "H02 Chat config, tabs and sections (desktop settings overlay)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2963ddd46d8a",
+        "pageName": "06 Chat config and history",
+        "sourceFingerprint": "e4247f6acc1bfef41b777af48307f705c8c157ec246668e6c455c45529401aa6"
+      },
+      "reference": "design/reference/chat-config-tabs.png",
+      "referenceSha256": "e4247f6acc1bfef41b777af48307f705c8c157ec246668e6c455c45529401aa6",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "models-tab",
+        "tools-tab-switch"
+      ],
+      "status": "mapped",
+      "surface": "config",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.shellExplorerEditorSave",
+      "domAnchor": "",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985bb68f8ec",
+        "boardName": "F01 Behavior flows, shell explorer editor save",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)",
+        "sourceFingerprint": "09eadff4808de3978e5b20cd870e201514a66b2b95ddad4eac156ffadc0d7cee"
+      },
+      "reference": "design/reference/behavior-shell-explorer-editor-save.png",
+      "referenceSha256": "09eadff4808de3978e5b20cd870e201514a66b2b95ddad4eac156ffadc0d7cee",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "electron",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+      "states": [
+        "explorer-toggle",
+        "tab-open",
+        "dirty-save"
+      ],
+      "status": "skipped",
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Explorer toggles",
+          "status": "SKIPPED",
+          "trigger": "Rail Files / Ctrl B"
+        },
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Editor tab opens",
+          "status": "SKIPPED",
+          "trigger": "File click"
+        },
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Dirty dot clears on save",
+          "status": "SKIPPED",
+          "trigger": "Type then Ctrl S"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.bottomPanelTerminalLogsPalette",
+      "domAnchor": "",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985c43f2b5e",
+        "boardName": "F02 Behavior flows, bottom panel terminal logs palette",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)",
+        "sourceFingerprint": "28bf306096633f3ae0ae5dd625aba4c366ac9a61e09b6af0df0a700600069efc"
+      },
+      "reference": "design/reference/behavior-bottom-panel-terminal-logs-palette.png",
+      "referenceSha256": "28bf306096633f3ae0ae5dd625aba4c366ac9a61e09b6af0df0a700600069efc",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "electron",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+      "states": [
+        "panel-tabs",
+        "terminal-run",
+        "command-palette"
+      ],
+      "status": "skipped",
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Panel opens, switches, closes",
+          "status": "SKIPPED",
+          "trigger": "Terminal/Logs/Plan tab"
+        },
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Running then exit shown",
+          "status": "SKIPPED",
+          "trigger": "Terminal Run"
+        },
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Command palette filters, Enter runs, Esc dismisses",
+          "status": "SKIPPED",
+          "trigger": "Ctrl Shift P"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "Queue follow-up",
+        "queue-count-badge"
+      ],
+      "component": "src/components/mainInput/InputToolbar.tsx",
+      "designId": "behavior.chatSendQueueStopMode",
+      "domAnchor": "data-testid=\"submit-input-button\"",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985de457313",
+        "boardName": "F03 Behavior flows, chat send queue stop mode",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)",
+        "sourceFingerprint": "a8874ed52ddc8b7963f8b9c4e9de442668808e6e55886dfb64fc27ab3beae71d"
+      },
+      "reference": "design/reference/behavior-chat-send-queue-stop-mode.png",
+      "referenceSha256": "a8874ed52ddc8b7963f8b9c4e9de442668808e6e55886dfb64fc27ab3beae71d",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "send-streaming",
+        "queue-follow-up",
+        "stop-clear-queue",
+        "mode-cycle"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Streaming reply, Stop above composer",
+          "status": "PASS",
+          "trigger": "Enter idle"
+        },
+        {
+          "result": "Queued follow-up with count badge",
+          "status": "PASS",
+          "trigger": "Type plus Enter while running"
+        },
+        {
+          "result": "Stop clear queue choice, run stops",
+          "status": "PASS",
+          "trigger": "Stop with queue"
+        },
+        {
+          "result": "Mode cycles Chat Plan Agent",
+          "status": "PASS",
+          "trigger": "Ctrl ."
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/criticalJourneys.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "start-plan-implementation"
+      ],
+      "component": "src/components/PlanPanel/PlanPanel.tsx",
+      "designId": "behavior.planManualStartValidation",
+      "domAnchor": "data-testid=\"start-plan-implementation\"",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2985eba2b725",
+        "boardName": "F04 Behavior flows, plan manual start tasks validation",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)",
+        "sourceFingerprint": "ed6d548afabe66998e11837926e5d3d9589f3098860aa83fc76d86eaf3385fa2"
+      },
+      "reference": "design/reference/behavior-plan-manual-start-validation.png",
+      "referenceSha256": "ed6d548afabe66998e11837926e5d3d9589f3098860aa83fc76d86eaf3385fa2",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "plan-created-awaiting-start",
+        "manual-start-task-session",
+        "check-changed-review-accept"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/criticalJourneys.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Plan panel shows tasks and Start, nothing runs yet",
+          "status": "PASS",
+          "trigger": "create_plan succeeds"
+        },
+        {
+          "result": "Fresh Agent session per task in sequence",
+          "status": "PASS",
+          "trigger": "Start click"
+        },
+        {
+          "result": "Review waits, Accept completes task",
+          "status": "PASS",
+          "trigger": "Changed check"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "Permission mode",
+        "optInAutonomous"
+      ],
+      "component": "src/pages/config/sections/PermissionsSection.tsx",
+      "designId": "behavior.approvalsPermissionsMcpTrust",
+      "domAnchor": "aria-label=\"Permission mode\"",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298607b348bd",
+        "boardName": "F05 Behavior flows, approvals permissions MCP trust",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)",
+        "sourceFingerprint": "5655313ab7642c29e0c67ab88cd6e99d3bb787c22e8497dab75d8beedd2795e0"
+      },
+      "reference": "design/reference/behavior-approvals-permissions-mcp-trust.png",
+      "referenceSha256": "5655313ab7642c29e0c67ab88cd6e99d3bb787c22e8497dab75d8beedd2795e0",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "tool-approval-allow",
+        "permission-mode-switch",
+        "mcp-section"
+      ],
+      "status": "mapped",
+      "surface": "config",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Tool runs, run continues, covered by critical journey accept-tool-call-button",
+          "status": "PASS",
+          "trigger": "Tool approval Allow"
+        },
+        {
+          "result": "Radio checked state switches",
+          "status": "PASS",
+          "trigger": "Permission mode Manual then Smart"
+        },
+        {
+          "result": "Section opens, axe clean",
+          "status": "PASS",
+          "trigger": "MCP Servers section"
+        },
+        {
+          "reason": "Mock host returns no MCP server statuses, no untrusted server row to trust in e2e",
+          "result": "Connected, tools listed",
+          "status": "SKIPPED",
+          "trigger": "Trust and start untrusted server"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "history-back",
+        "history-new-chat"
+      ],
+      "component": "src/pages/history/index.tsx",
+      "designId": "behavior.modelSettingsHistoryDialogs",
+      "domAnchor": "data-testid=\"history-new-chat\"",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29861388927b",
+        "boardName": "F06 Behavior flows, model settings history dialogs",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2985bb3e0ef4",
+        "pageName": "09 Behavior flows (app, actual)",
+        "sourceFingerprint": "3ad606ebac224c6d8dea6a23cfcdb1013b1dd62e6b3ad034e1d0287d7816734b"
+      },
+      "reference": "design/reference/behavior-model-settings-history-dialogs.png",
+      "referenceSha256": "3ad606ebac224c6d8dea6a23cfcdb1013b1dd62e6b3ad034e1d0287d7816734b",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "model-menu",
+        "settings-switch",
+        "history-search",
+        "clear-dialog-cancel",
+        "history-escape-back"
+      ],
+      "status": "mapped",
+      "surface": "history",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Menu with location badges, covered by menus.composer.modeModelSlash",
+          "status": "PASS",
+          "trigger": "Model selector"
+        },
+        {
+          "result": "Content swaps, covered by config.chatTabs.sections",
+          "status": "PASS",
+          "trigger": "Settings section switch"
+        },
+        {
+          "result": "List filters",
+          "status": "PASS",
+          "trigger": "History search typing"
+        },
+        {
+          "result": "Confirmation dialog closes, nothing cleared",
+          "status": "PASS",
+          "trigger": "Clear chats then Cancel"
+        },
+        {
+          "result": "Returns to chat",
+          "status": "PASS",
+          "trigger": "History Escape"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.appendix.shellEditor",
+      "domAnchor": "",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d26b0915e",
+        "boardName": "B01 Behavior, shell and editor (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "sourceFingerprint": "396e0d933b8584ccde5aa400ce8231b2dfaff100a15bc2b901425d64254b6148"
+      },
+      "reference": "design/reference/behavior-appendix-shell-editor.png",
+      "referenceSha256": "396e0d933b8584ccde5aa400ce8231b2dfaff100a15bc2b901425d64254b6148",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "electron",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock Appendix duplicates F01, mapped to same skipped test.",
+      "states": [
+        "duplicates-f01"
+      ],
+      "status": "skipped",
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Same transitions as behavior.shellExplorerEditorSave",
+          "status": "SKIPPED",
+          "trigger": "Rail, explorer, editor, save rows"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [],
+      "component": null,
+      "designId": "behavior.appendix.editorPanelPalette",
+      "domAnchor": "",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d2a768d96",
+        "boardName": "B02 Behavior, editor panel and palette (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "sourceFingerprint": "24be730bcb788f1d12d8ce57d3efdbb4bce33df34380aae3a9c40d81e348f620"
+      },
+      "reference": "design/reference/behavior-appendix-editor-panel-palette.png",
+      "referenceSha256": "24be730bcb788f1d12d8ce57d3efdbb4bce33df34380aae3a9c40d81e348f620",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "electron",
+      "skipReason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock Appendix duplicates F02, mapped to same skipped test.",
+      "states": [
+        "duplicates-f02"
+      ],
+      "status": "skipped",
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Desktop shell workbench surface, no mount or trigger in akho-frontend e2e mock",
+          "result": "Same transitions as behavior.bottomPanelTerminalLogsPalette",
+          "status": "SKIPPED",
+          "trigger": "Panel, terminal, logs, palette rows"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "for next mode",
+        "goAgent"
+      ],
+      "component": "src/components/ModeSelect/ModeSelect.tsx",
+      "designId": "behavior.appendix.chatComposerPlan",
+      "domAnchor": "data-testid=\"mode-select-button\"",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d2e6e1718",
+        "boardName": "B03 Behavior, chat composer and plan (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "sourceFingerprint": "9ff1697c6e63fd505e4df2ccd6677e28ed4bdf05ad4ac424353edb6c540e57f2"
+      },
+      "reference": "design/reference/behavior-appendix-chat-composer-plan.png",
+      "referenceSha256": "9ff1697c6e63fd505e4df2ccd6677e28ed4bdf05ad4ac424353edb6c540e57f2",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "duplicates-f03-f04"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Same tests as behavior.chatSendQueueStopMode",
+          "status": "PASS",
+          "trigger": "Composer send, queue, mode rows"
+        },
+        {
+          "result": "Same test as behavior.planManualStartValidation in critical journeys",
+          "status": "PASS",
+          "trigger": "Plan manual Start rows"
+        },
+        {
+          "result": "Find opens, search reports, Close find hides, covered by missing.chatChrome.threadStates",
+          "status": "PASS",
+          "trigger": "Find widget Cmd F"
+        },
+        {
+          "result": "Context X-Ray dialog, covered by missing.contextXray.runDetails",
+          "status": "PASS",
+          "trigger": "Context meter click"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "behavior-spec",
+      "codeChecks": [
+        "getAllTabs"
+      ],
+      "component": "src/pages/config/index.tsx",
+      "designId": "behavior.appendix.configHistoryDialogs",
+      "domAnchor": "aria-label=\"Settings\"",
+      "optionalReason": "behavior-spec board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-296d39277119",
+        "boardName": "B04 Behavior, config history dialogs (actual)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-296c776e1eda",
+        "pageName": "08 Behavior appendix tables (actual)",
+        "sourceFingerprint": "cf94a8f8ff50471febcc2782f44e455e4bf80445648adb1bed9c79fd112a8b30"
+      },
+      "reference": "design/reference/behavior-appendix-config-history-dialogs.png",
+      "referenceSha256": "cf94a8f8ff50471febcc2782f44e455e4bf80445648adb1bed9c79fd112a8b30",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "duplicates-f06"
+      ],
+      "status": "mapped",
+      "surface": "config",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Same test as behavior.modelSettingsHistoryDialogs",
+          "status": "PASS",
+          "trigger": "History search, dialog, Escape rows"
+        },
+        {
+          "result": "Section switches, covered by config.chatTabs.sections",
+          "status": "PASS",
+          "trigger": "Config tab select"
+        },
+        {
+          "reason": "Drag reorder, key save, trust start, and memory suggestion actions need backend state not in e2e mock",
+          "result": "Settings sections mapped in Batch 2, policy actions not all exercised",
+          "status": "SKIPPED",
+          "trigger": "Tools policy, web search order, MCP trust, memory suggestion rows"
+        }
+      ],
+      "unitType": "behavior",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Cancel",
+        "Confirm"
+      ],
+      "component": "src/components/dialogs/ConfirmationDialog.tsx",
+      "designId": "missing.dialogs.confirmationErrorFeedback",
+      "domAnchor": "Confirmation",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986d1e5f222",
+        "boardName": "X05 Dialogs confirmation error feedback",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "28506b19ab99a0e37afa43417615f65404745f7d794846aec37e7d333170593c"
+      },
+      "reference": "design/reference/missing-dialogs-error-feedback.png",
+      "referenceSha256": "28506b19ab99a0e37afa43417615f65404745f7d794846aec37e7d333170593c",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "confirmation",
+        "feedback",
+        "stream-error",
+        "error-page"
+      ],
+      "status": "mapped",
+      "surface": "dialogs",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Confirmation dialog, Cancel closes without clearing",
+          "status": "PASS",
+          "trigger": "Clear chats in History"
+        },
+        {
+          "result": "Feedback dialog opens, close dismisses",
+          "status": "PASS",
+          "trigger": "Send at entry counter 300"
+        },
+        {
+          "reason": "Mock host stream always succeeds, no deterministic stream error injection in e2e mock",
+          "result": "StreamError card with resubmit",
+          "status": "SKIPPED",
+          "trigger": "Stream error"
+        },
+        {
+          "reason": "Wildcard route redirects home in browser build, errorElement not reachable deterministically in e2e mock",
+          "result": "Error page",
+          "status": "SKIPPED",
+          "trigger": "Route error"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "Open Context X-Ray",
+        "ContextXrayDialog"
+      ],
+      "component": "src/components/mainInput/ContextStatus.tsx",
+      "designId": "missing.contextXray.runDetails",
+      "domAnchor": "data-testid=\"context-xray-button\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987db557ece",
+        "boardName": "X12 Context X-Ray run details strip",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "4c68caf71ac490356fab37423480a8061f001508465a784a5c27653e37949e27"
+      },
+      "reference": "design/reference/missing-context-xray-run-details.png",
+      "referenceSha256": "4c68caf71ac490356fab37423480a8061f001508465a784a5c27653e37949e27",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "context-meter",
+        "xray-dialog",
+        "run-details"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Context X-Ray dialog with sections, close dismisses",
+          "status": "PASS",
+          "trigger": "Context meter click after a reply"
+        },
+        {
+          "reason": "RunDetails strip mounts in desktop run dock, not in browser e2e surface",
+          "result": "RunDetails tabs switch",
+          "status": "SKIPPED",
+          "trigger": "Run details strip tabs"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "stats/getTokensPerDay",
+        "stats/getTokensPerModel"
+      ],
+      "component": "src/pages/stats.tsx",
+      "designId": "missing.stats.analytics",
+      "domAnchor": "Tokens per Day",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987ed5ea9f2",
+        "boardName": "X13 Stats analytics tokens tables",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "ea145c23263d297b0c1c2ed91fa6312ff3715515f9d05a556a4ef62d1169badf"
+      },
+      "reference": "design/reference/missing-stats-analytics.png",
+      "referenceSha256": "ea145c23263d297b0c1c2ed91fa6312ff3715515f9d05a556a4ef62d1169badf",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "tokens-per-day",
+        "tokens-per-model",
+        "empty"
+      ],
+      "status": "mapped",
+      "surface": "stats",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Tokens per Day and per model tables render, empty state with mock data",
+          "status": "PASS",
+          "trigger": "Navigate to /stats"
+        }
+      ],
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "ThinkingBlockPeek",
+        "useFindWidget"
+      ],
+      "component": "src/pages/gui/Chat.tsx",
+      "designId": "missing.chatChrome.threadStates",
+      "domAnchor": "data-testid=\"user-bubble\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986c4c7e7e7",
+        "boardName": "X04 Chat chrome thread states",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "bbf19de8ccb66bef4a9a2de84ea848924011f027183aec4f22b6ca2de452d281"
+      },
+      "reference": "design/reference/missing-chat-chrome-thread.png",
+      "referenceSha256": "bbf19de8ccb66bef4a9a2de84ea848924011f027183aec4f22b6ca2de452d281",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "user-bubble",
+        "assistant-response",
+        "find-widget",
+        "thinking",
+        "summary"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "User bubble and assistant response in thread",
+          "status": "PASS",
+          "trigger": "Send prompt"
+        },
+        {
+          "result": "Find widget opens, search reports results, Close find hides",
+          "status": "PASS",
+          "trigger": "Meta F"
+        },
+        {
+          "reason": "Mock reply carries no thinking or summary payload, covered by unit tests not browser mock",
+          "result": "ThinkingBlockPeek and ConversationSummary expand",
+          "status": "SKIPPED",
+          "trigger": "Thinking and summary expand"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"edited-files-card\"",
+        "data-testid=\"edited-files-toggle\"",
+        "aria-expanded"
+      ],
+      "component": "src/components/ChangesPanel/ChangesPanel.tsx",
+      "designId": "missing.changesReview.editedFilesDiff",
+      "domAnchor": "data-testid=\"changes-panel\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986e8238c79",
+        "boardName": "X06 Changes review edited files diff",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "2971b4924327e14d6df6fb07284c6ebf722df166da20c5cc5c14a044a0b15832"
+      },
+      "reference": "design/reference/missing-changes-review-diff.png",
+      "referenceSha256": "2971b4924327e14d6df6fb07284c6ebf722df166da20c5cc5c14a044a0b15832",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "edited-files-card",
+        "changes-panel",
+        "minimized",
+        "pending-review"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Changes panel shows file, Review panel does not auto-open, chat stays visible",
+          "status": "PASS",
+          "trigger": "Apply state done arrives"
+        },
+        {
+          "result": "Panel minimizes hiding file rows, click again expands",
+          "status": "PASS",
+          "trigger": "Changes toggle click"
+        },
+        {
+          "reason": "EditedFilesCard mounts only in desktop shell, browser e2e is non-desktop, toggle code added and anchor checked in registry",
+          "result": "Card minimizes via edited-files-toggle aria-expanded",
+          "status": "SKIPPED",
+          "trigger": "Edited files card toggle"
+        },
+        {
+          "reason": "Accept posts to backend host, mock host does not settle apply state, covered in Chat unit tests",
+          "result": "AcceptRejectDiffButtons settle transaction",
+          "status": "SKIPPED",
+          "trigger": "Accept or reject diff"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "tool-rail-web-engine",
+        "aria-label=\"Tools\""
+      ],
+      "component": "src/components/ToolRail.tsx",
+      "designId": "missing.composerExtras.toolRailStatus",
+      "domAnchor": "data-testid=\"tool-rail\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29870a1a9cf7",
+        "boardName": "X07 Composer extras tool rail status row queue",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "e4dc76c9bf73ef1b9d55739f8c5d4dd0d98179b0c0510a5c696e83ab2a35574a"
+      },
+      "reference": "design/reference/missing-composer-extras.png",
+      "referenceSha256": "e4dc76c9bf73ef1b9d55739f8c5d4dd0d98179b0c0510a5c696e83ab2a35574a",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "tool-rail",
+        "status-row",
+        "mcp-popover",
+        "queue"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Tool rail, mode, model, and context status visible inside viewport",
+          "status": "PASS",
+          "trigger": "Chat idle"
+        },
+        {
+          "reason": "Covered by chat.composer.submit.running and behavior.chatSendQueueStopMode tests",
+          "result": "Queue badge and steer",
+          "status": "PASS",
+          "trigger": "Queue while streaming"
+        },
+        {
+          "reason": "Mock host returns no MCP server statuses, popover has no servers to show",
+          "result": "Activated servers list in place",
+          "status": "SKIPPED",
+          "trigger": "MCP status popover"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "delegate-write-approval-card",
+        "run-timeline-header"
+      ],
+      "component": "src/pages/gui/ToolCallDiv/index.tsx",
+      "designId": "missing.toolCallRows.approvalTerminalCode",
+      "domAnchor": "data-testid=\"tool-call-group\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-298787e3dc50",
+        "boardName": "X09 Tool call rows approval terminal code block",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "50d768f02fa3ad3638f57811a4558250f4009dfdac10850358d53c753d105161"
+      },
+      "reference": "design/reference/missing-tool-call-rows.png",
+      "referenceSha256": "50d768f02fa3ad3638f57811a4558250f4009dfdac10850358d53c753d105161",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "tool-row",
+        "approval",
+        "terminal-card",
+        "code-block",
+        "mcp-app"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Approval button visible, approve executes tool",
+          "status": "PASS",
+          "trigger": "Edit tool call proposed"
+        },
+        {
+          "result": "Code block renders in thread",
+          "status": "PASS",
+          "trigger": "Final reply with code fence"
+        },
+        {
+          "reason": "Mock host has no terminal session or MCP app server, not deterministic in browser mock",
+          "result": "Terminal output card, MCP app renders",
+          "status": "SKIPPED",
+          "trigger": "Terminal command card and MCP app iframe"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "dismissUserNotice",
+        "host/noticeAction"
+      ],
+      "component": "src/components/UserNotice.tsx",
+      "designId": "missing.notices.gentleCards",
+      "domAnchor": "NoticeCard",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986b3c03d49",
+        "boardName": "X02 Notices banners gentle cards",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "98ba597eb69ec3672d849bf194901c0ccaf379b83536ae7dea46c24e16a89945"
+      },
+      "reference": "design/reference/missing-notices-gentle-cards.png",
+      "referenceSha256": "98ba597eb69ec3672d849bf194901c0ccaf379b83536ae7dea46c24e16a89945",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "gentle-card",
+        "mcp-ssh-stack",
+        "plan-notice",
+        "compaction",
+        "interrupted"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Gentle notice card shows above composer, Dismiss removes it",
+          "status": "PASS",
+          "trigger": "host/notice message"
+        },
+        {
+          "reason": "Mock host emits no MCP, SSH, compaction, or interrupted events, covered by component unit tests",
+          "result": "Stacked cards with actions",
+          "status": "SKIPPED",
+          "trigger": "MCP, SSH, compaction, interrupted notices"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "OnboardingProvidersTab",
+        "OnboardingLocalTab"
+      ],
+      "component": "src/components/OnboardingCard/OnboardingCard.tsx",
+      "designId": "missing.onboarding.addModelMemory",
+      "domAnchor": "testId=\"onboarding-card\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987f05bd361",
+        "boardName": "X14 Onboarding add model memory suggestions",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "7a0bc156ff992fdf956a030aa93db68b3f0a95796709b18ab80557d8a5beec2f"
+      },
+      "reference": "design/reference/missing-onboarding-add-model.png",
+      "referenceSha256": "7a0bc156ff992fdf956a030aa93db68b3f0a95796709b18ab80557d8a5beec2f",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "onboarding-api-key",
+        "onboarding-local",
+        "add-model",
+        "memory-suggestions",
+        "starters"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Onboarding card opens with API key tab, Local tab switches",
+          "status": "PASS",
+          "trigger": "Help Quickstart click"
+        },
+        {
+          "reason": "Mock host returns no memory suggestions, actions need backend state",
+          "result": "Suggestion cards keep or dismiss",
+          "status": "SKIPPED",
+          "trigger": "Memory suggestions in empty chat"
+        },
+        {
+          "reason": "Mock config has no bookmarked slash commands, starter grid renders null",
+          "result": "Bookmarked starter cards insert prompt",
+          "status": "SKIPPED",
+          "trigger": "Conversation starters"
+        }
+      ],
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"worker-rows-recovered\"",
+        "delegate_write"
+      ],
+      "component": "src/pages/gui/ToolCallDiv/WorkerRows.tsx",
+      "designId": "missing.workers.delegateRecovered",
+      "domAnchor": "data-testid=\"worker-rows\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987a4869463",
+        "boardName": "X10 Workers delegate write recovered runs",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "e803ea10e62de14448a6289cedad55823aae84ccdd56184c92c54e07669cf925"
+      },
+      "reference": "design/reference/missing-workers-delegate.png",
+      "referenceSha256": "e803ea10e62de14448a6289cedad55823aae84ccdd56184c92c54e07669cf925",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "worker-row",
+        "delegate-write-approval",
+        "recovered-run"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Worker row renders title and completed state",
+          "status": "PASS",
+          "trigger": "delegate_research tool result with worker snapshot"
+        },
+        {
+          "reason": "Mock host has no live worker backend or recovered run state, covered by WorkerRows unit tests",
+          "result": "Write diff approval card, recovered rows",
+          "status": "SKIPPED",
+          "trigger": "delegate_write approval and recovered run"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "as-built/reference",
+      "codeChecks": [
+        "data-testid=\"start-plan-implementation\"",
+        "done"
+      ],
+      "component": "src/components/PlanPanel/PlanPanel.tsx",
+      "designId": "missing.bottomPanel.planPanel",
+      "domAnchor": "data-testid=\"plan-panel\"",
+      "optionalReason": "as-built/reference board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986c119a500",
+        "boardName": "X03 Bottom panel states terminal logs plan",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "9e18f75775edd95160cc67f0062e05e9ffd988386c30c264e2c7d2b2d1a9a578"
+      },
+      "reference": "design/reference/missing-bottom-panel-plan.png",
+      "referenceSha256": "9e18f75775edd95160cc67f0062e05e9ffd988386c30c264e2c7d2b2d1a9a578",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "plan-panel",
+        "terminal",
+        "logs"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "PlanPanel shows Plan 0 of 1 done and task row",
+          "status": "PASS",
+          "trigger": "create_plan tool result"
+        },
+        {
+          "reason": "No bottom panel tab row or terminal mount in akho-frontend, desktop shell owned, Belal approved PlanPanel part only",
+          "result": "Terminal idle, running, finished states",
+          "status": "SKIPPED",
+          "trigger": "Terminal tab"
+        },
+        {
+          "reason": "No Logs panel mount in akho-frontend, building logs was not approved in bulk decision",
+          "result": "Logs panel with copy and save",
+          "status": "SKIPPED",
+          "trigger": "Logs tab"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "missing.editorExtras.previewAutocompleteBinary",
+      "domAnchor": "",
+      "optionalReason": "missing-surface board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2986b0b0a490",
+        "boardName": "X01 Editor extras, preview autocomplete binary",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "73910d92d35645202edbdb93f6858ed1211de92fb8fcce5468e94fb4517f0240"
+      },
+      "reference": "design/reference/missing-editor-extras.png",
+      "referenceSha256": "73910d92d35645202edbdb93f6858ed1211de92fb8fcce5468e94fb4517f0240",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "skipReason": "Deferred to akho-code-editor by Belal bulk decision 2026-12-29, binary blank pane placeholder is the real gap to fix there",
+      "states": [
+        "editor-extras",
+        "preview",
+        "autocomplete",
+        "binary"
+      ],
+      "status": "deferred",
+      "surface": "editor",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Deferred to akho-code-editor by Belal bulk decision, no Monaco mount in akho-frontend, binary file blank pane placeholder gap noted for editor repo",
+          "result": "Monaco extras and previews",
+          "status": "SKIPPED",
+          "trigger": "Editor preview, autocomplete, binary tab"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "missing.nativeMenus.extensionBridge",
+      "domAnchor": "",
+      "optionalReason": "missing-surface board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-29872d581089",
+        "boardName": "X08 Native menus browser extension bridge",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "2971054f47d0f18d298e039d85fa7b49ac0547dea61ac1b2a1102f78a86c7f07"
+      },
+      "reference": "design/reference/missing-native-menus-extension.png",
+      "referenceSha256": "2971054f47d0f18d298e039d85fa7b49ac0547dea61ac1b2a1102f78a86c7f07",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "extension",
+      "skipReason": "Deferred to akho-chrome-extension by Belal bulk decision 2026-12-29, pairing still pending in extension repo",
+      "states": [
+        "native-menus",
+        "extension-pairing",
+        "side-panel"
+      ],
+      "status": "deferred",
+      "surface": "extension",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Deferred to akho-chrome-extension by Belal bulk decision, no pairing or browser bridge mount in akho-frontend",
+          "result": "Extension bridge surfaces",
+          "status": "SKIPPED",
+          "trigger": "Native menu, Chrome pairing, extension popup"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "missing.computerControl.consent",
+      "domAnchor": "",
+      "optionalReason": "missing-surface board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "338b56b2-071b-806c-8009-2987d63550da",
+        "boardName": "X11 Computer control consent banner states",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "338b56b2-071b-806c-8009-2986b0972536",
+        "pageName": "10 Missing surfaces (actual)",
+        "sourceFingerprint": "bd67564996402cb6ef031aa3e6b491711ac6c039ce86f28c4baed0f4bd0101e1"
+      },
+      "reference": "design/reference/missing-computer-control-consent.png",
+      "referenceSha256": "bd67564996402cb6ef031aa3e6b491711ac6c039ce86f28c4baed0f4bd0101e1",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "electron",
+      "skipReason": "Dropped by Belal bulk decision 2026-12-29, computer xdotool control removed in split, rebuild only if reopened as product decision",
+      "states": [
+        "consent-off",
+        "consent-active",
+        "consent-expired"
+      ],
+      "status": "dropped",
+      "surface": "desktop-shell",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Dropped by Belal bulk decision, split architecture removed computer xdotool control, no component in akho-frontend",
+          "result": "Consent, active, stopped, expired states",
+          "status": "SKIPPED",
+          "trigger": "Computer control consent banner"
+        }
+      ],
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "proposed",
+      "codeChecks": [
+        "throughput-chip",
+        "metrics.throughputTokensPerSecond"
+      ],
+      "component": "src/components/StepContainer/StepContainer.tsx",
+      "components": [
+        "src/components/StepContainer/StepContainer.tsx",
+        "src/pages/gui/ToolCallDiv/index.tsx",
+        "src/components/AgentActivityBar.tsx",
+        "src/components/ToolRail.tsx",
+        "src/components/mainInput/InputToolbar.tsx",
+        "src/components/mainInput/ContextStatus.tsx"
+      ],
+      "designId": "activity.a01.mainWorkspace",
+      "domAnchor": "data-testid=\"throughput-chip\"",
+      "optionalReason": "proposed board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "e4839f88-85e6-8032-8009-2ac52364db53",
+        "boardName": "A01 Main workspace improved (proposal)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "e4839f88-85e6-8032-8009-2ac4fcb6c7c4",
+        "pageName": "11 Activity and Git proposal 2026-12-28",
+        "sourceFingerprint": "faf63d885c35d89392ecab9249f28caeb638fb4860f918f756ebd1ef61e89284"
+      },
+      "reference": "design/reference/activity-a01-main-workspace.png",
+      "referenceSha256": "faf63d885c35d89392ecab9249f28caeb638fb4860f918f756ebd1ef61e89284",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "thought-elapsed",
+        "intent-sentence",
+        "explored-counts",
+        "throughput-final",
+        "web-activity-bytes",
+        "context-effective-window",
+        "autonomous-on"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "Throughput chip shows tok/s with decode or total basis, absent metrics hide chip",
+          "status": "PASS",
+          "trigger": "Final streamChat chunk carries metrics with throughput"
+        },
+        {
+          "result": "Web chip shows counted payload bytes in and out, active pulse, rate-limited and error states",
+          "status": "PASS",
+          "trigger": "Web tool runs and settles"
+        },
+        {
+          "result": "One harness-derived intent sentence shows in activity timeline, unknown hides it",
+          "status": "PASS",
+          "trigger": "Run phase and tool state known"
+        },
+        {
+          "result": "Autonomous ON badge visible, absent otherwise, zero approval prompts unchanged",
+          "status": "PASS",
+          "trigger": "Autonomous opted in for current session"
+        },
+        {
+          "result": "Denominator is effective allocated window, trained max shown separately",
+          "status": "PASS",
+          "trigger": "Context meter"
+        },
+        {
+          "reason": "Dropped part: superseded by Belal 2026-12-28 effective window rule, trained max separate",
+          "result": "Not implemented",
+          "status": "SKIPPED",
+          "trigger": "Board context denominator equals trained max"
+        },
+        {
+          "reason": "Branch footer belongs to editor surface, not akho-frontend",
+          "result": "Not in frontend",
+          "status": "SKIPPED",
+          "trigger": "Branch footer in frontend"
+        }
+      ],
+      "unitType": "screen",
+      "viewport": {
+        "height": 900,
+        "width": 1536
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "proposed",
+      "codeChecks": [
+        "web-activity-chip",
+        "webActivity"
+      ],
+      "component": "src/components/ToolRail.tsx",
+      "components": [
+        "src/components/ToolRail.tsx",
+        "src/components/StepContainer/StepContainer.tsx",
+        "src/components/mainInput/InputToolbar.tsx",
+        "src/components/WebReaderCredits.tsx"
+      ],
+      "designId": "activity.a02.genericStates",
+      "domAnchor": "data-testid=\"web-activity-chip\"",
+      "optionalReason": "proposed board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "e4839f88-85e6-8032-8009-2ac525b7610d",
+        "boardName": "A02 Generic states (proposal)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "e4839f88-85e6-8032-8009-2ac4fcb6c7c4",
+        "pageName": "11 Activity and Git proposal 2026-12-28",
+        "sourceFingerprint": "2c463eec01d6baefea2b46a6f1c3576fba57c9af68e8807b6664c32973d7941a"
+      },
+      "reference": "design/reference/activity-a02-generic-states.png",
+      "referenceSha256": "2c463eec01d6baefea2b46a6f1c3576fba57c9af68e8807b6664c32973d7941a",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "states": [
+        "throughput-absent",
+        "throughput-final",
+        "web-idle",
+        "web-active",
+        "web-ok",
+        "web-rate-limited",
+        "web-error",
+        "autonomous-on",
+        "autonomous-off-absent"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "result": "No throughput chip, no interim throughput shown",
+          "status": "PASS",
+          "trigger": "No metrics on final chunk"
+        },
+        {
+          "result": "Chip pulses while active, then shows rate-limited with counted bytes",
+          "status": "PASS",
+          "trigger": "Web activity active then rate-limited"
+        },
+        {
+          "result": "Chip shows error state with counted bytes when present",
+          "status": "PASS",
+          "trigger": "Web activity error"
+        },
+        {
+          "result": "Credit label stays for displayed engine only, unchanged",
+          "status": "PASS",
+          "trigger": "Per-engine credit"
+        },
+        {
+          "result": "No Autonomous badge",
+          "status": "PASS",
+          "trigger": "Autonomous off or not opted in"
+        },
+        {
+          "reason": "Dropped part: Computer Control dropped with split architecture and X11 drop, consistent with X11 disposition",
+          "result": "Not implemented",
+          "status": "SKIPPED",
+          "trigger": "Computer Control inactive and active states"
+        }
+      ],
+      "unitType": "screen",
+      "viewport": {
+        "height": 900,
+        "width": 1536
+      }
+    },
+    {
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "missing-surface",
+      "codeChecks": [],
+      "component": null,
+      "designId": "activity.a03.placementBehavior",
+      "domAnchor": "",
+      "optionalReason": "missing-surface board, not a Belal approved-target; disposition is still required by the canonical inventory",
+      "penpot": {
+        "boardId": "e4839f88-85e6-8032-8009-2ac528b28a22",
+        "boardName": "A03 Placement and behavior (proposal)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "e4839f88-85e6-8032-8009-2ac4fcb6c7c4",
+        "pageName": "11 Activity and Git proposal 2026-12-28",
+        "sourceFingerprint": "bcc11805b3290e53083ac269301c4f68a9a47dcf0c0467b1ddd81c3b11138309"
+      },
+      "reference": "design/reference/activity-a03-placement-behavior.png",
+      "referenceSha256": "bcc11805b3290e53083ac269301c4f68a9a47dcf0c0467b1ddd81c3b11138309",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": false,
+      "runtime": "renderer",
+      "skipReason": "Dropped by Belal bulk decision: Computer Control dropped in split architecture, no placement surface in akho-frontend. Approval rules part stays mapped under F05 behavior.approvalsPermissionsMcpTrust.",
+      "states": [
+        "computer-control-placement",
+        "computer-control-active",
+        "approval-rules"
+      ],
+      "status": "dropped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "background": "#0f1115",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "transitions": [
+        {
+          "reason": "Computer Control dropped, reopen only as explicit product decision",
+          "result": "Not implemented",
+          "status": "SKIPPED",
+          "trigger": "Computer Control entry in Settings, Tools, MCPs and inactive/active/stop flow"
+        },
+        {
+          "reason": "Approval rules disposition lives under F05, not duplicated on dropped A03",
+          "result": "Mapped under F05 behavior.approvalsPermissionsMcpTrust",
+          "status": "SKIPPED",
+          "trigger": "Approval rules, Autonomous scope, out of scope fails not prompts, auto-approved logged"
+        }
+      ],
+      "unitType": "screen",
+      "viewport": {
+        "height": 900,
+        "width": 1536
+      }
+    },
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "codeChecks": [
+        "#128663",
+        "#2fbf8f"
+      ],
+      "component": "src/styles/theme.ts",
+      "designId": "design.tokens.approved",
+      "domAnchor": "#128663",
+      "penpot": {
+        "boardId": "15b09042-960a-4dab-9cbb-c92287c6cab5",
+        "boardName": "I01 Tokens (decluttered)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "0db21696-39ba-8032-8009-2961612f77be",
+        "pageName": "00 Index and actual tokens",
+        "sourceFingerprint": "7e44840b1b5caec126c85192a7fd1ca672f01fdaf0b79824f81f2c283739735f"
+      },
+      "reference": "design/reference/tokens-decluttered.png",
+      "referenceSha256": "7e44840b1b5caec126c85192a7fd1ca672f01fdaf0b79824f81f2c283739735f",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "states": [
+        "primary",
+        "accent",
+        "surface"
+      ],
+      "status": "mapped",
+      "surface": "design-system",
+      "test": "src/components/mainInput/InputToolbar.design.test.tsx",
+      "theme": "dark",
+      "tokens": {
+        "accent": "#2fbf8f",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "component",
+      "viewport": {
+        "height": 1044,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-29",
+      "approvedBy": "Belal",
+      "browserTest": "e2e/designConformance.spec.ts",
+      "classification": "approved-target",
+      "codeChecks": [
+        "data-testid=\"chat-main\""
+      ],
+      "component": "src/pages/gui/index.tsx",
+      "designId": "design.chat.decluttered",
+      "domAnchor": "data-testid=\"chat-main\"",
+      "penpot": {
+        "boardId": "5c1990a8-cf87-4672-aa38-2f015219a255",
+        "boardName": "05 Chat Agent (decluttered)",
+        "fileId": "0db21696-39ba-8032-8009-29a6f0974b78",
+        "fileName": "Continue_fixed",
+        "fileRevision": 90,
+        "pageId": "0db21696-39ba-8032-8009-2961612f77be",
+        "pageName": "00 Index and actual tokens",
+        "sourceFingerprint": "d8b70c135beef35179dbc1f1e458bdf5e396a0e633ac46c01e764f6a4ad3c6c2"
+      },
+      "reference": "design/reference/chat-agent-decluttered.png",
+      "referenceSha256": "d8b70c135beef35179dbc1f1e458bdf5e396a0e633ac46c01e764f6a4ad3c6c2",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "states": [
+        "idle-empty"
+      ],
+      "status": "mapped",
+      "surface": "chat",
+      "test": "e2e/designConformance.spec.ts",
+      "theme": "dark",
+      "tokens": {
+        "accent": "#2fbf8f",
+        "primary": "#128663",
+        "surface": "#151920"
+      },
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      },
+      "visual": {
+        "mask": [],
+        "maxDiffRatio": 0.15,
+        "provenance": "Decluttered Penpot whole-screen export, measured clean ratio 0.100 on 2026-12-29, tolerance 0.15, secondary to geometry token state axe",
+        "region": {
+          "height": 920,
+          "width": 1440,
+          "x": 0,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "owner": "akho-frontend",
+  "runtimeCoverage": {
+    "electron": {
+      "reason": "Split architecture removed Electron and Desktop; frontend and editor are Dockerized web apps, runtime proof is real Chromium against the built web surface",
+      "status": "OBSOLETE"
+    },
+    "renderer": {
+      "reason": "Playwright mockHost frontend and browser editor tests",
+      "status": "PASS"
+    }
+  },
+  "schemaVersion": 1
+}

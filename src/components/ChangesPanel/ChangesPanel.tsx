@@ -62,7 +62,7 @@ function Stats({
     return file.created ? (
       <span className="text-success">new</span>
     ) : (
-      <span className="text-description">
+      <span className="text-description-muted">
         {file.diffCount} {file.diffCount === 1 ? "change" : "changes"}
       </span>
     );
@@ -97,6 +97,7 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
     () => groupConversationFileChanges(applyStates, historyToolCalls, true),
     [applyStates, historyToolCalls],
   );
+  const [expanded, setExpanded] = useState(true);
   if (files.length === 0) {
     return null;
   }
@@ -108,12 +109,19 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
     >
       <div className="flex items-center gap-2 px-4 py-2.5">
         <PencilSquareIcon
-          className="h-4 w-4 text-description"
+          className="h-4 w-4 text-description-muted"
           aria-hidden="true"
         />
-        <span className="text-[13px] font-medium">
+        <button
+          type="button"
+          data-testid="edited-files-toggle"
+          aria-expanded={expanded}
+          aria-label={expanded ? "Minimize edited files" : "Expand edited files"}
+          onClick={() => setExpanded((value) => !value)}
+          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-foreground"
+        >
           Edited {files.length} {files.length === 1 ? "file" : "files"}
-        </span>
+        </button>
         <span className="flex-1" />
         <button
           type="button"
@@ -125,7 +133,7 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
             : "View changes"}
         </button>
       </div>
-      {files.map((file) => {
+      {expanded && files.map((file) => {
         const reviewable = getReviewableApplyStates(file.applyStates);
         return (
           <div
@@ -139,7 +147,7 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
               {getUriPathBasename(file.filepath)}
             </span>
             <Stats file={file} />
-            <span className="text-xs text-description">{fileStatus(file)}</span>
+            <span className="text-xs text-description-muted">{fileStatus(file)}</span>
             {reviewable.length > 0 && (
               <AcceptRejectDiffButtons
                 applyStates={reviewable}
@@ -302,7 +310,7 @@ export function ChangesPanel({
         >
           <FileIcon filename={file.filepath} height="16px" width="16px" />
           <span className="truncate">{getUriPathBasename(file.filepath)}</span>
-          <span className="ml-auto flex-shrink-0 text-description">
+          <span className="ml-auto flex-shrink-0 text-description-muted">
             {file.diffCount}
           </span>
         </button>
@@ -310,7 +318,7 @@ export function ChangesPanel({
           <span className="flex-shrink-0 text-2xs text-success">New</span>
         )}
         {isApplying && (
-          <span className="flex-shrink-0 text-2xs text-description">
+          <span className="flex-shrink-0 text-2xs text-description-muted">
             Applying
           </span>
         )}
@@ -335,7 +343,7 @@ export function ChangesPanel({
           <span className="text-sm font-semibold">
             {reviewableStates.length ? "Pending review" : "Changes"}
           </span>
-          <span className="rounded-full bg-vsc-input-background px-2 py-0.5 text-xs text-description">
+          <span className="rounded-full bg-vsc-input-background px-2 py-0.5 text-xs text-description-muted">
             {files.length} {files.length === 1 ? "file" : "files"}
           </span>
           {activeSummary &&
@@ -363,7 +371,7 @@ export function ChangesPanel({
           )}
         </div>
         {files.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center text-description">
+          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center text-description-muted">
             <DocumentIcon className="h-7 w-7" aria-hidden="true" />
             <span className="text-sm text-foreground">No edits yet</span>
             <span className="text-xs">
@@ -388,7 +396,7 @@ export function ChangesPanel({
                   className={`flex h-8 flex-none items-center gap-1.5 whitespace-nowrap border-none bg-transparent px-3 text-xs [font-family:inherit] ${
                     file.filepath === active?.filepath
                       ? "text-foreground"
-                      : "text-description hover:text-foreground"
+                      : "text-description-muted hover:text-foreground"
                   }`}
                 >
                   <FileIcon
@@ -409,19 +417,19 @@ export function ChangesPanel({
               ))}
             </div>
             {reviewableStates.length > 0 && (
-              <div className="px-3.5 pt-2 text-xs text-description">
+              <div className="px-3.5 pt-2 text-xs text-description-muted">
                 Select a transaction to open its full diff in the editor.
               </div>
             )}
             {active && (
               <div className="flex flex-wrap items-center gap-2 border-b border-border px-3.5 py-2 text-xs">
                 <span
-                  className="min-w-0 flex-1 truncate font-mono text-description"
+                  className="min-w-0 flex-1 truncate font-mono text-description-muted"
                   title={active.filepath}
                 >
                   {active.filepath.replace(/^file:\/\//, "")}
                 </span>
-                <span className="text-description">{fileStatus(active)}</span>
+                <span className="text-description-muted">{fileStatus(active)}</span>
                 {!active.applyStates.length && canOpen(active) && (
                   <button
                     type="button"
@@ -458,7 +466,7 @@ export function ChangesPanel({
                           : `Change ${index + 1}`}
                       </span>
                       <Stats file={transaction} />
-                      <span className="text-xs text-description">
+                      <span className="text-xs text-description-muted">
                         {fileStatus(transaction)}
                       </span>
                       {canOpen(transaction) && (
@@ -487,7 +495,7 @@ export function ChangesPanel({
                 })}
               </div>
             ) : (
-              <div className="flex items-center gap-1 px-3.5 py-3 text-xs text-description">
+              <div className="flex items-center gap-1 px-3.5 py-3 text-xs text-description-muted">
                 No transaction details available.
               </div>
             )}
@@ -516,7 +524,7 @@ export function ChangesPanel({
             <ChevronRightIcon className="h-3.5 w-3.5 flex-shrink-0" />
           )}
           <span>Changes</span>
-          <span className="font-normal text-description">
+          <span className="font-normal text-description-muted">
             {files.length} {files.length === 1 ? "file" : "files"} ·{" "}
             {totalDiffs} {totalDiffs === 1 ? "change" : "changes"}
           </span>
@@ -532,7 +540,7 @@ export function ChangesPanel({
       {expanded && (
         <div className="flex flex-col border-t border-border">
           {fileRows}
-          <div className="flex items-center gap-1 px-2 py-1 text-2xs text-description">
+          <div className="flex items-center gap-1 px-2 py-1 text-2xs text-description-muted">
             <FolderOpenIcon className="h-3 w-3" />
             Review changes in the editor before accepting them.
           </div>

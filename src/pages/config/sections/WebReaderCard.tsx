@@ -112,7 +112,7 @@ export function WebReaderCard() {
                 name="web-reader-mode"
                 checked={mode === option.id}
                 onChange={() => chooseMode(option.id)}
-                className="m-0 h-4 w-4 accent-[#159a72]"
+                className="m-0 h-4 w-4 accent-[#128663]"
               />
               {option.label}
             </span>

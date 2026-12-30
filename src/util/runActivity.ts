@@ -2,6 +2,7 @@ import {
   ChatHistoryItem,
   MessageContent,
   ToolCallState,
+  WebActivityMetrics,
 } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 
@@ -259,4 +260,92 @@ export function buildRunActivity(
   }
 
   return { calls, fileCount: files.size, searchCount: searches.size, phase };
+}
+
+export function formatCountedBytes(bytes: number | undefined): string | undefined {
+  if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) {
+    return undefined;
+  }
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function webActivityLabel(activity: WebActivityMetrics): string {
+  const state =
+    activity.state === "rate-limited"
+      ? "rate limited"
+      : activity.state === "ok"
+        ? "done"
+        : activity.state;
+  const parts = [`Web ${state}`];
+  const bytesIn = formatCountedBytes(activity.bytesIn);
+  const bytesOut = formatCountedBytes(activity.bytesOut);
+  if (bytesIn) parts.push(`${bytesIn} in`);
+  if (bytesOut) parts.push(`${bytesOut} out`);
+  return parts.join(", ");
+}
+
+export function intentSentence(activity: RunActivity): string | undefined {
+  const active = [...activity.calls]
+    .reverse()
+    .find(
+      (entry) =>
+        entry.call.status === "calling" ||
+        entry.call.status === "generating" ||
+        entry.call.status === "generated",
+    );
+  if (activity.phase === "awaiting_approval") {
+    const toolName = active?.call.toolCall.function?.name?.replaceAll(
+      "_",
+      " ",
+    );
+    return toolName
+      ? `Waiting for your approval before running ${toolName}.`
+      : "Waiting for your approval.";
+  }
+  if (!active) {
+    if (activity.phase === "thinking") return "Thinking through the next step.";
+    if (activity.phase === "planning") return "Planning the next moves.";
+    return undefined;
+  }
+  const name = active.call.toolCall.function?.name ?? "";
+  const args = active.call.parsedArgs ?? {};
+  const query = strArg(args, "query") ?? strArg(args, "pattern");
+  const filepath = strArg(args, "filepath") ?? strArg(args, "path");
+  switch (name) {
+    case BuiltInToolNames.SearchWeb:
+      return query ? `Searching the web for "${query}".` : "Searching the web.";
+    case BuiltInToolNames.FetchUrlContent: {
+      const url = strArg(args, "url");
+      return url ? `Fetching ${url}.` : "Fetching a web page.";
+    }
+    case BuiltInToolNames.GrepSearch:
+      return query
+        ? `Searching the codebase for "${query}".`
+        : "Searching the codebase.";
+    case BuiltInToolNames.FileGlobSearch:
+      return query ? `Finding files matching "${query}".` : "Finding files.";
+    case BuiltInToolNames.ReadFile:
+    case BuiltInToolNames.ReadFileRange:
+    case BuiltInToolNames.ReadImage:
+      return filepath ? `Reading ${basename(filepath)}.` : "Reading a file.";
+    case BuiltInToolNames.EditExistingFile:
+    case BuiltInToolNames.SingleFindAndReplace:
+    case BuiltInToolNames.MultiEdit:
+      return filepath ? `Editing ${basename(filepath)}.` : "Editing a file.";
+    case BuiltInToolNames.CreateNewFile:
+      return filepath ? `Creating ${basename(filepath)}.` : "Creating a file.";
+    case BuiltInToolNames.RunTerminalCommand: {
+      const command = strArg(args, "command");
+      return command ? `Running ${command}.` : "Running a command.";
+    }
+    case BuiltInToolNames.CallMcpTool:
+      return "Calling an MCP tool.";
+    case BuiltInToolNames.DelegateResearch:
+    case BuiltInToolNames.DelegateWrite:
+      return "Delegating work to a worker.";
+    default:
+      return undefined;
+  }
 }

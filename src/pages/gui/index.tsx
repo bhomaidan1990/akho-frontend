@@ -26,6 +26,7 @@ export default function GUI() {
         data-testid="chat-main"
         className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col"
       >
+        {!isDesktopShell() && <h1 className="sr-only">Chat</h1>}
         <Chat />
       </main>
       {!isDesktopShell() && <ToolRail />}

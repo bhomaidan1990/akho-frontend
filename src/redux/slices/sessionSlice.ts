@@ -31,6 +31,7 @@ import {
   Tool,
   ToolCallDelta,
   ToolCallState,
+  WebActivityMetrics,
 } from "@akho/contracts";
 import { mergeReasoningDetails } from "../util/mergeReasoningDetails";
 import type { DesktopNotice } from "@akho/contracts/protocol/ideWebview";
@@ -711,6 +712,23 @@ export const sessionSlice = createSlice({
             ? renderChatMessage(message)
             : "";
 
+          if (
+            message.role === "assistant" &&
+            message.metrics &&
+            !messageContent &&
+            !message.toolCalls?.length
+          ) {
+            for (let i = state.history.length - 1; i >= 0; i--) {
+              const item = state.history[i];
+              if (item.message.role === "assistant") {
+                item.message.metrics = message.metrics;
+                break;
+              }
+              if (item.message.role === "user") break;
+            }
+            continue;
+          }
+
           // OpenAI-compatible models in agent mode sometimes send
           // all of their data in one message, so we handle that case early.
           if (messageContent && message.role !== "tool") {
@@ -835,6 +853,14 @@ export const sessionSlice = createSlice({
             // Also keep singular for backwards compatibility
             lastMessage.metadata.responsesOutputItemId = message.metadata
               .responsesOutputItemId as string;
+          }
+
+          if (
+            message.role === "assistant" &&
+            message.metrics &&
+            lastMessage.role === "assistant"
+          ) {
+            lastMessage.metrics = message.metrics;
           }
 
           if (
@@ -1174,6 +1200,21 @@ export const sessionSlice = createSlice({
         toolItem.contextItems = action.payload.contextItems.map((item) =>
           toolCallCtxItemToCtxItemWithId(item, action.payload.toolCallId),
         );
+      }
+    },
+    setToolCallWebActivity: (
+      state,
+      action: PayloadAction<{
+        toolCallId: string;
+        webActivity: WebActivityMetrics;
+      }>,
+    ) => {
+      const toolCallState = findToolCallById(
+        state.history,
+        action.payload.toolCallId,
+      );
+      if (toolCallState) {
+        toolCallState.webActivity = action.payload.webActivity;
       }
     },
     setInternalToolCallOptions: (
@@ -1576,6 +1617,7 @@ export const {
   setToolGenerated,
   repairToolCall,
   updateToolCallOutput,
+  setToolCallWebActivity,
   setProcessedToolCallArgs,
   setInternalToolCallOptions,
   setMode,

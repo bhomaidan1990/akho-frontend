@@ -60,7 +60,7 @@ export function MemoryToggle() {
   return (
     <button
       type="button"
-      aria-label="Workspace memory"
+      aria-label={`Workspace memory: ${error ? "Unavailable" : enabled ? "On" : "Off"}`}
       aria-pressed={!!enabled}
       title={
         error ||

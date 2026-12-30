@@ -315,6 +315,7 @@ export function createEditorConfig(options: {
           ? "editor-input-main"
           : `editor-input-${props.inputId}`,
         class: "ProseMirror outline-none overflow-hidden",
+        "aria-label": props.isMainInput ? "Message" : "Edit message",
         style: `font-size: ${getFontSize()}px;`,
       },
     },

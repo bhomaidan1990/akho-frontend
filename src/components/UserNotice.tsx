@@ -159,7 +159,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
         {notice.details && (
           <button
             type="button"
-            className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs opacity-70 hover:underline"
+            className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
             onClick={() => setShowDetails((value) => !value)}
           >
             {showDetails ? "Hide details" : "Details"}
@@ -169,7 +169,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
           <>
             <button
               type="button"
-              className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs opacity-70 hover:underline"
+              className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
               onClick={async () => {
                 try {
                   if (!navigator.clipboard?.writeText) {
@@ -205,7 +205,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
               action.style === "primary"
                 ? "cursor-pointer rounded-md border border-solid border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-500/25 dark:text-indigo-300"
                 : action.style === "ghost"
-                  ? "cursor-pointer border-0 bg-transparent px-1 py-1 text-xs opacity-70 hover:underline"
+                  ? "cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
                   : "hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-[11px] py-[7px] text-xs"
             }
             onClick={() => onAction(action.id)}
@@ -216,7 +216,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
         {!notice.actions?.length && notice.level !== "error" && (
           <button
             type="button"
-            className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs opacity-70 hover:underline"
+            className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
             onClick={() => reply("dismiss")}
           >
             Dismiss

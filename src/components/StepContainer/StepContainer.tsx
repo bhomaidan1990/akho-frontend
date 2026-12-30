@@ -109,6 +109,24 @@ export default function StepContainer(props: StepContainerProps) {
             />
           </>
         )}
+        {props.item.message.role === "assistant" &&
+          props.item.message.metrics?.throughputTokensPerSecond !==
+            undefined && (
+            <div className="mt-1">
+              <span
+                data-testid="throughput-chip"
+                title={`Final response throughput, ${props.item.message.metrics.throughputBasis ?? "total"} basis${
+                  props.item.message.metrics.outputTokens !== undefined
+                    ? `, ${props.item.message.metrics.outputTokens} output tokens`
+                    : ""
+                }, ${(props.item.message.metrics.durationMs / 1000).toFixed(1)}s total`}
+                className="inline-flex items-center rounded-full border border-solid border-[#128663]/50 bg-[#128663]/10 px-2 py-0.5 text-[11px] tabular-nums text-foreground"
+              >
+                {props.item.message.metrics.throughputTokensPerSecond.toFixed(1)}{" "}
+                tok/s ({props.item.message.metrics.throughputBasis ?? "total"})
+              </span>
+            </div>
+          )}
         {props.isLast && <ThinkingIndicator historyItem={props.item} />}
       </div>
 

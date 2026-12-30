@@ -25,10 +25,8 @@ describe("ModelLocationBadge", () => {
       expect(badge).toHaveClass("min-w-20", "justify-center");
     }
     expect(badges[0]).toHaveClass(
-      "border-yellow-500/60",
-      "text-yellow-700",
-      "dark:border-yellow-400/60",
-      "dark:text-yellow-300",
+      "border-yellow-400/60",
+      "text-yellow-300",
     );
     expect(badges[0].className).not.toContain("bg-amber-400");
     expect(badges[0].className).not.toContain("w-8");

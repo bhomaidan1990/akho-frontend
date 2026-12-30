@@ -989,6 +989,15 @@ export async function* stripMistralToolCallMarkers(
         ];
         continue;
       }
+      if (message.role === "assistant" && message.metrics) {
+        const messages = segmentMessages(
+          message,
+          [...filter.push(text), ...filter.flush()],
+          false,
+        );
+        yield messages.length ? messages : [{ ...message, content: "" }];
+        continue;
+      }
       const messages = segmentMessages(message, filter.push(text), false);
       if (messages.length) {
         yield messages;

@@ -34,3 +34,40 @@ it("never renders a leaked tool marker in text or reasoning", async () => {
   expect(document.body.textContent).not.toContain("[TOOL_CALLS]");
   expect(document.body.textContent).not.toContain("tool]");
 });
+
+it("shows throughput chip only when final metrics are present", async () => {
+  const view = await renderWithProviders(
+    <StepContainer
+      index={0}
+      isLast={false}
+      item={{
+        message: {
+          role: "assistant",
+          content: "Done.",
+          metrics: {
+            durationMs: 2000,
+            outputTokens: 84,
+            throughputTokensPerSecond: 42,
+            throughputBasis: "decode",
+          },
+        },
+        contextItems: [],
+      }}
+    />,
+  );
+  expect(screen.getByTestId("throughput-chip")).toHaveTextContent(
+    "42.0 tok/s (decode)",
+  );
+  view.unmount();
+  await renderWithProviders(
+    <StepContainer
+      index={0}
+      isLast={false}
+      item={{
+        message: { role: "assistant", content: "Done." },
+        contextItems: [],
+      }}
+    />,
+  );
+  expect(screen.queryByTestId("throughput-chip")).toBeNull();
+});

@@ -44,6 +44,7 @@ const ListboxOptions = React.forwardRef<HTMLUListElement, ListboxOptionsProps>(
       <HLOptions
         ref={ref}
         anchor={"bottom start"}
+        portal={false}
         {...props}
         className={cn(
           "flex w-max min-w-[160px] max-w-[400px] flex-col overflow-auto bg-vsc-input-background px-0 shadow-md",

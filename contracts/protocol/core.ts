@@ -62,6 +62,7 @@ import type {
   StreamDiffLinesPayload,
   ToolCall,
   InternalToolCallOptions,
+  WebActivityMetrics,
 } from "../index";
 import type {
   MemoryFact,
@@ -470,6 +471,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       errorReason?: ContinueErrorReason;
       mcpUiState?: McpUiState;
       mcpError?: McpErrorRecord;
+      webActivity?: WebActivityMetrics;
     },
   ];
   "tools/approve": [

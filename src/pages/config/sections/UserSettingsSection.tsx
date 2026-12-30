@@ -602,9 +602,6 @@ export function UserSettingsSection() {
                         <li
                           key={row.id}
                           id={row.id}
-                          role="status"
-                          aria-live="polite"
-                          aria-atomic="true"
                           className="rounded border border-border px-2 py-1.5 text-xs"
                         >
                           <div className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -626,8 +623,6 @@ export function UserSettingsSection() {
                     </h4>
                     {runtimeStateStatus === "loading" && (
                       <p
-                        role="status"
-                        aria-live="polite"
                         className="text-xs text-description"
                       >
                         Loading selected model capacity…
@@ -635,8 +630,6 @@ export function UserSettingsSection() {
                     )}
                     {runtimeStateStatus === "error" && (
                       <p
-                        role="status"
-                        aria-live="polite"
                         className="text-xs text-description"
                       >
                         Effective capacity could not be loaded. Dispatch remains
@@ -647,8 +640,6 @@ export function UserSettingsSection() {
                       <ul className="space-y-2">
                         <li
                           id="orchestration-runtime-selected-model"
-                          role="status"
-                          aria-live="polite"
                           className="rounded border border-border px-2 py-1.5 text-xs"
                         >
                           <span className="font-medium">
@@ -663,9 +654,6 @@ export function UserSettingsSection() {
                         </li>
                         <li
                           id="orchestration-runtime-research-capacity"
-                          role="status"
-                          aria-live="polite"
-                          aria-atomic="true"
                           className="rounded border border-border px-2 py-1.5 text-xs"
                         >
                           <span className="font-medium">
@@ -679,9 +667,6 @@ export function UserSettingsSection() {
                         </li>
                         <li
                           id="orchestration-runtime-write-capacity"
-                          role="status"
-                          aria-live="polite"
-                          aria-atomic="true"
                           className="rounded border border-border px-2 py-1.5 text-xs"
                         >
                           <span className="font-medium">

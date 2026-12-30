@@ -76,6 +76,26 @@ const Tab = styled.div<{ isActive: boolean; isDragging: boolean }>`
   }
 `;
 
+const TabList = styled.nav`
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+`;
+
+const TabButton = styled.button`
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+`;
+
 const TabTitle = styled.span`
   flex: 1;
   min-width: 0;
@@ -354,12 +374,11 @@ export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
   }, [tabs, handleNewTab, handleTabClick, handleTabClose]);
 
   return (
-    <TabBarContainer ref={ref} role="tablist" aria-label="Chat sessions">
+    <TabBarContainer ref={ref}>
+      <TabList aria-label="Chat sessions">
       {tabs.map((tab) => (
         <Tab
           key={tab.id}
-          role="tab"
-          aria-selected={tab.isActive}
           title={tab.title}
           isActive={tab.isActive}
           isDragging={draggedTabId === tab.id}
@@ -411,7 +430,16 @@ export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
               aria-label="Rename chat tab"
             />
           ) : (
-            <TabTitle>{tab.title}</TabTitle>
+            <TabButton
+              type="button"
+              aria-current={tab.isActive ? "page" : undefined}
+              onClick={(event) => {
+                event.stopPropagation();
+                void handleTabClick(tab.id);
+              }}
+            >
+              <TabTitle>{tab.title}</TabTitle>
+            </TabButton>
           )}
           <IconButton
             className="tab-close"
@@ -426,6 +454,7 @@ export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
           </IconButton>
         </Tab>
       ))}
+      </TabList>
       <IconButton
         type="button"
         aria-label="New chat tab"

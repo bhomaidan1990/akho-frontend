@@ -25,3 +25,7 @@ dist-ssr
 coverage
 # Sentry Config File
 .env.sentry-build-plugin
+
+test-results
+playwright-report
+design-diff
