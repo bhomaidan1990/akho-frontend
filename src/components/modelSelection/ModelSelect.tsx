@@ -65,6 +65,7 @@ export function SshMachineRows({
     <div
       className="border-b border-border px-1.5 py-1"
       aria-label="SSH machines"
+      onMouseDown={(e) => e.stopPropagation()}
     >
       {machines.map((machine) => {
         const connected = machine.state === "connected";
@@ -77,12 +78,6 @@ export function SshMachineRows({
             data-testid={`ssh-machine-${machine.id}`}
           >
             <div className="flex min-w-0 items-center gap-2">
-              <ModelLocationBadge
-                provider="ollama"
-                modelTitle={machine.label}
-                origin="ssh"
-                originName={machine.label}
-              />
               <span className="min-w-0">
                 <span className="block truncate">{machine.label}</span>
                 <span className="block text-[10px] text-description">
@@ -95,6 +90,7 @@ export function SshMachineRows({
               </span>
             </div>
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               disabled={connecting}
@@ -242,17 +238,18 @@ function ModelSelect() {
   }, [options]);
 
   useEffect(() => {
-    const bridge = sshMachineBridge();
-    if (!bridge) return;
     let alive = true;
-    const refresh = () =>
+    const refresh = () => {
+      const bridge = sshMachineBridge();
+      if (!bridge) return;
       bridge
         .list()
         .then((rows) => {
           if (alive) setMachines(rows);
         })
         .catch(() => undefined);
-    void refresh();
+    };
+    refresh();
     const timer = setInterval(refresh, 2000);
     return () => {
       alive = false;
@@ -408,7 +405,7 @@ function ModelSelect() {
           />
         </ListboxButton>
         {open && (
-        <div className="absolute left-0 z-[200000] flex max-h-[min(420px,80vh)] w-max min-w-[160px] max-w-[min(400px,95vw)] flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ [buttonRef.current && buttonRef.current.getBoundingClientRect().top < 440 ? "top" : "bottom"]: "calc(100% + 4px)" }}>
+        <div className="absolute left-0 z-[200000] flex max-h-[min(420px,80vh)] w-[min(340px,calc(100vw-24px))] flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ [buttonRef.current && buttonRef.current.getBoundingClientRect().top < 440 ? "top" : "bottom"]: "calc(100% + 4px)" }}>
           <div className="flex items-center justify-between px-1.5 py-1">
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
