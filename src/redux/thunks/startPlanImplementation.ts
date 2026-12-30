@@ -54,6 +54,15 @@ export function textParagraph(text: string): JSONContent {
   return { type: "paragraph", content: [{ type: "text", text }] };
 }
 
+function previousJudgeSteering(task: PlanTask): string {
+  if (task.judge?.verdict !== "FAIL") return "";
+  return [
+    "Previous attempt on this same task was judged FAIL. Apply this steering now, then verify with the check or evidence before completing:",
+    `Planner judge FAIL rationale: ${task.judge.rationale}`,
+    ...(task.judge.steering ? [`Steering: ${task.judge.steering}`] : []),
+  ].join("\n");
+}
+
 function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
   const dependencyIds = new Set(task.dependencies ?? []);
   const dependencies = plan.tasks.filter(
@@ -62,6 +71,7 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
   );
   return {
     dependencies,
+    previousAttempt: previousJudgeSteering(task),
     originalRequest: plan.originalRequest?.trim()
       ? `Original user request (verbatim, historical context; product constraints in it still apply, but planning-only instructions such as calling create_plan or not editing files were for Plan mode and do not apply now):\n${plan.originalRequest.trim()}`
       : "",
@@ -125,6 +135,7 @@ export function formatTaskForImplementation(
     parts.objective,
     ...(parts.decisions ? ["", parts.decisions] : []),
     ...(parts.dependencyResults ? ["", parts.dependencyResults] : []),
+    ...(parts.previousAttempt ? ["", parts.previousAttempt] : []),
     "",
     parts.task,
   ].join("\n");
@@ -327,6 +338,7 @@ function buildResearchTaskPacket(
   );
   const context = [
     `Plan task ${index + 1} of ${plan.tasks.length}.`,
+    ...(previousJudgeSteering(task) ? [previousJudgeSteering(task)] : []),
     ...(task.context?.trim()
       ? ["Task-specific context:", task.context.trim()]
       : []),
@@ -726,6 +738,7 @@ export function formatWriteTaskForWorker(
     parts.objective,
     ...(parts.decisions ? ["", parts.decisions] : []),
     ...(parts.dependencyResults ? ["", parts.dependencyResults] : []),
+    ...(parts.previousAttempt ? ["", parts.previousAttempt] : []),
     "",
     scope,
   ].join("\n");

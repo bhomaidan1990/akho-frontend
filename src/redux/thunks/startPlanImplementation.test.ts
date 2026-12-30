@@ -2415,6 +2415,37 @@ describe("plan judge and resume semantics", () => {
     expect(planTaskResumeAction({ ...base, status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
     expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe("retry-explicit");
   });
+  it("resume packets carry judge FAIL steering to research, write and single executors", () => {
+    const judged: PlanTask = {
+      ...plan.tasks[0],
+      status: "blocked",
+      execution: "research",
+      acceptanceCriteria: ["exact line present with line number"],
+      result: "Planner judge FAIL: line absent. Steering: re-run the exact grep.",
+      judge: {
+        verdict: "FAIL",
+        rationale: "Evidence contradicts presence.",
+        judgedAt: 1,
+        steering: "Re-run grep -n '^fleet-unicorn-xyz$' and report PRESENT at line N.",
+        attempts: 1,
+      },
+    };
+    const judgedPlan = { ...plan, tasks: [judged] };
+    for (const packet of [
+      formatResearchTaskForWorker(judgedPlan, judged, 0),
+      formatTaskForImplementation(judgedPlan, judged, 0),
+      formatWriteTaskForWorker(judgedPlan, {
+        ...judged,
+        execution: "write",
+        writeCapabilities: ["edit_file"],
+        writeBudget: { contextTokens: 12000, toolCalls: 18, timeSeconds: 240 },
+      }, 0),
+    ]) {
+      expect(packet).toContain("Planner judge FAIL");
+      expect(packet).toContain("Evidence contradicts presence.");
+      expect(packet).toContain("Re-run grep -n '^fleet-unicorn-xyz$'");
+    }
+  });
   it("research fallback wording does not claim Plan is read only", () => {
     const packet = formatResearchTaskForAgent(plan, { ...plan.tasks[0], execution: "research" }, 0);
     expect(packet).not.toContain("only the read-only tools");
