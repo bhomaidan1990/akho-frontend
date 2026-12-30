@@ -1,5 +1,5 @@
 export type ToolMode = "chat" | "plan" | "agent" | "background";
-export type ToolAccess = "read" | "write";
+export type ToolAccess = "read" | "artifact" | "write";
 export type ToolRisk = "read" | "write" | "shell" | "network" | "sensitive" | "unknown";
 export type ToolSetting = {
   access: ToolAccess;
@@ -16,10 +16,11 @@ export type ToolLike = {
 };
 
 export const TOOL_MODES = ["chat", "plan", "agent", "background"] as const;
+export const TOOL_ACCESSES = ["read", "artifact", "write"] as const;
 
 export const DEFAULT_TOOL_MODE_ACCESS: Record<ToolMode, readonly ToolAccess[]> = {
   chat: ["read"],
-  plan: ["read", "write"],
+  plan: ["read", "artifact"],
   agent: ["read", "write"],
   background: ["read", "write"],
 };
@@ -64,8 +65,8 @@ export const TOOL_SETTINGS: Record<string, ToolSetting> = {
   create_rule_block: { access: "write", risk: "write" },
   request_rule: { access: "write", risk: "write" },
   install_skill: { access: "write", risk: "write", askOutsideAutonomous: true },
-  create_plan: { access: "write", risk: "read" },
-  update_plan: { access: "write", risk: "read", requiresPlan: true },
+  create_plan: { access: "artifact", risk: "read" },
+  update_plan: { access: "artifact", risk: "read", requiresPlan: true },
   remember_fact: { access: "write", risk: "write" },
   forget_fact: { access: "write", risk: "write" },
   delegate_write: { access: "write", risk: "write" },
@@ -130,6 +131,10 @@ export function modeAccess(
   return ["read", "write"];
 }
 
+function accessAllowed(access: ToolAccess, allowed: readonly ToolAccess[]): boolean {
+  return allowed.includes(access) || (access === "artifact" && allowed.includes("write"));
+}
+
 export function isToolAvailableInMode(
   tool: ToolLike,
   mode: string,
@@ -144,14 +149,14 @@ export function isToolAvailableInMode(
       if (targetSetting?.requiresPlan && !options?.hasPlan) {
         return false;
       }
-      return modeAccess(mode, overrides).includes(toolAccess(target));
+      return accessAllowed(toolAccess(target), modeAccess(mode, overrides));
     }
     return modeAccess(mode, overrides).length > 0;
   }
   if (setting?.requiresPlan && !options?.hasPlan) {
     return false;
   }
-  return modeAccess(mode, overrides).includes(toolAccess(tool));
+  return accessAllowed(toolAccess(tool), modeAccess(mode, overrides));
 }
 
 export function toolModeGuidance(
@@ -159,13 +164,17 @@ export function toolModeGuidance(
   overrides?: ToolModeAccessOverrides,
 ): string {
   const access = modeAccess(mode, overrides);
-  const readOnly = access.length === 1 && access[0] === "read";
-  const readWrite = access.length > 0 && access.includes("read") && access.includes("write");
   let base: string;
-  if (readOnly) {
-    base = "This mode defaults to read tools only; write tools are unavailable unless center tool settings change it.";
-  } else if (readWrite) {
+  if (access.includes("write") && access.includes("read")) {
     base = "Read and write tools are available in this mode by center tool settings.";
+  } else if (access.includes("write")) {
+    base = "Write and plan artifact tools are available in this mode by center tool settings.";
+  } else if (access.includes("read") && access.includes("artifact")) {
+    base = "Read and plan artifact tools are available in this mode by center tool settings; implementation write tools are unavailable unless center tool settings change it.";
+  } else if (access.includes("read")) {
+    base = "This mode defaults to read tools only; write tools are unavailable unless center tool settings change it.";
+  } else if (access.includes("artifact")) {
+    base = "Plan artifact tools only are available in this mode by center tool settings; implementation write tools are unavailable unless center tool settings change it.";
   } else {
     base = "No tools are available in this mode by center tool settings.";
   }
@@ -181,7 +190,7 @@ export function modesForAccess(
 ): ToolMode[] {
   const result: ToolMode[] = [];
   for (const mode of TOOL_MODES) {
-    if (modeAccess(mode, overrides).includes(access)) {
+    if (accessAllowed(access, modeAccess(mode, overrides))) {
       result.push(mode);
     }
   }

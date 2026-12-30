@@ -334,7 +334,10 @@ async function rejectUnknownNames(
   const { toolSettings, toolGroupSettings } = state.ui;
   const known = new Set(
     [
-      ...selectActiveTools(state),
+      ...selectActiveTools({
+        ...state,
+        session: { ...state.session, mode: "agent", plan: state.session.plan ?? ({} as any) },
+      } as any),
       ...state.config.config.tools.filter(
         (tool) =>
           tool.uri?.startsWith("mcp://") &&

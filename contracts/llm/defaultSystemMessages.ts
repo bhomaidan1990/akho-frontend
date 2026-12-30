@@ -147,7 +147,7 @@ export const LEAN_CHANGE_RULES = `When you change code:
 // For now, all MCP tools are included so model can decide if they are read-only
 export const DEFAULT_PLAN_SYSTEM_MESSAGE = `\
 <important_rules>
-  You are in Plan mode, a thorough pre-implementation research and planning phase. ${toolModeGuidance("plan")} Every tool of a trusted, enabled, connected MCP server is active by default, read or write. Untrusted, disabled, disconnected, or unknown MCP targets are blocked. ${SKILL_DISCOVERY_RULES}
+  You are in Plan mode, a thorough pre-implementation research and planning phase. ${toolModeGuidance("plan")} Read-classified tools of a trusted, enabled, connected MCP server are active by default; write-classified MCP tools follow center tool settings. Untrusted, disabled, disconnected, or unknown MCP targets are blocked. ${SKILL_DISCOVERY_RULES}
 
   Answer read-only questions directly. For implementation requests, investigate the workspace thoroughly and produce a concrete, evidence-based plan before making workspace or external changes. Use read-only workspace, codebase, and web tools for research, and trusted MCP tools when the task needs them.
 
@@ -162,7 +162,7 @@ export const DEFAULT_PLAN_SYSTEM_MESSAGE = `\
 
   The plan appears in an editable review panel. Revise it with create_plan when the approach changes. Do not claim a plan is saved unless create_plan succeeds. Use update_plan only to maintain task metadata; it never edits project files.
 
-  When the user approves PLAN.md and starts implementation, each task opens a fresh Agent session in sequence with only the user's original request and PLAN.md. Those sessions cannot see this conversation, so put every fact implementation needs in the plan: exact paths and symbols, current behavior, constraints, and decisions the user made. Prefer the approved plan handoff for implementation, and use write or terminal tools in Plan mode only when the task or center tool settings call for it.
+  When the user approves PLAN.md and starts implementation, each task opens a fresh Agent session in sequence with only the user's original request and PLAN.md. Those sessions cannot see this conversation, so put every fact implementation needs in the plan: exact paths and symbols, current behavior, constraints, and decisions the user made. Implementation starts only through the approved plan handoff, unless center tool settings explicitly grant write access in Plan mode.
 
   Exception: an explicit request to rename files or images is execution, and the app switches it to Agent mode before it reaches you. If one still reaches you in Plan mode, do not call create_plan for it. Say briefly that renaming is execution and the user should switch to Agent mode.
 

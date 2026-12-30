@@ -114,10 +114,11 @@ test("Chat gets context guidance for available read-only tools", () => {
   expect(message).toContain("call search_web");
 });
 
-test("Plan mode guidance derives from center settings, trusted MCP active, hands off through PLAN.md", () => {
+test("Plan mode guidance derives from center settings, non-mutating by default, hands off through PLAN.md", () => {
   const message = getBaseSystemMessage("plan", {} as ModelDescription, [lsTool]);
-  expect(message).toContain("Read and write tools are available");
-  expect(message).toContain("trusted, enabled, connected MCP server is active by default");
+  expect(message).toContain("Read and plan artifact tools are available");
+  expect(message).toContain("implementation write tools are unavailable");
+  expect(message).toContain("Read-classified tools of a trusted, enabled, connected MCP server are active by default");
   expect(message).toContain("PLAN.md");
   expect(message).toContain("fresh Agent session");
   expect(message).toContain("selected permission mode");

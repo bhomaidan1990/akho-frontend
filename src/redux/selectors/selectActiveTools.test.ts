@@ -294,30 +294,36 @@ describe("selectActiveTools with MCP discovery", () => {
     expect(names).not.toContain(BuiltInToolNames.UpdatePlan);
   });
 
-  it("offers all tool classes in Plan by default, MCP wrapper stays with wrapper budget", () => {
+  it("offers read and plan artifact tools in Plan by default, MCP wrapper stays with wrapper budget", () => {
     const names = select("plan", true, true, [], {}, true, {
       directMcpToolsMaxTokens: 0,
     }).map((tool) => tool.function.name);
     expect(names).toContain("custom_read");
-    expect(names).toContain("custom_write");
+    expect(names).not.toContain("custom_write");
     expect(names).toContain(BuiltInToolNames.SearchMcpTools);
     expect(names).toContain(BuiltInToolNames.CallMcpTool);
-    expect(names).toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(names).not.toContain(BuiltInToolNames.RunTerminalCommand);
     expect(names).toContain(BuiltInToolNames.CreatePlan);
     expect(names).toContain(BuiltInToolNames.UpdatePlan);
     // Explicit wrapper budget: direct MCP tools stay out, the wrapper
-    // pair represents every MCP tool in Plan mode.
+    // pair represents MCP tools in Plan mode; write targets are denied by center settings.
     expect(names).not.toContain("github_create_pull_request");
     expect(names).not.toContain("graph_query");
   });
 
-  it("offers every MCP tool directly in Plan mode, read and write", () => {
+  it("offers read MCP tools directly in Plan mode, write MCP tools wait for Act or override", () => {
     const names = select("plan").map((tool) => tool.function.name);
     expect(names).toContain("graph_query");
-    expect(names).toContain("github_create_pull_request");
+    expect(names).not.toContain("github_create_pull_request");
     expect(names).toContain(BuiltInToolNames.CreatePlan);
-    expect(names).toContain("custom_write");
-    expect(names).toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(names).not.toContain("custom_write");
+    expect(names).not.toContain(BuiltInToolNames.RunTerminalCommand);
+    const overridden = select("plan", true, true, [], {}, true, {}, {}, undefined, {}, {
+      plan: ["read", "write", "artifact"],
+    }).map((tool) => tool.function.name);
+    expect(overridden).toContain("github_create_pull_request");
+    expect(overridden).toContain("custom_write");
+    expect(overridden).toContain(BuiltInToolNames.RunTerminalCommand);
   });
 
   it("Plan direct MCP offering follows trust, enabled, and connected status", () => {
@@ -342,6 +348,9 @@ describe("selectActiveTools with MCP discovery", () => {
         {
           mcpServerStatuses: statuses,
         },
+        undefined,
+        {},
+        { plan: ["read", "write", "artifact"] },
       ).map((tool) => tool.function.name);
     expect(planNames([status({})])).toContain("github_create_pull_request");
     expect(planNames([status({ trust: "untrusted" })])).not.toContain(
@@ -500,10 +509,10 @@ describe("Screen and Shell policies", () => {
       (tool) => tool.function.name,
     );
 
-  it("offers Screen in every mode and Shell except Chat by default", () => {
+  it("offers Screen in every mode and Shell only in Act modes by default", () => {
     expect(names("agent")).toContain(BuiltInToolNames.ReadImage);
     expect(names("agent")).toContain(BuiltInToolNames.RunTerminalCommand);
-    expect(names("plan")).toContain(BuiltInToolNames.RunTerminalCommand);
+    expect(names("plan")).not.toContain(BuiltInToolNames.RunTerminalCommand);
     expect(names("plan")).toContain(BuiltInToolNames.CreatePlan);
     expect(names("background")).toContain(BuiltInToolNames.RunTerminalCommand);
     expect(names("chat")).toContain(BuiltInToolNames.ReadImage);
@@ -544,6 +553,7 @@ describe("toolModeAccess overrides and classification", () => {
     ).map((tool) => tool.function.name);
     expect(planNames).not.toContain(BuiltInToolNames.RunTerminalCommand);
     expect(planNames).not.toContain("custom_write");
+    expect(planNames).not.toContain(BuiltInToolNames.CreatePlan);
     expect(planNames).toContain("custom_read");
   });
 
@@ -574,7 +584,7 @@ describe("toolModeAccess overrides and classification", () => {
       (tool) => tool.function.name,
     );
     expect(planNames).toContain("delegate_research");
-    expect(planNames).toContain("delegate_write");
+    expect(planNames).not.toContain("delegate_write");
     expect(planNames).toContain(BuiltInToolNames.CreatePlan);
 
     const bgNames = select("background", true, true, extraTools).map(

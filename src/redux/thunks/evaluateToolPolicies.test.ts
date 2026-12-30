@@ -292,9 +292,26 @@ describe("evaluateToolPolicy durable audit gate (slice 3D)", () => {
       {},
       smart,
     );
-    // Trusted, enabled, connected by config presence: write target
-    // runs in Plan mode, approval follows the selected permission mode.
-    expect(write.policy).toBe("allowedWithPermission");
+    // Plan is non-mutating by default: trusted write target is denied
+    // by center settings, approval mode cannot widen it.
+    expect(write.policy).toBe("disabled");
+    expect(write.auditEntry?.reason).toBe("tool-mode-deny");
+    const writeInAgent = await evaluateToolPolicy(
+      new MockIdeMessenger(),
+      all,
+      toolCall("call_mcp_tool", {
+        server_id: "graph",
+        tool_name: "write",
+        arguments: {},
+      }),
+      {},
+      all,
+      {},
+      "agent",
+      {},
+      smart,
+    );
+    expect(writeInAgent.policy).toBe("allowedWithPermission");
 
     const status = (overrides: Record<string, unknown>) =>
       ({

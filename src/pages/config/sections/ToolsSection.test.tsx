@@ -179,13 +179,18 @@ describe("Tools settings", () => {
   it("center tool access override is editable and resettable", async () => {
     const { user, store } = await renderSeeded(<ToolsSection />);
     expect(screen.getByLabelText("chat write tools")).not.toBeChecked();
-    expect(screen.getByLabelText("plan write tools")).toBeChecked();
+    expect(screen.getByLabelText("plan write tools")).not.toBeChecked();
+    expect(screen.getByLabelText("plan artifact tools")).toBeChecked();
+    expect(screen.getByLabelText("chat artifact tools")).not.toBeChecked();
+    expect(screen.getByLabelText("agent artifact tools")).toBeChecked();
     await user.click(screen.getByLabelText("chat write tools"));
     expect(store.getState().ui.toolModeAccess.chat).toEqual(["read", "write"]);
     await user.click(screen.getByRole("button", { name: "Reset chat" }));
     expect(store.getState().ui.toolModeAccess.chat).toBeUndefined();
     await user.click(screen.getByLabelText("plan write tools"));
-    expect(store.getState().ui.toolModeAccess.plan).toEqual(["read"]);
+    expect(store.getState().ui.toolModeAccess.plan).toEqual(["read", "artifact", "write"]);
+    await user.click(screen.getByRole("button", { name: "Reset plan" }));
+    expect(store.getState().ui.toolModeAccess.plan).toBeUndefined();
   });
 });
 

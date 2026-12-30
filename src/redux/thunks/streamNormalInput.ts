@@ -10,23 +10,17 @@ import {
 } from "@akho/contracts";
 import {
   classifyToolRisk,
+  resolveToolAuthorization,
   sanitizePermissionMode,
 } from "@akho/contracts/tools/permissions/permissionModes";
+
 import { getRuleId } from "@akho/contracts/llm/rules/getSystemMessageWithRules";
-import { ToCoreProtocol, type ToolAuthorization } from "@akho/contracts/protocol";
-import {
-  modeAccess,
-  TOOL_MODES,
-  type ToolAccess,
-  type ToolMode,
-  type ToolModeAccessOverrides,
-} from "@akho/contracts/tools/toolSettings";
-import type { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
-import type { PermissionMode, PermissionRule } from "@akho/contracts/tools/permissions/permissionModes";
 import {
   BUILT_IN_GROUP_NAME,
   BuiltInToolNames,
 } from "@akho/contracts/tools/builtIn";
+
+export { resolveToolAuthorization };
 import { normalizeToMessageParts } from "@akho/contracts/util/messageContent";
 import { describeCompileContextError } from "../../util/errorAnalysis";
 import { editorText } from "../../util/renameExecutionRequest";
@@ -160,42 +154,6 @@ export function resolveWebSearchQuery(
     range = `date range ${fmt(new Date(now.getTime() - 30 * day))} to ${fmt(new Date(now.getTime() - day))}`;
   }
   return `${question} (${range ? `${range}; ` : ""}today ${fmt(now)}; results with exact names, dates and source URLs)`;
-}
-
-export function resolveToolAuthorization(input: {
-  sessionId: string;
-  permissionMode: unknown;
-  autonomousOptInSessionId?: string | null;
-  toolSettings?: Record<string, ToolPolicy>;
-  permissionRules?: PermissionRule[];
-  toolModeAccess?: ToolModeAccessOverrides;
-  requestTools?: ReadonlyArray<{
-    function: { name: string };
-    defaultToolPolicy?: ToolPolicy;
-  }>;
-}): ToolAuthorization {
-  const requestTools = input.requestTools ?? [];
-  const delegateTool = requestTools.find(
-    (tool) => tool.function.name === BuiltInToolNames.DelegateResearch,
-  );
-  return {
-    permissionMode: sanitizePermissionMode(input.permissionMode),
-    autonomousOptedIn: sanitizePermissionMode(input.permissionMode) === "autonomous",
-    delegateResearchPolicy:
-      input.toolSettings?.[BuiltInToolNames.DelegateResearch] ??
-      delegateTool?.defaultToolPolicy ??
-      "allowedWithPermission",
-    permissionRules: (input.permissionRules ?? []).filter(
-      (rule) => rule.toolName === BuiltInToolNames.DelegateResearch,
-    ),
-    toolModeAccess: Object.fromEntries(
-      TOOL_MODES.map((mode: ToolMode) => [
-        mode,
-        modeAccess(mode, input.toolModeAccess),
-      ]),
-    ) as Record<ToolMode, readonly ToolAccess[]>,
-    effectiveTools: requestTools.map((tool) => tool.function.name),
-  };
 }
 
 export const WEB_SEARCH_GROUNDING_INSTRUCTION =

@@ -122,6 +122,8 @@ export interface ToolAuthorization {
   permissionRules: PermissionRule[];
   toolModeAccess: Record<ToolMode, readonly ToolAccess[]>;
   effectiveTools: string[];
+  toolPolicy?: ToolPolicy;
+  hasPlan?: boolean;
 }
 
 export type ToCoreFromIdeOrWebviewProtocol = {
@@ -459,6 +461,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       internalOptions?: InternalToolCallOptions;
       mode?: MessageModes;
       modelKey?: string;
+      toolAuthorization?: ToolAuthorization;
     },
     {
       contextItems: ContextItem[];

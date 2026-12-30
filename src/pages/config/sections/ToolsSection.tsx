@@ -20,6 +20,7 @@ import {
   toolDefinition,
 } from "../../../redux/slices/uiSlice";
 import {
+  TOOL_ACCESSES,
   TOOL_MODES,
   modeAccess,
   modesForAccess,
@@ -103,7 +104,7 @@ export function ToolsSection() {
       hint: modesForAccess("write", toolModeAccess).join(", ") + " modes",
       Icon: PencilSquareIcon,
       iconTile: "bg-amber-500/15 text-amber-400",
-      tools: builtInTools.filter((tool) => toolAccess(tool) === "write"),
+      tools: builtInTools.filter((tool) => ["write", "artifact"].includes(toolAccess(tool))),
     },
   ];
   const shownCount = builtInTools.filter(matches).length;
@@ -175,13 +176,13 @@ export function ToolsSection() {
 
       <section aria-label="Tool access by mode" className="rounded-default border border-solid border-border bg-input px-3 py-2.5">
         <h3 className="m-0 text-base font-semibold">Tool access by mode</h3>
-        <p className="m-0 text-xs text-description-muted">Center settings defaults, your overrides win in selector, policy, execution, and system guidance.</p>
+        <p className="m-0 text-xs text-description-muted">Center settings defaults, your overrides win in selector, policy, execution, and system guidance. Write access includes plan artifact tools.</p>
         {TOOL_MODES.map((toolMode) => (
           <div key={toolMode} className="flex flex-wrap items-center gap-3 py-1">
             <span className="w-24 capitalize">{toolMode}</span>
-            {(["read", "write"] as ToolAccess[]).map((access) => (
+            {(TOOL_ACCESSES as readonly ToolAccess[]).map((access) => (
               <label key={access} className="flex items-center gap-1 capitalize">
-                <input type="checkbox" aria-label={`${toolMode} ${access} tools`} checked={modeAccess(toolMode, toolModeAccess).includes(access)} onChange={(event) => { const current = modeAccess(toolMode, toolModeAccess); const next = event.target.checked ? [...current, access] : current.filter((item) => item !== access); dispatch(setToolModeAccess({ mode: toolMode, access: next })); }} />
+                <input type="checkbox" aria-label={`${toolMode} ${access} tools`} checked={modeAccess(toolMode, toolModeAccess).includes(access) || (access === "artifact" && modeAccess(toolMode, toolModeAccess).includes("write"))} onChange={(event) => { const current = modeAccess(toolMode, toolModeAccess); const next = event.target.checked ? [...current, access] : current.filter((item) => item !== access); dispatch(setToolModeAccess({ mode: toolMode, access: next })); }} />
                 {access}
               </label>
             ))}

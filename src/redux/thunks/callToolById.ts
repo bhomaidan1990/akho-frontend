@@ -14,6 +14,7 @@ import {
   ContinueError,
   ContinueErrorReason,
 } from "@akho/contracts/util/errors";
+import { resolveToolAuthorization } from "@akho/contracts/tools/permissions/permissionModes";
 
 import { callClientTool } from "../../util/clientTools/callClientTool";
 import {
@@ -506,6 +507,22 @@ export const callToolById = pinnedThunk(
           ? { internalOptions: toolCallState.internalOptions }
           : {}),
         sessionId: state.session.id,
+        mode: state.session.mode,
+        toolAuthorization: resolveToolAuthorization({
+          sessionId: state.session.id,
+          permissionMode: state.ui.permissionMode,
+          autonomousOptInSessionId: state.ui.autonomousOptInSessionId,
+          toolSettings: state.ui.toolSettings,
+          permissionRules: state.ui.permissionRules,
+          toolModeAccess: state.ui.toolModeAccess,
+          requestTools: (state.config.config.tools ?? []).filter(
+            (tool) =>
+              tool.function.name === name ||
+              tool.function.name === BuiltInToolNames.DelegateResearch,
+          ),
+          toolName: name,
+          hasPlan: Boolean(state.session.plan),
+        }),
         autonomousOptedIn: state.ui.permissionMode === "autonomous",
         mcpSessionRecoveryApproved:
           toolCallState.mcpSessionRecoveryApproved === true,

@@ -3,7 +3,16 @@
 import type { ToolPolicy } from "../terminalSecurity";
 import { BuiltInToolNames } from "../builtIn";
 import { KNOWN_SECRET_FORMATS } from "../../util/errorReport";
-import { toolRisk, toolSetting, type ToolRisk } from "../toolSettings";
+import {
+  modeAccess,
+  TOOL_MODES,
+  toolRisk,
+  toolSetting,
+  type ToolAccess,
+  type ToolMode,
+  type ToolModeAccessOverrides,
+  type ToolRisk,
+} from "../toolSettings";
 
 export type PermissionMode = "manual" | "smart" | "autonomous";
 
@@ -489,3 +498,66 @@ export function makeAuditEntry(
 }
 
 export const MAX_PERMISSION_AUDIT_ENTRIES = 200;
+
+export interface ResolvedToolAuthorization {
+  permissionMode: PermissionMode;
+  autonomousOptedIn: boolean;
+  delegateResearchPolicy: ToolPolicy;
+  permissionRules: PermissionRule[];
+  toolModeAccess: Record<ToolMode, readonly ToolAccess[]>;
+  effectiveTools: string[];
+  toolPolicy?: ToolPolicy;
+  hasPlan?: boolean;
+}
+
+export function resolveToolAuthorization(input: {
+  sessionId: string;
+  permissionMode: unknown;
+  autonomousOptInSessionId?: string | null;
+  toolSettings?: Record<string, ToolPolicy>;
+  permissionRules?: PermissionRule[];
+  toolModeAccess?: ToolModeAccessOverrides;
+  requestTools?: ReadonlyArray<{
+    function: { name: string };
+    defaultToolPolicy?: ToolPolicy;
+  }>;
+  toolName?: string;
+  hasPlan?: boolean;
+}): ResolvedToolAuthorization {
+  const requestTools = input.requestTools ?? [];
+  const delegateTool = requestTools.find(
+    (tool) => tool.function.name === BuiltInToolNames.DelegateResearch,
+  );
+  const calledTool = input.toolName
+    ? requestTools.find((tool) => tool.function.name === input.toolName)
+    : undefined;
+  return {
+    permissionMode: sanitizePermissionMode(input.permissionMode),
+    autonomousOptedIn: sanitizePermissionMode(input.permissionMode) === "autonomous",
+    delegateResearchPolicy:
+      input.toolSettings?.[BuiltInToolNames.DelegateResearch] ??
+      delegateTool?.defaultToolPolicy ??
+      "allowedWithPermission",
+    permissionRules: (input.permissionRules ?? []).filter(
+      (rule) =>
+        rule.toolName === BuiltInToolNames.DelegateResearch ||
+        rule.toolName === input.toolName,
+    ),
+    toolModeAccess: Object.fromEntries(
+      TOOL_MODES.map((mode: ToolMode) => [
+        mode,
+        modeAccess(mode, input.toolModeAccess),
+      ]),
+    ) as Record<ToolMode, readonly ToolAccess[]>,
+    effectiveTools: requestTools.map((tool) => tool.function.name),
+    ...(input.toolName
+      ? {
+          toolPolicy:
+            input.toolSettings?.[input.toolName] ??
+            calledTool?.defaultToolPolicy ??
+            "allowedWithPermission",
+        }
+      : {}),
+    ...(input.hasPlan !== undefined ? { hasPlan: input.hasPlan } : {}),
+  };
+}

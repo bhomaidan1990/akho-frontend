@@ -516,6 +516,14 @@ describe("callToolById repeated calls", () => {
       "tools/call",
       expect.objectContaining({
         toolCall: expect.objectContaining({ id: "next" }),
+        mode: expect.any(String),
+        toolAuthorization: expect.objectContaining({
+          toolModeAccess: expect.objectContaining({
+            plan: ["read", "artifact"],
+          }),
+          hasPlan: false,
+          toolPolicy: expect.any(String),
+        }),
       }),
     );
   });

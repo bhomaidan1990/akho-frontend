@@ -19,8 +19,9 @@ describe("generated matrix", () => {
     it(`matches defaults for mode ${mode}`, () => {
       for (const [name, setting] of Object.entries(TOOL_SETTINGS)) {
         if (setting.transport) continue;
+        const allowed = DEFAULT_TOOL_MODE_ACCESS[mode];
         expect(isToolAvailableInMode(tool(name, setting.access === "read"), mode, undefined, { hasPlan: true })).toBe(
-          DEFAULT_TOOL_MODE_ACCESS[mode].includes(setting.access)
+          allowed.includes(setting.access) || (setting.access === "artifact" && allowed.includes("write"))
         );
       }
     });
@@ -85,8 +86,28 @@ describe("MCP classification", () => {
     expect(isToolAvailableInMode(tool("call_mcp_tool", false), "chat", undefined, { hasPlan: true, targetTool: { function: { name: "x_write" }, readonly: false, uri: "mcp://s/x_write" } })).toBe(false);
   });
 
-  it("call_mcp_tool allows write target in plan", () => {
-    expect(isToolAvailableInMode(tool("call_mcp_tool", false), "plan", undefined, { hasPlan: false, targetTool: { function: { name: "x_write" }, readonly: false, uri: "mcp://s/x_write" } })).toBe(true);
+  it("call_mcp_tool denies write target in Plan by default, explicit override wins", () => {
+    const targetTool = { function: { name: "x_write" }, readonly: false, uri: "mcp://s/x_write" };
+    expect(isToolAvailableInMode(tool("call_mcp_tool", false), "plan", undefined, { hasPlan: false, targetTool })).toBe(false);
+    expect(isToolAvailableInMode(tool("call_mcp_tool", false), "plan", { plan: ["read", "write", "artifact"] }, { hasPlan: false, targetTool })).toBe(true);
+  });
+});
+
+describe("Plan defaults are non-mutating", () => {
+  it("allows read, research delegation, and plan artifact tools only", () => {
+    for (const name of ["read_file", "grep_search", "delegate_research", "create_plan", "update_plan"]) {
+      expect(isToolAvailableInMode(tool(name, false), "plan", undefined, { hasPlan: true }), name).toBe(true);
+    }
+    for (const name of ["edit_existing_file", "create_new_file", "run_terminal_command", "terminal_session", "delegate_write", "remember_fact", "browser_click"]) {
+      expect(isToolAvailableInMode(tool(name, false), "plan", undefined, { hasPlan: true }), name).toBe(false);
+    }
+    expect(DEFAULT_TOOL_MODE_ACCESS.plan).toEqual(["read", "artifact"]);
+    expect(toolModeGuidance("plan")).toContain("implementation write tools are unavailable");
+  });
+
+  it("explicit center override wins in both directions", () => {
+    expect(isToolAvailableInMode(tool("run_terminal_command", false), "plan", { plan: ["read", "write", "artifact"] }, { hasPlan: true })).toBe(true);
+    expect(isToolAvailableInMode(tool("create_plan", false), "plan", { plan: ["read"] }, { hasPlan: true })).toBe(false);
   });
 });
 

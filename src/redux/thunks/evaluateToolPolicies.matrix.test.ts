@@ -62,15 +62,18 @@ function evaluate(
 }
 
 describe("center tool settings matrix and permission modes", () => {
-  it("Autonomous terminal in Plan zero prompt, Manual prompts", async () => {
-    for (const mode of ["plan", "background", "agent"]) {
+  it("Plan denies terminal by default in Autonomous and Manual, Act modes allow it", async () => {
+    for (const mode of ["background", "agent"]) {
       const result = await evaluate(terminal, mode, autonomous);
       expect(result.policy).toBe("allowedWithoutPermission");
       expect(result.toolCallState.awaitingApproval).toBe(false);
     }
-    const asked = await evaluate(terminal, "plan", manual);
-    expect(asked.policy).toBe("allowedWithPermission");
-    expect(asked.toolCallState.awaitingApproval).toBe(true);
+    for (const permissions of [autonomous, manual]) {
+      const denied = await evaluate(terminal, "plan", permissions);
+      expect(denied.policy).toBe("disabled");
+      expect(denied.auditEntry?.reason).toBe("tool-mode-deny");
+      expect(denied.toolCallState.awaitingApproval).toBe(false);
+    }
   });
 
   it("create_plan and update_plan follow center settings", async () => {
@@ -109,6 +112,9 @@ describe("center tool settings matrix and permission modes", () => {
     expect((await evaluate(delegateWrite, "chat", autonomous)).policy).toBe(
       "disabled",
     );
+    expect((await evaluate(delegateWrite, "plan", autonomous)).policy).toBe(
+      "disabled",
+    );
     expect((await evaluate(delegateWrite, "agent", autonomous)).policy).toBe(
       "allowedWithoutPermission",
     );
@@ -133,10 +139,22 @@ describe("center tool settings matrix and permission modes", () => {
   it("center override changes availability everywhere", async () => {
     const denied = await evaluate(terminal, "plan", {
       ...autonomous,
-      toolModeAccess: { plan: ["read"] },
+      toolModeAccess: { plan: ["read", "artifact"] },
     });
     expect(denied.policy).toBe("disabled");
     expect(denied.auditEntry?.reason).toBe("tool-mode-deny");
+    const planAllowed = await evaluate(terminal, "plan", {
+      ...autonomous,
+      toolModeAccess: { plan: ["read", "write", "artifact"] },
+    });
+    expect(planAllowed.policy).toBe("allowedWithoutPermission");
+    expect(planAllowed.toolCallState.awaitingApproval).toBe(false);
+    const planAsked = await evaluate(terminal, "plan", {
+      ...manual,
+      toolModeAccess: { plan: ["read", "write", "artifact"] },
+    });
+    expect(planAsked.policy).toBe("allowedWithPermission");
+    expect(planAsked.toolCallState.awaitingApproval).toBe(true);
     const allowed = await evaluate(terminal, "chat", {
       ...autonomous,
       toolModeAccess: { chat: ["read", "write"] },

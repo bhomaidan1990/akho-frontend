@@ -403,7 +403,7 @@ describe("MCP invocation tool policies", () => {
     expect(result.policy).toBe("allowedWithPermission");
   });
 
-  it("allows terminal execution in Plan mode, Manual asks", async () => {
+  it("denies terminal execution in Plan mode by default, no approval prompt", async () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
@@ -435,9 +435,9 @@ describe("MCP invocation tool policies", () => {
       "plan",
     );
 
-    expect(result.policy).toBe("allowedWithPermission");
-    expect(result.auditEntry?.reason).toBe("manual-ask");
-    expect(result.toolCallState.awaitingApproval).toBe(true);
+    expect(result.policy).toBe("disabled");
+    expect(result.auditEntry?.reason).toBe("tool-mode-deny");
+    expect(result.toolCallState.awaitingApproval).toBe(false);
   });
 
   it("terminal_session follows center tool settings by mode", async () => {
@@ -474,7 +474,8 @@ describe("MCP invocation tool policies", () => {
       );
     for (const action of ["list", "poll", "run", "interrupt", "close"]) {
       const result = await evaluate(action, "plan");
-      expect(result.policy).not.toBe("disabled");
+      expect(result.policy).toBe("disabled");
+      expect(result.auditEntry?.reason).toBe("tool-mode-deny");
     }
     const chatRun = await evaluate("run", "chat");
     expect(chatRun.policy).toBe("disabled");
@@ -531,7 +532,7 @@ describe("MCP invocation tool policies", () => {
     expect(output.content).not.toContain("may pose a security risk");
   });
 
-  it("allows write-capable MCP tools in Plan mode, approval follows permission mode", async () => {
+  it("denies write-capable MCP tools in Plan mode by default", async () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
@@ -547,11 +548,8 @@ describe("MCP invocation tool policies", () => {
       "plan",
     );
 
-    expect(result.policy).toBe("allowedWithPermission");
-    expect(request).toHaveBeenCalledWith(
-      "tools/evaluatePolicy",
-      expect.objectContaining({ basePolicy: "allowedWithPermission" }),
-    );
+    expect(result.policy).toBe("disabled");
+    expect(result.auditEntry?.reason).toBe("tool-mode-deny");
   });
 
   it("rejects write-classified tools in Chat mode, allows read MCP", async () => {

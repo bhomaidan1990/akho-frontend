@@ -132,7 +132,7 @@ describe("sender tool authorization contract", () => {
     expect(auth.delegateResearchPolicy).toBe("disabled");
     expect(auth.permissionRules.map((r: any) => r.id)).toEqual(["1"]);
     expect(auth.toolModeAccess.chat).toEqual(["read", "write"]);
-    expect(auth.toolModeAccess.plan).toEqual(["read", "write"]);
+    expect(auth.toolModeAccess.plan).toEqual(["read", "artifact"]);
     expect(auth.effectiveTools).toEqual(["read_file"]);
   });
   it("selected Autonomous mode opts in every session", () => {
@@ -921,7 +921,7 @@ describe("streamResponseThunk", () => {
           permissionRules: [],
           toolModeAccess: {
             chat: ["read"],
-            plan: ["read", "write"],
+            plan: ["read", "artifact"],
             agent: ["read", "write"],
             background: ["read", "write"],
           },
@@ -1279,20 +1279,30 @@ describe("streamResponseThunk", () => {
       options: { tools: [grepTool] },
     });
 
-    expect(requestSpy).toHaveBeenCalledWith("tools/call", {
-      modelKey: "Claude 3.5 Sonnet",
-      toolCall: {
-        id: "tool-call-1",
-        type: "function",
-        function: {
-          name: grepName,
-          arguments: JSON.stringify({ query: "test function" }),
+    expect(requestSpy).toHaveBeenCalledWith(
+      "tools/call",
+      expect.objectContaining({
+        modelKey: "Claude 3.5 Sonnet",
+        toolCall: {
+          id: "tool-call-1",
+          type: "function",
+          function: {
+            name: grepName,
+            arguments: JSON.stringify({ query: "test function" }),
+          },
         },
-      },
-      sessionId: "session-123",
-      autonomousOptedIn: false,
-      mcpSessionRecoveryApproved: false,
-    });
+        sessionId: "session-123",
+        mode: "agent",
+        autonomousOptedIn: false,
+        mcpSessionRecoveryApproved: false,
+        toolAuthorization: expect.objectContaining({
+          toolModeAccess: expect.objectContaining({
+            plan: ["read", "artifact"],
+          }),
+          hasPlan: false,
+        }),
+      }),
+    );
 
     // Verify that multiple compilation calls were made (due to tool call continuation)
     expect(requestSpy).toHaveBeenCalledWith(
@@ -1798,7 +1808,7 @@ describe("streamResponseThunk", () => {
           permissionRules: [],
           toolModeAccess: {
             chat: ["read"],
-            plan: ["read", "write"],
+            plan: ["read", "artifact"],
             agent: ["read", "write"],
             background: ["read", "write"],
           },

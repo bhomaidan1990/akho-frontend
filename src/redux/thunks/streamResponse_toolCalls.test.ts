@@ -1479,7 +1479,9 @@ describe("streamResponseThunk - tool calls", () => {
       },
     });
 
-    expect(requestSpy).toHaveBeenCalledWith("tools/call", {
+    expect(requestSpy).toHaveBeenCalledWith(
+      "tools/call",
+      expect.objectContaining({
       modelKey: "Claude 3.5 Sonnet",
       toolCall: {
         id: "tool-call-1",
@@ -1490,9 +1492,16 @@ describe("streamResponseThunk - tool calls", () => {
         },
       },
       sessionId: "session-123",
-      autonomousOptedIn: false,
-      mcpSessionRecoveryApproved: false,
-    });
+        autonomousOptedIn: false,
+        mcpSessionRecoveryApproved: false,
+        mode: "agent",
+        toolAuthorization: expect.objectContaining({
+          toolModeAccess: expect.objectContaining({
+            plan: ["read", "artifact"],
+          }),
+        }),
+      }),
+    );
 
     // Verify that multiple compilation calls were made (due to tool call continuation)
     const compileCallsCount = requestSpy.mock.calls.filter(
@@ -2087,7 +2096,7 @@ describe("streamResponseThunk - tool calls", () => {
           permissionRules: [],
           toolModeAccess: {
             chat: ["read"],
-            plan: ["read", "write"],
+            plan: ["read", "artifact"],
             agent: ["read", "write"],
             background: ["read", "write"],
           },
@@ -2923,7 +2932,9 @@ describe("streamResponseThunk - tool calls", () => {
     ]);
 
     // Verify IDE messenger calls for tool execution
-    expect(requestSpy).toHaveBeenCalledWith("tools/call", {
+    expect(requestSpy).toHaveBeenCalledWith(
+      "tools/call",
+      expect.objectContaining({
       modelKey: "Claude 3.5 Sonnet",
       toolCall: {
         id: "tool-approval-flow-1",
@@ -2934,9 +2945,16 @@ describe("streamResponseThunk - tool calls", () => {
         },
       },
       sessionId: "session-123",
-      autonomousOptedIn: false,
-      mcpSessionRecoveryApproved: false,
-    });
+        autonomousOptedIn: false,
+        mcpSessionRecoveryApproved: false,
+        mode: "agent",
+        toolAuthorization: expect.objectContaining({
+          toolModeAccess: expect.objectContaining({
+            plan: ["read", "artifact"],
+          }),
+        }),
+      }),
+    );
 
     // Verify second streaming call was made for continuation
     expect(streamCallCount).toBe(2);

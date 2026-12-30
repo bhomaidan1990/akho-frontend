@@ -1,6 +1,7 @@
 import { Tool } from "@akho/contracts";
 import { fetchUrlContentTool } from "@akho/contracts/tools/definitions/fetchUrlContent";
 import { readSkillTool } from "@akho/contracts/tools/definitions/readSkill";
+import { runTerminalCommandTool } from "@akho/contracts/tools/definitions/runTerminalCommand";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../test/mockStore";
@@ -420,7 +421,7 @@ describe("createPlanImpl with tools and skills", () => {
   ) => {
     const state = getEmptyRootState();
     state.session.mode = "plan";
-    state.config.config.tools = [fetchUrlContentTool, readSkillTool(), mcpTool];
+    state.config.config.tools = [fetchUrlContentTool, readSkillTool(), mcpTool, runTerminalCommandTool];
     if (disabled) state.ui.toolSettings[disabled] = "disabled";
     const ideMessenger = new MockIdeMessenger();
     ideMessenger.responseHandlers["tools/call"] = async ({ toolCall }) =>
@@ -461,6 +462,12 @@ describe("createPlanImpl with tools and skills", () => {
     expect(
       request.mock.calls.filter(([type]) => type === "tools/call"),
     ).toHaveLength(1);
+  });
+
+  it("accepts Act write tools declared in a Plan without exposing them in Plan", async () => {
+    const { run, plan } = await create({ tools: ["run_terminal_command"] });
+    await run;
+    expect(plan()?.tools).toEqual(["run_terminal_command"]);
   });
 
   it("adds no fields to a plan that names nothing", async () => {
