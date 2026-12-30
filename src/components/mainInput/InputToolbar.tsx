@@ -43,6 +43,18 @@ interface InputToolbarProps {
   queuedCount?: number;
 }
 
+export function isAutonomousActive(input: {
+  permissionMode: string;
+  autonomousOptInSessionId: string | null;
+  sessionId: string;
+}): boolean {
+  return (
+    input.permissionMode === "autonomous" &&
+    input.autonomousOptInSessionId !== null &&
+    input.autonomousOptInSessionId === input.sessionId
+  );
+}
+
 function InputToolbar(props: InputToolbarProps) {
   const dispatch = useAppDispatch();
   const defaultModel = useAppSelector(selectSelectedChatModel);
@@ -67,6 +79,13 @@ function InputToolbar(props: InputToolbarProps) {
   const showUnifiedSubmit = props.isMainInput && !isInEdit;
   const submitDisabled = !hasDraft;
   const queuedCount = props.queuedCount ?? 0;
+  const autonomousActive = useAppSelector((state) =>
+    isAutonomousActive({
+      permissionMode: state.ui.permissionMode,
+      autonomousOptInSessionId: state.ui.autonomousOptInSessionId,
+      sessionId: state.session.id,
+    }),
+  );
 
   const chatModels = useAppSelector(
     (state) => state.config.config.modelsByRole.chat,
@@ -102,6 +121,14 @@ function InputToolbar(props: InputToolbarProps) {
                 <ModeSelect />
               </HoverItem>
             </ToolTip>
+          )}
+          {autonomousActive && (
+            <span
+              data-testid="autonomous-badge"
+              className="whitespace-nowrap rounded-full border border-solid border-vsc-input-border px-2 py-0.5 text-description"
+            >
+              Autonomous ON
+            </span>
           )}
           {!props.toolbarOptions?.hideSelectModel && <ModelSelect />}
           {props.isMainInput && !isInEdit && <ManualDelegationControl />}
