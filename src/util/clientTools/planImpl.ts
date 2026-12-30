@@ -357,6 +357,7 @@ async function rejectUnknownNames(
   }
   for (const [index, skillName] of skills.entries()) {
     const result = await ideMessenger.request("tools/call", {
+      sessionId: state.session.id,
       toolCall: {
         id: `${toolCallId}-skill-${index}`,
         type: "function",

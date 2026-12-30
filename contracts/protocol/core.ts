@@ -123,6 +123,7 @@ export interface ToolAuthorization {
   toolModeAccess: Record<ToolMode, readonly ToolAccess[]>;
   effectiveTools: string[];
   toolPolicy?: ToolPolicy;
+  toolPolicies?: Record<string, ToolPolicy>;
   hasPlan?: boolean;
 }
 

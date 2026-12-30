@@ -680,6 +680,7 @@ export const streamNormalInput = createAsyncThunk<
                 permissionRules: state.ui.permissionRules,
                 toolModeAccess: state.ui.toolModeAccess,
                 requestTools,
+                hasPlan: Boolean(state.session.plan),
               }),
               ...(composerText ? { composerText } : {}),
               ...(recallText ? { recallText } : {}),

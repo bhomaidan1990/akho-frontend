@@ -130,7 +130,8 @@ describe("sender tool authorization contract", () => {
     expect(auth.permissionMode).toBe("autonomous");
     expect(auth.autonomousOptedIn).toBe(true);
     expect(auth.delegateResearchPolicy).toBe("disabled");
-    expect(auth.permissionRules.map((r: any) => r.id)).toEqual(["1"]);
+    expect(auth.permissionRules.map((r: any) => r.id)).toEqual(["1", "2"]);
+    expect(auth.toolPolicies).toEqual({ delegate_research: "disabled" });
     expect(auth.toolModeAccess.chat).toEqual(["read", "write"]);
     expect(auth.toolModeAccess.plan).toEqual(["read", "artifact"]);
     expect(auth.effectiveTools).toEqual(["read_file"]);
@@ -919,6 +920,7 @@ describe("streamResponseThunk", () => {
           autonomousOptedIn: false,
           delegateResearchPolicy: "allowedWithPermission",
           permissionRules: [],
+          toolPolicies: {},
           toolModeAccess: {
             chat: ["read"],
             plan: ["read", "artifact"],
@@ -926,6 +928,7 @@ describe("streamResponseThunk", () => {
             background: ["read", "write"],
           },
           effectiveTools: [],
+          hasPlan: false,
         },
       },
       expect.any(AbortSignal),
@@ -1806,6 +1809,7 @@ describe("streamResponseThunk", () => {
           autonomousOptedIn: false,
           delegateResearchPolicy: "allowedWithPermission",
           permissionRules: [],
+          toolPolicies: {},
           toolModeAccess: {
             chat: ["read"],
             plan: ["read", "artifact"],
@@ -1813,6 +1817,7 @@ describe("streamResponseThunk", () => {
             background: ["read", "write"],
           },
           effectiveTools: [],
+          hasPlan: false,
         },
       },
       expect.any(AbortSignal),

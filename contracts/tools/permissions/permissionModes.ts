@@ -507,6 +507,7 @@ export interface ResolvedToolAuthorization {
   toolModeAccess: Record<ToolMode, readonly ToolAccess[]>;
   effectiveTools: string[];
   toolPolicy?: ToolPolicy;
+  toolPolicies?: Record<string, ToolPolicy>;
   hasPlan?: boolean;
 }
 
@@ -538,11 +539,14 @@ export function resolveToolAuthorization(input: {
       input.toolSettings?.[BuiltInToolNames.DelegateResearch] ??
       delegateTool?.defaultToolPolicy ??
       "allowedWithPermission",
-    permissionRules: (input.permissionRules ?? []).filter(
-      (rule) =>
-        rule.toolName === BuiltInToolNames.DelegateResearch ||
-        rule.toolName === input.toolName,
-    ),
+    permissionRules: input.toolName
+      ? (input.permissionRules ?? []).filter(
+          (rule) =>
+            rule.toolName === BuiltInToolNames.DelegateResearch ||
+            rule.toolName === input.toolName,
+        )
+      : [...(input.permissionRules ?? [])],
+    toolPolicies: { ...(input.toolSettings ?? {}) },
     toolModeAccess: Object.fromEntries(
       TOOL_MODES.map((mode: ToolMode) => [
         mode,

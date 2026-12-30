@@ -2094,6 +2094,7 @@ describe("streamResponseThunk - tool calls", () => {
           autonomousOptedIn: false,
           delegateResearchPolicy: "allowedWithPermission",
           permissionRules: [],
+          toolPolicies: { grep_search: "allowedWithPermission" },
           toolModeAccess: {
             chat: ["read"],
             plan: ["read", "artifact"],
@@ -2101,6 +2102,7 @@ describe("streamResponseThunk - tool calls", () => {
             background: ["read", "write"],
           },
           effectiveTools: ["grep_search"],
+          hasPlan: false,
         },
       },
       expect.any(AbortSignal),
