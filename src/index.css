@@ -306,6 +306,10 @@ body {
 
 .agent-activity-reserved {
   visibility: hidden;
+  min-height: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .agent-activity-stop {
