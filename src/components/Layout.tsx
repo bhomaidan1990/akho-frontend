@@ -151,6 +151,7 @@ const Layout = () => {
             style={{
               scrollbarGutter: desktopConfig ? "auto" : "stable both-edges",
               minHeight: "100%",
+              height: desktopConfig ? "100%" : undefined,
               display: "grid",
               gridTemplateRows: "1fr auto",
             }}

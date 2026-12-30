@@ -76,7 +76,7 @@ function ConfigPage() {
         data-config-tab={activeTab}
         aria-label={section?.label}
         tabIndex={0}
-        className="thin-scrollbar min-h-0 min-w-0 overflow-auto bg-background px-6 pb-6 pt-6 [overflow-wrap:anywhere] [scrollbar-gutter:stable] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+        className="thin-scrollbar box-border h-full max-h-full min-h-0 min-w-0 touch-pan-y overflow-auto overscroll-contain bg-background px-6 pb-6 pt-6 [overflow-wrap:anywhere] [scrollbar-gutter:stable] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
       >
         <DeprecationBanner dismissable={true} />
         {section?.component}
@@ -139,7 +139,7 @@ function ConfigPage() {
         </div>
 
         {/* Tab Content for larger screens (md and above) */}
-        <div className="thin-scrollbar relative hidden flex-1 overflow-y-auto sm:block">
+        <div className="thin-scrollbar relative hidden min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain sm:block" tabIndex={0}>
           <DeprecationBanner dismissable={true} />
           <div className="space-y-6 bg-background px-6 py-6">{section?.component}</div>
         </div>

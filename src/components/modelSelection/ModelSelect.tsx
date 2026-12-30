@@ -1,7 +1,10 @@
 import {
   ArrowPathIcon,
   ChevronDownIcon,
+  CloudIcon,
   Cog6ToothIcon,
+  ComputerDesktopIcon,
+  CubeIcon,
   PlusIcon,
 } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +19,7 @@ import { getMetaKeyLabel, isMetaEquivalentKeyPressed } from "../../util";
 import { CONFIG_ROUTES } from "../../util/navigation";
 import { Button, useFontSize } from "../ui";
 import { ModelLocationBadge } from "./ModelLocationBadge";
+import { classifyModelLocation } from "./modelLocation";
 
 interface ModelOptionProps {
   option: Option;
@@ -53,6 +57,50 @@ function sshMachineBridge(): SshMachineBridge | undefined {
     .desktopSshMachines;
 }
 
+export type DeviceTone = "local" | "connected" | "disconnected" | "offline" | "cloud";
+const DEVICE_TONES: Record<DeviceTone, string> = {
+  local: "border-green-400/70 bg-green-500/15 text-green-100",
+  connected: "border-green-400/70 bg-green-500/15 text-green-100",
+  disconnected: "border-amber-400/70 bg-amber-500/15 text-amber-100",
+  offline: "border-red-400/70 bg-red-500/15 text-red-100",
+  cloud: "border-sky-400/70 bg-sky-500/15 text-sky-100",
+};
+export function DeviceRow({
+  label,
+  status,
+  tone,
+  testId,
+  children,
+}: {
+  label: string;
+  status: string;
+  tone: DeviceTone;
+  testId?: string;
+  children?: React.ReactNode;
+}) {
+  const Icon = tone === "cloud" ? CloudIcon : ComputerDesktopIcon;
+  const aria = tone === "cloud" ? `Cloud, ${status}` : `PC ${label}, ${status}`;
+  return (
+    <div
+      data-testid={testId}
+      data-device-tone={tone}
+      role="group"
+      aria-label={aria}
+      title={aria}
+      className={`mx-1 my-1 flex items-center justify-between gap-2 rounded-md border border-solid px-2 py-1.5 ${DEVICE_TONES[tone]}`}
+    >
+      <span className="flex min-w-0 items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span className="min-w-0">
+          <span className="block truncate text-xs font-semibold">{label}</span>
+          <span className="block text-[10px] opacity-90">{status}</span>
+        </span>
+      </span>
+      {children}
+    </div>
+  );
+}
+
 export function SshMachineRows({
   machines,
   busyId,
@@ -64,7 +112,7 @@ export function SshMachineRows({
   error?: string;
   onToggle: (machine: SshMachineRow) => void;
 }) {
-  if (!machines.length) return null;
+  if (!machines.length && !error) return null;
   return (
     <div
       className="sticky top-0 z-10 border-b border-border bg-vsc-input-background px-1.5 py-1"
@@ -80,36 +128,29 @@ export function SshMachineRows({
         const connected = machine.state === "connected";
         const connecting =
           machine.state === "connecting" || busyId === machine.id;
+        const status = connecting
+          ? "SSH connecting"
+          : connected
+            ? "SSH connected"
+            : machine.state === "offline" || machine.state === "failed"
+              ? `SSH offline${machine.detail ? `: ${machine.detail}` : ""}`
+              : "SSH disconnected, no models";
         return (
-          <div
+          <DeviceRow
             key={machine.id}
-            className="flex items-center justify-between gap-2 py-1"
-            data-testid={`ssh-machine-${machine.id}`}
+            label={machine.label}
+            status={status}
+            tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"}
+            testId={`ssh-machine-${machine.id}`}
           >
-            <div className="flex min-w-0 items-center gap-2">
-              <ModelLocationBadge
-                origin="ssh"
-                originName={machine.label}
-                modelTitle={machine.label}
-              />
-              <span className="min-w-0">
-                <span className="block truncate">{machine.label}</span>
-                <span className="block text-[10px] text-description">
-                  {connecting
-                    ? "Connecting..."
-                    : connected
-                      ? "Connected"
-                      : machine.detail || "Disconnected"}
-                </span>
-              </span>
-            </div>
             <Button
               type="button"
               variant="ghost"
               size="sm"
               disabled={connecting}
-              className="shrink-0"
+              className="shrink-0 text-inherit"
               aria-label={`${connected ? "Disconnect" : "Connect"} ${machine.label}`}
+              title={`${connected ? "Disconnect" : "Connect"} ${machine.label}`}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -118,7 +159,7 @@ export function SshMachineRows({
             >
               {connecting ? "Connecting" : connected ? "Disconnect" : "Connect"}
             </Button>
-          </div>
+          </DeviceRow>
         );
       })}
       {machines.map((machine) => {
@@ -216,17 +257,13 @@ function ModelOption({
         }
         onSelect?.(option.value);
       }}
-      className={`group flex cursor-pointer select-none flex-row items-center justify-between px-2 py-1 text-foreground hover:bg-list-active hover:text-list-active-foreground ${isSelected || isActive ? "bg-list-active text-list-active-foreground" : ""} ${showMissingApiKeyMsg ? "opacity-50" : ""}`}
+      aria-label={`Model ${option.title}`}
+      title={`Model ${option.title}`}
+      className={`group flex cursor-pointer select-none flex-row items-center justify-between py-1 pl-9 pr-2 text-foreground hover:bg-list-active hover:text-list-active-foreground ${isSelected || isActive ? "bg-list-active text-list-active-foreground" : ""} ${showMissingApiKeyMsg ? "opacity-50" : ""}`}
     >
       <div className="flex w-full items-center justify-between gap-5">
         <div className="flex min-w-0 items-center gap-2 py-0.5">
-          <ModelLocationBadge
-            provider={option.provider}
-            apiBase={option.apiBase}
-            modelTitle={option.title}
-            origin={option.origin}
-            originName={option.originName}
-          />
+          <CubeIcon className="h-3.5 w-3.5 shrink-0 text-description" aria-hidden="true" />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {option.title}
             {showMissingApiKeyMsg && (
@@ -569,12 +606,9 @@ function ModelSelect() {
               </Button>
             </div>
           </div>
-          <SshMachineRows
-            machines={machines}
-            busyId={machineBusyId}
-            error={machineError}
-            onToggle={onToggleMachine}
-          />
+          {machineError && (
+            <SshMachineRows machines={[]} error={machineError} onToggle={onToggleMachine} />
+          )}
           {isConfigLoading ? (
             <div className="flex items-center gap-2 px-2 pb-2 pt-1 text-xs text-description">
               <ArrowPathIcon className="h-3 w-3 animate-spin-slow" />
@@ -587,21 +621,75 @@ function ModelSelect() {
           ) : null}
           <ul role="listbox" aria-label="Models" aria-activedescendant={`model-option-${activeIndex}`} className="no-scrollbar m-0 list-none overflow-y-auto p-0">
             {!isConfigLoading &&
-              sortedOptions.map((option, idx) => (
-                <ModelOption
-                  option={option}
-                  idx={idx}
-                  key={idx}
-                  showMissingApiKeyMsg={option.hasKey === false}
-                  isActive={idx === activeIndex}
-                  onSelect={selectModel}
-                  onActivate={setActiveIndex}
-                  isSelected={
-                    !!selectedModel &&
-                    option.value === modelSelectionKey(selectedModel)
-                  }
-                />
-              ))}
+              (() => {
+                const indexed = sortedOptions.map((option, idx) => ({ option, idx }));
+                const kindOf = (option: Option) =>
+                  option.origin === "ssh"
+                    ? "ssh"
+                    : classifyModelLocation(option.provider, option.apiBase, option.title, option.origin, option.originName).kind;
+                const local = indexed.filter(({ option }) => ["local", "unknown"].includes(kindOf(option)));
+                const cloud = indexed.filter(({ option }) => ["cloud", "remote"].includes(kindOf(option)));
+                const sshModels = indexed.filter(({ option }) => kindOf(option) === "ssh");
+                const machineLabels = new Set(machines.map((m) => m.label));
+                const extraMachines: SshMachineRow[] = [...new Set(sshModels.map(({ option }) => option.originName || "SSH"))]
+                  .filter((label) => !machineLabels.has(label))
+                  .map((label) => ({ id: `ssh-${label}`, label, state: "connected" as const }));
+                const renderOption = ({ option, idx }: (typeof indexed)[number]) => (
+                  <ModelOption
+                    option={option}
+                    idx={idx}
+                    key={idx}
+                    showMissingApiKeyMsg={option.hasKey === false}
+                    isActive={idx === activeIndex}
+                    onSelect={selectModel}
+                    onActivate={setActiveIndex}
+                    isSelected={!!selectedModel && option.value === modelSelectionKey(selectedModel)}
+                  />
+                );
+                return (
+                  <>
+                    {local.length > 0 && (
+                      <>
+                        <li role="presentation" key="local-pc">
+                          <DeviceRow label="This PC" status="Local, connected" tone="local" testId="local-pc" />
+                        </li>
+                        {local.map(renderOption)}
+                      </>
+                    )}
+                    {[...machines, ...extraMachines].map((machine) => {
+                      const connected = machine.state === "connected";
+                      const models = connected ? sshModels.filter(({ option }) => (option.originName || "SSH") === machine.label) : [];
+                      const connecting = machine.state === "connecting" || machineBusyId === machine.id;
+                      const status = connecting ? "SSH connecting" : connected ? "SSH connected" : machine.state === "offline" || machine.state === "failed" ? `SSH offline${machine.detail ? `: ${machine.detail}` : ""}` : "SSH disconnected, no models";
+                      const approval = approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail);
+                      return (
+                        <li role="presentation" key={machine.id} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+                          <DeviceRow label={machine.label} status={status} tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"} testId={`ssh-machine-${machine.id}`}>
+                            <Button type="button" variant="ghost" size="sm" disabled={connecting} className="shrink-0 text-inherit" aria-label={`${connected ? "Disconnect" : "Connect"} ${machine.label}`} title={`${connected ? "Disconnect" : "Connect"} ${machine.label}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); void onToggleMachine(machine); }}>
+                              {connecting ? "Connecting" : connected ? "Disconnect" : "Connect"}
+                            </Button>
+                          </DeviceRow>
+                          {approval && (
+                            <div role="alert" className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">
+                              Tailscale approval needed for {machine.label}:{" "}
+                              <a href={approval} target="_blank" rel="noreferrer" className="font-semibold text-yellow-300 underline">Approve in Tailscale</a>
+                            </div>
+                          )}
+                          <ul className="m-0 list-none p-0">{models.map(renderOption)}</ul>
+                        </li>
+                      );
+                    })}
+                    {cloud.length > 0 && (
+                      <>
+                        <li role="presentation" key="cloud">
+                          <DeviceRow label="Cloud" status="Hosted models" tone="cloud" testId="cloud-models" />
+                        </li>
+                        {cloud.map(renderOption)}
+                      </>
+                    )}
+                  </>
+                );
+              })()}
             {!isConfigLoading && (
               <li
                 key={options.length}

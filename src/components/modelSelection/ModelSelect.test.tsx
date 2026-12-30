@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { approvalUrlFrom, SshMachineRows } from "./ModelSelect";
+import { approvalUrlFrom, DeviceRow, SshMachineRows } from "./ModelSelect";
 
 describe("SshMachineRows", () => {
   it("renders disconnected machine as Connect action, not a model", () => {
@@ -12,7 +12,7 @@ describe("SshMachineRows", () => {
       />,
     );
     expect(screen.getByTestId("ssh-machine-m1")).toBeInTheDocument();
-    expect(screen.getByText("Disconnected")).toBeInTheDocument();
+    expect(screen.getByText(/SSH disconnected, no models/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Connect Machine A" }));
     expect(onToggle).toHaveBeenCalledWith(
       expect.objectContaining({ id: "m1" }),
@@ -67,5 +67,22 @@ describe("SshMachineRows", () => {
     expect(
       fireEvent.mouseDown(screen.getByRole("button", { name: "Connect Machine A" })),
     ).toBe(false);
+  });
+});
+
+describe("DeviceRow PC design", () => {
+  it("monitor row tones and accessible status, disconnected zero models", () => {
+    render(
+      <>
+        <DeviceRow label="This PC" status="Local, connected" tone="local" testId="local-pc" />
+        <SshMachineRows machines={[{ id: "m1", label: "Machine A", state: "disconnected" }, { id: "m2", label: "Machine B", state: "offline" }]} onToggle={vi.fn()} />
+      </>,
+    );
+    expect(screen.getByTestId("local-pc")).toHaveAttribute("data-device-tone", "local");
+    expect(screen.getByLabelText("PC This PC, Local, connected")).toBeInTheDocument();
+    expect(screen.getByTestId("ssh-machine-m1")).toHaveAttribute("data-device-tone", "disconnected");
+    expect(screen.getByText(/SSH disconnected, no models/)).toBeInTheDocument();
+    expect(screen.getByTestId("ssh-machine-m2")).toHaveAttribute("data-device-tone", "offline");
+    expect(screen.getByRole("button", { name: "Connect Machine A" })).toBeInTheDocument();
   });
 });

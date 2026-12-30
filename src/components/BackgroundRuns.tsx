@@ -8,7 +8,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { unwrapResult } from "@reduxjs/toolkit";
 import { NEW_SESSION_TITLE } from "@akho/contracts/util/constants";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { RootState } from "../redux/store";
@@ -154,6 +154,18 @@ export function BackgroundRuns({
       !sessions.some(({ id }) => id === sessionId),
   );
   const [interruptedOpen, setInterruptedOpen] = useState(false);
+  const interruptedButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!interruptedOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setInterruptedOpen(false);
+        interruptedButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [interruptedOpen]);
   if (!onShowCurrent && !sessions.length && !interrupted.length) return null;
   const open = (sessionId: string) =>
     dispatch(loadSession({ sessionId, saveCurrentSession: true }));
@@ -285,6 +297,7 @@ export function BackgroundRuns({
         {interruptedTasks.length > 0 && (
           <span className="task-interrupted-group">
             <button
+              ref={interruptedButtonRef}
               type="button"
               aria-expanded={interruptedOpen}
               aria-haspopup="menu"
@@ -305,11 +318,13 @@ export function BackgroundRuns({
             </button>
             {interruptedOpen &&
               createPortal(
-                <span role="menu" className="task-interrupted-menu">
+                <span role="menu" aria-label="Interrupted tasks" className="task-interrupted-menu">
                   {interruptedTasks.map((task) => (
                     <span key={task.id} className="task-interrupted-item">
                       <button
                         type="button"
+                        role="menuitem"
+                        className="task-interrupted-title"
                         title={`${task.title}: Interrupted · ${task.detail}`}
                         aria-label={`Open ${task.title}, Interrupted`}
                         onClick={() => void open(task.id)}
@@ -320,27 +335,35 @@ export function BackgroundRuns({
                       </button>
                       <button
                         type="button"
+                        role="menuitem"
+                        className="task-interrupted-action"
                         aria-label={`Resume ${task.title}`}
+                        title={`Resume ${task.title}`}
                         onClick={() => void resume(task.id)}
                       >
                         Resume
                       </button>
                       <button
                         type="button"
+                        role="menuitem"
+                        className="task-interrupted-action"
                         aria-label={`Stop ${task.title}`}
-                        title="Stop"
+                        title={`Stop ${task.title}`}
                         onClick={() => void stopInterrupted(task.id)}
                       >
-                        <StopIcon aria-hidden="true" />
+                        <StopIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        Stop
                       </button>
                       <button
                         type="button"
-                        className="tab-close"
+                        role="menuitem"
+                        className="task-interrupted-action"
                         aria-label={`Close ${task.title}`}
-                        title="Close tab"
+                        title={`Close ${task.title}`}
                         onClick={() => void stopInterrupted(task.id)}
                       >
-                        <XMarkIcon aria-hidden="true" />
+                        <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        Close
                       </button>
                     </span>
                   ))}
