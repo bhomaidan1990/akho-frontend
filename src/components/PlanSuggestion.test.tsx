@@ -40,7 +40,8 @@ describe("PlanSuggestion after-send only", () => {
       );
     });
     expect(screen.getByLabelText("Plan suggestion")).toBeInTheDocument();
-    expect(screen.getByText(/continue in Agent/)).toBeInTheDocument();
+    expect(screen.getByText(/Plan starts in/)).toBeInTheDocument();
+    expect(screen.getByText(/Skip to Agent/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     expect(view.store.getState().session.planAssessment?.decision).toBe(
       "agent",

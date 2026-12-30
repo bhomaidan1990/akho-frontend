@@ -318,7 +318,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
               : "model ctx";
   const trained = breakdown?.trainedContextLength;
   const capacity = windowTokens
-    ? `Current context window ${contextWindow?.id.slice(0, 8) ?? "unknown"} only: required ctx ${requiredTokens.toLocaleString("en")} / ${sourceName} ${windowTokens.toLocaleString("en")}` +
+    ? `${contextWindow ? `Current context window ${contextWindow.id.slice(0, 8)} only` : "Current session only"}: required ctx ${requiredTokens.toLocaleString("en")} / ${sourceName} ${windowTokens.toLocaleString("en")}` +
       (trained && trained !== windowTokens
         ? ` (trained max ${trained.toLocaleString("en")})`
         : "")
