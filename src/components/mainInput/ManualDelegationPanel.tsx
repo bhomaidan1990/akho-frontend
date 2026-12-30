@@ -82,7 +82,7 @@ export function ManualDelegationControl() {
         data-testid="manual-delegation-button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="rounded-full border border-border bg-transparent px-2.5 py-1 text-[12px] text-foreground hover:brightness-125"
+        className="whitespace-nowrap rounded-full border border-border bg-transparent px-2.5 py-1 text-[12px] text-foreground hover:brightness-125"
       >
         Delegate worker
       </button>
