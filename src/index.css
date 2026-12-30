@@ -1090,8 +1090,8 @@ body {
   border-color: color-mix(in srgb, var(--vscode-focusBorder) 35%, transparent);
 }
 
-.task-tools button[aria-pressed="true"] svg {
-  color: var(--vscode-focusBorder);
+.task-tools button[data-testid="tool-rail-search_web"][aria-pressed="true"] svg {
+  color: #38bdf8;
 }
 
 .task-tools button:hover {
@@ -1099,8 +1099,8 @@ body {
 }
 
 .task-tools button svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .task-tools .web-engine-chip {
