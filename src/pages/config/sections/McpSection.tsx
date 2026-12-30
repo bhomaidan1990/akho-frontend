@@ -314,7 +314,8 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-apiKey`}>
               API key (optional)
             </label>
-            <input
+            <form onSubmit={(event) => event.preventDefault()}>
+<input
               id={`${id}-apiKey`}
               type="password"
               className={inputClassName}
@@ -322,6 +323,7 @@ function ServerFormFields({
               placeholder={"${{ secrets.API_KEY }}"}
               onChange={(e) => set({ apiKey: e.target.value })}
             />
+            </form>
             <p className="mt-1 text-xs text-description">
               Sent as a Bearer token. Stored as the YAML apiKey field, or as an
               Authorization header in JSON definitions. Changing it (or headers)

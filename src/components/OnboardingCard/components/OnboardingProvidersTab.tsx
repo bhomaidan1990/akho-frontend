@@ -76,13 +76,15 @@ export function OnboardingProvidersTab({
                     )}
                     {config?.title}
                   </label>
-                  <Input
+                  <form onSubmit={(event) => event.preventDefault()}>
+<Input
                     id={`${config?.provider}_apiKey`}
                     type="password"
                     placeholder={`Enter your ${config?.title} API key`}
                     className="w-full"
                     {...formMethods.register(`${config?.provider}_apiKey`)}
                   />
+                  </form>
                   <span className="mt-1 block text-xs text-description-muted text-input-placeholder">
                     <a
                       href={config?.apiKeyUrl}

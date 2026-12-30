@@ -14,7 +14,8 @@ export function loadRuntimeConfig(): Promise<RuntimeConfig> {
         const workspaceId =
           typeof window === "undefined"
             ? undefined
-            : new URLSearchParams(window.location.search).get("workspace");
+            : (new URLSearchParams(window.location.search).get("workspace") ??
+              window.localStorage.getItem("akho.activeWorkspace"));
         return workspaceId ? { ...config, workspaceId } : config;
       });
   }
