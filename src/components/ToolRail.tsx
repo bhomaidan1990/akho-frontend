@@ -434,11 +434,7 @@ export function ToolRail() {
     <nav
       aria-label="Tools"
       data-testid="tool-rail"
-      className={
-        isDesktopShell()
-          ? "task-tools"
-          : "flex w-[70px] shrink-0 flex-col items-center gap-1.5 overflow-y-auto border-0 border-l border-solid border-vsc-input-border px-2 py-2.5"
-      }
+      className="task-tools"
     >
       <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
@@ -474,7 +470,7 @@ export function ToolRail() {
             }`}
           >
             <ToolTip
-              place={isDesktopShell() ? "top" : "left"}
+              place="top"
               content={`${enabled ? "Disable" : "Enable"} ${tool.displayTitle}`}
             >
               <button

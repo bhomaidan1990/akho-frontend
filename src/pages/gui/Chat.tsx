@@ -1049,7 +1049,7 @@ export function Chat() {
         {!isInEdit && <InterruptedRun />}
         {!isInEdit && <RecurringFailureBanner />}
         {!isInEdit && <CompactionNotice />}
-        {desktop && !isInEdit && <ToolRail />}
+        {!isInEdit && <ToolRail />}
         {!isInEdit && <PlanSuggestion />}
         <AgentActivityBar
           waitingForModel={!!pendingSend}
