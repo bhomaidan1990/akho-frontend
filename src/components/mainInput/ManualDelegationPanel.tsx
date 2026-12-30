@@ -73,7 +73,7 @@ export function ManualDelegationControl() {
 
   return (
     <span
-      className="relative"
+      className="relative shrink-0"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >

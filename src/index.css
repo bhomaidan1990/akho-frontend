@@ -1057,11 +1057,12 @@ body {
 
 .task-tools {
   display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
   gap: 5px;
-  overflow-x: auto;
+  overflow: visible;
   padding: 4px 10px 8px;
-  scrollbar-width: auto;
 }
 
 .task-tools > span {
@@ -1101,6 +1102,8 @@ body {
 .task-tools .web-engine-chip {
   height: 24px;
   border-radius: 6px;
+  flex: none;
+  flex-wrap: nowrap;
   overflow: hidden;
 }
 

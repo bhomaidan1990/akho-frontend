@@ -83,7 +83,7 @@ function RailButton({
         title={tooltip}
         aria-disabled={disabled}
         onClick={disabled ? undefined : onToggle}
-        className={`relative flex h-[52px] w-[54px] flex-col items-center justify-center gap-1 rounded-[10px] border border-solid px-0 transition-colors duration-150 ${
+        className={`relative flex h-6 w-auto shrink-0 flex-row items-center justify-center gap-1.5 rounded-md border border-solid px-2 transition-colors duration-150 ${
           enabled
             ? "cursor-pointer border-[#7c8cff] bg-[#e3e7f7] text-foreground dark:border-[#4b56a8] dark:bg-[#1d2340]"
             : "cursor-pointer border-transparent bg-transparent text-description-muted hover:text-foreground"
@@ -434,7 +434,7 @@ export function ToolRail() {
     <nav
       aria-label="Tools"
       data-testid="tool-rail"
-      className="task-tools"
+      className="task-tools flex flex-row flex-wrap items-center"
     >
       <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
@@ -463,7 +463,7 @@ export function ToolRail() {
             key={tool.function.name}
             ref={pickerRef}
             data-testid="web-engine-chip"
-            className={`web-engine-chip flex max-w-full flex-wrap items-center rounded-[10px] border border-solid transition-colors duration-150 ${
+            className={`web-engine-chip flex max-w-full shrink-0 flex-nowrap items-center rounded-md border border-solid transition-colors duration-150 ${
               enabled
                 ? "border-[#128663]/60 bg-[#128663]/10 text-foreground"
                 : "border-transparent bg-transparent text-description"
@@ -498,10 +498,8 @@ export function ToolRail() {
               aria-expanded={pickerOpen}
               aria-label={
                 selectEngine
-                  ? "Select a Web search engine"
-                  : `Web search engine ${definition.name}${
-                      chipLabel ? `, ${chipLabel}` : ""
-                    }. Select Web search engine`
+                  ? "Select engine: select a Web search engine"
+                  : `${definition.name}${chipLabel ? ` ${chipLabel}` : ""}: Web search engine, select`
               }
               title="Select Web search engine"
               onClick={openPicker}

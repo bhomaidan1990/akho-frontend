@@ -382,12 +382,12 @@ function ModelSelect() {
       }}
     >
       {({ open }) => (
-      <div className="relative flex min-w-0" title={selectedTitle}>
+      <div className="relative flex min-w-[140px] max-w-full flex-1" title={selectedTitle}>
         <ListboxButton
           data-testid="model-select-button"
           ref={buttonRef}
           aria-label={selectedModel ? undefined : "Select model"}
-          className="min-w-0 gap-1 border-none text-foreground"
+          className="w-full min-w-0 gap-1 border-none text-foreground"
         >
           {selectedModel && (
             <ModelLocationBadge
