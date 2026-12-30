@@ -546,7 +546,7 @@ export function ToolRail() {
                 className={`flex min-w-0 basis-full items-center gap-1 whitespace-nowrap px-1 pb-1 text-[11px] tabular-nums leading-tight ${
                   webActivity.state === "rate-limited" ||
                   webActivity.state === "error"
-                    ? "font-semibold text-[#b7791f] dark:text-[#ffbf69]"
+                    ? "font-semibold text-foreground"
                     : "opacity-80"
                 }`}
               >
