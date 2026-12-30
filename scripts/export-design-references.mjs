@@ -23,3 +23,4 @@ for (const target of registry.approvedTargets ?? []) {
   console.log(`design-export: exported ${target.penpot.boardName}, update referenceSha256 and sourceFingerprint in the same change`);
 }
 if (!apply) console.log("design-export: PASS dry run, no Penpot session touched");
+console.log("design-export: freshness is export-time only: CI validates the committed Penpot revision and reference hashes, it does not continuously monitor live Penpot, so Penpot changes after export are detected only on the next export and registry refresh");

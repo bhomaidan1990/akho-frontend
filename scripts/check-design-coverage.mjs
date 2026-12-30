@@ -95,6 +95,7 @@ const summary = {
     provenance: "PASS",
     penpotVisual: approvedSummary.partial ? "PARTIAL" : "PASS",
     argos: argosStatus(),
+    freshness: "EXPORT_TIME_ONLY",
     electron: "OBSOLETE",
     renderer: "PASS",
   },
@@ -102,5 +103,5 @@ const summary = {
 };
 summary.complete = summary.gates.inventory === "PASS" && summary.gates.penpotVisual === "PASS" && summary.gates.argos === "CONFIGURED" && approvedSummary.partial === 0;
 if (summaryPath) writeFileSync(summaryPath, JSON.stringify(summary, null, 2) + "\n");
-console.log(`design-coverage: PASS registries=${summary.registries.join("+")} dispositioned=${canonicalDispositioned}/${total ?? "unknown"} mapped=${summary.denominators.mappedBoards} partial=${summary.denominators.partialBoards} approved=${approvedSummary.mapped}/${approvedSummary.total} mapped, ${approvedSummary.partial} partial unitTypes=${JSON.stringify(summary.denominators.unitTypes)} states=${summary.denominators.states} requiredStates=${summary.denominators.requiredStates} transitions=${JSON.stringify(summary.denominators.transitions)} renderer=PASS electron=OBSOLETE argos=${summary.gates.argos} complete=${summary.complete}`);
+console.log(`design-coverage: PASS registries=${summary.registries.join("+")} dispositioned=${canonicalDispositioned}/${total ?? "unknown"} mapped=${summary.denominators.mappedBoards} skipped=${summary.denominators.skipped} deferred=${summary.denominators.deferred} dropped=${summary.denominators.dropped} partial=${summary.denominators.partialBoards} approved=${approvedSummary.mapped}/${approvedSummary.total} mapped, ${approvedSummary.partial} partial unitTypes=${JSON.stringify(summary.denominators.unitTypes)} states=${summary.denominators.states} requiredStates=${summary.denominators.requiredStates} transitions=${JSON.stringify(summary.denominators.transitions)} renderer=PASS electron=OBSOLETE argos=${summary.gates.argos} freshness=export-time-only-not-continuous-penpot-monitoring complete=${summary.complete}`);
 if (requireComplete && !summary.complete) fail("required design validation is incomplete, see summary gates");

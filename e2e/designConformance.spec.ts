@@ -281,6 +281,13 @@ for (const screen of batchScreens) {
 }
 
 async function expectAxeClean(page: any, label: string) {
+  await page.evaluate(async () => {
+    const finite = document.getAnimations().filter((a: any) => a.effect?.getTiming?.().iterations !== Infinity);
+    await Promise.race([
+      Promise.all(finite.map((a: any) => a.finished.catch(() => undefined))),
+      new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]);
+  });
   const results = await new AxeBuilder({ page }).analyze();
   for (const v of results.violations) {
     console.log("axe", label, v.id, v.impact, v.nodes.length);

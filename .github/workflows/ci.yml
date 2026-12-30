@@ -24,7 +24,7 @@ jobs:
       - run: npm run contracts:check
       - name: Gate 1 design inventory and mapping completeness
         run: node scripts/check-design-coverage.mjs --summary design-summary.json
-      - name: Gate 2 reference provenance and freshness
+      - name: Gate 2 reference provenance and export-time freshness, not continuous Penpot monitoring
         run: npm run design:check && npm run design:export
       - name: Gate 10 validator negative sensitivity
         run: npx vitest run src/components/mainInput/InputToolbar.design.test.tsx
@@ -36,7 +36,7 @@ jobs:
         run: npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts
       - name: Gate 6 Argos UI regression
         run: |
-          if [ "$ARGOS_ENABLED" = "true" ]; then node scripts/check-design-coverage.mjs && echo "Argos upload enabled through Playwright reporter, Penpot gates remain authoritative"; else echo "Argos NOT RUN: link Argos project, enable GitHub OIDC, set ARGOS_ENABLED=true"; fi
+          if [ "$ARGOS_ENABLED" = "true" ]; then node scripts/check-design-coverage.mjs && echo "Argos upload enabled through Playwright reporter, Penpot gates remain authoritative"; else echo "Argos NOT RUN, fail-closed: Belal must link the Argos project, install the GitHub App, enable OIDC, then set ARGOS_ENABLED=true, no Argos reporting is claimed until then"; fi
       - name: Gate 9 web runtime integration, Electron obsolete
         run: |
           echo "Electron OBSOLETE: split architecture removed Desktop, frontend is a Dockerized web app"

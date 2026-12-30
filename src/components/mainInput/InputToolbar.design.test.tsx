@@ -147,6 +147,7 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "", ACTIONS_ID_TOKEN_REQUEST_URL: "" })).toContain("ARGOS_ENABLED=true but no ARGOS_TOKEN");
     expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("argos=NOT RUN");
     expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("electron=OBSOLETE");
-    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("dispositioned=67/67 mapped=57");
+    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("dispositioned=67/67 mapped=57 skipped=7 deferred=1 dropped=2");
+    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("freshness=export-time-only-not-continuous-penpot-monitoring");
   }, 30000);
 });

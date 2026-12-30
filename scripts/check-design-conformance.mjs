@@ -111,7 +111,7 @@ function checkCanonical(registry, ownerName, canonical, canonicalHash) {
     if (item.owner !== ownerName && e.status !== "deferred")
       fail(`${e.designId} owned by ${item.owner} in canonical inventory, not ${ownerName}`);
     if (e.penpot.fileRevision !== canonical.penpot.fileRevision)
-      fail(`${e.designId} stale Penpot revision ${e.penpot.fileRevision} != canonical ${canonical.penpot.fileRevision}, re-export from Penpot and refresh`);
+      fail(`${e.designId} stale Penpot revision ${e.penpot.fileRevision} != canonical ${canonical.penpot.fileRevision}, re-export from Penpot and refresh, CI checks committed export-time revision only and does not continuously monitor live Penpot`);
     if (e.penpot.fileId !== canonical.penpot.fileId)
       fail(`${e.designId} Penpot fileId does not match canonical file`);
   }
