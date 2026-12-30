@@ -22,4 +22,6 @@ it.each([
   const main = screen.getByRole("main");
   expect(main).toHaveAttribute("data-config-tab", shown);
   expect(main).toHaveTextContent(/\S/);
+  expect(main.className).toContain("h-full");
+  expect(main.className).toContain("overflow-auto");
 });

@@ -37,6 +37,7 @@ import { useSearchParams } from "react-router-dom";
 import Alert from "../../../components/gui/Alert";
 import { ToolTip } from "../../../components/gui/Tooltip";
 import { Button, Card, EmptyState } from "../../../components/ui";
+import { loadRuntimeConfig } from "../../../config";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import {
@@ -426,6 +427,8 @@ export function McpSection() {
   const [addForm, setAddForm] = useState<ServerFormState>(EMPTY_FORM);
   const [addJson, setAddJson] = useState("");
   const [addScope, setAddScope] = useState<Scope>("workspace");
+  const [githubToken, setGithubToken] = useState("");
+  const [githubTokenSaved, setGithubTokenSaved] = useState(false);
   const requestSeq = useRef(0);
 
   useEffect(() => {
@@ -458,6 +461,51 @@ export function McpSection() {
   useEffect(() => {
     void refresh();
   }, [refresh, configStatuses]);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const config = await loadRuntimeConfig();
+        const base = (config.backendUrl ?? "").replace(/\/$/, "");
+        const res = await fetch(`${base}/api/secrets`);
+        if (res.ok) {
+          const body = await res.json();
+          setGithubTokenSaved(
+            Array.isArray(body.names) && body.names.includes("GITHUB_MCP_TOKEN"),
+          );
+        }
+      } catch {
+        // Token status is optional; saving still reports its own error.
+      }
+    })();
+  }, []);
+
+  const onSaveGithubToken = async () => {
+    const value = githubToken.trim();
+    if (!value) return;
+    setBusy("github-token");
+    setError(undefined);
+    try {
+      const config = await loadRuntimeConfig();
+      const base = (config.backendUrl ?? "").replace(/\/$/, "");
+      const res = await fetch(`${base}/api/secrets`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "GITHUB_MCP_TOKEN", value }),
+      });
+      if (!res.ok) throw new Error("Could not save GitHub token.");
+      setGithubToken("");
+      setGithubTokenSaved(true);
+      setNotice(
+        "GitHub MCP token saved to the encrypted credential store. Servers restart with the new token.",
+      );
+      await refresh(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(undefined);
+    }
+  };
 
   const run = async (
     label: string,
@@ -655,6 +703,41 @@ export function McpSection() {
           <ArrowPathIcon className="mr-1 inline h-3 w-3" /> Refresh
         </Button>
       </div>
+
+      <Card className="mb-4">
+        <p className="mb-1 text-sm font-medium">GitHub MCP token</p>
+        <p className="mb-2 text-xs text-description">
+          {githubTokenSaved
+            ? "A token is saved in the encrypted credential store. Paste a new one to replace it."
+            : "Paste your GitHub token here. It is stored encrypted, never shown again, and never written to config files."}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="github-mcp-token">
+            GitHub MCP token
+          </label>
+          <input
+            id="github-mcp-token"
+            name="github-mcp-token"
+            type="password"
+            autoComplete="off"
+            value={githubToken}
+            onChange={(event) => setGithubToken(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") void onSaveGithubToken();
+            }}
+            placeholder="GitHub token"
+            className={inputClassName + " max-w-md flex-1"}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={busy !== undefined || !githubToken.trim()}
+            onClick={() => void onSaveGithubToken()}
+          >
+            Save token
+          </Button>
+        </div>
+      </Card>
 
       {accessTools.length > 0 && (
         <section className="mb-4" aria-labelledby="mcp-agent-access">
