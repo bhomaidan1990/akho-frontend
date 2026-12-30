@@ -141,7 +141,7 @@ describe("sessionSlice streamUpdate", () => {
       expect(newState.history).toHaveLength(2);
 
       // Check reasoning
-      expect(newState.history[0].reasoning?.text).toBe(
+      expect(newState.history[1].reasoning?.text).toBe(
         "I should send the user a response.",
       );
 
@@ -151,6 +151,44 @@ describe("sessionSlice streamUpdate", () => {
         "Here is a response to your message with thinking.",
       );
       expect(newState.history[1].message.id).toBe("mock-uuid-1");
+    });
+  });
+
+  describe("Leaked think tags", () => {
+    const run = (chunks: string[]) => {
+      let state: any = createInitialState();
+      for (const content of chunks) {
+        state = sessionSlice.reducer(state, {
+          type: "session/streamUpdate",
+          payload: [{ role: "assistant" as const, content }],
+        });
+      }
+      return state.history.at(-1)!;
+    };
+
+    it("routes orphan closing tag text to reasoning", () => {
+      const item = run(["secret plan</think>Final answer"]);
+      expect(item.reasoning?.text).toBe("secret plan");
+      expect(item.message.content).toBe("Final answer");
+    });
+
+    it("handles split open and close tags across chunks", () => {
+      const item = run(["<thi", "nk>plan</thi", "nk>Answer"]);
+      expect(item.reasoning?.text).toBe("plan");
+      expect(item.message.content).toBe("Answer");
+    });
+
+    it("keeps unclosed thinking out of the answer", () => {
+      const item = run(["<think>still thinking"]);
+      expect(item.reasoning?.text).toBe("still thinking");
+      expect(item.reasoning?.active).toBe(true);
+      expect(item.message.content).toBe("");
+    });
+
+    it("handles multiple think blocks", () => {
+      const item = run(["<think>one</think>A <think>two</think>B"]);
+      expect(item.reasoning?.text).toBe("one\ntwo");
+      expect(item.message.content).toBe("A B");
     });
   });
 
@@ -181,7 +219,7 @@ describe("sessionSlice streamUpdate", () => {
       expect(newState.history).toHaveLength(2);
 
       // Check reasoning
-      expect(newState.history[0].reasoning?.text).toBe(
+      expect(newState.history[1].reasoning?.text).toBe(
         "I should use a tool call.",
       );
 
@@ -252,7 +290,7 @@ describe("sessionSlice streamUpdate", () => {
       expect(newState.history).toHaveLength(2);
 
       // Check reasoning
-      expect(newState.history[0].reasoning?.text).toBe(
+      expect(newState.history[1].reasoning?.text).toBe(
         "I should use a tool call.",
       );
 

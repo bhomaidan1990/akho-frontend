@@ -18,6 +18,7 @@ export async function preprocessToolCalls(
   ideMessenger: IIdeMessenger,
   generatedToolCalls: ToolCallState[],
   compressionEnabled: boolean = true,
+  signal?: AbortSignal,
 ): Promise<void> {
   // Tool call pre-processing
   await Promise.all(
@@ -26,10 +27,15 @@ export async function preprocessToolCalls(
       let errorReason: ContinueErrorReason | undefined = undefined;
       let errorMessage: string | undefined = undefined;
       let preprocessedArgs: Record<string, unknown> | undefined = undefined;
-      const result = await ideMessenger.request("tools/preprocessArgs", {
-        toolName: tcState.toolCall.function.name,
-        args: tcState.parsedArgs,
-      });
+      const result = await ideMessenger.request(
+        "tools/preprocessArgs",
+        {
+          toolName: tcState.toolCall.function.name,
+          args: tcState.parsedArgs,
+        },
+        signal,
+      );
+      if (signal?.aborted) return;
       if (result.status === "success") {
         preprocessedArgs = result.content.preprocessedArgs;
         errorMessage = result.content.errorMessage;

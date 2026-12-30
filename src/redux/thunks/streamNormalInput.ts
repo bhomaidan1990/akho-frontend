@@ -598,9 +598,7 @@ export const streamNormalInput = createAsyncThunk<
               ? { contextWindowId: state.session.contextWindow.id }
               : {}),
           },
-          ...(selectedChatModel.underlyingProviderName === "ollama"
-            ? [streamAborter.signal]
-            : []),
+          streamAborter.signal,
         );
 
         const current = getState().session;
@@ -1097,6 +1095,7 @@ export const streamNormalInput = createAsyncThunk<
       generatedCalls2,
       getState().config.config.experimental?.toolOutputCompression?.enabled !==
         false,
+      streamAborter.signal,
     );
 
     // 3. Security check: evaluate updated policies based on args

@@ -128,7 +128,7 @@ describe("web activity meta", () => {
         { ...web, webActivity: { state: "active", bytesOut: 300 } } as any,
         0,
       ),
-    ).toContain("web active");
+    ).toContain("↑ 300 B");
     expect(
       describeToolCallMeta(
         {
@@ -138,7 +138,7 @@ describe("web activity meta", () => {
         } as any,
         0,
       ),
-    ).toContain("web ok");
+    ).toContain("↑ 64 B ↓ 2.0 KB");
     expect(
       describeToolCallMeta(
         {
@@ -148,7 +148,7 @@ describe("web activity meta", () => {
         } as any,
         0,
       ),
-    ).toContain("web rate-limited");
+    ).toContain("rate limited");
     const ok = describeToolCallMeta(
       {
         ...web,
@@ -157,8 +157,8 @@ describe("web activity meta", () => {
       } as any,
       0,
     );
-    expect(ok).toContain("counted");
-    expect(ok).toContain("2.0 KB in");
-    expect(ok).toContain("64 B out");
+    expect(ok).not.toContain("done");
+    expect(ok).toContain("↓ 2.0 KB");
+    expect(ok).toContain("↑ 64 B");
   });
 });

@@ -281,11 +281,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
   }, [history.length, selectedChatModel]);
 
   if (contextPercentage === undefined) {
-    return showLabel && contextWindow ? (
-      <span data-testid="context-window-id" title={`Context window ${contextWindow.id}${contextWindow.taskId ? ` for plan task ${contextWindow.taskId}` : ""}. Meter resets for each new window.`}>
-        ctx {contextWindow.id.slice(0, 8)}
-      </span>
-    ) : null;
+    return showLabel ? <span data-testid="context-capacity">ctx 0</span> : null;
   }
 
   // if user changed to a different model, we shouldn't show the context status until the user sends a new message
@@ -318,7 +314,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
               : "model ctx";
   const trained = breakdown?.trainedContextLength;
   const capacity = windowTokens
-    ? `${contextWindow ? `Current context window ${contextWindow.id.slice(0, 8)} only` : "Current session only"}: required ctx ${requiredTokens.toLocaleString("en")} / ${sourceName} ${windowTokens.toLocaleString("en")}` +
+    ? `Current session only: required ctx ${requiredTokens.toLocaleString("en")} / ${sourceName} ${windowTokens.toLocaleString("en")}` +
       (trained && trained !== windowTokens
         ? ` (trained max ${trained.toLocaleString("en")})`
         : "")
@@ -347,13 +343,11 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
             {capacity && <span className="inline-block">{capacity}</span>}
             {contextWindow && (
               <span className="inline-block" data-testid="context-window-id">
-                Window {contextWindow.id.slice(0, 8)}
-                {contextWindow.taskId ? `, plan task ${contextWindow.taskId}` : ""}
                 {contextWindow.startPromptTokens !== undefined
-                  ? `, provider prompt ${contextWindow.startPromptTokens.toLocaleString("en")} to ${contextWindow.endPromptTokens?.toLocaleString("en")}`
+                  ? `Provider prompt ${contextWindow.startPromptTokens.toLocaleString("en")} to ${contextWindow.endPromptTokens?.toLocaleString("en")}`
                   : contextWindow.seedEstimatedTokens !== undefined
-                    ? `, seed estimate ${contextWindow.seedEstimatedTokens.toLocaleString("en")} tokens`
-                    : ""}
+                    ? `Seed estimate ${contextWindow.seedEstimatedTokens.toLocaleString("en")} tokens`
+                    : "Context window resets for each new window."}
               </span>
             )}
             {isPruned && (
@@ -400,16 +394,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
             className={`tabular-nums ${overWindow ? "text-error" : ""}`}
           >
             {compactTokens.format(requiredTokens)} /{" "}
-            {compactTokens.format(windowTokens!)}{" "}
-            {breakdown?.contextLengthSource === "loaded"
-              ? "loaded ctx"
-              : breakdown?.contextLengthSource === "configured"
-                ? "configured ctx"
-                : breakdown?.contextLengthSource === "approved-growth"
-                  ? "approved growth ctx"
-                  : breakdown?.contextLengthSource === "model-default"
-                    ? "default ctx"
-                    : "ctx"}
+            {compactTokens.format(windowTokens!)} ctx
           </span>
         ) : (
           <span>{percent}% context</span>

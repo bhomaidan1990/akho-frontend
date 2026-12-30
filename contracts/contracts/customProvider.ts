@@ -36,6 +36,11 @@ export interface AddCustomProviderModelInput {
   secretRef?: string;
   model: string;
   contextLength?: number;
+  /** "ollama" for SSH-tunneled Ollama so server metadata (capabilities,
+   * context, thinking) is read from /api/show. Default "openai". */
+  provider?: "openai" | "ollama";
+  origin?: "ssh";
+  originName?: string;
 }
 
 export interface AddCustomProviderModelResult {
@@ -65,7 +70,10 @@ export interface CustomProviderIdentity {
  * migration in Settings (ADR-06); the value is never returned.
  */
 export interface CustomProviderModelInfo extends CustomProviderIdentity {
+  provider?: string;
   contextLength?: number;
+  origin?: "ssh";
+  originName?: string;
   hasKey: boolean;
   plaintextKey?: boolean;
 }

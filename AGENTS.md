@@ -29,3 +29,8 @@ Instructions for any agent working on Akho. This file lives in git so the rules 
 - Partial work: Refs #N plus "Issue stays open because:" with a real reason, and a progress comment on the issue. Truly issueless: "No issue:" plus reason. A bare #N mention is not a link and closes nothing. After opening the PR, verify with `gh pr view <number> --json closingIssuesReferences`, empty means fix the body before asking for review.
 - Sub-issues each get their own PR with Closes, the parent stays open until they close or the owner directs otherwise, and a merged PR leaves its issue closed by autoclose or explicitly commented why it stays open. Bot PRs are exempt from the Diff discipline and Issue link fields.
 - Failure that created this section, 2026-12-27: the linking rule lived only in one agent memory, other agents merged PRs with Refs or bare mentions, and solved issues stayed open with no Development link.
+
+## UI status and metrics
+
+- Prefer compact representative icons over text for status and metrics: up arrow output, down arrow input, clock duration, speed icon tok/s, with tooltips and accessible names carrying the exact meaning.
+- Prompt timer pauses with a yellow pause state while waiting for user approval, resumes after approval, and excludes approval wait from elapsed time because that delay is not from the LLM.

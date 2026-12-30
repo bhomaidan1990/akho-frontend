@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { SshMachineRows } from "./ModelSelect";
+import { approvalUrlFrom, SshMachineRows } from "./ModelSelect";
 
 describe("SshMachineRows", () => {
   it("renders disconnected machine as Connect action, not a model", () => {
@@ -43,5 +43,29 @@ describe("SshMachineRows", () => {
       screen.getByRole("button", { name: "Disconnect Machine B" }),
     ).toBeEnabled();
     expect(screen.getByRole("alert")).toHaveTextContent("SSH failed");
+  });
+  it("renders a prominent Tailscale approval link and keeps mousedown inside the picker", () => {
+    const url = "https://login.tailscale.com/a/abc123";
+    expect(approvalUrlFrom(`approval needed: ${url} Approve it`)).toBe(url);
+    expect(approvalUrlFrom("no link")).toBeUndefined();
+    render(
+      <SshMachineRows
+        machines={[
+          {
+            id: "m1",
+            label: "Machine A",
+            state: "failed",
+            detail: `Tailscale check approval needed: ${url}`,
+          },
+        ]}
+        onToggle={vi.fn()}
+      />,
+    );
+    const link = screen.getByRole("link", { name: "Approve in Tailscale" });
+    expect(link).toHaveAttribute("href", url);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(
+      fireEvent.mouseDown(screen.getByRole("button", { name: "Connect Machine A" })),
+    ).toBe(false);
   });
 });

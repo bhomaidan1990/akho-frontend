@@ -167,8 +167,7 @@ describe("desktop task views", () => {
     );
     const composer = screen.getByTestId("continue-input-box-main-editor-input");
     expect(screen.queryByTestId("changes-panel")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    expect(screen.getByTestId("changes-panel")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Context" })).toBeNull();
     act(() => addAndSelectMockLlm(store, ideMessenger));
     ideMessenger.responses["llm/compileChat"] = {
@@ -196,10 +195,7 @@ describe("desktop task views", () => {
     await sendInputWithMockedResponse(ideMessenger, "Test context", [
       { role: "assistant", content: "Response" },
     ]);
-    expect(screen.getByRole("button", { name: "Review" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
     expect(screen.getByText(/Included in the last request/)).toBeVisible();
     expect(screen.getByText(/400 tokens remaining/)).toBeVisible();
     expect(screen.getByText(/24 tokens dropped/)).toBeVisible();
@@ -239,7 +235,7 @@ describe("desktop task views", () => {
         expect(request).toHaveBeenCalledWith(
           "llm/compileChat",
           expect.anything(),
-        );
+        expect.any(AbortSignal));
         store.dispatch(operation === "switch" ? newSession() : abortStream());
         await pending.unwrap();
       });
@@ -282,11 +278,11 @@ describe("desktop task views", () => {
         status: "done",
       });
     });
-    const reviewButton = screen.getByRole("button", { name: "Review 2" });
-    expect(reviewButton).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByTestId("changes-strip")).toHaveTextContent(
+      "2 files changed",
+    );
     expect(editor.view.dom).toHaveFocus();
-    fireEvent.click(reviewButton);
-    expect(reviewButton).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(screen.getByTestId("changes-strip")).getByRole("button", { name: "Review changes" }));
     const review = within(screen.getByTestId("changes-panel"));
     fireEvent.click(
       review.getByRole("button", { name: "Open review tx1 in editor" }),
@@ -324,10 +320,7 @@ describe("desktop task views", () => {
     expect(store.getState().session.codeBlockApplyStates.states).toHaveLength(
       0,
     );
-    expect(screen.getByRole("button", { name: "Review" })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
   });
 
   test("shows run details at the end of each turn, including one that ends on a tool result", async () => {
@@ -551,7 +544,7 @@ describe("desktop task views", () => {
     });
     expect(screen.queryByTestId("changes-panel")).toBeNull();
     fireEvent.click(
-      screen.getByRole("button", { name: "Review 1 pending file" }),
+      within(screen.getByTestId("changes-strip")).getByRole("button", { name: "Review changes" }),
     );
     expect(screen.getByTestId("changes-panel")).toBeVisible();
     fireEvent.click(screen.getByTestId("submit-input-button"));
@@ -571,7 +564,7 @@ describe("desktop task views", () => {
         }),
       );
     }
-    expect(screen.getByRole("button", { name: "Review" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Review" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Open in editor" })).toBeNull();
   });
 });

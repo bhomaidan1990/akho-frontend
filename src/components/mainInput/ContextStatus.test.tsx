@@ -29,6 +29,7 @@ function setup(
     },
     session: {
       ...empty.session,
+      contextWindow: { id: "5394d0d3-dead-beef" } as any,
       contextPercentage: 0.25,
       contextBreakdown: {
         totalTokens: 0,
@@ -59,7 +60,7 @@ describe("ContextStatus capacity label", () => {
       trainedContextLength: 262144,
     });
     const label = screen.getByTestId("context-capacity");
-    expect(label).toHaveTextContent("7.9K / 32.8K loaded ctx");
+    expect(label).toHaveTextContent("7.9K / 32.8K ctx");
     expect(label.getAttribute("title")).toBe(
       "Current session only: required ctx 7,862 / Ollama loaded ctx 32,768 (trained max 262,144)",
     );
@@ -78,6 +79,24 @@ describe("ContextStatus capacity label", () => {
       "Current session only: required ctx 11,048 / model ctx 8,192",
     );
     expect(label.className).toContain("text-error");
+  });
+
+  it("shows ctx 0, never the window id, before context is read", () => {
+    const empty = getEmptyRootState();
+    const { mockIdeMessenger: _messenger, ...store } = createMockStore({
+      session: {
+        ...empty.session,
+        contextWindow: { id: "5394d0d3-dead-beef" } as any,
+        contextPercentage: undefined,
+      },
+    });
+    render(
+      <Provider store={store}>
+        <ContextStatus showLabel />
+      </Provider>,
+    );
+    expect(screen.getByTestId("context-capacity")).toHaveTextContent("ctx 0");
+    expect(document.body.textContent).not.toContain("5394d0d3");
   });
 
   it("falls back to the percentage when the window is unknown", () => {

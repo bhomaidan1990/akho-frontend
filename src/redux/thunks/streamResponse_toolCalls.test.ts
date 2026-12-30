@@ -213,7 +213,7 @@ describe("streamResponseThunk - tool calls", () => {
       expect(request).not.toHaveBeenCalledWith(
         "tools/preprocessArgs",
         expect.anything(),
-      );
+      expect.any(AbortSignal));
       expect(request).not.toHaveBeenCalledWith("tools/call", expect.anything());
       expect(request).toHaveBeenCalledWith(
         "audit/append",
@@ -785,7 +785,7 @@ describe("streamResponseThunk - tool calls", () => {
           old_string: "npm run old",
           new_string: "npm test",
         },
-      });
+      }, expect.any(AbortSignal));
       expect(history.at(-1)?.message.content).toContain("README changed");
     });
 
@@ -837,7 +837,7 @@ describe("streamResponseThunk - tool calls", () => {
           old_string: "npm run old",
           new_string: "node --test",
         },
-      });
+      }, expect.any(AbortSignal));
     });
 
     it("stops after one unsuccessful correction without generating an edit", async () => {
@@ -863,7 +863,7 @@ describe("streamResponseThunk - tool calls", () => {
           filepath: "README.md",
           edits: [{ old_string: "npm run old", new_string: "npm test" }],
         },
-      });
+      }, expect.any(AbortSignal));
     });
 
     it("explains required evidence overflow without streaming a partial proposal", async () => {
@@ -1477,7 +1477,7 @@ describe("streamResponseThunk - tool calls", () => {
       options: {
         tools: [grepTool],
       },
-    });
+    }, expect.any(AbortSignal));
 
     expect(requestSpy).toHaveBeenCalledWith(
       "tools/call",
@@ -2073,7 +2073,7 @@ describe("streamResponseThunk - tool calls", () => {
         },
       ],
       options: { tools: [grepTool] },
-    });
+    }, expect.any(AbortSignal));
 
     expect(mockIdeMessengerManual.llmStreamChat).toHaveBeenCalledWith(
       {

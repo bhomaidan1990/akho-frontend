@@ -109,13 +109,13 @@ function InputToolbar(props: InputToolbarProps) {
     <>
       <div
         onClick={props.onClick}
-        className={`find-widget-skip flex select-none flex-row items-center justify-between gap-1 bg-vsc-input-background pt-1 ${props.hidden ? "pointer-events-none h-0 cursor-default opacity-0" : "pointer-events-auto mt-2 cursor-text opacity-100"}`}
+        className={`find-widget-skip flex select-none flex-row flex-wrap items-center justify-between gap-1 bg-vsc-input-background pt-1 ${props.hidden ? "pointer-events-none h-0 cursor-default opacity-0" : "pointer-events-auto mt-2 cursor-text opacity-100"}`}
         style={{
           fontSize: smallFont,
         }}
       >
-        <div className="flex min-w-0 flex-row items-center gap-1 xs:gap-1.5">
-          {!isInEdit && !desktopMainInput && (
+        <div className="flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1 xs:gap-1.5">
+          {!isInEdit && (
             <ToolTip place="top" content="Select Mode">
               <HoverItem className="!p-0">
                 <ModeSelect />
@@ -145,7 +145,7 @@ function InputToolbar(props: InputToolbarProps) {
         </div>
 
         <div
-          className="flex items-center gap-2 whitespace-nowrap text-description"
+          className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-description"
           style={{
             fontSize: tinyFont,
           }}
@@ -175,7 +175,7 @@ function InputToolbar(props: InputToolbarProps) {
                 data-mode={isRunning ? "queue" : "send"}
                 disabled={submitDisabled}
                 onClick={() => props.onEnter?.({})}
-                className={`flex h-8 min-w-[92px] items-center justify-center gap-1.5 rounded-full border border-solid px-3.5 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf8f] ${
+                className={`flex h-8 min-w-[92px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-solid px-3.5 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf8f] ${
                   submitDisabled
                     ? "cursor-not-allowed border-vsc-input-border bg-secondary text-description opacity-70"
                     : "cursor-pointer border-transparent bg-[#128663] text-white hover:bg-[#0f7a5a]"

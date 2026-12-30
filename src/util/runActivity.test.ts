@@ -276,7 +276,10 @@ describe("intentSentence and web activity labels", () => {
     expect(formatCountedBytes(undefined)).toBeUndefined();
     expect(
       webActivityLabel({ state: "rate-limited", bytesIn: 1024, bytesOut: 128 }),
-    ).toBe("Web rate limited, 1.0 KB in, 128 B out");
-    expect(webActivityLabel({ state: "error" })).toBe("Web error");
+    ).toBe("Web search rate limited, 128 B out, 1.0 KB in");
+    expect(webActivityLabel({ state: "error" })).toBe("Web search error");
+    expect(webActivityLabel({ state: "ok", bytesOut: 12, bytesIn: 34 })).toBe(
+      "Web search, 12 B out, 34 B in",
+    );
   });
 });

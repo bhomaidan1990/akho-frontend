@@ -899,7 +899,7 @@ describe("streamResponseThunk", () => {
         },
       ],
       options: {},
-    });
+    }, expect.any(AbortSignal));
 
     expect(mockIdeMessenger.llmStreamChat).toHaveBeenCalledWith(
       {
@@ -1280,7 +1280,7 @@ describe("streamResponseThunk", () => {
         },
       ],
       options: { tools: [grepTool] },
-    });
+    }, expect.any(AbortSignal));
 
     expect(requestSpy).toHaveBeenCalledWith(
       "tools/call",
@@ -1311,7 +1311,7 @@ describe("streamResponseThunk", () => {
     expect(requestSpy).toHaveBeenCalledWith(
       "llm/compileChat",
       expect.any(Object),
-    );
+    expect.any(AbortSignal));
 
     expect(result.type).toBe("chat/streamResponse/fulfilled");
 
@@ -1800,7 +1800,7 @@ describe("streamResponseThunk", () => {
         },
       ],
       options: {},
-    });
+    }, expect.any(AbortSignal));
 
     expect(mockIdeMessengerAbort.llmStreamChat).toHaveBeenCalledWith(
       {

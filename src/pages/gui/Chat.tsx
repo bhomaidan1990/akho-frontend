@@ -7,7 +7,6 @@ import {
   PlusIcon,
   Squares2X2Icon,
 } from "@heroicons/react/24/outline";
-import { DocumentCheckIcon } from "@heroicons/react/24/solid";
 import { Editor, JSONContent } from "@tiptap/react";
 import { ChatHistoryItem, InputModifiers } from "@akho/contracts";
 import { renderChatMessage } from "@akho/contracts/util/messageContent";
@@ -36,6 +35,7 @@ import {
   ChangesPanel,
   EditedFilesCard,
 } from "../../components/ChangesPanel/ChangesPanel";
+import AcceptRejectDiffButtons from "../../components/AcceptRejectDiffButtons";
 import { PlanPanel } from "../../components/PlanPanel/PlanPanel";
 import { ToolRail } from "../../components/ToolRail";
 import { TabBar } from "../../components/TabBar/TabBar";
@@ -217,18 +217,6 @@ function DesktopChatHeader({
             )}
           </button>
         )}
-        <button
-          type="button"
-          aria-label={pendingFiles > 0 ? `Review ${pendingFiles}` : "Review"}
-          aria-pressed={panel === "Review"}
-          title="Review changed files"
-          onClick={() => onSelect(panel === "Review" ? "Task" : "Review")}
-        >
-          <DocumentCheckIcon aria-hidden="true" /> Review
-          {pendingFiles > 0 && (
-            <span className="task-badge">{pendingFiles}</span>
-          )}
-        </button>
         <button
           type="button"
           aria-label="History"
@@ -1034,22 +1022,35 @@ export function Chat() {
           </button>
         )}
         {desktop && !isInEdit && panel !== "Review" && pendingFiles > 0 && (
-          <div role="status" className="px-3 py-1">
+          <div
+            role="status"
+            data-testid="changes-strip"
+            className="mx-3 my-1 flex items-center gap-2 rounded-lg border border-solid border-vsc-input-border bg-vsc-input-background px-3 py-1.5 text-sm"
+          >
+            <span className="font-medium">
+              {pendingFiles} {pendingFiles === 1 ? "file" : "files"} changed · pending{" "}
+              {pendingFiles === 1 ? "file" : "files"}
+            </span>
+            <span className="flex-1" />
             <button
               type="button"
-              className="w-full cursor-pointer rounded border border-solid border-vsc-input-border bg-vsc-input-background px-3 py-2 text-sm font-medium text-foreground hover:underline"
+              className="cursor-pointer border-none bg-transparent text-sm font-medium text-link hover:underline"
               onClick={() => setPanel("Review")}
             >
-              Review {pendingFiles} pending{" "}
-              {pendingFiles === 1 ? "file" : "files"}
+              Review changes
             </button>
+            <AcceptRejectDiffButtons
+              applyStates={pending}
+              variant="labeled"
+              testIdPrefix="changes-strip"
+            />
           </div>
         )}
         <UserNotice />
         {!isInEdit && <InterruptedRun />}
         {!isInEdit && <RecurringFailureBanner />}
         {!isInEdit && <CompactionNotice />}
-        {desktop && !isInEdit && <ToolRail />}
+        {!isInEdit && <ToolRail />}
         {!isInEdit && <PlanSuggestion />}
         <AgentActivityBar
           waitingForModel={!!pendingSend}

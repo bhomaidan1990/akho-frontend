@@ -106,6 +106,20 @@ export type ToWebviewFromIdeProtocol = ToWebviewFromIdeOrCoreProtocol & {
   "host/updateSharedConfig": [Record<string, unknown>, void];
   "host/newConfig": [undefined, void];
   "host/notice": [DesktopNotice, void];
+  "host/requestContextGrowth": [
+    {
+      chatId: string;
+      request: {
+        apiBase: string;
+        model: string;
+        current: number;
+        proposed: number;
+        required: number;
+      };
+      expiresAt: number;
+    },
+    boolean,
+  ];
   focusContinueInputWithoutClear: [undefined, void];
   highlightedCode: [HighlightedCodePayload, void];
   setCodeToEdit: [SetCodeToEditPayload, void];
