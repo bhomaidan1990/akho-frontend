@@ -22,7 +22,7 @@ describe("ModelLocationBadge", () => {
       "Local·Ollama",
     ]);
     for (const badge of badges) {
-      expect(badge).toHaveClass("min-w-20", "justify-center");
+      expect(badge).toHaveClass("min-[430px]:min-w-20", "justify-center");
     }
     expect(badges[0]).toHaveClass(
       "border-yellow-400/60",
