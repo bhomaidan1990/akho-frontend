@@ -235,7 +235,7 @@ describe("desktop task views", () => {
         expect(request).toHaveBeenCalledWith(
           "llm/compileChat",
           expect.anything(),
-        );
+        expect.any(AbortSignal));
         store.dispatch(operation === "switch" ? newSession() : abortStream());
         await pending.unwrap();
       });
