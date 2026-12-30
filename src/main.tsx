@@ -1,4 +1,7 @@
 import "./util/chatCsp";
+import { installDiagnosticReporter } from "./util/diagnostics";
+
+installDiagnosticReporter();
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { Provider } from "react-redux";

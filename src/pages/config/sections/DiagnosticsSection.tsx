@@ -237,7 +237,7 @@ export function DiagnosticsSection() {
               key={mode}
               className="block cursor-pointer rounded-lg border border-solid border-description p-3"
             >
-              <input
+              <input id={`diagnostics-mode-${mode}`} autoComplete="off"
                 type="radio"
                 name="diagnostics-mode"
                 value={mode}
@@ -286,7 +286,7 @@ export function DiagnosticsSection() {
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label>
             Repair
-            <select
+            <select id="diagnostics-repair" name="diagnostics-repair" autoComplete="off"
               aria-label="Repair"
               value={repairId}
               onChange={(event) => {
@@ -311,7 +311,7 @@ export function DiagnosticsSection() {
               : repairId === "corrupt-session-quarantine"
                 ? "Session id"
                 : "MCP server id"}
-            <input
+            <input id="diagnostics-repair-target" name="diagnostics-repair-target" autoComplete="off"
               aria-label="Repair target"
               value={repairParam}
               onChange={(event) => setRepairParam(event.target.value)}
@@ -400,7 +400,7 @@ export function DiagnosticsSection() {
         {modelKinds.length > 0 && (
           <label className="mt-3 block">
             Model kind
-            <select
+            <select id="diagnostics-model-kind" name="diagnostics-model-kind" autoComplete="off"
               aria-label="Model kind"
               value={modelKindFilter}
               onChange={(event) => setModelKindFilter(event.target.value)}

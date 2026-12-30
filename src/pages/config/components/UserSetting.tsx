@@ -78,8 +78,8 @@ export function UserSetting(props: UserSettingProps) {
 
       case "number":
         return (
-          <div className="flex w-20 items-center rounded-md border border-solid border-command-border bg-vsc-input-background focus-within:border-border-focus focus-within:ring-1 focus-within:ring-border-focus">
-            <input
+          <div className="flex h-9 w-20 items-center rounded-lg border border-solid border-border bg-raised focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
+            <input id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
               aria-label={title}
               aria-describedby={ariaDescribedBy}
               type="number"
@@ -135,7 +135,7 @@ export function UserSetting(props: UserSettingProps) {
           >
             <ListboxButton
               aria-describedby={ariaDescribedBy}
-              className="!w-20 w-20 !flex-none justify-between !rounded-md border-command-border px-2 py-1"
+              className="!h-9 !w-20 w-20 !flex-none justify-between !rounded-lg border-border bg-raised px-3"
             >
               {props.options.find((opt) => opt.value === props.value)?.label ||
                 props.value}
@@ -170,7 +170,7 @@ export function UserSetting(props: UserSettingProps) {
                       : ""
                   } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
                 >
-                  <input
+                  <input id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
                     type="text"
                     value={props.value}
                     onChange={(e) => props.onChange(e.target.value)}
@@ -201,7 +201,7 @@ export function UserSetting(props: UserSettingProps) {
           <div
             className={`flex w-full flex-row overflow-hidden rounded-md border border-solid border-command-border bg-vsc-input-background focus-within:border-border-focus focus-within:ring-1 focus-within:ring-border-focus ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
-            <input
+            <input id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
               type="text"
               value={props.value}
               onChange={(e) => props.onChange(e.target.value)}

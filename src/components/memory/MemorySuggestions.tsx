@@ -62,7 +62,7 @@ export function MemorySuggestions({
                 >
                   <div className="min-w-48 flex-1 break-words text-sm">
                     {isEditing ? (
-                      <input
+                      <input id={`memory-suggestion-${id}`} name={`memory-suggestion-${id}`} autoComplete="off"
                         aria-label="Edit suggestion"
                         autoFocus
                         className="box-border w-full rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"

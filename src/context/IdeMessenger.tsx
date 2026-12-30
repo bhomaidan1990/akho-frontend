@@ -63,6 +63,8 @@ export class IdeMessenger implements IIdeMessenger {
   private queue: string[] = [];
   private reconnectMs = 1000;
   private closed = false;
+  private connecting = false;
+  private reconnectAfterClose = false;
 
   constructor(private configOverride?: RuntimeConfig) {
     this.ide = new MessageIde(
@@ -100,8 +102,12 @@ export class IdeMessenger implements IIdeMessenger {
           ...(this.configOverride ?? {}),
           workspaceId: data.workspaceId,
         };
-        if (this.socket?.readyState === WebSocket.OPEN) this.socket.close();
-        else void this.connect();
+        if (this.socket && this.socket.readyState !== WebSocket.CLOSED) {
+          this.reconnectAfterClose = true;
+          this.socket.close();
+        } else {
+          void this.connect();
+        }
       });
     }
     void this.connect();
@@ -109,10 +115,28 @@ export class IdeMessenger implements IIdeMessenger {
 
   close() {
     this.closed = true;
+    this.reconnectAfterClose = false;
     this.socket?.close();
   }
 
   private async connect() {
+    if (this.connecting) return;
+    if (
+      this.socket &&
+      (this.socket.readyState === WebSocket.CONNECTING ||
+        this.socket.readyState === WebSocket.OPEN)
+    ) {
+      return;
+    }
+    this.connecting = true;
+    try {
+      await this.connectOnce();
+    } finally {
+      this.connecting = false;
+    }
+  }
+
+  private async connectOnce() {
     const config = this.configOverride ?? (await loadRuntimeConfig());
     const backendUrl = (config.backendUrl ?? "").replace(/\/$/, "");
     let workspaceId = config.workspaceId || undefined;
@@ -142,10 +166,12 @@ export class IdeMessenger implements IIdeMessenger {
     const socket = new WebSocket(`${base}/ws${query}`);
     this.socket = socket;
     socket.onopen = () => {
+      if (this.socket !== socket) return;
       this.reconnectMs = 1000;
       for (const text of this.queue.splice(0)) socket.send(text);
     };
     socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
       let msg: any;
       try {
         msg = JSON.parse(String(event.data));
@@ -159,7 +185,14 @@ export class IdeMessenger implements IIdeMessenger {
       window.dispatchEvent(new MessageEvent("message", { data: msg }));
     };
     socket.onclose = () => {
+      if (this.socket !== socket) return;
+      this.socket = undefined;
       if (this.closed) return;
+      if (this.reconnectAfterClose) {
+        this.reconnectAfterClose = false;
+        void this.connect();
+        return;
+      }
       const wait = this.reconnectMs;
       this.reconnectMs = Math.min(this.reconnectMs * 2, 10000);
       setTimeout(() => void this.connect(), wait);
@@ -370,14 +403,21 @@ export class IdeMessenger implements IIdeMessenger {
   }
 }
 
+let sharedMessenger: IdeMessenger | undefined;
+
+export function sharedIdeMessenger(): IdeMessenger {
+  sharedMessenger ??= new IdeMessenger();
+  return sharedMessenger;
+}
+
 export const IdeMessengerContext = createContext<IIdeMessenger>(
-  new IdeMessenger(),
+  sharedIdeMessenger(),
 );
 
 export const IdeMessengerProvider: React.FC<{
   children: React.ReactNode;
   messenger?: IIdeMessenger;
-}> = ({ children, messenger = new IdeMessenger() }) => {
+}> = ({ children, messenger = sharedIdeMessenger() }) => {
   return (
     <IdeMessengerContext.Provider value={messenger}>
       {children}

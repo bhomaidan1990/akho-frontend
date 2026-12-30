@@ -147,9 +147,13 @@ export default function StepContainer(props: StepContainerProps) {
             {responseMetrics.throughputTokensPerSecond !== undefined && (
               <span
                 data-testid="throughput-chip"
-                title={`${responseMetrics.throughputTokensPerSecond.toFixed(1)} tokens per second, ${responseMetrics.throughputBasis ?? "total"} basis`}
+                title={`Final response throughput, ${responseMetrics.throughputBasis ?? "total"} basis${
+                  responseMetrics.outputTokens !== undefined
+                    ? `, ${responseMetrics.outputTokens} output tokens`
+                    : ""
+                }, ${(responseMetrics.durationMs / 1000).toFixed(1)}s total`}
+                className="inline-flex h-6 items-center rounded-md border border-solid border-primary/50 bg-success-tint px-2 text-[11px] font-semibold tabular-nums text-foreground"
                 aria-label={`${responseMetrics.throughputTokensPerSecond.toFixed(1)} tokens per second, ${responseMetrics.throughputBasis ?? "total"} basis`}
-                className="inline-flex items-center gap-1 rounded-full border border-solid border-[#128663]/50 bg-[#128663]/10 px-2 py-0.5 text-foreground"
               >
                 <BoltIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#e8b34b]" />
                 {responseMetrics.throughputTokensPerSecond.toFixed(1)} tok/s

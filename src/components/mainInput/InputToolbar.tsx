@@ -109,12 +109,12 @@ function InputToolbar(props: InputToolbarProps) {
     <>
       <div
         onClick={props.onClick}
-        className={`find-widget-skip flex select-none flex-row flex-wrap items-center justify-between gap-1 bg-vsc-input-background pt-1 ${props.hidden ? "pointer-events-none h-0 cursor-default opacity-0" : "pointer-events-auto mt-2 cursor-text opacity-100"}`}
+        className={`find-widget-skip flex min-w-0 max-w-full select-none flex-row flex-nowrap items-center justify-between gap-1 bg-vsc-input-background pt-1 ${props.hidden ? "pointer-events-none h-0 cursor-default opacity-0" : "pointer-events-auto mt-2 cursor-text opacity-100"}`}
         style={{
           fontSize: smallFont,
         }}
       >
-        <div className="flex min-w-0 flex-1 flex-row flex-wrap items-center gap-1 xs:gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-row flex-nowrap items-center gap-1">
           {!isInEdit && (
             <ToolTip place="top" content="Select Mode">
               <HoverItem className="!p-0">
@@ -127,13 +127,14 @@ function InputToolbar(props: InputToolbarProps) {
             <span
               data-testid="autonomous-badge"
               title="Autonomous is active for this session: allowed tools run without approval prompts"
-              className="inline-flex shrink-0 items-center rounded-full border border-solid border-[#128663]/60 bg-[#128663]/10 px-2 py-0.5 text-[11px] font-semibold text-foreground"
+              className="inline-flex h-6 shrink-0 items-center rounded-md border border-solid border-primary/60 bg-success-tint px-2 text-[11px] font-semibold text-foreground"
             >
-              Autonomous ON
+              <span className="hidden min-[430px]:inline">Autonomous ON</span>
+              <span className="min-[430px]:hidden">Auto ON</span>
             </span>
           )}
           {props.isMainInput && !isInEdit && <ManualDelegationControl />}
-          <div className="-mb-1 hidden items-center text-description transition-colors duration-200 xs:flex">
+          <div className="-mb-1 hidden shrink-0 items-center text-description transition-colors duration-200 min-[430px]:flex">
             {!props.toolbarOptions?.hideImageUpload && (
               <ImageAttachControl
                 supportsImages={supportsImages}
@@ -145,7 +146,7 @@ function InputToolbar(props: InputToolbarProps) {
         </div>
 
         <div
-          className="ml-auto flex shrink-0 items-center gap-2 whitespace-nowrap text-description"
+          className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap text-description"
           style={{
             fontSize: tinyFont,
           }}
@@ -175,10 +176,10 @@ function InputToolbar(props: InputToolbarProps) {
                 data-mode={isRunning ? "queue" : "send"}
                 disabled={submitDisabled}
                 onClick={() => props.onEnter?.({})}
-                className={`flex h-8 min-w-[92px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-solid px-3.5 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf8f] ${
+                className={`flex h-9 items-center justify-center gap-2 rounded-lg border border-solid px-3 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isRunning ? "w-[104px]" : "w-[88px]"} ${
                   submitDisabled
-                    ? "cursor-not-allowed border-vsc-input-border bg-secondary text-description opacity-70"
-                    : "cursor-pointer border-transparent bg-[#128663] text-white hover:bg-[#0f7a5a]"
+                    ? "cursor-not-allowed border-transparent bg-disabled text-text-soft"
+                    : "cursor-pointer border-transparent bg-primary text-white hover:bg-primary-hover"
                 }`}
               >
                 {isRunning ? (
@@ -199,7 +200,7 @@ function InputToolbar(props: InputToolbarProps) {
                   <span
                     data-testid="queue-count-badge"
                     aria-label={`${queuedCount} queued`}
-                    className="box-border flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-white p-0 text-[11px] font-bold leading-none text-[#0b3d2c]"
+                    className="box-border flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-white p-0 text-[11px] font-bold leading-none text-primary-hover"
                     style={{ lineHeight: 1 }}
                   >
                     <span
@@ -261,11 +262,11 @@ export function ComposerStatusRow() {
       .pop() ?? "";
 
   return (
-    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 px-1 text-xs text-description">
+    <div data-testid="composer-status-row" className="mt-1 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-x-2 px-1 text-xs text-description">
       {workspaceName && (
         <span
           data-testid="input-scope"
-          className="flex min-w-0 max-w-[40%] items-center gap-1"
+          className="flex min-w-0 flex-1 items-center gap-1"
           title={`The agent can read the whole workspace folder: ${workspaceName}`}
         >
           <FolderOpenIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -273,7 +274,7 @@ export function ComposerStatusRow() {
         </span>
       )}
       {notice && <VisionSupportNotice notice={notice} />}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap">
         <WebReaderCredits />
         <McpStatus />
         <ContextStatus showLabel />

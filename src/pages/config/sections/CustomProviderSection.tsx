@@ -294,7 +294,7 @@ export function CustomProviderSection() {
             {providers.map((provider) => (
               <div
                 key={`${provider.name}\n${provider.model}\n${provider.apiBase}`}
-                className="flex items-center gap-2 text-xs"
+                className="flex min-h-16 items-center gap-3 rounded-[10px] border border-solid border-border bg-card px-4 py-3 text-xs"
               >
                 <span className="font-medium">{provider.name}</span>
                 <span className="text-description-muted">
@@ -357,7 +357,7 @@ export function CustomProviderSection() {
 
         <label className="block text-xs font-medium">
           Display name
-          <Input
+          <Input id="custom-provider-name" name="custom-provider-name" autoComplete="off"
             className="mt-1 w-full"
             placeholder="My provider"
             value={name}
@@ -367,7 +367,7 @@ export function CustomProviderSection() {
 
         <label className="block text-xs font-medium">
           API base URL
-          <Input
+          <Input id="custom-provider-base" name="custom-provider-base" autoComplete="url"
             className="mt-1 w-full"
             placeholder="http://localhost:11434/v1"
             value={apiBase}
@@ -378,10 +378,9 @@ export function CustomProviderSection() {
         <label className="block text-xs font-medium">
           API token (optional for local servers)
           <div className="mt-1 flex items-center gap-2">
-            <Input
+            <Input id="custom-provider-api-key" name="custom-provider-api-key" autoComplete="off"
               className="w-full"
               type={showApiKey ? "text" : "password"}
-              autoComplete="off"
               placeholder={
                 editing?.hasKey ? "Leave blank to keep current key" : "••••••••"
               }
@@ -407,7 +406,7 @@ export function CustomProviderSection() {
 
         {editing?.hasKey && (
           <label className="flex items-center gap-2 text-xs font-medium">
-            <input
+            <input id="custom-provider-clear-key" name="custom-provider-clear-key" autoComplete="off"
               type="checkbox"
               checked={clearKey}
               onChange={(e) => {
@@ -436,7 +435,7 @@ export function CustomProviderSection() {
         {models.length > 0 ? (
           <label className="block text-xs font-medium">
             Model
-            <select
+            <select id="custom-provider-model-select" name="custom-provider-model-select" autoComplete="off"
               className="mt-1 w-full rounded bg-input px-2 py-1.5 text-sm text-foreground"
               value={model}
               onChange={(e) => setModel(e.target.value)}
@@ -451,7 +450,7 @@ export function CustomProviderSection() {
         ) : (
           <label className="block text-xs font-medium">
             Model id
-            <Input
+            <Input id="custom-provider-model" name="custom-provider-model" autoComplete="off"
               className="mt-1 w-full"
               placeholder="Run Test connection, or type a model id"
               value={model}
@@ -462,7 +461,7 @@ export function CustomProviderSection() {
 
         <label className="block text-xs font-medium">
           Context length (optional)
-          <Input
+          <Input id="custom-provider-context-length" name="custom-provider-context-length" autoComplete="off"
             className="mt-1 w-full"
             type="number"
             min={1}

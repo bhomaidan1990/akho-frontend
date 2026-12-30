@@ -9,7 +9,7 @@ export const THEME_COLORS = {
       "--vscode-editor-background",
       "--vscode-panel-background",
     ],
-    default: "#1e1e1e", // dark gray
+    default: "#07090d", // dark gray
   },
   foreground: {
     vars: [
@@ -17,15 +17,15 @@ export const THEME_COLORS = {
       "--vscode-editor-foreground",
       "--vscode-panel-foreground",
     ],
-    default: "#e6e6e6", // light gray
+    default: "#e6e9ef", // light gray
   },
   "editor-background": {
     vars: ["--vscode-editor-background"],
-    default: "#1e1e1e", // dark gray
+    default: "#07090d", // dark gray
   },
   "editor-foreground": {
     vars: ["--vscode-editor-foreground"],
-    default: "#e6e6e6", // light gray
+    default: "#e6e9ef", // light gray
   },
   "primary-background": {
     vars: ["--vscode-button-background"],
@@ -41,36 +41,36 @@ export const THEME_COLORS = {
   },
   "secondary-background": {
     vars: ["--vscode-button-secondaryBackground"],
-    default: "#303030", // medium dark gray
+    default: "#1a2029", // medium dark gray
   },
   "secondary-foreground": {
     vars: ["--vscode-button-secondaryForeground"],
-    default: "#e6e6e6", // light gray
+    default: "#e6e9ef", // light gray
   },
   "secondary-hover": {
     vars: ["--vscode-button-secondaryHoverBackground"],
-    default: "#3a3a3a", // medium gray
+    default: "#262c38", // medium gray
   },
   border: {
     vars: ["--vscode-sideBar-border", "--vscode-panel-border"],
-    default: "#2a2a2a", // dark gray border
+    default: "#262c38", // dark gray border
   },
   "border-focus": {
     vars: ["--vscode-focusBorder"],
-    default: "#0f7a5a", // deep teal hover
+    default: "#2fbf8f", // deep teal hover
   },
   // Command styles are used for tip-tap editor
   "command-background": {
     vars: ["--vscode-commandCenter-background"],
-    default: "#252525", // dark gray
+    default: "#151920", // dark gray
   },
   "command-foreground": {
     vars: ["--vscode-commandCenter-foreground"],
-    default: "#e6e6e6", // light gray
+    default: "#e6e9ef", // light gray
   },
   "command-border": {
     vars: ["--vscode-commandCenter-inactiveBorder"],
-    default: "#555555", // medium gray
+    default: "#262c38", // medium gray
   },
   "command-border-focus": {
     vars: ["--vscode-commandCenter-activeBorder"],
@@ -78,7 +78,7 @@ export const THEME_COLORS = {
   },
   description: {
     vars: ["--vscode-descriptionForeground"],
-    default: "#b3b3b3", // medium light gray
+    default: "#c5cad6", // medium light gray
   },
   "description-muted": {
     vars: ["--vscode-list-deemphasizedForeground"],
@@ -86,11 +86,11 @@ export const THEME_COLORS = {
   },
   "input-background": {
     vars: ["--vscode-input-background"],
-    default: "#2d2d2d", // dark gray
+    default: "#1a2029", // dark gray
   },
   "input-foreground": {
     vars: ["--vscode-input-foreground"],
-    default: "#e6e6e6", // light gray
+    default: "#e6e9ef", // light gray
   },
   "input-border": {
     vars: [
@@ -98,19 +98,19 @@ export const THEME_COLORS = {
       "--vscode-commandCenter-inactiveBorder",
       "--vscode-border",
     ],
-    default: "#555555", // medium gray
+    default: "#262c38", // medium gray
   },
   "input-placeholder": {
     vars: ["--vscode-input-placeholderForeground"],
-    default: "#9e9e9e", // medium light gray
+    default: "#a3adc2", // medium light gray
   },
   "table-oddRow": {
     vars: ["--vscode-tree-tableOddRowsBackground"],
-    default: "#2d2d2d", // dark gray
+    default: "#151920", // dark gray
   },
   "badge-background": {
     vars: ["--vscode-badge-background"],
-    default: "#4d4d4d", // medium dark gray
+    default: "#1a2029", // medium dark gray
   },
   "badge-foreground": {
     vars: ["--vscode-badge-foreground"],
@@ -121,7 +121,7 @@ export const THEME_COLORS = {
       "--vscode-charts-blue",
       "--vscode-notebookStatusRunningIcon-foreground",
     ],
-    default: "#2196f3", // blue
+    default: "#5c9ce6", // blue
   },
   success: {
     vars: [
@@ -130,18 +130,18 @@ export const THEME_COLORS = {
       "--vscode-gitDecoration-addedResourceForeground",
       "--vscode-charts-green",
     ],
-    default: "#81c784", // green, AA on dark
+    default: "#3dc48a", // green, AA on dark
   },
   warning: {
     vars: [
       "--vscode-editorWarning-foreground",
       "--vscode-list-warningForeground",
     ],
-    default: "#ffb74d", // amber/yellow
+    default: "#e8b34b", // amber/yellow
   },
   error: {
     vars: ["--vscode-editorError-foreground", "--vscode-list-errorForeground"],
-    default: "#f44336", // red
+    default: "#e05d5d", // red
   },
   link: {
     vars: ["--vscode-textLink-foreground"],
@@ -149,11 +149,11 @@ export const THEME_COLORS = {
   },
   terminal: {
     vars: ["--vscode-terminal-ansiGreen"],
-    default: "#0dbc79", // green
+    default: "#3dc48a", // green
   },
   textCodeBlockBackground: {
     vars: ["--vscode-textCodeBlock-background"],
-    default: "#1e1e1e", // same as editor-background
+    default: "#12151b", // same as editor-background
   },
   accent: {
     vars: ["--vscode-tab-activeBorderTop", "--vscode-focusBorder"],
@@ -165,17 +165,30 @@ export const THEME_COLORS = {
   },
   "find-match-selected": {
     vars: ["--vscode-editor-findMatchHighlightBackground"],
-    default: "#ffb74d40", // translucent amber
+    default: "#e8b34b40", // translucent amber
   },
   "list-hover": {
     // --vscode-tab-hoverBackground
     vars: ["--vscode-list-hoverBackground"],
-    default: "#383838", // medium dark gray
+    default: "#1a2029", // medium dark gray
   },
   "list-active": {
     vars: ["--vscode-list-activeSelectionBackground"],
     default: "#12866350", // translucent deep teal
   },
+  chrome: { vars: ["--akho-chrome"], default: "#0c0e12" },
+  surface: { vars: ["--akho-surface"], default: "#12151b" },
+  card: { vars: ["--akho-card"], default: "#151920" },
+  raised: { vars: ["--akho-raised"], default: "#1a2029" },
+  "border-soft": { vars: ["--akho-border-soft"], default: "#1f2329" },
+  "border-strong": { vars: ["--akho-border-strong"], default: "#3d4454" },
+  "text-soft": { vars: ["--akho-text-soft"], default: "#c5cad6" },
+  faint: { vars: ["--akho-faint"], default: "#77839a" },
+  disabled: { vars: ["--akho-disabled"], default: "#3d4454" },
+  "success-tint": { vars: ["--akho-success-tint"], default: "#2d5a3d" },
+  "warning-tint": { vars: ["--akho-warning-tint"], default: "#5a4a2d" },
+  "info-tint": { vars: ["--akho-info-tint"], default: "#2d3d5a" },
+  "error-tint": { vars: ["--akho-error-tint"], default: "#3a1f1f" },
   "list-active-foreground": {
     vars: ["--vscode-list-activeSelectionForeground"],
     default: "#ffffff", // white

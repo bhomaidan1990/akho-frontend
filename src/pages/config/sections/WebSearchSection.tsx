@@ -242,7 +242,7 @@ export function WebSearchSection() {
                         {engine.summary}
                       </span>
                     </span>
-                    <input
+                    <input id={`web-search-engine-${engine.id}`} autoComplete="off"
                       className="m-0 h-4 w-4 shrink-0 accent-[#128663]"
                       type="radio"
                       name="web-search-engine"
@@ -352,11 +352,10 @@ export function WebSearchSection() {
         >
           {definition.credential && (
             <span className="relative block min-w-0">
-              <input
+              <input id={`web-search-credential-${setupEngine}`} name={`web-search-credential-${setupEngine}`} autoComplete="off"
                 type={showCredential ? "text" : "password"}
                 aria-label={definition.credential.label}
                 placeholder={definition.credential.label}
-                autoComplete="off"
                 value={credential}
                 onChange={(event) => setCredential(event.target.value)}
                 className="box-border h-11 w-full min-w-0 rounded-xl border border-solid border-input-border bg-background px-3 pr-10 text-sm text-foreground"

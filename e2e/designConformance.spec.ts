@@ -61,8 +61,8 @@ test("chat.composer.submit.running geometry token and axe", async ({ page }, tes
 
   const box = await submit.boundingBox();
   expect(box).not.toBeNull();
-  expect(Math.round(box!.height)).toBe(32);
-  expect(box!.width).toBeGreaterThanOrEqual(92);
+  expect(Math.round(box!.height)).toBe(36);
+  expect(Math.round(box!.width)).toBe(88);
 
   await expect
     .poll(() => submit.evaluate((el) => getComputedStyle(el).backgroundColor))
@@ -71,7 +71,7 @@ test("chat.composer.submit.running geometry token and axe", async ({ page }, tes
     const s = getComputedStyle(el);
     return { backgroundColor: s.backgroundColor, borderRadius: s.borderRadius };
   });
-  expect(parseFloat(style.borderRadius)).toBeGreaterThanOrEqual(16);
+  expect(parseFloat(style.borderRadius)).toBe(8);
 
   await testInfo.attach("submit-pill-actual", {
     body: await submit.screenshot(),
@@ -137,6 +137,7 @@ test("chat.composer.submit.running shows Queue and Stop while streaming", async 
 test("chat.composer.submit.running element visual compare against Penpot export", async ({ page }, testInfo) => {
   const entry = registry.entries.find((e) => e.designId === "chat.composer.submit.running")!;
   const visual = (entry as any).visual;
+  const fixedTarget = registry.approvedTargets.find((t: any) => t.penpot.boardName.startsWith("02 Chat Running"));
   await page.evaluate(() => {
     (window as any).__continueE2EReplyDelayMs = 20_000;
   });
@@ -158,7 +159,7 @@ test("chat.composer.submit.running element visual compare against Penpot export"
   const actualPng = await submit.screenshot({ animations: "disabled" });
   const result = await compareRegionToPenpotExport(page, {
     actualPng,
-    referencePng: readFileSync(entry.reference),
+    referencePng: readFileSync(fixedTarget.reference),
     region: visual.region,
     mask: visual.mask,
     name: "chat-composer-submit-running",
@@ -174,7 +175,7 @@ test("chat.composer.submit.running element visual compare against Penpot export"
   });
   const drift = await compareRegionToPenpotExport(page, {
     actualPng: await submit.screenshot({ animations: "disabled" }),
-    referencePng: readFileSync(entry.reference),
+    referencePng: readFileSync(fixedTarget.reference),
     region: visual.region,
     mask: visual.mask,
     name: "chat-composer-submit-running-drift",
@@ -822,7 +823,7 @@ test("activity.a02.genericStates absent throughput web error autonomous on off",
   await page.getByRole("radio", { name: /Autonomous/ }).click();
   await navigateTo(page, "/", "activity-a02-chat");
   const badge = page.getByTestId("autonomous-badge");
-  await expect(badge).toHaveText("Autonomous ON", { timeout: 15_000 });
+  await expect(badge).toContainText("Autonomous ON", { timeout: 15_000 });
   await expectInsideViewport(badge);
   await expectAxeClean(page, "activity.a02.genericStates autonomous on");
   await navigateTo(page, "/config?tab=permissions", "activity-a02-permissions-off");
@@ -833,3 +834,28 @@ test("activity.a02.genericStates absent throughput web error autonomous on off",
 });
 
 test.skip("activity.a03.placementBehavior dropped, Computer Control dropped, approval rules under F05", async () => {});
+
+test("design.components.fixed and fixed boards tokens geometry", async ({ page }) => {
+  const fixed = registry.approvedTargets.filter((t: any) => t.approvedAt === "2026-12-30");
+  expect(fixed.map((t: any) => t.penpot.boardName)).toEqual([
+    "00 Tokens (canonical)",
+    "01 Chat Idle / Empty (fixed)",
+    "02 Chat Running + Plan + Queue (fixed)",
+    "03 Settings \u00b7 Models (fixed)",
+    "04 Components (fixed)",
+  ]);
+  const submit = page.getByTestId("submit-input-button");
+  const box = await submit.boundingBox();
+  expect(Math.round(box!.height)).toBe(36);
+  expect(Math.round(box!.width)).toBe(88);
+  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  expect(bodyBg).toBe("rgb(7, 9, 13)");
+  await navigateTo(page, "/config?tab=models", "fixed-models");
+  await expect(page.getByRole("heading", { name: "Models" }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /Add server/ })).toBeVisible({ timeout: 15_000 });
+  const addBox = await page.getByRole("button", { name: /Add server/ }).boundingBox();
+  expect(Math.round(addBox!.height)).toBe(36);
+  expect(Math.round(addBox!.width)).toBe(140);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});

@@ -204,7 +204,7 @@ function ServerFormFields({
           <label className={labelClassName} htmlFor={`${id}-name`}>
             Name
           </label>
-          <input
+          <input name={`${id}-name`} autoComplete="off"
             id={`${id}-name`}
             className={inputClassName}
             value={form.name}
@@ -217,7 +217,7 @@ function ServerFormFields({
           <label className={labelClassName} htmlFor={`${id}-transport`}>
             Transport
           </label>
-          <select
+          <select name={`${id}-transport`} autoComplete="off"
             id={`${id}-transport`}
             className={inputClassName}
             value={form.transport}
@@ -237,7 +237,7 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-command`}>
               Command
             </label>
-            <input
+            <input name={`${id}-command`} autoComplete="off"
               id={`${id}-command`}
               className={inputClassName}
               value={form.command}
@@ -249,7 +249,7 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-args`}>
               Arguments (one per line)
             </label>
-            <textarea
+            <textarea name={`${id}-args`} autoComplete="off"
               id={`${id}-args`}
               className={inputClassName}
               rows={3}
@@ -262,7 +262,7 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-cwd`}>
               Working directory (optional)
             </label>
-            <input
+            <input name={`${id}-cwd`} autoComplete="off"
               id={`${id}-cwd`}
               className={inputClassName}
               value={form.cwd}
@@ -273,7 +273,7 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-env`}>
               Environment variables (KEY=VALUE per line)
             </label>
-            <textarea
+            <textarea name={`${id}-env`} autoComplete="off"
               id={`${id}-env`}
               className={inputClassName}
               rows={3}
@@ -289,7 +289,7 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-url`}>
               URL
             </label>
-            <input
+            <input name={`${id}-url`} autoComplete="url"
               id={`${id}-url`}
               className={inputClassName}
               value={form.url}
@@ -301,7 +301,7 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-headers`}>
               Headers (KEY=VALUE per line)
             </label>
-            <textarea
+            <textarea name={`${id}-headers`} autoComplete="off"
               id={`${id}-headers`}
               className={inputClassName}
               rows={3}
@@ -315,7 +315,7 @@ function ServerFormFields({
               API key (optional)
             </label>
             <form onSubmit={(event) => event.preventDefault()}>
-<input
+<input name={`${id}-apiKey`} autoComplete="off"
               id={`${id}-apiKey`}
               type="password"
               className={inputClassName}
@@ -789,7 +789,7 @@ export function McpSection() {
             <label className="text-xs text-description" htmlFor="mcp-scope">
               Save to
             </label>
-            <select
+            <select name="mcp-scope" autoComplete="off"
               id="mcp-scope"
               className="max-w-full rounded-md border border-solid border-command-border bg-vsc-input-background px-2 py-1 text-sm text-foreground"
               value={addScope}
@@ -809,7 +809,7 @@ export function McpSection() {
                 <label className={labelClassName} htmlFor="mcp-json-name">
                   Name (only for a single-server object without one)
                 </label>
-                <input
+                <input name="mcp-json-name" autoComplete="off"
                   id="mcp-json-name"
                   className={inputClassName}
                   value={addForm.name}
@@ -824,7 +824,7 @@ export function McpSection() {
                   JSON (single server, or {"{"}"mcpServers": {"{"}...{"}"}
                   {"}"})
                 </label>
-                <textarea
+                <textarea name="mcp-json" autoComplete="off"
                   id="mcp-json"
                   className={`${inputClassName} font-mono`}
                   rows={8}

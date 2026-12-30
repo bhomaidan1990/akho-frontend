@@ -6,7 +6,7 @@ import {
   SlashCommandSource,
 } from "@akho/contracts";
 import { lazy, memo, Suspense, useMemo } from "react";
-import { defaultBorderRadius, vscBackground } from "..";
+import { vscBackground } from "..";
 import { useAppSelector } from "../../redux/hooks";
 import { selectSlashCommandComboBoxInputs } from "../../redux/selectors";
 import { isDesktopShell } from "../../util";
@@ -95,7 +95,7 @@ function ContinueInputBox(props: ContinueInputBoxProps) {
       className={`${props.hidden ? "hidden" : ""}`}
       data-testid={`continue-input-box-${props.inputId}`}
     >
-      <div className={`relative flex flex-col px-2`}>
+      <div className={`relative flex flex-col px-4`}>
         {props.isMainInput && <Lump />}
         <GradientBorder
           loading={isStreaming && (props.isLastUserInput || isInEdit) ? 1 : 0}
@@ -104,7 +104,7 @@ function ContinueInputBox(props: ContinueInputBoxProps) {
               ? undefined
               : vscBackground
           }
-          borderRadius={defaultBorderRadius}
+          borderRadius="0.75rem"
           className={props.bubble ? "user-prompt-border" : undefined}
         >
           <Suspense fallback={<div className="min-h-12" />}>

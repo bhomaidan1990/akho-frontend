@@ -75,7 +75,8 @@ export function ModelsSection() {
       <ConfigHeader
         title="Models"
         onAddClick={handleAddModel}
-        addButtonTooltip="Add model"
+        addButtonTooltip="Add server"
+        addButtonLabel="Add server"
       />
 
       <Card>

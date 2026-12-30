@@ -22,7 +22,6 @@ const SafeImg: React.FC<SafeImg> = ({
   useEffect(() => {
     const cachedImage = localStorage.getItem(src);
     if (cachedImage) {
-      console.log("Using cached image");
       setCachedSrc(cachedImage);
     } else {
       fetch(src)
@@ -50,6 +49,7 @@ const SafeImg: React.FC<SafeImg> = ({
     <>
       {!hasError ? (
         <img
+          alt=""
           src={cachedSrc || src}
           height={height}
           width={width}

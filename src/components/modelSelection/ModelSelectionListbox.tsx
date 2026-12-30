@@ -132,7 +132,7 @@ function ModelSelectionListbox({
             <div className="sticky top-0 border-b border-border p-2">
               <div className="flex items-center rounded border border-border bg-background pl-2">
                 <MagnifyingGlassIcon className="h-4 w-4 text-description-muted" />
-                <input
+                <input id="model-search" name="model-search" autoComplete="off"
                   type="text"
                   placeholder={searchPlaceholder}
                   value={searchQuery}

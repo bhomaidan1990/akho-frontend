@@ -76,7 +76,7 @@ function ConfigPage() {
         data-config-tab={activeTab}
         aria-label={section?.label}
         tabIndex={0}
-        className="thin-scrollbar min-h-0 min-w-0 overflow-auto px-[28px] pb-[28px] pt-[24px] [overflow-wrap:anywhere] [scrollbar-gutter:stable] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+        className="thin-scrollbar min-h-0 min-w-0 overflow-auto bg-background px-6 pb-6 pt-6 [overflow-wrap:anywhere] [scrollbar-gutter:stable] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
       >
         <DeprecationBanner dismissable={true} />
         {section?.component}
@@ -87,8 +87,8 @@ function ConfigPage() {
   return (
     <div className="flex h-full flex-row overflow-hidden">
       {/* Vertical Sidebar - full height */}
-      <nav aria-label="Settings" className="flex w-12 flex-shrink-0 flex-col border-0 bg-vsc-background md:w-40">
-        <div className="flex flex-1 flex-col overflow-y-auto border-b-0 border-l-0 border-r-2 border-t-0 border-solid border-r-border p-2 text-xs">
+      <nav aria-label="Settings" className="flex w-12 flex-shrink-0 flex-col border-0 bg-chrome md:w-[220px]">
+        <div className="flex flex-1 flex-col overflow-y-auto border-b-0 border-l-0 border-r border-t-0 border-solid border-r-border p-2 text-xs">
           {topTabSections.map((section) => (
             <React.Fragment key={section.id}>
               <TabGroup
@@ -141,7 +141,7 @@ function ConfigPage() {
         {/* Tab Content for larger screens (md and above) */}
         <div className="thin-scrollbar relative hidden flex-1 overflow-y-auto sm:block">
           <DeprecationBanner dismissable={true} />
-          <div className="space-y-6 px-4 py-4">{section?.component}</div>
+          <div className="space-y-6 bg-background px-6 py-6">{section?.component}</div>
         </div>
       </main>
     </div>

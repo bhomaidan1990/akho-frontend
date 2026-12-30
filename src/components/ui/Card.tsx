@@ -9,7 +9,7 @@ export function Card({ children, className = "", ...props }: CardProps) {
     <div
       {...props}
       className={cn(
-        "space-y-0 rounded-default border border-solid border-border bg-editor px-4 py-3",
+        "space-y-0 rounded-xl border border-solid border-border bg-card p-4",
         className,
       )}
     >

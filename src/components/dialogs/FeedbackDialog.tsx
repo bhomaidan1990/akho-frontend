@@ -40,8 +40,8 @@ export default function FeedbackDialog() {
         }}
         className="flex flex-col gap-3"
       >
-        <Input type="text" name="name" placeholder="Name" required />
-        <Input type="email" name="email" placeholder="Email" required />
+        <Input id="feedback-name" autoComplete="name" type="text" name="name" placeholder="Name" required />
+        <Input id="feedback-email" autoComplete="email" type="email" name="email" placeholder="Email" required />
         <div className="mt-2 flex justify-between gap-2">
           <SecondaryButton
             className="flex-1"

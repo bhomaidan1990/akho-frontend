@@ -740,7 +740,7 @@ export function UserSettingsSection() {
                   <UserSetting
                     type="select"
                     title="Complex requests"
-                    description="Your message appears in chat immediately. Before tools run, Ask offers a Plan choice for 10 seconds, Never stays in Agent, and Always selects Plan when the assessment recommends it. Skip continues in Agent, an expired choice routes to Plan, and assessment failure routes to Plan instead of textual Agent planning."
+                    description="Your message appears in chat immediately. Before tools run, Ask offers a Plan choice for 10 seconds, Never stays in Agent, and Always selects Plan when the assessment recommends it. Skip continues in Agent, an expired choice routes to Plan, and assessment failure keeps Agent as selected with no Plan suggestion."
                     value={resolvePlanSwitchPreference(config.ui)}
                     onChange={(value) =>
                       handleUpdate({

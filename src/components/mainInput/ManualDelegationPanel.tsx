@@ -73,7 +73,7 @@ export function ManualDelegationControl() {
 
   return (
     <span
-      className="relative shrink-0"
+      className="relative shrink-0 max-[429px]:hidden"
       onClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
@@ -84,7 +84,7 @@ export function ManualDelegationControl() {
         onClick={() => setOpen(!open)}
         className="whitespace-nowrap rounded-full border border-border bg-transparent px-2.5 py-1 text-[12px] text-foreground hover:brightness-125"
       >
-        Delegate worker
+        Delegate<span className="hidden min-[430px]:inline"> worker</span>
       </button>
       {open && (
         <span
@@ -103,7 +103,7 @@ export function ManualDelegationControl() {
           </span>
           <label className={labelClass}>
             Worker type
-            <select
+            <select id="manual-delegation-kind" name="manual-delegation-kind" autoComplete="off"
               data-testid="manual-delegation-kind"
               className={fieldClass}
               value={kind}
@@ -127,7 +127,7 @@ export function ManualDelegationControl() {
           )}
           <label className={labelClass}>
             Objective
-            <input
+            <input id="manual-delegation-objective" name="manual-delegation-objective" autoComplete="off"
               data-testid="manual-delegation-objective"
               className={fieldClass}
               value={objective}
@@ -138,7 +138,7 @@ export function ManualDelegationControl() {
           </label>
           <label className={labelClass}>
             Task instructions
-            <textarea
+            <textarea id="manual-delegation-instructions" name="manual-delegation-instructions" autoComplete="off"
               data-testid="manual-delegation-instructions"
               className={fieldClass}
               rows={4}
@@ -152,7 +152,7 @@ export function ManualDelegationControl() {
             {kind === "write"
               ? "Claimed files (required, one workspace relative path per line, backend blocks edits outside this claim)"
               : "Files (one workspace relative path per line, optional)"}
-            <textarea
+            <textarea id="manual-delegation-files" name="manual-delegation-files" autoComplete="off"
               data-testid="manual-delegation-files"
               className={fieldClass}
               rows={2}
@@ -163,7 +163,7 @@ export function ManualDelegationControl() {
           </label>
           <label className={labelClass}>
             Acceptance criteria
-            <textarea
+            <textarea id="manual-delegation-acceptance" name="manual-delegation-acceptance" autoComplete="off"
               data-testid="manual-delegation-acceptance"
               className={fieldClass}
               rows={2}
@@ -197,7 +197,7 @@ export function ManualDelegationControl() {
               data-testid="manual-delegation-launch"
               disabled={busy || isStreaming || !kindActive}
               onClick={() => void submit()}
-              className="rounded border border-transparent bg-[#159a72] px-3 py-1 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 rounded-lg border border-transparent bg-primary px-3 text-[12px] font-semibold text-white hover:enabled:bg-primary-hover disabled:cursor-not-allowed disabled:bg-disabled"
             >
               {busy ? "Launching" : "Launch worker"}
             </button>

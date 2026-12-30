@@ -68,7 +68,7 @@ const ModelRoleSelector = ({
           {models.length === 0 ? (
             <ListboxButton
               onClick={() => ideMessenger.post("openUrl", setupURL)}
-              className="w-full justify-between rounded border border-command-border bg-input px-2 py-1.5 text-description underline hover:bg-list-active hover:text-list-active-foreground hover:underline"
+              className="h-9 w-full justify-between rounded-lg border border-solid border-border bg-raised px-3 text-description underline hover:bg-list-active hover:text-list-active-foreground hover:underline"
             >
               <span className="line-clamp-1" style={{ fontSize: fontSize(-1) }}>
                 Setup {displayName} model
@@ -78,7 +78,7 @@ const ModelRoleSelector = ({
             <>
               <ListboxButton
                 disabled={models.length === 0}
-                className="w-full justify-between rounded border border-command-border bg-input px-2 py-1.5 hover:bg-list-active hover:text-list-active-foreground"
+                className="h-9 w-full justify-between rounded-lg border border-solid border-border bg-raised px-3 hover:bg-list-active hover:text-list-active-foreground"
               >
                 {models.length === 0 || noConfiguredModels ? (
                   <span className="line-clamp-1 italic text-lightgray">

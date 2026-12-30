@@ -412,7 +412,7 @@ export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
           onDragEnd={() => setDraggedTabId(null)}
         >
           {renamingTabId === tab.id ? (
-            <TabTitleInput
+            <TabTitleInput id={`tab-title-${tab.id}`} name={`tab-title-${tab.id}`} autoComplete="off"
               ref={renameInputRef}
               value={renameValue}
               onChange={(event) => setRenameValue(event.target.value)}

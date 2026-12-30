@@ -77,7 +77,7 @@ export function OnboardingProvidersTab({
                     {config?.title}
                   </label>
                   <form onSubmit={(event) => event.preventDefault()}>
-<Input
+<Input autoComplete="off"
                     id={`${config?.provider}_apiKey`}
                     type="password"
                     placeholder={`Enter your ${config?.title} API key`}

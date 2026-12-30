@@ -33,6 +33,7 @@ export {
   CLIENT_TOOL_ERROR_CHAR_CAP,
   CLIENT_TOOL_RESULT_CHAR_CAP,
 };
+import { reportDiagnostic } from "../../util/diagnostics";
 import { getTerminalCommand, isEditTool } from "../../util/toolCallState";
 import {
   selectApplyStateByToolCallId,
@@ -613,6 +614,12 @@ export const callToolById = pinnedThunk(
         }),
       );
     } else if (error) {
+      reportDiagnostic({
+        source: "Tool",
+        severity: "error",
+        message: `${toolCallState.toolCall.function.name} failed: ${error.message}`,
+        detail: error.message,
+      });
       const errorContent = `${toolCallState.toolCall.function.name} failed with the message: ${error.message}\n\nPlease try something else or request further instructions.`;
       dispatch(
         updateToolCallOutput({

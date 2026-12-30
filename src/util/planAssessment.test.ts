@@ -99,12 +99,36 @@ describe("plan assessment policy eval", () => {
     expect(explanation).toContain("0 independent subtask");
   });
 
-  it("parses strict schema and rejects unknown fields", () => {
+  it("parses strict schema and normalizes common model output", () => {
     expect(parseComplexityAssessment(JSON.stringify(base))).toEqual(base);
     expect(
-      parseComplexityAssessment(JSON.stringify({ ...base, extra: 1 })),
-    ).toBeUndefined();
+      parseComplexityAssessment(
+        "Here is the assessment:\n```json\n" +
+          JSON.stringify({
+            ...base,
+            band: "multi-step",
+            estimatedSteps: "5",
+            planRecommended: "true",
+            confidence: 85,
+            rationale: "x".repeat(400),
+            extra: 1,
+          }) +
+          ",\n```",
+      ),
+    ).toMatchObject({
+      band: "multi_step",
+      estimatedSteps: 5,
+      planRecommended: true,
+      confidence: 0.85,
+    });
+    expect(
+      parseComplexityAssessment(
+        '<think>{"band":"complex"}</think>{"band":"complex","estimatedSteps":6,"confidence":0.8}',
+      ),
+    ).toMatchObject({ band: "complex", planRecommended: true });
     expect(parseComplexityAssessment("not json")).toBeUndefined();
+    expect(parseComplexityAssessment('{"band":"complex"}')).toBeUndefined();
+    expect(parseComplexityAssessment('{"hello":"world"}')).toBeUndefined();
   });
   it("decision gate is exactly once, timeout defaults to Plan", async () => {
     vi.useFakeTimers();
