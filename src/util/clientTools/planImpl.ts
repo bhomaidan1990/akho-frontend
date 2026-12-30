@@ -6,7 +6,12 @@ import {
   PlanTaskStatus,
 } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
-import { WRITE_CAPABILITIES } from "@akho/contracts/subagents/decompositionPlan";
+import {
+  DEFAULT_WRITE_BUDGET,
+  DEFAULT_WRITE_CAPABILITIES,
+  WRITE_CAPABILITIES,
+  WRITE_CAPABILITY_ALIASES,
+} from "@akho/contracts/subagents/decompositionPlan";
 import { isToolAvailableInMode } from "@akho/contracts/tools/toolSettings";
 import { v4 as uuidv4 } from "uuid";
 import { selectActiveTools } from "../../redux/selectors/selectActiveTools";
@@ -169,13 +174,17 @@ function planTitle(args: any, tasksInput: any[]): string {
 }
 
 function taskWriteBudget(value: any, field: string) {
-  if (value === undefined || value === null) return undefined;
+  if (value === undefined || value === null) {
+    return { ...DEFAULT_WRITE_BUDGET };
+  }
   if (typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`The plan field "${field}" must be a write_budget object.`);
   }
-  const contextTokens = value.context_tokens;
-  const toolCalls = value.tool_calls;
-  const timeSeconds = value.time_seconds;
+  const contextTokens =
+    value.context_tokens ?? DEFAULT_WRITE_BUDGET.contextTokens;
+  const toolCalls = value.tool_calls ?? DEFAULT_WRITE_BUDGET.toolCalls;
+  const timeSeconds =
+    value.time_seconds ?? DEFAULT_WRITE_BUDGET.timeSeconds;
   const costUsd = value.cost_usd;
   if (
     !Number.isInteger(contextTokens) ||
@@ -214,7 +223,13 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
 
   const taskIds = tasksInput.map(() => uuidv4());
   const tasks: PlanTask[] = tasksInput.map((task: any, index: number) => {
-    const execution = task?.execution ?? "agent";
+    const execution =
+      task?.execution ??
+      (task?.write_capabilities !== undefined ||
+      task?.write_budget !== undefined ||
+      task?.risk !== undefined
+        ? "write"
+        : "agent");
     if (
       execution !== "agent" &&
       execution !== "research" &&
@@ -228,31 +243,41 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
     let writeBudget: PlanTask["writeBudget"];
     let risk: PlanTask["risk"];
     if (execution === "write") {
-      const provided = task?.write_capabilities;
+      const raw = task?.write_capabilities;
+      const provided =
+        raw === undefined || raw === null || raw === ""
+          ? [...DEFAULT_WRITE_CAPABILITIES]
+          : typeof raw === "string"
+            ? [raw]
+            : raw;
       if (
         !Array.isArray(provided) ||
-        provided.length === 0 ||
         provided.some(
           (capability: unknown) =>
             typeof capability !== "string" ||
-            !WRITE_CAPABILITIES.includes(capability as never),
-        ) ||
-        new Set(provided).size !== provided.length
+            (!WRITE_CAPABILITIES.includes(capability as never) &&
+              !(capability in WRITE_CAPABILITY_ALIASES)),
+        )
       ) {
         throw new Error(
-          `The plan field "tasks[${index}].write_capabilities" must be a non-empty, duplicate-free list of write_file, edit_file, and/or delete_file.`,
+          `The plan field "tasks[${index}].write_capabilities" must be a non-empty, duplicate-free list of ${WRITE_CAPABILITIES.join(", ")}, for example ["edit_file"]. Omit it to use the default. These are future worker allowlist labels, not callable Plan tools.`,
         );
       }
-      writeCapabilities = [...provided];
+      writeCapabilities = [
+        ...new Set(
+          provided.map(
+            (capability: string) =>
+              WRITE_CAPABILITY_ALIASES[capability] ?? capability,
+          ),
+        ),
+      ] as PlanTask["writeCapabilities"];
+      if (!writeCapabilities?.length) {
+        writeCapabilities = [...DEFAULT_WRITE_CAPABILITIES];
+      }
       writeBudget = taskWriteBudget(
         task?.write_budget,
         `tasks[${index}].write_budget`,
       );
-      if (!writeBudget) {
-        throw new Error(
-          `The plan field "tasks[${index}].write_budget" is required for execution "write".`,
-        );
-      }
       risk = task?.risk ?? "normal";
       if (risk !== "low" && risk !== "normal" && risk !== "high") {
         throw new Error(

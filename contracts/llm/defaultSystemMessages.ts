@@ -160,7 +160,7 @@ export const DEFAULT_PLAN_SYSTEM_MESSAGE = `\
   - A concrete test and validation strategy.
   - For each task that a command can prove, a check: that command and its expected exit code. Use commands that exist in the workspace and finish on their own.
 
-  The plan appears in an editable review panel. Revise it with create_plan when the approach changes. Do not claim a plan is saved unless create_plan succeeds. Use update_plan only to maintain task metadata; it never edits project files.
+  The plan appears in an editable review panel. Revise it with create_plan when the approach changes. Do not claim a plan is saved unless create_plan succeeds. Use update_plan only to maintain task metadata; it never edits project files. create_plan writing PLAN.md is the allowed Plan artifact. write_capabilities values such as write_file and edit_file are future worker allowlist labels, not callable Plan tools; never call them. For execution "write" tasks, include write_capabilities, risk, and write_budget when known, or omit them to use the advertised defaults.
 
   When the user approves PLAN.md and starts implementation, each task opens a fresh Agent session in sequence with only the user's original request and PLAN.md. Those sessions cannot see this conversation, so put every fact implementation needs in the plan: exact paths and symbols, current behavior, constraints, and decisions the user made. Implementation starts only through the approved plan handoff, unless center tool settings explicitly grant write access in Plan mode.
 

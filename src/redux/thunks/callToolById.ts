@@ -234,6 +234,13 @@ export function findUnchangedRepeat(
   isReadonly: (state: ToolCallState) => boolean,
 ): UnchangedRepeat {
   const key = canonicalToolCallKey(call);
+  const errorSignature = (state: ToolCallState) =>
+    state.status === "errored"
+      ? state.output
+          ?.map((item) => item.modelContent ?? item.content)
+          .join("\n")
+          .match(/failed with the message: ([^\n]+)/)?.[1]
+      : undefined;
   const turn = history.slice(
     history.findLastIndex((item) => item.message.role === "user") + 1,
   );
@@ -253,8 +260,20 @@ export function findUnchangedRepeat(
         previous = undefined;
       }
     } else if (
-      earlier.status === "done" &&
-      canonicalToolCallKey(earlier) === key
+      (earlier.status === "done" || earlier.status === "errored") &&
+      (canonicalToolCallKey(earlier) === key ||
+        (earlier.status === "errored" &&
+          earlier.toolCall.function.name ===
+            call.toolCall.function.name &&
+          errorSignature(earlier) !== undefined &&
+          turn
+            .flatMap((item) => item.toolCallStates ?? [])
+            .filter(
+              (state) =>
+                state.toolCall.function.name ===
+                  call.toolCall.function.name &&
+                errorSignature(state) === errorSignature(earlier),
+            ).length >= 2))
     ) {
       repeats++;
       if (earlier.output?.length) {

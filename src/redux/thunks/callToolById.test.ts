@@ -61,7 +61,8 @@ const assistant = (
 
 const readonly = (state: ToolCallState) =>
   state.toolCall.function.name === "ls" ||
-  state.toolCall.function.name === "read_file";
+  state.toolCall.function.name === "read_file" ||
+  state.toolCall.function.name === "create_plan";
 
 const withOutput = (state: ToolCallState, content: string): ToolCallState => ({
   ...state,
@@ -97,6 +98,40 @@ describe("countUnchangedRepeats", () => {
     expect(countUnchangedRepeats(history, next, readonly)).toBe(2);
   });
 
+  it("counts repeated identical validation errors as a loop", () => {
+    const error =
+      "create_plan failed with the message: tasks[0].write_capabilities is invalid\n\nPlease try something else";
+    const next = call(
+      "next",
+      "create_plan",
+      { tasks: [{ title: "Changed wording" }] },
+      "generated",
+    );
+    const history = [
+      user("plan it"),
+      assistant(
+        withOutput(
+          call("a", "create_plan", { tasks: [] }, "errored"),
+          error,
+        ),
+      ),
+      assistant(
+        withOutput(
+          call("b", "create_plan", { tasks: [{ title: "Retry" }] }, "errored"),
+          error,
+        ),
+      ),
+      assistant(
+        withOutput(
+          call("c", "create_plan", { tasks: [{ title: "Again" }] }, "errored"),
+          error,
+        ),
+      ),
+      assistant(next),
+    ];
+    expect(countUnchangedRepeats(history, next, readonly)).toBe(3);
+  });
+
   it("starts over after a call that can change files", () => {
     const next = call("next", "ls", { dirPath: "." }, "generated");
     const history = [
@@ -112,7 +147,7 @@ describe("countUnchangedRepeats", () => {
     const next = call("next", "ls", { dirPath: "." }, "generated");
     const history = [
       user("task"),
-      assistant(call("a", "ls", { dirPath: "." }, "errored")),
+      assistant(call("a", "ls", { dirPath: "." }, "calling")),
       assistant(next),
     ];
     expect(countUnchangedRepeats(history, next, readonly)).toBe(0);

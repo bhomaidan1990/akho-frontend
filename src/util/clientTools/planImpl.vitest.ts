@@ -2,6 +2,8 @@ import { Tool } from "@akho/contracts";
 import { fetchUrlContentTool } from "@akho/contracts/tools/definitions/fetchUrlContent";
 import { readSkillTool } from "@akho/contracts/tools/definitions/readSkill";
 import { runTerminalCommandTool } from "@akho/contracts/tools/definitions/runTerminalCommand";
+import { createPlanTool } from "@akho/contracts/tools/definitions/createPlan";
+import { WRITE_CAPABILITIES } from "@akho/contracts/subagents/decompositionPlan";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../test/mockStore";
@@ -102,10 +104,57 @@ describe("buildPlanDocument", () => {
     });
   });
 
+  it("repairs omitted, duplicate, string, and aliased write metadata", () => {
+    const build = (task: object) =>
+      buildPlanDocument({
+        title: "Plan",
+        objective: "Objective",
+        summary: "Summary",
+        tasks: [{ title: "Write", description: "Implement.", ...task }],
+      }).tasks[0];
+    expect(build({ execution: "write" })).toMatchObject({
+      writeCapabilities: ["edit_file"],
+      risk: "normal",
+      writeBudget: { contextTokens: 12000, toolCalls: 20, timeSeconds: 300 },
+    });
+    expect(
+      build({
+        execution: "write",
+        write_capabilities: ["edit_file", "edit_file", "create_new_file"],
+        write_budget: { tool_calls: 5 },
+      }),
+    ).toMatchObject({
+      writeCapabilities: ["edit_file", "write_file"],
+      writeBudget: { contextTokens: 12000, toolCalls: 5, timeSeconds: 300 },
+    });
+    expect(build({ write_capabilities: "edit_existing_file" })).toMatchObject({
+      execution: "write",
+      writeCapabilities: ["edit_file"],
+    });
+  });
+
+  it("advertises write capabilities from the central registry with defaults", () => {
+    const tasks = (createPlanTool.function.parameters as any).properties.tasks
+      .items.properties;
+    expect(tasks.write_capabilities.items.enum).toEqual([
+      ...WRITE_CAPABILITIES,
+    ]);
+    expect(tasks.write_capabilities).toMatchObject({
+      minItems: 1,
+      uniqueItems: true,
+      default: ["edit_file"],
+    });
+    expect(tasks.execution.default).toBe("agent");
+    expect(createPlanTool.function.description).toContain(
+      "not callable tools",
+    );
+    expect(
+      createPlanTool.systemMessageDescription?.exampleArgs?.flat().join(" "),
+    ).toContain("write_capabilities");
+  });
+
   it.each([
-    [{ write_capabilities: ["edit_file", "edit_file"] }, /duplicate-free/],
     [{ write_capabilities: ["run_terminal_command"] }, /write_capabilities/],
-    [{ write_capabilities: ["edit_file"] }, /write_budget/],
     [
       {
         write_capabilities: ["edit_file"],

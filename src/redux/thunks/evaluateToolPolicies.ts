@@ -5,6 +5,7 @@ import {
 } from "../../util/toolOutputBudget";
 import { MCPServerStatus, Tool, ToolCallState } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { WRITE_CAPABILITIES } from "@akho/contracts/subagents/decompositionPlan";
 import {
   isToolAvailableInMode,
   type ToolModeAccessOverrides,
@@ -1541,8 +1542,11 @@ export async function evaluateToolPolicies(
     // Use the displayValue from the policy evaluation, or fallback to function name
     const command = displayValue || toolCallState.toolCall.function.name;
     const unknown = !toolCallState.tool;
-    const guidance =
-      command === "computer_use"
+    const guidance = (WRITE_CAPABILITIES as readonly string[]).includes(
+      command,
+    )
+      ? `${command} is a create_plan write_capabilities allowlist label for a future isolated worker, not a callable tool in any mode. In Plan mode call create_plan and put it in tasks[].write_capabilities; create_plan writes PLAN.md. In Agent mode use the offered file tools such as create_new_file or edit_existing_file. Do not retry ${command} as a tool.`
+      : command === "computer_use"
         ? "computer_use is not a native tool. Enable computer control in this session, then emit one text computer_use action or call computer_control. Do not repeat the same call."
         : activeTools.length
           ? `Use only these tools: ${activeTools.map((tool) => tool.function.name).join(", ")}.`
