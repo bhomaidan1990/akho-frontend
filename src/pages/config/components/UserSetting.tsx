@@ -78,7 +78,7 @@ export function UserSetting(props: UserSettingProps) {
 
       case "number":
         return (
-          <div className="flex w-20 items-center rounded-md border border-solid border-command-border bg-vsc-input-background focus-within:border-border-focus focus-within:ring-1 focus-within:ring-border-focus">
+          <div className="flex h-9 w-20 items-center rounded-lg border border-solid border-border bg-raised focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
             <input
               aria-label={title}
               aria-describedby={ariaDescribedBy}
@@ -135,7 +135,7 @@ export function UserSetting(props: UserSettingProps) {
           >
             <ListboxButton
               aria-describedby={ariaDescribedBy}
-              className="!w-20 w-20 !flex-none justify-between !rounded-md border-command-border px-2 py-1"
+              className="!h-9 !w-20 w-20 !flex-none justify-between !rounded-lg border-border bg-raised px-3"
             >
               {props.options.find((opt) => opt.value === props.value)?.label ||
                 props.value}

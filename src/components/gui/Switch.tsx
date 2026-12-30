@@ -20,7 +20,7 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
   text,
   ariaLabel,
   ariaDescribedBy,
-  size = 16,
+  size = 24,
   showIfToggled,
   disabled = false,
   tooltip,
@@ -57,12 +57,12 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
           }
           style={{
             height: size,
-            width: size * 1.75,
+            width: size === 24 ? 44 : size * 1.75,
           }}
         >
           <span
             style={{
-              transform: isToggled ? `translateX(${size * 0.75}px)` : undefined,
+              transform: isToggled ? `translateX(${size === 24 ? 20 : size * 0.75}px)` : undefined,
             }}
           />
         </button>

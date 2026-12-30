@@ -56,20 +56,20 @@ describe("chat.composer.submit.running design conformance", () => {
     expect(entry.component).toBe(
       "src/components/mainInput/InputToolbar.tsx",
     );
-    expect(entry.geometry?.submitPill.height).toBe(32);
+    expect(entry.geometry?.submitPill.height).toBe(36);
     expect(entry.tokens.primary).toBe("#128663");
   });
 
-  it("running state shows Queue with count badge, matching C02", () => {
+  it("running state shows Queue with count badge, matching fixed board 02", () => {
     const button = setup(true, "follow up", 2);
     expect(button).toHaveAttribute("aria-label", "Queue follow-up");
     expect(button).toHaveAttribute("data-mode", "queue");
     expect(button).toHaveTextContent("Queue");
     expect(screen.getByTestId("queue-count-badge")).toHaveTextContent("2");
-    expect(button.className).toContain("h-8");
-    expect(button.className).toContain("min-w-[92px]");
-    expect(button.className).toContain("rounded-full");
-    expect(button.className).toContain("bg-[#128663]");
+    expect(button.className).toContain("h-9");
+    expect(button.className).toContain("w-[104px]");
+    expect(button.className).toContain("rounded-lg");
+    expect(button.className).toContain("bg-primary");
     expect(button).not.toBeDisabled();
   });
 
@@ -114,7 +114,7 @@ describe("chat.composer.submit.running snapshot update guard", () => {
   it("design.tokens.approved maps I01 tokens to theme code", () => {
     const tokenEntry = registry.entries.find((e) => e.designId === "design.tokens.approved")!;
     expect(tokenEntry.classification).toBe("approved-target");
-    expect(tokenEntry.tokens).toEqual({ accent: "#2fbf8f", primary: "#128663", surface: "#151920" });
+    expect(tokenEntry.tokens).toMatchObject({ accent: "#2fbf8f", bg: "#07090d", card: "#151920", chrome: "#0c0e12", primary: "#128663", raised: "#1a2029", surface: "#12151b" });
     expect(tokenEntry.component).toBe("src/styles/theme.ts");
   });
 

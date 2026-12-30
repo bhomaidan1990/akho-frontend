@@ -86,6 +86,156 @@
         "height": 1044,
         "width": 1440
       }
+    },
+    {
+      "approvedAt": "2026-12-30",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "design.tokens.approved",
+      "penpot": {
+        "boardId": "55450aae-be82-49e2-b172-79695dcd3fc2",
+        "boardName": "00 Tokens (canonical)",
+        "fileId": "ab7dfb32-080f-808f-8009-2cc8e2e565e0",
+        "fileName": "Akho Design Fixed 2026-12-30",
+        "fileRevision": 1,
+        "pageId": "a1000000-0000-4000-8000-000000000002",
+        "pageName": "Fixed design system",
+        "sourceFileSha256": "7f497af1f2e2684b6d63190fbd6f763723a471a8554e52592fa4ebc14973e468",
+        "sourceFingerprint": "f99dfc53efde7257eeccdb734fd144fb85d5c430e344a1560799e5d5781bfd81"
+      },
+      "reference": "design/reference/fixed-00-tokens.png",
+      "referenceSha256": "f99dfc53efde7257eeccdb734fd144fb85d5c430e344a1560799e5d5781bfd81",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "component",
+      "viewport": {
+        "height": 1100,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-30",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "chat.empty.starters.composerIdle",
+      "penpot": {
+        "boardId": "b0a301c1-3af9-42a8-8a13-9f74ec2327db",
+        "boardName": "01 Chat Idle / Empty (fixed)",
+        "fileId": "ab7dfb32-080f-808f-8009-2cc8e2e565e0",
+        "fileName": "Akho Design Fixed 2026-12-30",
+        "fileRevision": 1,
+        "pageId": "a1000000-0000-4000-8000-000000000002",
+        "pageName": "Fixed design system",
+        "sourceFileSha256": "7f497af1f2e2684b6d63190fbd6f763723a471a8554e52592fa4ebc14973e468",
+        "sourceFingerprint": "a7fb5334b9aea1cae0b1a5bcbb92084601fd8eb86c55855633722b48107dae61"
+      },
+      "reference": "design/reference/fixed-01-chat-idle.png",
+      "referenceSha256": "a7fb5334b9aea1cae0b1a5bcbb92084601fd8eb86c55855633722b48107dae61",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-30",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "chat.composer.submit.running",
+      "penpot": {
+        "boardId": "fba76a64-a839-4ec0-aec7-209048944ae9",
+        "boardName": "02 Chat Running + Plan + Queue (fixed)",
+        "fileId": "ab7dfb32-080f-808f-8009-2cc8e2e565e0",
+        "fileName": "Akho Design Fixed 2026-12-30",
+        "fileRevision": 1,
+        "pageId": "a1000000-0000-4000-8000-000000000002",
+        "pageName": "Fixed design system",
+        "sourceFileSha256": "7f497af1f2e2684b6d63190fbd6f763723a471a8554e52592fa4ebc14973e468",
+        "sourceFingerprint": "b19dd3fa7a245b5b243596d55076ecf651666fc5a4b5eaa0c84452d53fbbe236"
+      },
+      "reference": "design/reference/fixed-02-chat-running.png",
+      "referenceSha256": "b19dd3fa7a245b5b243596d55076ecf651666fc5a4b5eaa0c84452d53fbbe236",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-30",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "settings.models",
+      "penpot": {
+        "boardId": "51fc4b34-feda-4685-8298-21126642bf3f",
+        "boardName": "03 Settings \u00b7 Models (fixed)",
+        "fileId": "ab7dfb32-080f-808f-8009-2cc8e2e565e0",
+        "fileName": "Akho Design Fixed 2026-12-30",
+        "fileRevision": 1,
+        "pageId": "a1000000-0000-4000-8000-000000000002",
+        "pageName": "Fixed design system",
+        "sourceFileSha256": "7f497af1f2e2684b6d63190fbd6f763723a471a8554e52592fa4ebc14973e468",
+        "sourceFingerprint": "422368087dfbdff17ef129a4e840dc759ae764058e50825302739ce142ad9f4f"
+      },
+      "reference": "design/reference/fixed-03-settings-models.png",
+      "referenceSha256": "422368087dfbdff17ef129a4e840dc759ae764058e50825302739ce142ad9f4f",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "screen",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
+    },
+    {
+      "approvedAt": "2026-12-30",
+      "approvedBy": "Belal",
+      "classification": "approved-target",
+      "coverageStatus": "mapped",
+      "mappedEntry": "design.components.fixed",
+      "penpot": {
+        "boardId": "c9ce9b56-28ce-4999-a6d0-3ab8e44fd6e2",
+        "boardName": "04 Components (fixed)",
+        "fileId": "ab7dfb32-080f-808f-8009-2cc8e2e565e0",
+        "fileName": "Akho Design Fixed 2026-12-30",
+        "fileRevision": 1,
+        "pageId": "a1000000-0000-4000-8000-000000000002",
+        "pageName": "Fixed design system",
+        "sourceFileSha256": "7f497af1f2e2684b6d63190fbd6f763723a471a8554e52592fa4ebc14973e468",
+        "sourceFingerprint": "a141502f5f084c13800e8cfe240e8393d536516ca91df7580d4102b958b94fe4"
+      },
+      "reference": "design/reference/fixed-04-components.png",
+      "referenceSha256": "a141502f5f084c13800e8cfe240e8393d536516ca91df7580d4102b958b94fe4",
+      "referenceSource": "penpot-export",
+      "referenceStatus": "current",
+      "required": true,
+      "runtime": "renderer",
+      "theme": "dark",
+      "unitType": "component",
+      "viewport": {
+        "height": 920,
+        "width": 1440
+      }
     }
   ],
   "canonical": {
@@ -942,15 +1092,15 @@
   },
   "entries": [
     {
-      "approvedAt": "2026-12-29",
+      "approvedAt": "2026-12-30",
       "approvedBy": "Belal",
       "browserTest": "e2e/designConformance.spec.ts",
       "classification": "approved-target",
       "codeChecks": [
-        "h-8",
-        "min-w-[92px]",
-        "rounded-full",
-        "bg-[#128663]",
+        "h-9",
+        "w-[104px]",
+        "rounded-lg",
+        "bg-primary",
         "Queue follow-up",
         "queue-count-badge"
       ],
@@ -958,19 +1108,19 @@
       "designId": "chat.composer.submit.running",
       "domAnchor": "data-testid=\"submit-input-button\"",
       "geometry": {
-        "stopPill": {
-          "borderRadius": 14,
-          "height": 28,
-          "width": 80,
-          "x": 1332,
-          "y": 660
+        "stopButton": {
+          "borderRadius": 8,
+          "height": 36,
+          "width": 72,
+          "x": 1220,
+          "y": 832
         },
         "submitPill": {
-          "borderRadius": 16,
-          "height": 32,
+          "borderRadius": 8,
+          "height": 36,
           "width": 104,
-          "x": 1306,
-          "y": 772
+          "x": 1304,
+          "y": 832
         }
       },
       "penpot": {
@@ -1001,8 +1151,11 @@
       "theme": "dark",
       "tokens": {
         "accent": "#2fbf8f",
+        "card": "#151920",
+        "disabled": "#3d4454",
         "primary": "#128663",
-        "surface": "#151920"
+        "raised": "#1a2029",
+        "surface": "#12151b"
       },
       "typography": {
         "fontFamily": "Inter",
@@ -1017,7 +1170,7 @@
       "visual": {
         "mask": [
           {
-            "height": 32,
+            "height": 36,
             "reason": "queue count badge value differs between Penpot state and mock state",
             "width": 28,
             "x": 76,
@@ -1025,12 +1178,12 @@
           }
         ],
         "maxDiffRatio": 0.25,
-        "provenance": "C02 Penpot export crop, submit pill geometry from registry, measured clean ratio 0.198 on 2026-12-29, tolerance 0.25, secondary to geometry token state axe",
+        "provenance": "02 Chat Running Penpot export crop from Akho Design Fixed 2026-12-30, Queue 104x36 r8 primary, secondary to geometry token state axe",
         "region": {
-          "height": 32,
+          "height": 36,
           "width": 104,
-          "x": 1306,
-          "y": 772
+          "x": 1304,
+          "y": 832
         }
       }
     },
@@ -1068,9 +1221,10 @@
       "test": "e2e/designConformance.spec.ts",
       "theme": "dark",
       "tokens": {
-        "background": "#0f1115",
+        "background": "#07090d",
+        "card": "#151920",
         "primary": "#128663",
-        "surface": "#151920"
+        "surface": "#12151b"
       },
       "unitType": "screen",
       "viewport": {
@@ -1112,9 +1266,10 @@
       "test": "e2e/designConformance.spec.ts",
       "theme": "dark",
       "tokens": {
-        "background": "#0f1115",
+        "background": "#07090d",
+        "card": "#151920",
         "primary": "#128663",
-        "surface": "#151920"
+        "surface": "#12151b"
       },
       "unitType": "screen",
       "viewport": {
@@ -2012,7 +2167,7 @@
         "ModeSelect",
         "ModelSelect",
         "ContextStatus",
-        "bg-[#128663]"
+        "bg-primary"
       ],
       "component": "src/components/mainInput/InputToolbar.tsx",
       "designId": "chat.composer.toolbar.states",
@@ -3917,10 +4072,18 @@
       }
     },
     {
-      "approvedAt": "2026-12-29",
+      "approvedAt": "2026-12-30",
       "approvedBy": "Belal",
       "classification": "approved-target",
       "codeChecks": [
+        "#07090d",
+        "#0c0e12",
+        "#12151b",
+        "#151920",
+        "#1a2029",
+        "#262c38",
+        "#e6e9ef",
+        "#a3adc2",
         "#128663",
         "#2fbf8f"
       ],
@@ -3944,9 +4107,16 @@
       "required": true,
       "runtime": "renderer",
       "states": [
+        "bg",
+        "chrome",
+        "surface",
+        "card",
+        "raised",
+        "border",
+        "text",
+        "muted",
         "primary",
-        "accent",
-        "surface"
+        "accent"
       ],
       "status": "mapped",
       "surface": "design-system",
@@ -3954,8 +4124,15 @@
       "theme": "dark",
       "tokens": {
         "accent": "#2fbf8f",
+        "bg": "#07090d",
+        "border": "#262c38",
+        "card": "#151920",
+        "chrome": "#0c0e12",
+        "muted": "#a3adc2",
         "primary": "#128663",
-        "surface": "#151920"
+        "raised": "#1a2029",
+        "surface": "#12151b",
+        "text": "#e6e9ef"
       },
       "unitType": "component",
       "viewport": {
@@ -3998,9 +4175,10 @@
       "test": "e2e/designConformance.spec.ts",
       "theme": "dark",
       "tokens": {
-        "accent": "#2fbf8f",
+        "background": "#07090d",
+        "card": "#151920",
         "primary": "#128663",
-        "surface": "#151920"
+        "surface": "#12151b"
       },
       "unitType": "screen",
       "viewport": {

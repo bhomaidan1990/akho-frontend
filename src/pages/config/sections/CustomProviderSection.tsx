@@ -294,7 +294,7 @@ export function CustomProviderSection() {
             {providers.map((provider) => (
               <div
                 key={`${provider.name}\n${provider.model}\n${provider.apiBase}`}
-                className="flex items-center gap-2 text-xs"
+                className="flex min-h-16 items-center gap-3 rounded-[10px] border border-solid border-border bg-card px-4 py-3 text-xs"
               >
                 <span className="font-medium">{provider.name}</span>
                 <span className="text-description-muted">

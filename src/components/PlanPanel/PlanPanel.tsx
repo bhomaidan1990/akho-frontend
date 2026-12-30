@@ -27,14 +27,14 @@ const STATUS_LABELS: Record<PlanTaskStatus, string> = {
 };
 
 const STATUS_TEXT_CLASS: Record<PlanTaskStatus, string> = {
-  pending: "text-warning",
+  pending: "text-faint",
   in_progress: "text-accent",
   completed: "text-success",
   blocked: "text-warning",
 };
 
 const STATUS_DOT_CLASS: Record<PlanTaskStatus, string> = {
-  pending: "border-description bg-transparent",
+  pending: "border-faint bg-faint",
   in_progress: "border-accent bg-accent",
   completed: "border-success bg-success",
   blocked: "border-warning bg-warning",
@@ -222,7 +222,7 @@ export function PlanPanel() {
 
   return (
     <section
-      className="mx-1.5 mb-2 rounded-md border border-border bg-vsc-input-background px-3 py-2"
+      className="mx-4 mb-3 rounded-xl border border-solid border-border bg-card p-4"
       aria-label="Plan"
       data-testid="plan-panel"
     >
@@ -241,7 +241,7 @@ export function PlanPanel() {
         )}
       </div>
       <div
-        className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-border"
+        className="mt-3 h-1.5 w-full overflow-hidden rounded-[3px] bg-border"
         role="progressbar"
         aria-label="Plan progress"
         aria-valuemax={plan.tasks.length}
@@ -257,11 +257,11 @@ export function PlanPanel() {
       </div>
       <ul className="m-0 mt-1 list-none p-0">
         {plan.tasks.map((task, index) => (
-          <li key={task.id} className="py-1">
+          <li key={task.id} className="py-2">
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className={`h-2 w-2 flex-none rounded-full border-2 border-solid ${STATUS_DOT_CLASS[task.status]}`}
+                className={`h-2.5 w-2.5 flex-none rounded-full border-2 border-solid ${STATUS_DOT_CLASS[task.status]}`}
               />
               <span className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">
                 {task.title}
@@ -298,7 +298,7 @@ export function PlanPanel() {
                 )}
                 <button
                   type="button"
-                  className="rounded border border-input bg-transparent px-2 py-1 text-xs text-foreground"
+                  className="h-9 rounded-lg border border-solid border-border bg-raised px-3 text-xs text-foreground"
                   onClick={() =>
                     acceptReview(task.id, task.checkResult?.review?.snapshot)
                   }
@@ -319,7 +319,7 @@ export function PlanPanel() {
       {showAction && (
         <button
           type="button"
-          className="bg-vsc-button-background text-vsc-button-foreground hover:bg-vsc-button-hoverBackground mt-2 w-full cursor-pointer rounded px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+          className="mt-3 h-9 w-full cursor-pointer rounded-lg border-none bg-primary px-3 text-xs font-semibold text-white hover:enabled:bg-primary-hover disabled:bg-disabled"
           onClick={() =>
             void run(() =>
               waitsForApproval

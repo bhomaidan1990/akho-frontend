@@ -145,7 +145,7 @@ export default function StepContainer(props: StepContainerProps) {
                     ? `, ${responseMetrics.outputTokens} output tokens`
                     : ""
                 }, ${(responseMetrics.durationMs / 1000).toFixed(1)}s total`}
-                className="inline-flex items-center rounded-full border border-solid border-[#128663]/50 bg-[#128663]/10 px-2 py-0.5 text-[11px] tabular-nums text-foreground"
+                className="inline-flex h-6 items-center rounded-md border border-solid border-primary/50 bg-success-tint px-2 text-[11px] font-semibold tabular-nums text-foreground"
               >
                 {responseMetrics.throughputTokensPerSecond.toFixed(1)} tok/s (
                 {responseMetrics.throughputBasis ?? "total"})

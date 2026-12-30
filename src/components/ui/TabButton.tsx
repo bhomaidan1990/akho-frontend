@@ -18,16 +18,17 @@ export function TabButton({
   return (
     <ToolTip content={label} place="right" className="text-xs md:!hidden">
       <div
-        className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-md hover:brightness-125 md:justify-start ${
-          isActive
-            ? "bg-vsc-input-background px-2 py-2"
-            : "px-2 py-2 text-description"
+        className={`relative flex h-8 cursor-pointer items-center justify-center gap-2 rounded-lg px-2 hover:bg-raised md:justify-start ${
+          isActive ? "bg-raised text-foreground" : "text-description"
         }`}
         onClick={onClick}
         data-testid={tabId ? `tab-${tabId}` : undefined}
       >
         {icon}
-        <span className="hidden text-description md:inline">{label}</span>
+        {isActive && (
+          <span className="absolute left-0 top-1 h-6 w-[3px] rounded-sm bg-primary" />
+        )}
+        <span className="hidden md:inline">{label}</span>
       </div>
     </ToolTip>
   );

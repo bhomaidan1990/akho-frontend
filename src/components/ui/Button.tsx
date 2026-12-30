@@ -1,7 +1,13 @@
 import * as React from "react";
 import { cn } from "../../util/cn";
 
-type ButtonVariant = "ghost" | "primary" | "secondary" | "outline" | "icon";
+type ButtonVariant =
+  | "ghost"
+  | "primary"
+  | "secondary"
+  | "destructive"
+  | "outline"
+  | "icon";
 type ButtonSize = "sm" | "lg";
 
 type ButtonProps = React.ComponentProps<"button"> & {
@@ -13,7 +19,9 @@ const buttonVariants = {
   primary:
     "border-none text-primary-foreground bg-primary hover:enabled:brightness-125",
   secondary:
-    "border-none text-foreground bg-border hover:enabled:brightness-125",
+    "border border-solid border-border text-foreground bg-raised hover:enabled:brightness-125",
+  destructive:
+    "border-none text-white bg-error hover:enabled:brightness-110",
   outline:
     "border border-solid border-input-border text-foreground bg-transparent hover:enabled:bg-list-hover",
   ghost:
@@ -22,8 +30,8 @@ const buttonVariants = {
 };
 
 const buttonSizes = {
-  sm: "px-2 py-1 text-xs",
-  lg: "px-2.5 py-1 text-sm",
+  sm: "h-9 px-3 text-xs",
+  lg: "h-9 px-4 text-sm",
 };
 
 const iconButtonSizes = {
@@ -40,11 +48,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           "cursor-pointer transition-all duration-200",
           "hover:enabled:cursor-pointer",
-          "disabled:cursor-not-allowed disabled:opacity-50",
+          "disabled:cursor-not-allowed disabled:bg-disabled disabled:text-text-soft",
           buttonVariants[variant],
           isIcon
             ? iconButtonSizes[size]
-            : `my-1.5 rounded-md font-medium ${buttonSizes[size]}`,
+            : `my-1 rounded-lg font-semibold ${buttonSizes[size]}`,
           className,
         )}
         {...props}

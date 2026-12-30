@@ -127,7 +127,7 @@ function InputToolbar(props: InputToolbarProps) {
             <span
               data-testid="autonomous-badge"
               title="Autonomous is active for this session: allowed tools run without approval prompts"
-              className="inline-flex shrink-0 items-center rounded-full border border-solid border-[#128663]/60 bg-[#128663]/10 px-2 py-0.5 text-[11px] font-semibold text-foreground"
+              className="inline-flex h-6 shrink-0 items-center rounded-md border border-solid border-primary/60 bg-success-tint px-2 text-[11px] font-semibold text-foreground"
             >
               Autonomous ON
             </span>
@@ -175,10 +175,10 @@ function InputToolbar(props: InputToolbarProps) {
                 data-mode={isRunning ? "queue" : "send"}
                 disabled={submitDisabled}
                 onClick={() => props.onEnter?.({})}
-                className={`flex h-8 min-w-[92px] items-center justify-center gap-1.5 rounded-full border border-solid px-3.5 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2fbf8f] ${
+                className={`flex h-9 items-center justify-center gap-2 rounded-lg border border-solid px-3 text-xs font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${isRunning ? "w-[104px]" : "w-[88px]"} ${
                   submitDisabled
-                    ? "cursor-not-allowed border-vsc-input-border bg-secondary text-description opacity-70"
-                    : "cursor-pointer border-transparent bg-[#128663] text-white hover:bg-[#0f7a5a]"
+                    ? "cursor-not-allowed border-transparent bg-disabled text-text-soft"
+                    : "cursor-pointer border-transparent bg-primary text-white hover:bg-primary-hover"
                 }`}
               >
                 {isRunning ? (
@@ -199,7 +199,7 @@ function InputToolbar(props: InputToolbarProps) {
                   <span
                     data-testid="queue-count-badge"
                     aria-label={`${queuedCount} queued`}
-                    className="box-border flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-white p-0 text-[11px] font-bold leading-none text-[#0b3d2c]"
+                    className="box-border flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-white p-0 text-[11px] font-bold leading-none text-primary-hover"
                     style={{ lineHeight: 1 }}
                   >
                     <span

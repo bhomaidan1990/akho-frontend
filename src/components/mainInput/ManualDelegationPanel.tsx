@@ -197,7 +197,7 @@ export function ManualDelegationControl() {
               data-testid="manual-delegation-launch"
               disabled={busy || isStreaming || !kindActive}
               onClick={() => void submit()}
-              className="rounded border border-transparent bg-[#159a72] px-3 py-1 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 rounded-lg border border-transparent bg-primary px-3 text-[12px] font-semibold text-white hover:enabled:bg-primary-hover disabled:cursor-not-allowed disabled:bg-disabled"
             >
               {busy ? "Launching" : "Launch worker"}
             </button>

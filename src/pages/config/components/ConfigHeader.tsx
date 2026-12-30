@@ -11,6 +11,7 @@ interface ConfigHeaderProps {
   className?: string;
   variant?: "default" | "sm";
   showAddButton?: boolean;
+  addButtonLabel?: string;
 }
 
 export function ConfigHeader({
@@ -21,6 +22,7 @@ export function ConfigHeader({
   className = "",
   variant = "default",
   showAddButton = true,
+  addButtonLabel,
 }: ConfigHeaderProps) {
   const isSmall = variant === "sm";
   const marginBottom = isSmall ? "mb-4" : "mb-6";
@@ -40,13 +42,24 @@ export function ConfigHeader({
       </div>
       {showAddButton && onAddClick && (
         <ToolTip content={addButtonTooltip}>
-          <Button
-            onClick={onAddClick}
-            variant="icon"
-            size={isSmall ? "sm" : "lg"}
-          >
-            <PlusIcon className={isSmall ? "h-2.5 w-2.5" : "h-3 w-3"} />
-          </Button>
+          {addButtonLabel ? (
+            <Button
+              onClick={onAddClick}
+              variant="primary"
+              className="my-0 flex w-[140px] items-center justify-center gap-2"
+            >
+              <PlusIcon className="h-4 w-4" />
+              {addButtonLabel}
+            </Button>
+          ) : (
+            <Button
+              onClick={onAddClick}
+              variant="icon"
+              size={isSmall ? "sm" : "lg"}
+            >
+              <PlusIcon className={isSmall ? "h-2.5 w-2.5" : "h-3 w-3"} />
+            </Button>
+          )}
         </ToolTip>
       )}
     </div>

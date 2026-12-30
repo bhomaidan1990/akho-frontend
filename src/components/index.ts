@@ -2,8 +2,8 @@ import styled from "styled-components";
 import { varWithFallback } from "../styles/theme";
 
 export const defaultBorderRadius = "0.5rem";
-export const lightGray = "#999998";
-export const greenButtonColor = "#189e72";
+export const lightGray = "#77839a";
+export const greenButtonColor = "#128663";
 
 export const vscInputBackground = varWithFallback("input-background");
 export const vscQuickInputBackground = varWithFallback("input-background");
@@ -118,18 +118,19 @@ export const CustomScrollbarDiv = styled.div`
 
 export const Input = styled.input`
   width: 100%;
+  height: 36px;
   padding: 8px 12px;
   box-sizing: border-box;
   margin: 4px 0px;
   border-radius: ${defaultBorderRadius};
-  outline: 1px solid ${lightGray};
+  outline: 1px solid ${vscInputBorder};
   border: none;
-  background-color: ${vscBackground};
+  background-color: ${vscInputBackground};
   color: ${vscForeground};
 
   &:focus {
     background: ${vscInputBackground};
-    outline: 1px solid ${lightGray};
+    outline: 1px solid ${vscInputBorderFocus};
   }
 
   &:invalid {
