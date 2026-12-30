@@ -359,9 +359,24 @@ function ModelSelect() {
     }
   }
 
+  const connectedSsh = new Set(
+    machines
+      .filter((machine) => machine.state === "connected")
+      .map((machine) => machine.label),
+  );
+  const visibleModels = (allModels ?? []).filter(
+    (model: any) =>
+      model.origin !== "ssh" || connectedSsh.has(model.originName),
+  );
+  const visibleSelectedModel =
+    selectedModel?.origin === "ssh" &&
+    !connectedSsh.has(selectedModel.originName)
+      ? null
+      : selectedModel;
+
   useEffect(() => {
     setOptions(
-      allModels
+      visibleModels
         .filter(
           (model: any) => !model.unavailable && model.model !== "AUTODETECT",
         )
@@ -378,7 +393,7 @@ function ModelSelect() {
           };
         }),
     );
-  }, [allModels]);
+  }, [allModels, machines]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -459,7 +474,7 @@ function ModelSelect() {
     ? -Math.max(0, buttonRect.left + popoverWidth - (viewportW - 12))
     : 0;
   const hasNoModels = allModels?.length === 0;
-  const selectedTitle = modelSelectTitle(selectedModel) || "Select model";
+  const selectedTitle = modelSelectTitle(visibleSelectedModel) || "Select model";
 
   return (
     <Listbox
@@ -479,22 +494,23 @@ function ModelSelect() {
         <ListboxButton
           data-testid="model-select-button"
           ref={buttonRef}
-          aria-label={selectedModel ? undefined : "Select model"}
+          aria-label={visibleSelectedModel ? undefined : "Select model"}
           className="w-full min-w-0 gap-1 border-none text-foreground"
         >
-          {selectedModel && (
+          {visibleSelectedModel && (
             <ModelLocationBadge
               provider={
-                selectedModel.provider ?? selectedModel.underlyingProviderName
+                visibleSelectedModel.provider ??
+                visibleSelectedModel.underlyingProviderName
               }
-              apiBase={selectedModel.apiBase}
+              apiBase={visibleSelectedModel.apiBase}
               modelTitle={selectedTitle}
-              origin={selectedModel.origin}
-              originName={selectedModel.originName}
+              origin={visibleSelectedModel.origin}
+              originName={visibleSelectedModel.originName}
             />
           )}
           <span className="truncate">{selectedTitle}</span>
-          {selectedModel && <span className="sr-only">, select model</span>}
+          {visibleSelectedModel && <span className="sr-only">, select model</span>}
           <ChevronDownIcon
             className="hidden h-2 w-2 flex-shrink-0 hover:brightness-110 min-[200px]:flex"
             aria-hidden="true"

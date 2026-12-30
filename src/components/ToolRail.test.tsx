@@ -567,8 +567,8 @@ describe("ToolRail web activity chip", () => {
     });
     const chip = await screen.findByTestId("web-activity-chip");
     expect(chip).toHaveAttribute("data-state", "rate-limited");
-    expect(chip).toHaveTextContent("Rate limited, 2.0 KB in, 256 B out");
-    expect(chip.getAttribute("title")).toContain("counted payload bytes");
+    expect(chip).toHaveTextContent("⚠↑ 256 B↓ 2.0 KB");
+    expect(chip.getAttribute("title")).toContain("counted request and response bytes");
     expect(screen.getByTestId("tool-rail-search_web")).toHaveAttribute(
       "data-web-active",
       "false",
@@ -598,10 +598,7 @@ describe("ToolRail web activity chip", () => {
       ],
     });
     const chip = await screen.findByTestId("web-activity-chip");
-    expect(chip).toHaveTextContent("Web active, 128 B out");
-    expect(screen.getByTestId("web-activity-dot").className).toContain(
-      "animate-pulse",
-    );
+    expect(chip).toHaveTextContent("↑ 128 B");
     const webButton = screen.getByTestId("tool-rail-search_web");
     expect(webButton).toHaveAttribute("data-web-active", "true");
     expect(webButton.querySelector("svg")?.getAttribute("class")).toContain(

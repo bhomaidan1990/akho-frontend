@@ -209,7 +209,83 @@ export function handleStreamingToolCallUpdates(
 // The proper fix is adding a UUID to all chat messages, but this is the temp workaround.
 export type ChatHistoryItemWithMessageId = ChatHistoryItem & {
   message: ChatMessage & { id: string };
+  thinkPending?: string;
 };
+
+const THINK_OPEN = "<think>";
+const THINK_CLOSE = "</think>";
+
+function partialTagSuffix(text: string, tags: string[]): string {
+  let best = "";
+  for (const tag of tags) {
+    for (let i = 1; i < tag.length; i++) {
+      const part = tag.slice(0, i);
+      if (text.endsWith(part) && part.length > best.length) best = part;
+    }
+  }
+  return best;
+}
+
+export function appendAssistantContent(
+  item: ChatHistoryItemWithMessageId,
+  chunk: string,
+): void {
+  let buffer = (item.thinkPending ?? "") + chunk;
+  item.thinkPending = "";
+  const ensureReasoning = (active: boolean) => {
+    if (!item.reasoning) {
+      item.reasoning = { text: "", startAt: Date.now(), active };
+    }
+    return item.reasoning;
+  };
+  while (buffer.length > 0) {
+    if (item.reasoning?.active) {
+      const idx = buffer.indexOf(THINK_CLOSE);
+      if (idx === -1) {
+        const hold = partialTagSuffix(buffer, [THINK_CLOSE]);
+        item.reasoning.text += buffer.slice(0, buffer.length - hold.length);
+        item.thinkPending = hold;
+        return;
+      }
+      item.reasoning.text += buffer.slice(0, idx).trimEnd();
+      item.reasoning.active = false;
+      item.reasoning.endAt = Date.now();
+      buffer = buffer.slice(idx + THINK_CLOSE.length).trimStart();
+      continue;
+    }
+    const openIdx = buffer.indexOf(THINK_OPEN);
+    const closeIdx = buffer.indexOf(THINK_CLOSE);
+    if (closeIdx !== -1 && (openIdx === -1 || closeIdx < openIdx)) {
+      const before = buffer.slice(0, closeIdx);
+      if (!item.message.content && before.trim()) {
+        const reasoning = ensureReasoning(false);
+        reasoning.text += (reasoning.text ? "\n" : "") + before.trim();
+        reasoning.endAt = Date.now();
+      } else if (before) {
+        item.message.content += before;
+      }
+      buffer = buffer.slice(closeIdx + THINK_CLOSE.length).trimStart();
+      continue;
+    }
+    if (openIdx !== -1) {
+      item.message.content += buffer.slice(0, openIdx);
+      const reasoning = ensureReasoning(true);
+      reasoning.active = true;
+      reasoning.endAt = undefined;
+      if (reasoning.text) reasoning.text += "\n";
+      buffer = buffer.slice(openIdx + THINK_OPEN.length);
+      continue;
+    }
+    const hold = partialTagSuffix(buffer, [THINK_OPEN, THINK_CLOSE]);
+    const visible = buffer.slice(0, buffer.length - hold.length);
+    if (item.message.content.length > 0 || visible.trim().length > 0) {
+      item.message.content += visible;
+    }
+    item.thinkPending = hold;
+    return;
+  }
+}
+
 
 type SessionState = {
   lastSessionId?: string;
@@ -757,50 +833,44 @@ export const sessionSlice = createSlice({
             continue;
           }
 
-          // OpenAI-compatible models in agent mode sometimes send
-          // all of their data in one message, so we handle that case early.
-          if (messageContent && message.role !== "tool") {
-            const thinkMatches = messageContent.match(
-              /<think>([\s\S]*)<\/think>([\s\S]*)/,
-            );
-            if (thinkMatches) {
-              // The order that they seem to consistently use is:
-              //
-              // <think>Thinking text</think>
-              // Text to show to the user
-
-              lastItem.reasoning = {
-                text: thinkMatches[1].trim(),
-                startAt: Date.now(),
-                endAt: Date.now(),
-                active: false,
-              };
-
-              // This is the chat message that we should show to the user.
-              // We always need to push this even if it is empty,
-              // because we cannot attach tool calls to a Thinking message.
-              // That would break `messageHasToolCallId`.
-              state.history.push({
-                message: {
-                  role: "assistant",
-                  content: thinkMatches[2].trim(),
-                  id: uuidv4(),
-                  ...(message.role === "assistant" && message.usage
-                    ? { usage: message.usage }
-                    : {}),
-                  ...(message.role === "assistant" && message.metrics
-                    ? { metrics: message.metrics }
-                    : {}),
-                },
-                contextItems: [],
-              });
-              lastItem = state.history[state.history.length - 1];
-              lastMessage = lastItem.message;
-
-              handleToolCallsInMessage(message, lastItem);
-
-              return;
+          // Complete assistant messages can still carry inline think
+          // tags, including a leaked closing tag with no opening tag.
+          if (
+            messageContent &&
+            message.role === "assistant" &&
+            messageContent.includes("</think>") &&
+            lastMessage.role !== "assistant"
+          ) {
+            const historyItem: ChatHistoryItemWithMessageId = {
+              message: {
+                role: "assistant",
+                content: "",
+                id: uuidv4(),
+                ...(message.usage ? { usage: message.usage } : {}),
+                ...(message.metrics ? { metrics: message.metrics } : {}),
+              },
+              contextItems: [],
+            };
+            state.history.push(historyItem);
+            lastItem = state.history[state.history.length - 1];
+            lastMessage = lastItem.message;
+            appendAssistantContent(lastItem, messageContent);
+            if (lastItem.thinkPending) {
+              if (lastItem.reasoning?.active) {
+                lastItem.reasoning.text += lastItem.thinkPending;
+              } else {
+                lastMessage.content += lastItem.thinkPending;
+              }
+              lastItem.thinkPending = "";
             }
+            if (lastItem.reasoning) {
+              lastItem.reasoning.text = lastItem.reasoning.text.trim();
+              lastItem.reasoning.active = false;
+              lastItem.reasoning.endAt = Date.now();
+            }
+            lastMessage.content = String(lastMessage.content).trim();
+            handleToolCallsInMessage(message, lastItem);
+            return;
           }
 
           // The remainder of this function handles streaming messages
@@ -824,38 +894,13 @@ export const sessionSlice = createSlice({
 
           // Add to the existing message
           if (messageContent) {
-            if (messageContent.includes("<think>") && message.role !== "tool") {
-              lastItem.reasoning = {
-                startAt: Date.now(),
-                active: true,
-                text: messageContent.replace("<think>", "").trim(),
-              };
+            if (message.role === "assistant" && lastMessage.role === "assistant") {
+              appendAssistantContent(lastItem, messageContent);
             } else if (
-              lastItem.reasoning?.active &&
-              messageContent.includes("</think>")
+              lastMessage.content.length > 0 ||
+              messageContent.trim().length > 0
             ) {
-              const [reasoningEnd, answerStart] =
-                messageContent.split("</think>");
-              lastItem.reasoning.text += reasoningEnd.trimEnd();
-              lastItem.reasoning.active = false;
-              lastItem.reasoning.endAt = Date.now();
-              lastMessage.content += answerStart.trimStart();
-            } else if (lastItem.reasoning?.active) {
-              if (
-                lastItem.reasoning.text.length > 0 ||
-                messageContent.trim().length > 0
-              ) {
-                lastItem.reasoning.text += messageContent;
-              }
-            } else {
-              // Note this only works because new message above
-              // was already rendered from parts to string
-              if (
-                lastMessage.content.length > 0 ||
-                messageContent.trim().length > 0
-              ) {
-                lastMessage.content += messageContent;
-              }
+              lastMessage.content += messageContent;
             }
           } else if (message.role === "thinking" && message.signature) {
             if (lastMessage.role === "thinking") {

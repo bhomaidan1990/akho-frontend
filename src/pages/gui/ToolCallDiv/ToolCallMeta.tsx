@@ -65,17 +65,23 @@ export function describeToolCallMeta(state: ToolCallState, now: number) {
   }
   if (state.webActivity) {
     const counted: string[] = [];
-    if (state.webActivity.bytesIn !== undefined) {
-      counted.push(`${formatCountedBytes(state.webActivity.bytesIn)} in`);
-    }
     if (state.webActivity.bytesOut !== undefined) {
-      counted.push(`${formatCountedBytes(state.webActivity.bytesOut)} out`);
+      counted.push(`↑ ${formatCountedBytes(state.webActivity.bytesOut)}`);
     }
-    parts.push(
-      counted.length
-        ? `web ${state.webActivity.state} · counted ${counted.join(" · ")}`
-        : `web ${state.webActivity.state}`,
-    );
+    if (state.webActivity.bytesIn !== undefined) {
+      counted.push(`↓ ${formatCountedBytes(state.webActivity.bytesIn)}`);
+    }
+    if (counted.length) parts.push(counted.join(" "));
+    if (
+      state.webActivity.state === "rate-limited" ||
+      state.webActivity.state === "error"
+    ) {
+      parts.push(
+        state.webActivity.state === "rate-limited"
+          ? "rate limited"
+          : "web error",
+      );
+    }
   }
   if (state.startedAt && (state.endedAt || state.status === "calling")) {
     const ms = (state.endedAt ?? now) - state.startedAt;

@@ -272,17 +272,19 @@ export function formatCountedBytes(bytes: number | undefined): string | undefine
 }
 
 export function webActivityLabel(activity: WebActivityMetrics): string {
-  const state =
+  const parts = [
     activity.state === "rate-limited"
-      ? "rate limited"
-      : activity.state === "ok"
-        ? "done"
-        : activity.state;
-  const parts = [`Web ${state}`];
-  const bytesIn = formatCountedBytes(activity.bytesIn);
+      ? "Web search rate limited"
+      : activity.state === "error"
+        ? "Web search error"
+        : activity.state === "active"
+          ? "Web search active"
+          : "Web search",
+  ];
   const bytesOut = formatCountedBytes(activity.bytesOut);
-  if (bytesIn) parts.push(`${bytesIn} in`);
+  const bytesIn = formatCountedBytes(activity.bytesIn);
   if (bytesOut) parts.push(`${bytesOut} out`);
+  if (bytesIn) parts.push(`${bytesIn} in`);
   return parts.join(", ");
 }
 

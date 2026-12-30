@@ -544,41 +544,25 @@ export function ToolRail() {
                 data-testid="web-activity-chip"
                 data-state={webActivity.state}
                 role="status"
-                aria-label={`${webActivityLabel(webActivity)}, counted payload bytes`}
-                title={`${webActivityLabel(webActivity)} (counted payload bytes)`}
-                className={`flex min-w-0 basis-full items-center gap-1 whitespace-nowrap px-1 pb-1 text-[11px] tabular-nums leading-tight ${
+                aria-label={`${webActivityLabel(webActivity)}, counted request and response bytes`}
+                title={`${webActivityLabel(webActivity)} (counted request and response bytes)`}
+                className={`flex shrink-0 items-center gap-1 whitespace-nowrap px-1 text-[11px] tabular-nums leading-tight ${
                   webActivity.state === "rate-limited" ||
                   webActivity.state === "error"
-                    ? "font-semibold text-foreground"
+                    ? "font-semibold text-[#e8b34b]"
                     : "opacity-80"
                 }`}
               >
-                <span
-                  aria-hidden="true"
-                  data-testid="web-activity-dot"
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                    webActivity.state === "active"
-                      ? "animate-pulse bg-[#128663]"
-                      : webActivity.state === "ok"
-                        ? "bg-[#42c47c]"
-                        : "bg-[#e8b34b]"
-                  }`}
-                />
-                <span className="truncate">
-                  {webActivity.state === "rate-limited"
-                    ? "Rate limited"
-                    : webActivity.state === "error"
-                      ? "Web error"
-                      : webActivity.state === "active"
-                        ? "Web active"
-                        : "Web done"}
-                  {formatCountedBytes(webActivity.bytesIn)
-                    ? `, ${formatCountedBytes(webActivity.bytesIn)} in`
-                    : ""}
-                  {formatCountedBytes(webActivity.bytesOut)
-                    ? `, ${formatCountedBytes(webActivity.bytesOut)} out`
-                    : ""}
-                </span>
+                {(webActivity.state === "rate-limited" ||
+                  webActivity.state === "error") && (
+                  <span aria-hidden="true">⚠</span>
+                )}
+                {formatCountedBytes(webActivity.bytesOut) && (
+                  <span>↑ {formatCountedBytes(webActivity.bytesOut)}</span>
+                )}
+                {formatCountedBytes(webActivity.bytesIn) && (
+                  <span>↓ {formatCountedBytes(webActivity.bytesIn)}</span>
+                )}
               </span>
             )}
             {pickerOpen && pickerAnchor && (
