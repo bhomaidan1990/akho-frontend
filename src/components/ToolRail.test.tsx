@@ -43,6 +43,7 @@ function setup({
   experimental,
   webStatus,
   history,
+  noModel = false,
 }: {
   mode?: string;
   reasoning?: boolean;
@@ -52,6 +53,7 @@ function setup({
   experimental?: Record<string, unknown>;
   webStatus?: Record<string, unknown>;
   history?: unknown[];
+  noModel?: boolean;
 } = {}) {
   const empty = getEmptyRootState();
   const { mockIdeMessenger, ...store } = createMockStore({
@@ -62,17 +64,19 @@ function setup({
         tools: [searchWebTool, readImageTool, runTerminalCommandTool],
         experimental: experimental as any,
         mcpServerStatuses: servers as any,
-        selectedModelByRole: {
-          ...empty.config.config.selectedModelByRole,
-          chat: {
+        selectedModelByRole: noModel
+          ? ({} as any)
+          : {
+              ...empty.config.config.selectedModelByRole,
+              chat: {
             title: "Local model",
             provider: "ollama",
             model: "qwen3",
             underlyingProviderName: "ollama",
             completionOptions: { reasoning },
             capabilities: { uploadImage: images },
-          } as any,
-        },
+              } as any,
+            },
       },
     },
     session: {
@@ -229,6 +233,17 @@ describe("ToolRail", () => {
 
     fireEvent.click(think);
     expect((store.getState() as RootState).ui.reasoningSettings).toEqual({});
+  });
+
+  it("shows Think disabled with reason when no model is selected", async () => {
+    setup({ noModel: true });
+    await screen.findByTestId("tool-rail-web-credit");
+    const think = button("tool-rail-thinking");
+    expect(think).toHaveAccessibleName("Think: Select a model first");
+    expect(think).toHaveAttribute("aria-disabled", "true");
+    expect(
+      button(`tool-rail-${BuiltInToolNames.SearchWeb}`),
+    ).toBeInTheDocument();
   });
 
   it("keys reasoning settings by model identity, not only title", () => {

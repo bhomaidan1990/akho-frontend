@@ -439,18 +439,20 @@ export function ToolRail() {
       <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
       </span>
-      {model && (
+      {(
         <RailButton
           testId="tool-rail-thinking"
           label="Think"
           tooltip={
-            !supportsReasoning
-              ? "This model does not support reasoning"
-              : hasReasoningEnabled
-                ? "Disable model reasoning"
-                : "Enable model reasoning"
+            !model
+              ? "Select a model first"
+              : !supportsReasoning
+                ? "This model does not support reasoning"
+                : hasReasoningEnabled
+                  ? "Disable model reasoning"
+                  : "Enable model reasoning"
           }
-          disabled={!supportsReasoning}
+          disabled={!model || !supportsReasoning}
           icon={BrainIcon}
           enabled={supportsReasoning && !!hasReasoningEnabled}
           onToggle={toggleReasoning}

@@ -63,7 +63,7 @@ export function SshMachineRows({
   if (!machines.length) return null;
   return (
     <div
-      className="border-b border-border px-1.5 py-1"
+      className="sticky top-0 z-10 border-b border-border bg-vsc-input-background px-1.5 py-1"
       aria-label="SSH machines"
       onMouseDown={(e) => e.stopPropagation()}
     >
@@ -78,6 +78,11 @@ export function SshMachineRows({
             data-testid={`ssh-machine-${machine.id}`}
           >
             <div className="flex min-w-0 items-center gap-2">
+              <ModelLocationBadge
+                origin="ssh"
+                originName={machine.label}
+                modelTitle={machine.label}
+              />
               <span className="min-w-0">
                 <span className="block truncate">{machine.label}</span>
                 <span className="block text-[10px] text-description">
@@ -94,6 +99,7 @@ export function SshMachineRows({
               variant="ghost"
               size="sm"
               disabled={connecting}
+              className="shrink-0"
               aria-label={`${connected ? "Disconnect" : "Connect"} ${machine.label}`}
               onClick={(e) => {
                 e.preventDefault();
@@ -362,6 +368,20 @@ function ModelSelect() {
     navigate(CONFIG_ROUTES.MODELS);
   }
 
+  const buttonRect = buttonRef.current?.getBoundingClientRect();
+  const viewportW = typeof window === "undefined" ? 1024 : window.innerWidth;
+  const viewportH = typeof window === "undefined" ? 768 : window.innerHeight;
+  const popoverWidth = Math.min(340, Math.max(240, viewportW - 24));
+  const spaceBelow = buttonRect ? viewportH - buttonRect.bottom : viewportH;
+  const spaceAbove = buttonRect ? buttonRect.top : 0;
+  const openUp = spaceBelow < 380 && spaceAbove > spaceBelow;
+  const popoverMaxHeight = Math.max(
+    180,
+    Math.min(420, (openUp ? spaceAbove : spaceBelow) - 12),
+  );
+  const popoverLeft = buttonRect
+    ? -Math.max(0, buttonRect.left + popoverWidth - (viewportW - 12))
+    : 0;
   const hasNoModels = allModels?.length === 0;
   const selectedTitle = modelSelectTitle(selectedModel) || "Select model";
 
@@ -405,7 +425,7 @@ function ModelSelect() {
           />
         </ListboxButton>
         {open && (
-        <div className="absolute left-0 z-[200000] flex max-h-[min(420px,80vh)] w-[min(340px,calc(100vw-24px))] flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ [buttonRef.current && buttonRef.current.getBoundingClientRect().top < 440 ? "top" : "bottom"]: "calc(100% + 4px)" }}>
+        <div data-testid="model-select-popover" className="absolute z-[200000] flex flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
           <div className="flex items-center justify-between px-1.5 py-1">
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
