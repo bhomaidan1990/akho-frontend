@@ -121,7 +121,7 @@ export function PermissionsSection() {
               className={`cursor-pointer rounded-default border border-solid p-3 ${mode === m ? "border-accent bg-list-active text-list-active-foreground ring-1 ring-accent" : "border-border bg-input text-input-foreground hover:bg-list-hover"}`}
             >
               <span className="flex items-center gap-2 font-semibold">
-                <input
+                <input id={`permission-mode-${m}`} autoComplete="off"
                   className="m-0 h-4 w-4 shrink-0 accent-primary"
                   type="radio"
                   name="permission-mode"
@@ -265,7 +265,7 @@ export function PermissionsSection() {
           >
             <label className="min-w-0 flex-[2_1_12rem] font-medium">
               Tool name
-              <input
+              <input id="permission-rule-tool" name="permission-rule-tool" autoComplete="off"
                 className={field}
                 placeholder="run_terminal_command"
                 value={toolName}
@@ -274,7 +274,7 @@ export function PermissionsSection() {
             </label>
             <label className="min-w-0 flex-[1_1_6rem] font-medium">
               Decision
-              <select
+              <select id="permission-rule-decision" name="permission-rule-decision" autoComplete="off"
                 className={field}
                 value={decision}
                 onChange={(e) =>
@@ -287,7 +287,7 @@ export function PermissionsSection() {
             </label>
             <label className="min-w-0 flex-[2_1_12rem] font-medium">
               Shell pattern (optional)
-              <input
+              <input id="permission-rule-pattern" name="permission-rule-pattern" autoComplete="off"
                 className={field}
                 placeholder="npm run *"
                 value={argPattern}

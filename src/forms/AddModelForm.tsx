@@ -323,7 +323,7 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                     API key
                   </label>
                   <form onSubmit={(event) => event.preventDefault()}>
-<Input
+<Input autoComplete="off"
                     id="apiKey"
                     className={
                       apiKeyWarning ? "w-full border-warning" : "w-full"
@@ -376,7 +376,7 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                       <label className="mb-1 block text-sm font-medium">
                         {field.label}
                       </label>
-                      <Input
+                      <Input autoComplete="off"
                         id={field.key}
                         className="w-full"
                         defaultValue={field.defaultValue}

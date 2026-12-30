@@ -18,83 +18,161 @@ export interface ComplexityAssessment {
 
 const BANDS = ["trivial", "single_step", "multi_step", "complex"];
 const LEVELS = ["low", "medium", "high"];
-const KEYS = new Set([
-  "schemaVersion",
-  "band",
-  "estimatedSteps",
-  "independentSubtasks",
-  "dependencyDepth",
-  "ambiguity",
-  "risk",
-  "contextPressure",
-  "needsInvestigation",
-  "splitRecommended",
-  "planRecommended",
-  "explicitPlanRequest",
-  "confidence",
-  "rationale",
-  "subtaskOutline",
-]);
+function asNumber(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value.trim().replace(/%$/, ""));
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
 
-function intIn(value: unknown, min: number, max: number): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= min &&
-    value <= max
-  );
+function asInt(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+): number {
+  const parsed = asNumber(value);
+  if (parsed === undefined) return fallback;
+  return Math.min(max, Math.max(min, Math.round(parsed)));
+}
+
+function asBool(value: unknown): boolean {
+  return value === true || value === 1 || value === "true" || value === "yes";
+}
+
+function asLevel(value: unknown, fallback: "low" | "medium" | "high") {
+  const text = String(value ?? "").toLowerCase().trim();
+  if (text === "moderate" || text === "med") return "medium" as const;
+  return LEVELS.includes(text)
+    ? (text as "low" | "medium" | "high")
+    : fallback;
+}
+
+function asBand(value: unknown): ComplexityAssessment["band"] | undefined {
+  const text = String(value ?? "")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, "_");
+  if (text === "simple" || text === "single") return "single_step";
+  if (text === "moderate" || text === "multi") return "multi_step";
+  if (text === "high") return "complex";
+  return BANDS.includes(text)
+    ? (text as ComplexityAssessment["band"])
+    : undefined;
+}
+
+function jsonCandidates(raw: string): string[] {
+  const cleaned = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/```(?:json)?/gi, "");
+  const candidates: string[] = [];
+  for (let start = cleaned.indexOf("{"); start >= 0; start = cleaned.indexOf("{", start + 1)) {
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < cleaned.length; i++) {
+      const c = cleaned[i];
+      if (inString) {
+        if (escaped) escaped = false;
+        else if (c === "\\") escaped = true;
+        else if (c === '"') inString = false;
+        continue;
+      }
+      if (c === '"') inString = true;
+      else if (c === "{") depth += 1;
+      else if (c === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          candidates.push(cleaned.slice(start, i + 1));
+          break;
+        }
+      }
+    }
+  }
+  return candidates;
+}
+
+function normalizeAssessment(value: any): ComplexityAssessment | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return undefined;
+  const band = asBand(value.band);
+  if (!band) return undefined;
+  if (
+    value.schemaVersion !== undefined &&
+    asNumber(value.schemaVersion) !== 1
+  )
+    return undefined;
+  // A bare band is not an assessment: require at least one measured field
+  // so garbage JSON can never trigger a Plan suggestion.
+  if (
+    value.estimatedSteps === undefined &&
+    value.confidence === undefined &&
+    value.planRecommended === undefined
+  )
+    return undefined;
+  const confidenceRaw = asNumber(value.confidence);
+  const confidence =
+    confidenceRaw === undefined
+      ? 0.5
+      : Math.min(
+          1,
+          Math.max(0, confidenceRaw > 1 ? confidenceRaw / 100 : confidenceRaw),
+        );
+  const outline = (
+    Array.isArray(value.subtaskOutline)
+      ? value.subtaskOutline
+      : typeof value.subtaskOutline === "string" && value.subtaskOutline.trim()
+        ? [value.subtaskOutline]
+        : []
+  )
+    .filter((x: unknown) => typeof x === "string" && x.trim())
+    .slice(0, 8)
+    .map((x: string) => x.slice(0, 120));
+  return {
+    schemaVersion: 1,
+    band,
+    estimatedSteps: asInt(
+      value.estimatedSteps,
+      1,
+      50,
+      band === "trivial" ? 1 : band === "single_step" ? 2 : 5,
+    ),
+    independentSubtasks: asInt(value.independentSubtasks, 0, 12, 0),
+    dependencyDepth: asInt(value.dependencyDepth, 0, 6, 0),
+    ambiguity: asLevel(value.ambiguity, "medium"),
+    risk: asLevel(value.risk, "medium"),
+    contextPressure: asLevel(value.contextPressure, "low"),
+    needsInvestigation: asBool(value.needsInvestigation),
+    splitRecommended: asBool(value.splitRecommended),
+    planRecommended:
+      value.planRecommended === undefined
+        ? band === "complex"
+        : asBool(value.planRecommended),
+    explicitPlanRequest: asBool(value.explicitPlanRequest),
+    confidence,
+    rationale:
+      typeof value.rationale === "string"
+        ? value.rationale.slice(0, 280)
+        : "",
+    subtaskOutline: outline,
+  };
 }
 
 export function parseComplexityAssessment(
   raw: string,
 ): ComplexityAssessment | undefined {
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return undefined;
-  let value: any;
-  try {
-    value = JSON.parse(match[0]);
-  } catch {
-    return undefined;
+  for (const candidate of jsonCandidates(raw)) {
+    try {
+      const parsed = JSON.parse(candidate.replace(/,\s*([}\]])/g, "$1"));
+      const assessment = normalizeAssessment(parsed);
+      if (assessment) return assessment;
+    } catch {
+      continue;
+    }
   }
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    return undefined;
-  if (Object.keys(value).some((key) => !KEYS.has(key))) return undefined;
-  if (value.schemaVersion !== 1 || !BANDS.includes(value.band))
-    return undefined;
-  if (!intIn(value.estimatedSteps, 1, 50)) return undefined;
-  if (!intIn(value.independentSubtasks, 0, 12)) return undefined;
-  if (!intIn(value.dependencyDepth, 0, 6)) return undefined;
-  if (
-    !LEVELS.includes(value.ambiguity) ||
-    !LEVELS.includes(value.risk) ||
-    !LEVELS.includes(value.contextPressure)
-  )
-    return undefined;
-  for (const key of [
-    "needsInvestigation",
-    "splitRecommended",
-    "planRecommended",
-    "explicitPlanRequest",
-  ]) {
-    if (typeof value[key] !== "boolean") return undefined;
-  }
-  if (
-    typeof value.confidence !== "number" ||
-    value.confidence < 0 ||
-    value.confidence > 1
-  )
-    return undefined;
-  if (typeof value.rationale !== "string" || value.rationale.length > 280)
-    return undefined;
-  if (
-    !Array.isArray(value.subtaskOutline) ||
-    value.subtaskOutline.length > 8 ||
-    value.subtaskOutline.some(
-      (x: unknown) => typeof x !== "string" || x.length > 120,
-    )
-  )
-    return undefined;
-  return value as ComplexityAssessment;
+  return undefined;
 }
 
 /** Deterministic policy. Model output is evidence, not authority. */
@@ -134,6 +212,7 @@ export function assessmentPrompt(promptText: string): string {
     "Judge semantic structure, not length or punctuation. One operation with constraints and verification is single_step.",
     "Dependent phases across investigation, design, implementation and tests are multi_step or complex.",
     "Schema: {schemaVersion:1,band:trivial|single_step|multi_step|complex,estimatedSteps:1-50,independentSubtasks:0-12,dependencyDepth:0-6,ambiguity:low|medium|high,risk:low|medium|high,contextPressure:low|medium|high,needsInvestigation:boolean,splitRecommended:boolean,planRecommended:boolean,explicitPlanRequest:boolean,confidence:0-1,rationale:string max 280 chars,subtaskOutline:string[] max 8}",
+    "All keys are required. Numbers and booleans must not be strings. Example shape only: {\"schemaVersion\":1,\"band\":\"single_step\",\"estimatedSteps\":2,\"independentSubtasks\":0,\"dependencyDepth\":1,\"ambiguity\":\"low\",\"risk\":\"low\",\"contextPressure\":\"low\",\"needsInvestigation\":false,\"splitRecommended\":false,\"planRecommended\":false,\"explicitPlanRequest\":false,\"confidence\":0.9,\"rationale\":\"short reason\",\"subtaskOutline\":[]}",
     "Request:",
     promptText.slice(0, 8000),
   ].join("\n");

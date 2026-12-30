@@ -107,7 +107,7 @@ export function WebReaderCard() {
             className={`cursor-pointer rounded-default border border-solid p-3 ${mode === option.id ? "border-[#2fbf8f] bg-list-active ring-1 ring-[#2fbf8f]" : "border-border bg-background hover:bg-list-hover"}`}
           >
             <span className="flex items-center gap-2 font-semibold">
-              <input
+              <input id={`web-reader-mode-${option.id}`} autoComplete="off"
                 type="radio"
                 name="web-reader-mode"
                 checked={mode === option.id}
@@ -144,11 +144,10 @@ export function WebReaderCard() {
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-wrap items-center gap-3">
-          <input
+          <input id="web-reader-api-key" name="web-reader-api-key" autoComplete="off"
             type="password"
             aria-label="Crawl4AI API key"
             placeholder="Crawl4AI API key"
-            autoComplete="off"
             value={apiKey}
             onChange={(event) => setApiKey(event.target.value)}
             className="h-11 min-w-56 flex-1 rounded-xl border border-solid border-input-border bg-background px-3 text-sm text-foreground"

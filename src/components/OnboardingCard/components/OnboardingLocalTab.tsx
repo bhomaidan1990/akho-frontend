@@ -103,7 +103,7 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
   ) => (
     <label className="flex flex-col gap-1 text-sm">
       <span className="font-semibold">{label}</span>
-      <select
+      <select id={`onboarding-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`onboarding-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
         className="rounded border border-border bg-background px-2 py-1"
         value={value}
         onChange={(event) => onChange(event.target.value)}

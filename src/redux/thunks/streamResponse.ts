@@ -173,6 +173,7 @@ export const streamResponseThunk = pinnedThunk(
               const promptText =
                 typeof content === "string" ? content : JSON.stringify(content);
               let assessment;
+              let lastReply = "";
               for (let attempt = 0; attempt < 2 && !assessment; attempt++) {
                 const result = await extra.ideMessenger.request(
                   "llm/complete",
@@ -180,7 +181,7 @@ export const streamResponseThunk = pinnedThunk(
                     prompt:
                       assessmentPrompt(promptText) +
                       (attempt
-                        ? "\nPrevious reply was not valid schema JSON. Reply with the JSON object only."
+                        ? `\nPrevious reply was not valid schema JSON: ${lastReply.slice(0, 500)}\nReply with the JSON object only, all keys present, no markdown, no explanation.`
                         : ""),
                     completionOptions: { maxTokens: 400, temperature: 0 },
                     title: selectedChatModel.title,
@@ -188,7 +189,10 @@ export const streamResponseThunk = pinnedThunk(
                   streamAborter.signal,
                 );
                 if (result.status === "success") {
+                  lastReply = result.content;
                   assessment = parseComplexityAssessment(result.content);
+                } else {
+                  lastReply = result.error ?? "assessment request failed";
                 }
               }
               if (streamAborter.signal.aborted) return;
@@ -240,15 +244,16 @@ export const streamResponseThunk = pinnedThunk(
                 dispatch(routePlanAssessment({ turnId, decision: "agent" }));
                 dispatch(setUserNotice({ level: "info", message: explainAgentRoute(assessment) }));
               } else {
-                dispatch(routePlanAssessment({ turnId, decision: "plan" }));
-                dispatch(setMode("plan"));
-                dispatch(setUserNotice({ level: "warning", message: "Complexity assessment did not return valid structured output after retry, so this request was routed to Plan instead of producing a textual plan in Agent. Create and review PLAN.md there, or switch to Agent explicitly to override." }));
+                // Assessment failure never hijacks the selected mode and
+                // never shows a Plan suggestion: only a valid assessment
+                // can do that. Fall back to Agent as selected.
+                dispatch(routePlanAssessment({ turnId, decision: "agent" }));
+                dispatch(setUserNotice({ level: "warning", message: "Complexity assessment did not return valid structured output after retry, so continuing in Agent as selected. No Plan suggestion was shown. Switch to Plan explicitly if you want a reviewed plan first." }));
               }
             } catch {
               if (streamAborter.signal.aborted) return;
-              dispatch(routePlanAssessment({ turnId, decision: "plan" }));
-              dispatch(setMode("plan"));
-              dispatch(setUserNotice({ level: "warning", message: "Complexity assessment could not be completed, so this request was routed to Plan instead of producing a textual plan in Agent. Create and review PLAN.md there, or switch to Agent explicitly to override." }));
+              dispatch(routePlanAssessment({ turnId, decision: "agent" }));
+              dispatch(setUserNotice({ level: "warning", message: "Complexity assessment could not be completed, so continuing in Agent as selected. No Plan suggestion was shown. Switch to Plan explicitly if you want a reviewed plan first." }));
             } finally {
               dispatch(clearPlanAssessment({ turnId }));
             }

@@ -1065,9 +1065,13 @@ body {
 .task-tools {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow: visible;
   padding: 4px 10px 8px;
 }
@@ -1078,6 +1082,7 @@ body {
 
 .task-tools > * {
   flex: none;
+  min-width: 0;
 }
 
 .task-tools button {
@@ -1109,7 +1114,8 @@ body {
 .task-tools .web-engine-chip {
   height: 24px;
   border-radius: 6px;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   flex-wrap: nowrap;
   overflow: hidden;
 }

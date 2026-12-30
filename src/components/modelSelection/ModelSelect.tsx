@@ -518,7 +518,7 @@ function ModelSelect() {
   };
 
   return (
-      <div ref={rootRef} className="relative flex min-w-[140px] max-w-full flex-1" title={selectedTitle}>
+      <div ref={rootRef} className="relative flex min-w-0 max-w-full flex-1" title={selectedTitle}>
         <button
           type="button"
           data-testid="model-select-button"
@@ -542,7 +542,7 @@ function ModelSelect() {
               originName={visibleSelectedModel.originName}
             />
           )}
-          <span className="truncate">{selectedTitle}</span>
+          <span className="min-w-0 flex-1 truncate">{selectedTitle}</span>
           {visibleSelectedModel && <span className="sr-only">, select model</span>}
           <ChevronDownIcon
             className="hidden h-2 w-2 flex-shrink-0 hover:brightness-110 min-[200px]:flex"

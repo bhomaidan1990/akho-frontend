@@ -217,7 +217,7 @@ export const useFindWidget = (
     <div
       className={`fixed top-0 z-50 transition-all ${open ? "" : "-translate-y-full"} right-0 flex flex-row items-center gap-1.5 rounded-bl-lg border-0 border-b border-l border-solid border-zinc-700 bg-vsc-background pl-[3px] pr-3 sm:gap-2`}
     >
-      <Input
+      <Input id="find-in-conversation" name="find-in-conversation" autoComplete="off"
         disabled={disabled}
         type="text"
         ref={inputRef}

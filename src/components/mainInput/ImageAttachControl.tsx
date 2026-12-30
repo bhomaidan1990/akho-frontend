@@ -17,7 +17,7 @@ export function ImageAttachControl(props: ImageAttachControlProps) {
     : `Attach Image disabled. ${props.notice ?? "This model cannot see images."}`;
   return (
     <>
-      <input
+      <input id="attach-image-file" name="attach-image-file" autoComplete="off"
         type="file"
         multiple
         ref={fileInputRef}
@@ -64,12 +64,12 @@ export function VisionSupportNotice({ notice }: { notice: string }) {
       data-testid="vision-support-hint"
       className="min-w-0 text-xs text-warning"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap hover:underline">
+      <summary aria-label="Image support is limited" title="Image support is limited" className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap hover:underline">
         <ExclamationTriangleIcon
           className="h-3.5 w-3.5 shrink-0"
           aria-hidden="true"
         />
-        Image support is limited
+        <span className="hidden md:inline">Image support is limited</span>
       </summary>
       <div role="status" aria-live="polite" className="mt-1">
         {notice}

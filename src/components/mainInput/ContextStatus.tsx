@@ -68,7 +68,7 @@ export function MemoryToggle() {
       }
       disabled={pending || enabled === undefined}
       onClick={() => void toggle()}
-      className="flex w-fit shrink-0 cursor-pointer items-center gap-1 rounded border-none bg-transparent p-1 text-xs text-description hover:text-link focus-visible:outline disabled:opacity-50"
+      className="flex w-fit shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border-none bg-transparent p-1 text-xs text-description hover:text-link focus-visible:outline disabled:opacity-50"
     >
       <span className="relative flex">
         <BookmarkIcon
@@ -162,7 +162,7 @@ export function McpStatus() {
         aria-label={`MCP servers: ${connected} of ${servers.length} connected. Show used MCP servers`}
         title="Used MCP servers"
         onClick={toggle}
-        className="flex w-fit shrink-0 cursor-pointer items-center gap-1 rounded border-none bg-transparent p-1 text-xs text-description hover:text-link focus-visible:outline"
+        className="flex w-fit shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded border-none bg-transparent p-1 text-xs text-description hover:text-link focus-visible:outline"
       >
         <ServerIcon
           className={`h-4 w-4 ${failing ? "text-warning" : connected ? "text-[#b7791f] dark:text-[#ffbf69]" : ""}`}
@@ -281,7 +281,11 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
   }, [history.length, selectedChatModel]);
 
   if (contextPercentage === undefined) {
-    return showLabel ? <span data-testid="context-capacity">ctx 0</span> : null;
+    return showLabel ? (
+      <span data-testid="context-capacity" className="shrink-0 whitespace-nowrap">
+        ctx 0
+      </span>
+    ) : null;
   }
 
   // if user changed to a different model, we shouldn't show the context status until the user sends a new message
@@ -327,7 +331,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
   };
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap">
       <ToolTip
         closeEvents={{
           mouseleave: true,
@@ -391,7 +395,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
           <span
             data-testid="context-capacity"
             title={capacity}
-            className={`tabular-nums ${overWindow ? "text-error" : ""}`}
+            className={`shrink-0 whitespace-nowrap tabular-nums ${overWindow ? "text-error" : ""}`}
           >
             {compactTokens.format(requiredTokens)} /{" "}
             {compactTokens.format(windowTokens!)} ctx

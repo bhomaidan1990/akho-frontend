@@ -61,7 +61,7 @@ export function ModelLocationBadge({
       data-testid="model-location-badge"
       data-model-location={location.kind}
       title={location.tooltip}
-      className={`inline-flex min-w-20 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-solid px-1.5 py-px text-[10px] font-medium leading-4 ${KIND_STYLES[location.kind]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-solid px-1.5 py-px text-[10px] font-medium leading-4 min-[430px]:min-w-20 ${KIND_STYLES[location.kind]} ${className}`}
     >
       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
       <span>{location.badgeLabel}</span>

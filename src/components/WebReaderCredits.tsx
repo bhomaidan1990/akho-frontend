@@ -56,8 +56,10 @@ export function WebReaderCredits() {
         className={`h-4 w-4 ${paid ? "text-[#b7791f] dark:text-[#ffbf69]" : ""}`}
         aria-hidden="true"
       />
-      {credits}
-      {!paid && " · Free"}
+      <span className="hidden min-[560px]:inline">
+        {credits}
+        {!paid && " · Free"}
+      </span>
     </button>
   );
 }

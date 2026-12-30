@@ -286,6 +286,16 @@ export function appendAssistantContent(
 }
 
 
+export function cleanDuplicatedAssistantText(content: string): string {
+  let text = content;
+  while (text.length > 1 && text.length % 2 === 0) {
+    const half = text.length / 2;
+    if (text.slice(0, half) !== text.slice(half)) break;
+    text = text.slice(0, half);
+  }
+  return text;
+}
+
 type SessionState = {
   lastSessionId?: string;
   isSessionMetadataLoading: boolean;
@@ -1022,7 +1032,18 @@ export const sessionSlice = createSlice({
       state.runFailed = undefined;
 
       if (payload) {
-        state.history = payload.history as any;
+        state.history = (payload.history as any[]).map((item) =>
+          item?.message?.role === "assistant" &&
+          typeof item.message.content === "string"
+            ? {
+                ...item,
+                message: {
+                  ...item.message,
+                  content: cleanDuplicatedAssistantText(item.message.content),
+                },
+              }
+            : item,
+        );
         state.title = payload.title;
         state.id = payload.sessionId;
       } else {

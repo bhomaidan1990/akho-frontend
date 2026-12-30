@@ -638,7 +638,7 @@ export default function RunDetails() {
       isLast={current === latest}
       picker={
         list.length > 1 && (
-          <select
+          <select id="context-run-shown" name="context-run-shown" autoComplete="off"
             aria-label="Run shown"
             className="max-w-[40%] rounded border border-input bg-vsc-input-background text-xs text-foreground"
             value={current}

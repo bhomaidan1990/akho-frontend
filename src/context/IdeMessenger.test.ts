@@ -17,6 +17,7 @@ class MockSocket {
   }
   close() {
     this.readyState = 3;
+    this.onclose?.();
   }
   open() {
     this.readyState = 1;
@@ -138,6 +139,47 @@ describe("IdeMessenger WebSocket transport", () => {
       "getIdeInfo",
       "abort",
     ]);
+  });
+});
+
+describe("IdeMessenger duplicate chunk replay", () => {
+  it("workspace switch while connecting keeps one live socket", async () => {
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "akho/workspace", workspaceId: "ws2" },
+        origin: window.location.origin,
+      }),
+    );
+    await vi.waitFor(() =>
+      expect(
+        MockSocket.instances.filter((x) => x.url.includes("backend:8080"))
+          .length,
+      ).toBe(2),
+    );
+    const [stale, live] = MockSocket.instances.filter((x) =>
+      x.url.includes("backend:8080"),
+    );
+    expect(stale.readyState).toBe(3);
+    live.open();
+    const chunks: unknown[] = [];
+    const collect = (async () => {
+      for await (const next of messenger.streamRequest(
+        "llm/streamChat",
+        {} as any,
+      )) {
+        chunks.push(...next);
+      }
+    })();
+    await vi.waitFor(() => expect(live.sent.length).toBe(1));
+    const id = live.sent[0].messageId;
+    stale.reply(id, { done: false, content: "host OS " });
+    live.reply(id, { done: false, content: "host OS " });
+    live.reply(id, { done: false, content: "Docker" });
+    live.reply(id, { done: true, content: undefined });
+    await collect;
+    expect(chunks).toEqual(["host OS ", "Docker"]);
   });
 });
 

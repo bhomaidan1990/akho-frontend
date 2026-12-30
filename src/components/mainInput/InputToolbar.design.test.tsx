@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
@@ -144,4 +144,72 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     expect(output).toContain("freshness=export-time-only-not-continuous-penpot-monitoring");
     expect(output).toContain("complete=true");
   }, 30000);
+});
+
+describe("composer footer and form field hygiene", () => {
+  it("footer, status row and tool rail stay on one row", () => {
+    const toolbar = readFileSync(
+      join(process.cwd(), "src/components/mainInput/InputToolbar.tsx"),
+      "utf8",
+    );
+    const rail = readFileSync(
+      join(process.cwd(), "src/components/ToolRail.tsx"),
+      "utf8",
+    );
+    const css = readFileSync(join(process.cwd(), "src/index.css"), "utf8");
+    expect(toolbar).toContain("flex-nowrap");
+    expect(toolbar).not.toContain("flex-wrap");
+    expect(rail).toContain("flex-nowrap");
+    expect(css).toMatch(/\.task-tools \{[^}]*flex-wrap: nowrap;/);
+  });
+
+  it("SafeImg does not log cached images", () => {
+    const safeImg = readFileSync(
+      join(process.cwd(), "src/components/SafeImg.tsx"),
+      "utf8",
+    );
+    expect(safeImg).not.toContain("Using cached image");
+    expect(safeImg).not.toContain("console.log");
+  });
+
+  it("every form field has id, name and autocomplete", () => {
+    const srcDir = join(process.cwd(), "src");
+    const files: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (entry.name.endsWith(".tsx") && !entry.name.includes(".test."))
+          files.push(full);
+      }
+    };
+    walk(srcDir);
+    const missing: string[] = [];
+    for (const file of files) {
+      const text = readFileSync(file, "utf8");
+      for (const match of text.matchAll(
+        /<(input|select|textarea|Input|TabTitleInput)(?=[\s>])/g,
+      )) {
+        let depth = 0;
+        let quote: string | null = null;
+        let end = match.index;
+        while (end < text.length) {
+          const c = text[end];
+          if (quote) {
+            if (c === quote) quote = null;
+          } else if (c === '"' || c === "'" || c === "`") quote = c;
+          else if (c === "{") depth += 1;
+          else if (c === "}") depth -= 1;
+          else if (c === ">" && depth === 0) break;
+          end += 1;
+        }
+        const tag = text.slice(match.index, end + 1);
+        const hasName = /\bname\s*=/.test(tag) || tag.includes(".register(");
+        if (!/\bid\s*=/.test(tag) || !hasName || !tag.includes("autoComplete")) {
+          missing.push(`${file.slice(srcDir.length + 1)}: ${tag.slice(0, 120)}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
+  });
 });

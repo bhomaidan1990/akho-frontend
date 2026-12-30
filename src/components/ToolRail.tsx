@@ -434,7 +434,7 @@ export function ToolRail() {
     <nav
       aria-label="Tools"
       data-testid="tool-rail"
-      className="task-tools flex flex-row flex-wrap items-center"
+      className="task-tools flex min-w-0 max-w-full flex-row flex-nowrap items-center"
     >
       <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
@@ -465,7 +465,7 @@ export function ToolRail() {
             key={tool.function.name}
             ref={pickerRef}
             data-testid="web-engine-chip"
-            className={`web-engine-chip flex max-w-full shrink-0 flex-nowrap items-center rounded-md border border-solid transition-colors duration-150 ${
+            className={`web-engine-chip flex min-w-0 max-w-full shrink flex-nowrap items-center rounded-md border border-solid transition-colors duration-150 ${
               enabled
                 ? "border-[#128663]/60 bg-[#128663]/10 text-foreground"
                 : "border-transparent bg-transparent text-description"
@@ -501,7 +501,7 @@ export function ToolRail() {
               aria-expanded={pickerOpen}
               title="Select Web search engine"
               onClick={openPicker}
-              className={`flex min-w-0 cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground ${
+              className={`flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground ${
                 enabled ? "" : "opacity-70"
               }`}
             >
@@ -510,7 +510,7 @@ export function ToolRail() {
               )}
               <span
                 data-testid="tool-rail-web-engine-name"
-                className={`max-w-24 truncate text-[11px] font-semibold leading-tight ${
+                className={`min-w-0 flex-1 truncate text-left text-[11px] font-semibold leading-tight ${
                   selectEngine ? "text-[#e8b34b]" : ""
                 }`}
               >

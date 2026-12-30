@@ -30,7 +30,7 @@ export function MemorySection() {
       />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         Workspace memory <MemoryToggle />
-        <select
+        <select id="memory-scope" name="memory-scope" autoComplete="off"
           aria-label="Memory scope"
           className="rounded bg-vsc-input-background p-1 text-vsc-foreground"
           value={scope}
@@ -194,7 +194,7 @@ function MemoryFacts({
       )}
       {scope !== "legacy" && enabled && (
         <div className="mb-4 flex gap-2">
-          <input
+          <input id="memory-new" name="memory-new" autoComplete="off"
             className="min-w-0 flex-1 rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"
             aria-label="New memory"
             placeholder={
@@ -219,7 +219,7 @@ function MemoryFacts({
       {error && <p className="mb-3 text-sm text-error">{error}</p>}
       {facts.length > 0 && (
         <div className="mb-2 flex gap-2">
-          <input
+          <input id="memory-search" name="memory-search" autoComplete="off"
             className="min-w-0 flex-1 rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"
             aria-label="Search memory"
             placeholder="Search"
@@ -255,7 +255,7 @@ function MemoryFacts({
               >
                 {enabled && editingId === fact.id ? (
                   <>
-                    <input
+                    <input id={`memory-edit-${fact.id}`} name={`memory-edit-${fact.id}`} autoComplete="off"
                       className="min-w-0 flex-1 rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"
                       aria-label="Edit memory"
                       type="text"

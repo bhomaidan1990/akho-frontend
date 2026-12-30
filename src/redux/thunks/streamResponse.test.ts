@@ -231,7 +231,7 @@ describe("streamResponseThunk", () => {
     ).toContain("dependency depth 1");
   });
 
-  it("routes assessment failure to Plan instead of textual Agent planning", async () => {
+  it("assessment failure preserves Agent and shows no Plan suggestion", async () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";
     state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "ask", suggestPlan: true };
@@ -239,11 +239,13 @@ describe("streamResponseThunk", () => {
     store.mockIdeMessenger.responses["llm/complete"] = "not json";
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
     await store.dispatch(streamResponseThunk({ editorState: mockEditorState, modifiers: mockModifiers }) as any);
-    expect((store.getState() as RootState).session.mode).toBe("plan");
-    expect(stream.mock.calls[0][0].mode).toBe("plan");
+    expect((store.getState() as RootState).session.mode).toBe("agent");
+    expect(stream.mock.calls[0][0].mode).toBe("agent");
     expect(stream.mock.calls[0][0].sessionId).toBe(state.session.id);
     expect(stream.mock.calls[0][0].toolAuthorization?.effectiveTools).toBeDefined();
-    expect((store.getState() as RootState).session.userNotice?.message).toContain("routed to Plan");
+    expect((store.getState() as RootState).session.planAssessment).toBeUndefined();
+    expect((store.getState() as RootState).session.userNotice?.message).toContain("continuing in Agent as selected");
+    expect((store.getState() as RootState).session.userNotice?.message).toContain("No Plan suggestion was shown");
   });
 
   it.each([
