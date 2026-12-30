@@ -1643,6 +1643,18 @@ describe("streamResponseThunk", () => {
         type: "session/abortStream",
         payload: undefined,
       },
+      // Interrupted prompt log drained and attached for metrics persistence
+      {
+        type: "session/addPromptCompletionPair",
+        payload: [
+          {
+            prompt: "Hello",
+            completion: "Complete response",
+            modelProvider: "anthropic",
+            modelTitle: "claude",
+          },
+        ],
+      },
       {
         type: "chat/streamNormalInput/fulfilled",
         meta: {
@@ -1860,7 +1872,14 @@ describe("streamResponseThunk", () => {
               id: "mock-uuid-123",
               role: "assistant",
             },
-            // No promptLogs because streaming was stopped before completion
+            promptLogs: [
+              {
+                prompt: "Hello",
+                completion: "Complete response",
+                modelProvider: "anthropic",
+                modelTitle: "claude",
+              },
+            ],
           },
         ],
         id: "session-123",

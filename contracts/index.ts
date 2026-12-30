@@ -426,9 +426,29 @@ export interface ThinkingChatMessage {
  * This is meant to be equivalent to the OpenAI [usage object](https://platform.openai.com/docs/api-reference/chat/object#chat/object-usage)
  * but potentially with additional information that is needed for other providers.
  */
+export interface ResponseMetrics {
+  inputTokens?: number;
+  outputTokens?: number;
+  durationMs: number;
+  prefillMs?: number;
+  decodeMs?: number;
+  throughputTokensPerSecond?: number;
+  throughputBasis?: "decode" | "total";
+}
+
+export type WebActivityState = "active" | "ok" | "rate-limited" | "error";
+
+export interface WebActivityMetrics {
+  state: WebActivityState;
+  bytesIn?: number;
+  bytesOut?: number;
+}
+
 export interface Usage {
   completionTokens: number;
   promptTokens: number;
+  prefillMs?: number;
+  decodeMs?: number;
   promptTokensDetails?: {
     cachedTokens?: number;
     /** This an Anthropic-specific property */
@@ -441,22 +461,6 @@ export interface Usage {
     rejectedPredictionTokens?: number;
     audioTokens?: number;
   };
-}
-
-export interface ResponseMetrics {
-  inputTokens?: number;
-  outputTokens?: number;
-  durationMs: number;
-  prefillMs?: number;
-  decodeMs?: number;
-  throughputTokensPerSecond?: number;
-  throughputBasis?: "decode" | "total";
-}
-
-export interface WebActivityMetrics {
-  state: "active" | "ok" | "rate-limited" | "error";
-  bytesIn?: number;
-  bytesOut?: number;
 }
 
 export interface AssistantChatMessage {
@@ -543,6 +547,7 @@ export type FileSymbolMap = Record<string, SymbolWithRange[]>;
 
 export interface PromptLog {
   usage?: Usage;
+  metrics?: ResponseMetrics;
   modelTitle: string;
   modelProvider: string;
   prompt: string;
@@ -597,9 +602,9 @@ export interface ToolCallState {
   mcpSessionRecoveryApproved?: boolean;
   /** One-time binding for the approved recovery, see issue 440. */
   mcpSessionRecoveryApprovalBinding?: string;
+  webActivity?: WebActivityMetrics;
   startedAt?: number;
   endedAt?: number;
-  webActivity?: WebActivityMetrics;
 }
 
 interface Reasoning {

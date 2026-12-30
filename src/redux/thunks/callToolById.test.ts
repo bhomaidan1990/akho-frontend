@@ -1027,3 +1027,81 @@ describe("backend tool approval binding", () => {
     expect(types).toContain("tools/call");
   });
 });
+
+describe("web activity final assignment", () => {
+  it("assigns the final tools/call webActivity into ToolCallState before completion", async () => {
+    const generated = call(
+      "web-1",
+      "search_web",
+      { query: "akho" },
+      "generated",
+    );
+    const { store, request } = storeWith([user("search"), assistant(generated)]);
+    request.mockImplementation(async (type: string) => {
+      if (type === "tools/call") {
+        return {
+          status: "success",
+          content: {
+            contextItems: [
+              { name: "Result", description: "web", content: "found" },
+            ],
+            webActivity: { state: "ok", bytesIn: 2048, bytesOut: 64 },
+          },
+        } as any;
+      }
+      return { status: "success", content: undefined } as any;
+    });
+    await store.dispatch(
+      callToolById({
+        toolCallId: "web-1",
+        isAutoApproved: true,
+        deferStreamResponse: true,
+      }) as any,
+    );
+    const state = store.getState() as RootState;
+    const result = state.session.history[1].toolCallStates![0];
+    expect(result.status).toBe("done");
+    expect(result.webActivity).toEqual({
+      state: "ok",
+      bytesIn: 2048,
+      bytesOut: 64,
+    });
+  });
+
+  it("assigns rate-limited webActivity on a tool error result", async () => {
+    const generated = call(
+      "web-2",
+      "fetch_url_content",
+      { url: "https://example.com" },
+      "generated",
+    );
+    const { store, request } = storeWith([user("fetch"), assistant(generated)]);
+    request.mockImplementation(async (type: string) => {
+      if (type === "tools/call") {
+        return {
+          status: "success",
+          content: {
+            contextItems: [],
+            errorMessage: "rate limited",
+            webActivity: { state: "rate-limited", bytesOut: 32 },
+          },
+        } as any;
+      }
+      return { status: "success", content: undefined } as any;
+    });
+    await store.dispatch(
+      callToolById({
+        toolCallId: "web-2",
+        isAutoApproved: true,
+        deferStreamResponse: true,
+      }) as any,
+    );
+    const state = store.getState() as RootState;
+    const result = state.session.history[1].toolCallStates![0];
+    expect(result.status).toBe("errored");
+    expect(result.webActivity).toEqual({
+      state: "rate-limited",
+      bytesOut: 32,
+    });
+  });
+});

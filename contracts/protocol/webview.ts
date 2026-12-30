@@ -2,10 +2,10 @@ import type { ConfigResult } from "../config/yaml-schema/browser";
 import type {
   BrowserSerializedContinueConfig,
   IndexingProgressUpdate,
+  WebActivityMetrics,
 } from "../index";
 import type { ProfileDescription } from "../contracts/profile";
 import type { WebReaderStatus } from "../contracts/webReader";
-import type { WebActivityMetrics } from "../index";
 
 export type ToWebviewFromIdeOrCoreProtocol = {
   configUpdate: [

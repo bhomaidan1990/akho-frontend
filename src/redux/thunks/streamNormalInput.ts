@@ -703,14 +703,25 @@ export const streamNormalInput = createAsyncThunk<
         gen = stripMistralToolCallMarkers(gen, streamAborter, parserOptions);
       }
 
+      const turnUserId = getState().session.history.findLast(
+        (item) => item.message.role === "user",
+      )?.message.id;
       let next = await gen?.next();
       let json = "";
+      let stoppedAt: number | undefined;
       while (gen && next && !next.done) {
-        if (!getState().session.isStreaming || streamAborter.signal.aborted) {
-          dispatch(abortStream());
-          return;
-        }
-        if (structured) {
+        const stopped =
+          !getState().session.isStreaming || streamAborter.signal.aborted;
+        if (stopped) {
+          if (stoppedAt === undefined) {
+            stoppedAt = Date.now();
+            dispatch(abortStream());
+          } else if (Date.now() - stoppedAt > 6000) {
+            void gen.return(undefined).catch(() => undefined);
+            next = undefined;
+            break;
+          }
+        } else if (structured) {
           for (const chunk of next.value) {
             if (chunk.role === "assistant" && typeof chunk.content === "string")
               json += chunk.content;
@@ -720,12 +731,9 @@ export const streamNormalInput = createAsyncThunk<
       }
       release?.();
       const current = getState().session;
-      if (
-        current.id !== state.session.id ||
-        current.streamAborter !== streamAborter ||
-        streamAborter.signal.aborted
-      )
+      if (current.id !== state.session.id) {
         return;
+      }
       if (next?.done && next.value?.usage) {
         dispatch(
           recordContextWindowUsage({
@@ -742,6 +750,21 @@ export const streamNormalInput = createAsyncThunk<
               providerUsage: next.value.usage,
             }),
           );
+      }
+      if (
+        current.streamAborter !== streamAborter ||
+        streamAborter.signal.aborted ||
+        !current.isStreaming
+      ) {
+        if (next?.done && next.value) {
+          const lastUserId = current.history.findLast(
+            (item) => item.message.role === "user",
+          )?.message.id;
+          if (lastUserId && lastUserId === turnUserId) {
+            dispatch(addPromptCompletionPair([next.value]));
+          }
+        }
+        return;
       }
       if (structured && !directCall) {
         let proposal;

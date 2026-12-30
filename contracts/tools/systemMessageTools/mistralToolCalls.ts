@@ -938,6 +938,23 @@ export async function* stripMistralToolCallMarkers(
         break;
       }
       const text = assistantText(message);
+      if (
+        message.role === "assistant" &&
+        (message.usage || message.metrics) &&
+        !text &&
+        !message.toolCalls?.length
+      ) {
+        const flushed = segmentMessages(
+          { role: "assistant", content: "" },
+          filter.flush(),
+          false,
+        );
+        if (flushed.length) {
+          yield flushed;
+        }
+        yield [message];
+        continue;
+      }
       if (text === undefined) {
         // Keep any held partial marker: it may complete in the next
         // assistant chunk after this tool or thinking message.
@@ -989,7 +1006,7 @@ export async function* stripMistralToolCallMarkers(
         ];
         continue;
       }
-      if (message.role === "assistant" && message.metrics) {
+      if (message.role === "assistant" && (message.usage || message.metrics)) {
         const messages = segmentMessages(
           message,
           [...filter.push(text), ...filter.flush()],
