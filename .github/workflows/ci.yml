@@ -2,9 +2,9 @@ name: CI
 on:
   push:
     branches: [devel]
-    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
+    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
   pull_request:
-    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
+    paths: ["src/**", "e2e/**", "design/**", "scripts/check-design-*.mjs", "scripts/export-design-references.mjs", "scripts/sync-canonical-registry.mjs", "playwright.config.ts", "package.json", "package-lock.json", ".github/workflows/ci.yml"]
 permissions:
   contents: read
   id-token: write
@@ -36,9 +36,16 @@ jobs:
         run: npx playwright test e2e/designConformance.spec.ts e2e/criticalJourneys.spec.ts --config playwright.config.ts
       - name: Gate 6 Argos UI regression
         run: |
-          if [ "$ARGOS_ENABLED" = "true" ]; then echo "Argos upload enabled through Playwright reporter, Penpot gates remain authoritative"; else echo "Argos NOT RUN: link Argos project, enable GitHub OIDC, set ARGOS_ENABLED=true"; fi
-      - name: Gate 9 Electron integration coverage
-        run: 'echo "Electron NOT RUN: legacy checkout absent and split architecture removed Desktop, renderer coverage is separate in design-summary.json"'
+          if [ "$ARGOS_ENABLED" = "true" ]; then node scripts/check-design-coverage.mjs && echo "Argos upload enabled through Playwright reporter, Penpot gates remain authoritative"; else echo "Argos NOT RUN: link Argos project, enable GitHub OIDC, set ARGOS_ENABLED=true"; fi
+      - name: Gate 9 web runtime integration, Electron obsolete
+        run: |
+          echo "Electron OBSOLETE: split architecture removed Desktop, frontend is a Dockerized web app"
+          npm run preview -- --host 127.0.0.1 --port 4175 --strictPort &
+          PREVIEW_PID=$!
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:4175/ -o /tmp/preview.html && break || sleep 1; done
+          kill $PREVIEW_PID || true
+          grep -qi 'root' /tmp/preview.html
+          echo "built frontend preview smoke PASS"
       - name: Require complete design validation when configured
         if: vars.DESIGN_REQUIRE_COMPLETE == 'true'
         run: node scripts/check-design-coverage.mjs --require-complete --summary design-summary.json

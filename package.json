@@ -21,7 +21,8 @@
     "contracts:update": "node scripts/check-contracts.mjs --update",
     "design:check": "node scripts/check-design-conformance.mjs",
     "design:coverage": "node scripts/check-design-coverage.mjs",
-    "design:export": "node scripts/export-design-references.mjs"
+    "design:export": "node scripts/export-design-references.mjs",
+    "design:sync": "node scripts/sync-canonical-registry.mjs"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",

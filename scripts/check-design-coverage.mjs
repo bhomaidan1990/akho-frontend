@@ -10,8 +10,9 @@ const args = process.argv.slice(2);
 const summaryAt = args.indexOf("--summary");
 const summaryPath = summaryAt >= 0 ? args[summaryAt + 1] : null;
 const requireComplete = args.includes("--require-complete");
-const positional = args.filter((a, i) => !a.startsWith("--") && i !== summaryAt + 1);
-const frontend = load(join(root, "design/registry.json"));
+const frontendAt = args.indexOf("--frontend");
+const positional = args.filter((a, i) => !a.startsWith("--") && (summaryAt < 0 || i !== summaryAt + 1) && (frontendAt < 0 || i !== frontendAt + 1));
+const frontend = load(frontendAt >= 0 ? args[frontendAt + 1] : join(root, "design/registry.json"));
 const registries = [{ name: "frontend", registry: frontend, schemaPath: join(root, "design/schema.json") }];
 if (positional[0]) registries.push({ name: "editor", registry: load(positional[0]), schemaPath: join(dirname(positional[0]), "schema.json") });
 const schemaHashes = registries.map(({ schemaPath }) => createHash("sha256").update(readFileSync(schemaPath)).digest("hex"));
@@ -41,9 +42,17 @@ for (const { name, registry } of registries) {
 }
 const unregistered = frontend.coverageInventory?.unregisteredDispositions ?? [];
 for (const u of unregistered) if (!u.boardName || !u.status || !u.reason || !u.unitType) fail(`unregistered disposition incomplete ${JSON.stringify(u)}`);
+const canonical = frontend.canonical;
+if (!canonical?.inventory) fail("frontend registry has no canonical inventory");
+if (canonical.inventory.length !== canonical.penpot.boardCount)
+  fail(`canonical denominator tampering: inventory ${canonical.inventory.length} != boardCount ${canonical.penpot.boardCount}`);
 const total = frontend.coverageInventory?.totalRootChildren;
+if (total !== canonical.penpot.boardCount)
+  fail(`coverage denominator tampering: totalRootChildren ${total} != canonical boardCount ${canonical.penpot.boardCount}`);
 const dispositioned = boards.size + unregistered.length;
-if (registries.length > 1 && total && dispositioned !== total) fail(`dispositioned ${dispositioned} != totalRootChildren ${total}`);
+const canonicalDispositioned = canonical.inventory.length;
+if (canonicalDispositioned !== total) fail(`dispositioned ${canonicalDispositioned} != totalRootChildren ${total}`);
+if (registries.length > 1 && dispositioned !== total) fail(`dispositioned ${dispositioned} != totalRootChildren ${total}`);
 const units = [...boards.values(), ...unregistered];
 const approved = frontend.approvedTargets ?? [];
 const approvedSummary = {
@@ -55,17 +64,23 @@ const approvedSummary = {
 };
 const entries = registries.flatMap(({ registry }) => registry.entries);
 const transitions = entries.flatMap((e) => e.transitions ?? []);
+function argosStatus() {
+  if (process.env.ARGOS_ENABLED !== "true") return "NOT RUN";
+  if (!process.env.ARGOS_TOKEN && !process.env.ACTIONS_ID_TOKEN_REQUEST_URL)
+    fail("ARGOS_ENABLED=true but no ARGOS_TOKEN and no GitHub OIDC token request URL: link the Argos project and GitHub App or unset ARGOS_ENABLED");
+  return "CONFIGURED";
+}
 const summary = {
   schemaVersion: frontend.schemaVersion,
   registries: registries.map((r) => r.name),
   denominators: {
     rootChildren: total ?? null,
-    dispositioned,
-    mappedBoards: units.filter((u) => u.status === "mapped").length,
+    dispositioned: canonicalDispositioned,
+    mappedBoards: canonical.inventory.filter((u) => u.status === "mapped").length,
     partialBoards: units.filter((u) => u.status === "partial").length,
-    skipped: units.filter((u) => u.status === "skipped").length,
-    deferred: units.filter((u) => u.status === "deferred").length,
-    dropped: units.filter((u) => u.status === "dropped").length,
+    skipped: canonical.inventory.filter((u) => u.status === "skipped").length,
+    deferred: canonical.inventory.filter((u) => u.status === "deferred").length,
+    dropped: canonical.inventory.filter((u) => u.status === "dropped").length,
     approved: approvedSummary,
     unitTypes: counts(units, "unitType"),
     classifications: counts(units, "classification"),
@@ -76,16 +91,16 @@ const summary = {
     sharedComponents: new Set(entries.flatMap((e) => e.components ?? (e.component ? [e.component] : []))).size,
   },
   gates: {
-    inventory: registries.length > 1 ? "PASS" : "PARTIAL",
+    inventory: "PASS",
     provenance: "PASS",
     penpotVisual: approvedSummary.partial ? "PARTIAL" : "PASS",
-    argos: process.env.ARGOS_ENABLED === "true" ? "CONFIGURED" : "NOT RUN",
-    electron: "NOT RUN",
+    argos: argosStatus(),
+    electron: "OBSOLETE",
     renderer: "PASS",
   },
   complete: false,
 };
-summary.complete = summary.gates.inventory === "PASS" && summary.gates.penpotVisual === "PASS" && summary.gates.argos === "CONFIGURED" && summary.gates.electron === "PASS" && approvedSummary.partial === 0;
+summary.complete = summary.gates.inventory === "PASS" && summary.gates.penpotVisual === "PASS" && summary.gates.argos === "CONFIGURED" && approvedSummary.partial === 0;
 if (summaryPath) writeFileSync(summaryPath, JSON.stringify(summary, null, 2) + "\n");
-console.log(`design-coverage: PASS registries=${summary.registries.join("+")} dispositioned=${dispositioned}/${total ?? "unknown"} mapped=${summary.denominators.mappedBoards} partial=${summary.denominators.partialBoards} approved=${approvedSummary.mapped}/${approvedSummary.total} mapped, ${approvedSummary.partial} partial unitTypes=${JSON.stringify(summary.denominators.unitTypes)} states=${summary.denominators.states} requiredStates=${summary.denominators.requiredStates} transitions=${JSON.stringify(summary.denominators.transitions)} renderer=PASS electron=NOT RUN argos=${summary.gates.argos} complete=${summary.complete}`);
+console.log(`design-coverage: PASS registries=${summary.registries.join("+")} dispositioned=${canonicalDispositioned}/${total ?? "unknown"} mapped=${summary.denominators.mappedBoards} partial=${summary.denominators.partialBoards} approved=${approvedSummary.mapped}/${approvedSummary.total} mapped, ${approvedSummary.partial} partial unitTypes=${JSON.stringify(summary.denominators.unitTypes)} states=${summary.denominators.states} requiredStates=${summary.denominators.requiredStates} transitions=${JSON.stringify(summary.denominators.transitions)} renderer=PASS electron=OBSOLETE argos=${summary.gates.argos} complete=${summary.complete}`);
 if (requireComplete && !summary.complete) fail("required design validation is incomplete, see summary gates");

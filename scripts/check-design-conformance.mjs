@@ -78,6 +78,52 @@ function checkReferenceSource(owner, item) {
     fail(`${owner} approved-target without approvedAt and approvedBy`);
 }
 
+function checkCanonical(registry, ownerName, canonical, canonicalHash) {
+  if (!canonical?.penpot || !Array.isArray(canonical.inventory))
+    fail("missing canonical design registry inventory");
+  if (canonicalHash) {
+    const got = createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+    if (got !== canonicalHash)
+      fail(`canonical registry drift: hash ${got} != pinned ${canonicalHash}, regenerate from akho-frontend design:sync`);
+  }
+  const inv = canonical.inventory;
+  if (inv.length !== canonical.penpot.boardCount)
+    fail(`canonical denominator tampering: inventory ${inv.length} != boardCount ${canonical.penpot.boardCount}`);
+  const byBoard = new Map();
+  for (const item of inv) {
+    if (byBoard.has(item.boardId)) fail(`duplicate canonical boardId ${item.boardId}`);
+    byBoard.set(item.boardId, item);
+    if (item.required !== true) fail(`canonical ${item.boardName} disposition must be required`);
+  }
+  const mine = inv.filter((i) => i.owner === ownerName);
+  for (const item of mine) {
+    const entry = registry.entries.find((e) => e.designId === item.designId);
+    if (!entry)
+      fail(`required design target ${item.designId} (${item.boardName}) missing from ${ownerName} registry`);
+    if (entry.penpot.boardId !== item.boardId || entry.status !== item.status ||
+        entry.classification !== item.classification || entry.required !== item.entryRequired ||
+        entry.referenceSha256 !== item.referenceSha256)
+      fail(`canonical drift for ${item.designId}: entry does not match canonical inventory`);
+  }
+  for (const e of registry.entries) {
+    const item = byBoard.get(e.penpot.boardId);
+    if (!item) fail(`${e.designId} board ${e.penpot.boardId} not in canonical inventory`);
+    if (item.owner !== ownerName && e.status !== "deferred")
+      fail(`${e.designId} owned by ${item.owner} in canonical inventory, not ${ownerName}`);
+    if (e.penpot.fileRevision !== canonical.penpot.fileRevision)
+      fail(`${e.designId} stale Penpot revision ${e.penpot.fileRevision} != canonical ${canonical.penpot.fileRevision}, re-export from Penpot and refresh`);
+    if (e.penpot.fileId !== canonical.penpot.fileId)
+      fail(`${e.designId} Penpot fileId does not match canonical file`);
+  }
+  return inv;
+}
+function checkRequired(owner, item) {
+  if (item.required === true && item.status !== "mapped")
+    fail(`${owner} required design target must be mapped, status is ${item.status}`);
+  if (item.required === false && !item.optionalReason)
+    fail(`${owner} optional design target without optionalReason justification`);
+}
+
 const registryPath = process.argv[2] ?? join(root, "design/registry.json");
 const registry = JSON.parse(readFileSync(registryPath, "utf8"));
 
@@ -106,6 +152,7 @@ for (const e of registry.entries) {
     fail(`${e.designId} bad classification ${e.classification}`);
   checkReferenceSource(e.designId, e);
   checkProvenance(e.designId, e);
+  checkRequired(e.designId, e);
   if (!Array.isArray(e.states) || e.states.length === 0) fail(`${e.designId} missing required states`);
   if (e.browserTest && !existsSync(join(root, e.browserTest)))
     fail(`${e.designId} missing browserTest ${e.browserTest}`);
@@ -180,5 +227,8 @@ for (const e of registry.entries) {
   const status = e.status ?? "mapped";
   byStatus[status] = (byStatus[status] ?? 0) + 1;
 }
+checkCanonical(registry, "frontend", registry.canonical, null);
+if (registry.coverageInventory?.totalRootChildren !== registry.canonical.penpot.boardCount)
+  fail(`coverage denominator tampering: totalRootChildren ${registry.coverageInventory?.totalRootChildren} != canonical boardCount ${registry.canonical.penpot.boardCount}`);
 console.log(`design-coverage: entries=${registry.entries.length} classifications=${JSON.stringify(byClassification)} statuses=${JSON.stringify(byStatus)} approvedTargets=${(registry.approvedTargets ?? []).length}`);
 console.log(`design-conformance: PASS ${registry.entries.length} entr${registry.entries.length === 1 ? "y" : "ies"}`);

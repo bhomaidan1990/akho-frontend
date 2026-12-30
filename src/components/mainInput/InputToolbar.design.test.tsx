@@ -126,4 +126,27 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     expect(runValidator((copy) => { copy.entries[1].designId = copy.entries[0].designId; })).toContain("duplicate designId");
     expect(runValidator((copy) => { copy.entries[0].viewport.width = 800; })).toContain("!= viewport");
   });
+
+  it("rejects stale Penpot revision, denominator tampering, missing required target and unjustified optional", () => {
+    expect(runValidator((copy) => { copy.entries[0].penpot.fileRevision = 88; })).toContain("stale Penpot revision 88");
+    expect(runValidator((copy) => { copy.coverageInventory.totalRootChildren = 10; })).toContain("coverage denominator tampering");
+    expect(runValidator((copy) => { copy.canonical.inventory = copy.canonical.inventory.slice(1); })).toContain("canonical denominator tampering");
+    expect(runValidator((copy) => { copy.entries = copy.entries.filter((e: any) => e.designId !== "design.chat.decluttered"); })).toContain("required design target design.chat.decluttered");
+    expect(runValidator((copy) => { delete copy.entries.find((e: any) => !e.required).optionalReason; })).toContain("optional design target without optionalReason");
+    expect(runValidator((copy) => { copy.entries[0].status = "skipped"; copy.entries[0].skipReason = "x"; })).toContain("required design target must be mapped");
+  }, 30000);
+
+  it("Argos gate fails closed when enabled without token or OIDC", () => {
+    const runCoverage = (env: Record<string, string>) => {
+      try {
+        return execFileSync("node", ["scripts/check-design-coverage.mjs"], { encoding: "utf8", env: { ...process.env, ...env } });
+      } catch (error: any) {
+        return String(error.stdout ?? "") + String(error.stderr ?? "");
+      }
+    };
+    expect(runCoverage({ ARGOS_ENABLED: "true", ARGOS_TOKEN: "", ACTIONS_ID_TOKEN_REQUEST_URL: "" })).toContain("ARGOS_ENABLED=true but no ARGOS_TOKEN");
+    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("argos=NOT RUN");
+    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("electron=OBSOLETE");
+    expect(runCoverage({ ARGOS_ENABLED: "false" })).toContain("dispositioned=67/67 mapped=57");
+  }, 30000);
 });
