@@ -1,6 +1,7 @@
 import { Tool } from "@akho/contracts";
 import { fetchUrlContentTool } from "@akho/contracts/tools/definitions/fetchUrlContent";
 import { readSkillTool } from "@akho/contracts/tools/definitions/readSkill";
+import { runTerminalCommandTool } from "@akho/contracts/tools/definitions/runTerminalCommand";
 import { describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../test/mockStore";
@@ -420,7 +421,7 @@ describe("createPlanImpl with tools and skills", () => {
   ) => {
     const state = getEmptyRootState();
     state.session.mode = "plan";
-    state.config.config.tools = [fetchUrlContentTool, readSkillTool(), mcpTool];
+    state.config.config.tools = [fetchUrlContentTool, readSkillTool(), mcpTool, runTerminalCommandTool];
     if (disabled) state.ui.toolSettings[disabled] = "disabled";
     const ideMessenger = new MockIdeMessenger();
     ideMessenger.responseHandlers["tools/call"] = async ({ toolCall }) =>
@@ -461,6 +462,12 @@ describe("createPlanImpl with tools and skills", () => {
     expect(
       request.mock.calls.filter(([type]) => type === "tools/call"),
     ).toHaveLength(1);
+  });
+
+  it("accepts Act write tools declared in a Plan without exposing them in Plan", async () => {
+    const { run, plan } = await create({ tools: ["run_terminal_command"] });
+    await run;
+    expect(plan()?.tools).toEqual(["run_terminal_command"]);
   });
 
   it("adds no fields to a plan that names nothing", async () => {
@@ -515,27 +522,56 @@ describe("createPlanImpl opens PLAN.md in the center editor", () => {
   });
 });
 
-describe("createPlanImpl mode gate", () => {
-  it("rejects create_plan in Act mode with a clear cause", async () => {
+describe("createPlanImpl center tool settings gate", () => {
+  const runCreate = async (mode: string, toolModeAccess?: any) => {
     const state = getEmptyRootState();
-    state.session.mode = "agent";
+    state.session.mode = mode as any;
+    if (toolModeAccess) state.ui.toolModeAccess = toolModeAccess;
     const ideMessenger = new MockIdeMessenger();
     const store = createMockStore(state, ideMessenger);
-    await expect(
-      createPlanImpl(
-        {
-          title: "Plan",
-          objective: "Objective",
-          summary: "Summary",
-          tasks: [{ title: "Task", description: "Description" }],
-        },
-        "call-agent",
-        {
-          getState: () => store.getState() as typeof state,
-          dispatch: store.dispatch,
-          ideMessenger,
-        },
-      ),
-    ).rejects.toThrow(/only available in Plan mode/);
+    const run = createPlanImpl(
+      {
+        title: "Plan",
+        objective: "Objective",
+        summary: "Summary",
+        tasks: [{ title: "Task", description: "Description" }],
+      },
+      "call-gate",
+      {
+        getState: () => store.getState() as typeof state,
+        dispatch: store.dispatch,
+        ideMessenger,
+      },
+    );
+    return { run, store, state };
+  };
+
+  it("rejects create_plan in Chat by default", async () => {
+    const { run } = await runCreate("chat");
+    await expect(run).rejects.toThrow(
+      /unavailable in chat mode by center tool settings/,
+    );
+  });
+
+  it("creates a plan in Agent and background by default", async () => {
+    for (const mode of ["agent", "background", "plan"]) {
+      const { run, store, state } = await runCreate(mode);
+      await run;
+      expect(
+        (store.getState() as typeof state).session.plan?.title,
+      ).toBe("Plan");
+    }
+  });
+
+  it("center override changes the execution gate", async () => {
+    const denied = await runCreate("agent", { agent: ["read"] });
+    await expect(denied.run).rejects.toThrow(
+      /unavailable in agent mode by center tool settings/,
+    );
+    const allowed = await runCreate("chat", { chat: ["read", "write"] });
+    await allowed.run;
+    expect(
+      (allowed.store.getState() as typeof allowed.state).session.plan?.title,
+    ).toBe("Plan");
   });
 });

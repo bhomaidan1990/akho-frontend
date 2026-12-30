@@ -56,9 +56,15 @@ function formatElapsed(ms: number): string {
 }
 
 function WorkerRow({
+  objective,
+  persistence,
+  recovered,
   runId,
   worker,
 }: {
+  objective?: string;
+  persistence?: { durable: boolean; degraded: boolean; error?: string };
+  recovered?: boolean;
   runId: string;
   worker: WorkerSnapshot;
 }) {
@@ -136,6 +142,45 @@ function WorkerRow({
           </button>
         )}
       </div>
+      <div
+        className="mt-1 text-[12px] text-description"
+        data-testid={`worker-lifecycle-${worker.workerId}`}
+      >
+        Origin{" "}
+        {worker.scheduling?.origin ??
+          worker.routing?.origin ??
+          worker.modelLocation}{" "}
+        · {worker.mode ?? "read"} worker · attempt {worker.attempt ?? 1} ·
+        progress {worker.toolsCalled.length} tool call(s),{" "}
+        {formatElapsed(worker.elapsedMs)}
+        {objective && objective !== worker.title
+          ? ` · Objective: ${objective}`
+          : ""}
+      </div>
+      {(worker.error || worker.result?.summary) && (
+        <div
+          className={`mt-1 text-[12px] ${worker.error ? "text-red-500" : "text-foreground"}`}
+          data-testid={`worker-outcome-${worker.workerId}`}
+        >
+          {worker.error ?? worker.result?.summary}
+          {worker.result?.blockers.length
+            ? ` Blockers: ${worker.result.blockers.join("; ")}`
+            : ""}
+        </div>
+      )}
+      {(recovered ||
+        worker.status === "interrupted" ||
+        persistence?.degraded) && (
+        <div
+          className="mt-1 text-[12px] text-yellow-500"
+          data-testid={`worker-recovery-${worker.workerId}`}
+        >
+          {recovered || worker.status === "interrupted"
+            ? "Recovered for inspection. It was not auto-restarted; apply, reject, or abandon the diff, or rerun explicitly."
+            : "Run persistence is degraded, so this run is session-only and may not survive a restart."}
+          {persistence?.error ? ` ${persistence.error}` : ""}
+        </div>
+      )}
       {(worker.repairAttempts ?? 0) > 0 || worker.decisionReason ? (
         <div
           className="mt-1 text-[12px] text-description"
@@ -430,10 +475,8 @@ function WorkerRow({
           {worker.validationFailures > 0 && (
             <div>Result validation failures: {worker.validationFailures}</div>
           )}
-          {worker.error && <div className="text-red-500">{worker.error}</div>}
           {worker.result && (
             <div className="flex flex-col gap-1 text-foreground">
-              <div>{worker.result.summary}</div>
               {worker.result.findings.map((finding, index) => (
                 <div key={index}>
                   <div>{finding.claim}</div>
@@ -444,11 +487,6 @@ function WorkerRow({
                       {evidence.observation}
                     </div>
                   ))}
-                </div>
-              ))}
-              {worker.result.blockers.map((blocker, index) => (
-                <div key={index} className="text-yellow-500">
-                  Blocker: {blocker}
                 </div>
               ))}
               {worker.result.truncated && (
@@ -479,17 +517,24 @@ export function WorkerRows({
     return undefined;
   }, [toolCallState.output]);
 
-  const planSubtasks = Array.isArray(
-    (toolCallState.parsedArgs?.plan as { subtasks?: unknown[] } | undefined)
-      ?.subtasks,
-  )
-    ? ((toolCallState.parsedArgs?.plan as { subtasks: unknown[] })
-        .subtasks as Array<{ objective?: string; dependencies?: string[] }>)
+  const planArgs = toolCallState.parsedArgs?.plan as
+    | {
+        objective?: string;
+        subtasks?: Array<{
+          id?: string;
+          objective?: string;
+          dependencies?: string[];
+        }>;
+      }
+    | undefined;
+  const planSubtasks = Array.isArray(planArgs?.subtasks)
+    ? planArgs.subtasks
     : [];
   const tasks = Array.isArray(toolCallState.parsedArgs?.tasks)
     ? toolCallState.parsedArgs.tasks
     : planSubtasks.map((subtask) => ({
         title: subtask.objective ?? "Plan subtask",
+        objective: planArgs?.objective,
         waitingReason: subtask.dependencies?.length
           ? `Waiting for dependency ${subtask.dependencies.join(", ")}.`
           : undefined,
@@ -556,6 +601,7 @@ export function WorkerRows({
         {recovered.map((worker) => (
           <WorkerRow
             key={worker.workerId}
+            recovered
             runId={worker.workerId}
             worker={worker}
           />
@@ -578,10 +624,18 @@ export function WorkerRows({
               },
             ]
         ).map(
-          (task: { title?: string; waitingReason?: string }, index: number) => (
+          (
+            task: {
+              title?: string;
+              objective?: string;
+              waitingReason?: string;
+            },
+            index: number,
+          ) => (
             <div
               key={index}
               className="rounded-md border border-border px-3 py-2 text-[13px] text-description"
+              data-testid="worker-row-pending"
             >
               {task.title ?? `Worker ${index + 1}`} ·{" "}
               {toolCallState.status === "generated"
@@ -589,6 +643,7 @@ export function WorkerRows({
                 : toolCallState.status === "canceled"
                   ? "Canceled"
                   : "Queued"}
+              {task.objective ? ` · Objective: ${task.objective}` : ""}
               {task.waitingReason ? ` · ${task.waitingReason}` : ""}
             </div>
           ),
@@ -703,6 +758,14 @@ export function WorkerRows({
       {snapshot.workers.map((worker) => (
         <WorkerRow
           key={worker.workerId}
+          objective={
+            planSubtasks.find(
+              (subtask) =>
+                subtask.id === worker.subtaskId ||
+                subtask.id === worker.workerId,
+            )?.objective ?? planArgs?.objective
+          }
+          persistence={snapshot.persistence}
           runId={worker.runId ?? snapshot.runId}
           worker={worker}
         />

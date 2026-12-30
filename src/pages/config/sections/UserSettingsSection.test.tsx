@@ -25,6 +25,7 @@ function backendAvailability(
     runTrackingAndControl: off("Backend: run tracking off."),
     parallelWriters: off("Backend: parallel writers off."),
     hostTestExecution: off("Backend: host tests off."),
+    fleet: off("Backend: fleet off."),
     researchWorkerLimit: 3,
     writerLimit: 2,
     ...overrides,
@@ -237,7 +238,8 @@ it("announces each effective capability independently and distinguishes serial e
     name: "Orchestration capability states",
   });
   const rows = statusList.querySelectorAll("li[id^=orchestration-status-]");
-  expect(rows).toHaveLength(10);
+  expect(rows).toHaveLength(11);
+  expect(screen.getByText("Fleet of agents")).toBeTruthy();
   for (const row of Array.from(rows)) {
     expect(row).not.toHaveAttribute("role");
   }

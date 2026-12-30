@@ -1,13 +1,20 @@
-// Permission modes: Manual, Smart, Autonomous session opt-in.
+// Permission modes: Manual, Smart, Autonomous.
 
 import type { ToolPolicy } from "../terminalSecurity";
 import { BuiltInToolNames } from "../builtIn";
 import { KNOWN_SECRET_FORMATS } from "../../util/errorReport";
+import {
+  modeAccess,
+  TOOL_MODES,
+  toolRisk,
+  toolSetting,
+  type ToolAccess,
+  type ToolMode,
+  type ToolModeAccessOverrides,
+  type ToolRisk,
+} from "../toolSettings";
 
 export type PermissionMode = "manual" | "smart" | "autonomous";
-
-export type ToolRisk =
-  "read" | "write" | "shell" | "network" | "sensitive" | "unknown";
 
 export interface McpPermissionScope {
   serverId: string;
@@ -147,6 +154,7 @@ export type PermissionReason =
   | "invalid-policy-deny"
   | "plan-mode-deny"
   | "chat-mode-deny"
+  | "tool-mode-deny"
   | "unknown-tool-deny"
   | "invalid-arguments-deny"
   | "dynamic-policy-ask"
@@ -172,6 +180,7 @@ export const PERMISSION_REASONS: readonly PermissionReason[] = [
   "invalid-policy-deny",
   "plan-mode-deny",
   "chat-mode-deny",
+  "tool-mode-deny",
   "unknown-tool-deny",
   "invalid-arguments-deny",
   "dynamic-policy-ask",
@@ -212,90 +221,11 @@ export interface PermissionInput {
   readonly?: boolean;
 }
 
-const READ_TOOLS = new Set<string>([
-  BuiltInToolNames.ReadFile,
-  BuiltInToolNames.ReadFileRange,
-  BuiltInToolNames.ReadCurrentlyOpenFile,
-  BuiltInToolNames.GrepSearch,
-  BuiltInToolNames.FileGlobSearch,
-  BuiltInToolNames.LSTool,
-  BuiltInToolNames.ViewDiff,
-  BuiltInToolNames.ViewRepoMap,
-  BuiltInToolNames.ViewSubdirectory,
-  BuiltInToolNames.CodebaseTool,
-  BuiltInToolNames.ReadSkill,
-  BuiltInToolNames.SearchMcpTools,
-  BuiltInToolNames.CreatePlan,
-  BuiltInToolNames.UpdatePlan,
-  BuiltInToolNames.BrowserListTabs,
-  BuiltInToolNames.BrowserReadPage,
-  BuiltInToolNames.BrowserReadCursor,
-  BuiltInToolNames.BrowserWait,
-  BuiltInToolNames.BrowserScroll,
-  BuiltInToolNames.BrowserReadConsole,
-]);
-
-const WRITE_TOOLS = new Set<string>([
-  BuiltInToolNames.EditExistingFile,
-  BuiltInToolNames.SingleFindAndReplace,
-  BuiltInToolNames.MultiEdit,
-  BuiltInToolNames.CreateNewFile,
-  BuiltInToolNames.RenameFile,
-  BuiltInToolNames.CreateRuleBlock,
-  BuiltInToolNames.RequestRule,
-  BuiltInToolNames.InstallSkill,
-  BuiltInToolNames.BrowserClick,
-  BuiltInToolNames.BrowserFill,
-  BuiltInToolNames.BrowserSelect,
-  BuiltInToolNames.BrowserSetChecked,
-  BuiltInToolNames.BrowserPressKey,
-  BuiltInToolNames.BrowserActionPlan,
-]);
-
-const NETWORK_TOOLS = new Set<string>([
-  BuiltInToolNames.SearchWeb,
-  BuiltInToolNames.FetchUrlContent,
-]);
-
-// Capturing the user's screen or loading a photo sends image contents to
-// the selected model (possibly a cloud provider). That is never a silent
-// "read": Smart mode must ask, matching these tools' allowedWithPermission
-// default, even though they are readonly.
-const SENSITIVE_TOOLS = new Set<string>([
-  BuiltInToolNames.ReadImage,
-  BuiltInToolNames.BrowserSubmitForm,
-  BuiltInToolNames.BrowserRunJavaScript,
-]);
-
 export function classifyToolRisk(
   toolName: string,
   opts: { isMcp?: boolean; readonly?: boolean } = {},
 ): ToolRisk {
-  // MCP annotations (readonly hints) are advisory, never a security boundary.
-  if (opts.isMcp) {
-    return "unknown";
-  }
-  if (
-    toolName === BuiltInToolNames.RunTerminalCommand ||
-    toolName === BuiltInToolNames.InteractiveTerminal
-  ) {
-    return "shell";
-  }
-  if (NETWORK_TOOLS.has(toolName)) {
-    return "network";
-  }
-  if (SENSITIVE_TOOLS.has(toolName)) {
-    return "sensitive";
-  }
-  if (WRITE_TOOLS.has(toolName)) {
-    return "write";
-  }
-  if (READ_TOOLS.has(toolName)) {
-    return "read";
-  }
-  // Unknown/custom tools: only a readonly declaration from a non-MCP source
-  // counts as read; anything else stays unknown and asks in Smart mode.
-  return opts.readonly === true ? "read" : "unknown";
+  return toolRisk(toolName, opts);
 }
 
 function shellCommand(args?: Record<string, unknown>): string {
@@ -488,30 +418,20 @@ export function decidePermission(input: PermissionInput): PermissionDecision {
   if (matching.some((rule) => rule.decision === "deny")) {
     return decide("disabled", "remembered-deny");
   }
-  // Browser mutations and interactive terminal ask outside Autonomous. Session opt-in is the approval; remembered
-  const alwaysAsk = new Set<string>([
-    BuiltInToolNames.InteractiveTerminal,
-    BuiltInToolNames.InstallSkill,
-    BuiltInToolNames.BrowserClick,
-    BuiltInToolNames.BrowserFill,
-    BuiltInToolNames.BrowserSelect,
-    BuiltInToolNames.BrowserSetChecked,
-    BuiltInToolNames.BrowserPressKey,
-    BuiltInToolNames.BrowserActionPlan,
-    BuiltInToolNames.BrowserSubmitForm,
-    BuiltInToolNames.BrowserRunJavaScript,
-  ]);
-  const autonomousActive =
-    input.mode === "autonomous" && input.autonomousOptedIn;
+  // Registry-flagged tools ask outside Autonomous. Selected Autonomous mode is the approval; remembered
+  const alwaysAsk = toolSetting(input.toolName)?.askOutsideAutonomous === true;
+  // Selecting Autonomous is the opt-in; authorization is the selected
+  // permission mode plus tool policy plus remembered rules only.
+  const autonomousActive = input.mode === "autonomous";
   if (
     autonomousActive &&
     (input.isMcp ||
-      alwaysAsk.has(input.toolName) ||
+      alwaysAsk ||
       !matching.some((rule) => rule.decision === "allow"))
   ) {
     return decide("allowedWithoutPermission", "autonomous-auto");
   }
-  if (alwaysAsk.has(input.toolName)) {
+  if (alwaysAsk) {
     return decide("allowedWithPermission", "dynamic-policy-ask");
   }
   if (matching.some((rule) => rule.decision === "allow")) {
@@ -541,22 +461,8 @@ export function decidePermission(input: PermissionInput): PermissionDecision {
   switch (input.mode) {
     case "manual":
       return decide("allowedWithPermission", "manual-ask");
-    case "autonomous": {
-      if (!input.autonomousOptedIn) {
-        // Fail closed: no opt-in for this session, behave like Smart.
-        if (explicitToolAsk) {
-          return decide("allowedWithPermission", "explicit-tool-ask");
-        }
-        if (risk === "read") {
-          return decide("allowedWithoutPermission", "smart-read-auto");
-        }
-        if (explicitToolAuto) {
-          return decide("allowedWithoutPermission", "explicit-tool-auto");
-        }
-        return decide("allowedWithPermission", "autonomous-not-opted-in");
-      }
+    case "autonomous":
       return decide("allowedWithoutPermission", "autonomous-auto");
-    }
     case "smart": {
       if (explicitToolAsk) {
         return decide("allowedWithPermission", "explicit-tool-ask");
@@ -592,3 +498,71 @@ export function makeAuditEntry(
 }
 
 export const MAX_PERMISSION_AUDIT_ENTRIES = 200;
+
+export interface ResolvedToolAuthorization {
+  permissionMode: PermissionMode;
+  autonomousOptedIn: boolean;
+  delegateResearchPolicy: ToolPolicy;
+  permissionRules: PermissionRule[];
+  toolModeAccess: Record<ToolMode, readonly ToolAccess[]>;
+  effectiveTools: string[];
+  toolPolicy?: ToolPolicy;
+  toolPolicies?: Record<string, ToolPolicy>;
+  hasPlan?: boolean;
+}
+
+export function resolveToolAuthorization(input: {
+  sessionId: string;
+  permissionMode: unknown;
+  autonomousOptInSessionId?: string | null;
+  toolSettings?: Record<string, ToolPolicy>;
+  permissionRules?: PermissionRule[];
+  toolModeAccess?: ToolModeAccessOverrides;
+  requestTools?: ReadonlyArray<{
+    function: { name: string };
+    defaultToolPolicy?: ToolPolicy;
+  }>;
+  toolName?: string;
+  hasPlan?: boolean;
+}): ResolvedToolAuthorization {
+  const requestTools = input.requestTools ?? [];
+  const delegateTool = requestTools.find(
+    (tool) => tool.function.name === BuiltInToolNames.DelegateResearch,
+  );
+  const calledTool = input.toolName
+    ? requestTools.find((tool) => tool.function.name === input.toolName)
+    : undefined;
+  return {
+    permissionMode: sanitizePermissionMode(input.permissionMode),
+    autonomousOptedIn: sanitizePermissionMode(input.permissionMode) === "autonomous",
+    delegateResearchPolicy:
+      input.toolSettings?.[BuiltInToolNames.DelegateResearch] ??
+      delegateTool?.defaultToolPolicy ??
+      "allowedWithPermission",
+    permissionRules: input.toolName
+      ? (input.permissionRules ?? []).filter(
+          (rule) =>
+            rule.toolName === BuiltInToolNames.DelegateResearch ||
+            rule.toolName === input.toolName ||
+            requestTools.some((tool) => tool.function.name === rule.toolName),
+        )
+      : [...(input.permissionRules ?? [])],
+    toolPolicies: { ...(input.toolSettings ?? {}) },
+    toolModeAccess: Object.fromEntries(
+      TOOL_MODES.map((mode: ToolMode) => [
+        mode,
+        modeAccess(mode, input.toolModeAccess),
+      ]),
+    ) as Record<ToolMode, readonly ToolAccess[]>,
+    effectiveTools: requestTools.map((tool) => tool.function.name),
+    ...(input.toolName
+      ? {
+          toolPolicy:
+            input.toolSettings?.[input.toolName] ??
+            calledTool?.defaultToolPolicy ??
+            "allowedWithPermission",
+        }
+      : {}),
+    ...(input.hasPlan !== undefined ? { hasPlan: input.hasPlan } : {}),
+  };
+}

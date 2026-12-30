@@ -46,6 +46,10 @@ function setup() {
     underlyingProviderName: "anthropic",
   };
   state.config.config.tools = [serializeTool(runTerminalCommandTool)];
+  state.config.config.ui = {
+    ...state.config.config.ui,
+    planSwitchPreference: "never",
+  };
   const messenger = new MockIdeMessenger();
   messenger.responseHandlers["llm/compileChat"] = async ({ messages }) => ({
     compiledChatMessages: messages,

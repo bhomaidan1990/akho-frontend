@@ -30,3 +30,5 @@ export type ToCoreProtocol = ToCoreFromIdeProtocol &
   ToWebviewOrCoreFromIdeProtocol;
 export type FromCoreProtocol = ToWebviewFromCoreProtocol &
   ToIdeFromCoreProtocol;
+
+export type { ToolAuthorization } from "./core";

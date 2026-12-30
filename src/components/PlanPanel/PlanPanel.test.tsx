@@ -275,6 +275,22 @@ it("builds bottom panel state scoped to the session", () => {
       false,
     ),
   ).toMatchObject({ showAction: true, actionLabel: "Continue" });
+  expect(
+    buildPlanPanelState("planning", plan({ status: "approved" }), false),
+  ).toMatchObject({ showAction: true, actionLabel: "Start" });
+  expect(
+    buildPlanPanelState(
+      "planning",
+      plan({
+        status: "in_progress",
+        tasks: [
+          { id: "task-1", title: "Research", description: "Research it", files: [], status: "blocked", dispatchId: "plan-plan-1-task-1-1" },
+          { id: "task-2", title: "Synthesize", description: "Synthesize it", files: [], status: "pending", dependencies: ["task-1"] },
+        ],
+      }),
+      false,
+    ),
+  ).toMatchObject({ showAction: true, actionLabel: "Resume" });
   expect(buildPlanPanelState("session-b", undefined, false)).toMatchObject({
     sessionId: "session-b",
     completed: 0,

@@ -77,8 +77,16 @@ export function buildPlanPanelState(
     !!plan.objective.trim() &&
     !!plan.summary.trim() &&
     plan.tasks.every((task) => task.title.trim() && task.description.trim());
+  const resumable =
+    plan.status === "approved"
+      ? plan.tasks.some((task) => task.status !== "completed")
+      : plan.status === "in_progress" &&
+        !plan.tasks.some((task) => task.status === "in_progress") &&
+        plan.tasks.some(
+          (task) => task.status === "blocked" || task.status === "pending",
+        );
   const showAction =
-    (waitsForApproval || plan.status === "draft") &&
+    (waitsForApproval || plan.status === "draft" || resumable) &&
     !isStreaming &&
     !isStarting;
   return {
@@ -102,7 +110,12 @@ export function buildPlanPanelState(
     showAction,
     running:
       isStreaming || plan.tasks.some((task) => task.status === "in_progress"),
-    actionLabel: waitsForApproval ? "Continue" : "Start",
+    actionLabel: waitsForApproval
+      ? "Continue"
+      : plan.status === "in_progress" ||
+          plan.tasks.some((task) => task.status === "blocked")
+        ? "Resume"
+        : "Start",
     actionDisabled: waitsForApproval
       ? isStreaming || isStarting
       : !canStartImplementation,
@@ -164,7 +177,21 @@ export function PlanPanel() {
     !!plan.objective.trim() &&
     !!plan.summary.trim() &&
     plan.tasks.every((task) => task.title.trim() && task.description.trim());
-  const showAction = waitsForApproval || plan.status === "draft";
+  const resumable =
+    plan.status === "approved"
+      ? plan.tasks.some((task) => task.status !== "completed")
+      : plan.status === "in_progress" &&
+        !plan.tasks.some((task) => task.status === "in_progress") &&
+        plan.tasks.some(
+          (task) => task.status === "blocked" || task.status === "pending",
+        );
+  const showAction = waitsForApproval || plan.status === "draft" || resumable;
+  const actionLabel = waitsForApproval
+    ? "Continue"
+    : plan.status === "in_progress" ||
+        plan.tasks.some((task) => task.status === "blocked")
+      ? "Resume"
+      : "Start";
 
   const run = async (start: () => Promise<void>) => {
     setIsStarting(true);
@@ -245,6 +272,15 @@ export function PlanPanel() {
                 {STATUS_LABELS[task.status]}
               </span>
             </div>
+            {task.contextBudget && (
+              <p className="ml-4 mt-0.5 text-2xs text-description" data-testid={`plan-task-context-${task.id}`}>
+                Window {task.contextBudget.contextWindowId?.slice(0, 8) ?? "unknown"}, seed est {task.contextBudget.estimatedTokens.toLocaleString("en")}
+                {task.contextBudget.startPromptTokens !== undefined
+                  ? `, provider prompt ${task.contextBudget.startPromptTokens.toLocaleString("en")} to ${task.contextBudget.endPromptTokens?.toLocaleString("en")}, completion ${(task.contextBudget.completionTokens ?? 0).toLocaleString("en")}`
+                  : ", provider usage pending"}
+                {task.judge ? `, judge ${task.judge.verdict}` : ""}
+              </p>
+            )}
             {task.checkResult?.review && (
               <div className="ml-4 mt-1 flex flex-col items-start gap-1.5">
                 <span className="text-2xs text-description">
@@ -288,7 +324,7 @@ export function PlanPanel() {
             void run(() =>
               waitsForApproval
                 ? dispatch(approveChangedPlan())
-                : dispatch(startPlanImplementation()).unwrap(),
+                : dispatch(startPlanImplementation({ explicitRetry: true })).unwrap(),
             )
           }
           disabled={
@@ -298,7 +334,7 @@ export function PlanPanel() {
           }
           data-testid="start-plan-implementation"
         >
-          {waitsForApproval ? "Continue" : "Start"}
+          {actionLabel}
         </button>
       )}
     </section>

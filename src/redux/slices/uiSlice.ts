@@ -3,6 +3,11 @@ import { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { RuleWithSource, Tool } from "@akho/contracts";
 import { BUILT_IN_GROUP_NAME } from "@akho/contracts/tools/builtIn";
+import type {
+  ToolAccess,
+  ToolMode,
+  ToolModeAccessOverrides,
+} from "@akho/contracts/tools/toolSettings";
 import type { JSX } from "react";
 import {
   MAX_PERMISSION_AUDIT_ENTRIES,
@@ -37,6 +42,7 @@ type UIState = {
   toolSettings: ToolPolicies;
   approvedToolDefinitions: Record<string, string>;
   toolGroupSettings: ToolGroupPolicies;
+  toolModeAccess: ToolModeAccessOverrides;
   ruleSettings: RulePolicies;
   reasoningSettings: ReasoningSettings;
   ttsActive: boolean;
@@ -109,6 +115,7 @@ export const DEFAULT_UI_SLICE: UIState = {
   toolGroupSettings: {
     [BUILT_IN_GROUP_NAME]: "include",
   },
+  toolModeAccess: {},
   ruleSettings: {},
   reasoningSettings: {},
   // Smart preserves prior defaults: reads auto-approve, write/shell ask.
@@ -263,6 +270,17 @@ export const uiSlice = createSlice({
         state.toolGroupSettings[action.payload] = "include";
       }
     },
+    setToolModeAccess: (
+      state,
+      action: PayloadAction<{ mode: ToolMode; access: ToolAccess[] | null }>,
+    ) => {
+      const { mode, access } = action.payload;
+      if (access === null) {
+        delete state.toolModeAccess[mode];
+      } else {
+        state.toolModeAccess[mode] = access;
+      }
+    },
     // Rules
     addRule: (state, action: PayloadAction<RuleWithSource>) => {
       state.ruleSettings[action.payload.name!] = DEFAULT_RULE_SETTING;
@@ -349,6 +367,7 @@ export const {
   clearToolPolicy,
   renameMcpServerToolPolicies,
   toggleToolGroupSetting,
+  setToolModeAccess,
   addTool,
   syncPersistedUi,
   addRule,

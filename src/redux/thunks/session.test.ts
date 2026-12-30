@@ -5,6 +5,7 @@ import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
 import {
   INITIAL_SESSION_STATE,
   newSession,
+  recordContextWindowUsage,
   sessionSlice,
 } from "../slices/sessionSlice";
 import {
@@ -360,5 +361,22 @@ describe("large session IPC chunking", () => {
     expect(new Set(loadRequests.map((r) => r.transferId)).size).toBe(1);
     expect(loadRequests[0].transferId).not.toBe(chunks[0].transferId);
     expect(loaded.history[0].message.content).toHaveLength(9_000_000);
+  });
+});
+
+describe("context window identity", () => {
+  it("new session resets meter and records provider usage on plan task budget", () => {
+    const plan: any = { id: "p1", title: "t", objective: "o", summary: "s", risks: [], testStrategy: [], status: "in_progress", createdAt: 1, updatedAt: 1, currentTaskId: "t1", tasks: [{ id: "t1", title: "a", description: "d", files: [], status: "in_progress", contextBudget: { sessionId: "s2", contextWindowId: "ctx-2", packetChars: 400, estimatedTokens: 700, dependencyResults: 0, sources: { originalRequest: 0, objective: 0, decisions: 0, dependencies: 0, task: 400 } } }] };
+    const dirty: any = { ...INITIAL_SESSION_STATE, id: "s1", contextPercentage: 0.9, contextBreakdown: { totalTokens: 9000 } };
+    const next: any = sessionSlice.reducer(dirty, newSession({ sessionId: "s2", title: "x", workspaceDirectory: "/w", history: [], mode: "agent", plan, contextWindowId: "ctx-2" } as any));
+    expect(next.contextPercentage).toBeUndefined();
+    expect(next.contextBreakdown).toBeUndefined();
+    expect(next.contextWindow).toMatchObject({ id: "ctx-2", sessionId: "s2", planId: "p1", taskId: "t1", seedEstimatedTokens: 700 });
+    const used: any = sessionSlice.reducer(next, recordContextWindowUsage({ sessionId: "s2", contextWindowId: "ctx-2", promptTokens: 650, completionTokens: 50 }));
+    const used2: any = sessionSlice.reducer(used, recordContextWindowUsage({ sessionId: "s2", contextWindowId: "ctx-2", promptTokens: 900, completionTokens: 20 }));
+    expect(used2.contextWindow).toMatchObject({ startPromptTokens: 650, endPromptTokens: 900, promptTokens: 1550, completionTokens: 70, usageSource: "provider" });
+    expect(used2.plan.tasks[0].contextBudget).toMatchObject({ startPromptTokens: 650, endPromptTokens: 900, usageSource: "provider" });
+    const stale: any = sessionSlice.reducer(used2, recordContextWindowUsage({ sessionId: "s1", contextWindowId: "ctx-1", promptTokens: 9999, completionTokens: 1 }));
+    expect(stale.contextWindow.endPromptTokens).toBe(900);
   });
 });

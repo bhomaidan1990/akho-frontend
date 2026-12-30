@@ -87,6 +87,7 @@ test(
     store.dispatch(
       updateConfig({
         ...currentConfig,
+        ui: { ...currentConfig.ui, planSwitchPreference: "never" as const },
         // Tool calls for tools absent from config are denied as unknown;
         // register the real built-in edit tool the mock response calls.
         tools: [serializeTool(editFileTool)],

@@ -67,6 +67,7 @@ describe("Parallel Tool Calls - Actions", () => {
     store.dispatch(
       updateConfig({
         ...currentConfig,
+        ui: { ...currentConfig.ui, planSwitchPreference: "never" as const },
         // Tool calls for tools absent from config are denied as unknown
         // and the mock response re-streams in a loop; register the real
         // built-in definitions the mock response calls.

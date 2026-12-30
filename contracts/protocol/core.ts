@@ -1,3 +1,6 @@
+import type { PermissionMode, PermissionRule } from "../tools/permissions/permissionModes";
+import type { ToolAccess, ToolMode } from "../tools/toolSettings";
+import type { ToolPolicy } from "../tools/terminalSecurity";
 import type { McpErrorRecord, ToolOperation } from "../tools/operations";
 import type {
   BlockType,
@@ -5,7 +8,6 @@ import type {
   DevDataLogEvent,
   ModelRole,
 } from "../config/yaml-schema/browser";
-import type { ToolPolicy } from "../tools/terminalSecurity";
 import type { OrchestrationRuntimeState } from "../subagents/orchestrationRuntime";
 
 import type {
@@ -112,6 +114,18 @@ export interface ListHistoryOptions {
   offset?: number;
   limit?: number;
   workspaceDirectory?: string;
+}
+
+export interface ToolAuthorization {
+  permissionMode: PermissionMode;
+  autonomousOptedIn: boolean;
+  delegateResearchPolicy: ToolPolicy;
+  permissionRules: PermissionRule[];
+  toolModeAccess: Record<ToolMode, readonly ToolAccess[]>;
+  effectiveTools: string[];
+  toolPolicy?: ToolPolicy;
+  toolPolicies?: Record<string, ToolPolicy>;
+  hasPlan?: boolean;
 }
 
 export type ToCoreFromIdeOrWebviewProtocol = {
@@ -361,6 +375,10 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       title: string;
       modelKey?: string;
       messageOptions?: MessageOption;
+      sessionId?: string;
+      mode?: MessageModes;
+      toolAuthorization?: ToolAuthorization;
+      contextWindowId?: string;
     },
     AsyncGenerator<ChatMessage, PromptLog>,
   ];
@@ -372,6 +390,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       modelKey?: string;
       composerText?: string;
       recallText?: string;
+      contextWindowId?: string;
     },
     CompiledMessagesResult,
   ];
@@ -444,6 +463,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       internalOptions?: InternalToolCallOptions;
       mode?: MessageModes;
       modelKey?: string;
+      toolAuthorization?: ToolAuthorization;
     },
     {
       contextItems: ContextItem[];
@@ -453,6 +473,15 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       mcpError?: McpErrorRecord;
       webActivity?: WebActivityMetrics;
     },
+  ];
+  "tools/approve": [
+    {
+      sessionId: string;
+      toolCallId: string;
+      toolName: string;
+      argsFingerprint: string;
+    },
+    { approved: boolean },
   ];
   // Stop path (#432): abort the exact in-flight core tool call.
   // aborted is false when the call already settled or is unknown.

@@ -28,7 +28,7 @@ export const interactiveTerminalTool: Tool = {
       "- interrupt: send Ctrl+C to the foreground process without closing the shell.",
       "- close: terminate the shell process and discard the session.",
       "",
-      "Security: every action requires per-call approval, including in Autonomous mode. Input is audited without recording its contents. Known password and authentication prompts block writes. Do not attempt to answer credential prompts. The shell runs with the application's user privileges and is not sandboxed to the workspace.",
+      "Security: approval follows the selected permission mode and tool policy, Autonomous allowed actions run without approval prompts, disabled policy blocks. Input is audited without recording its contents. Known password and authentication prompts block writes. Do not attempt to answer credential prompts. The shell runs with the application's user privileges and is not sandboxed to the workspace.",
       "",
       "A PTY combines stdout and stderr and does not expose a reliable exit code for each command. Only exit of the top-level shell process is reported. Do not infer command completion from prompts or output. Nested shells, SSH sessions and REPL commands have no independent completion or exit-code detection here. Use structured terminal tools when a command's exit code matters.",
     ].join("\n"),

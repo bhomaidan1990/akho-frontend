@@ -18,11 +18,8 @@ import { executeAutoApprovedToolCalls } from "./executeAutoApprovedToolCalls";
 const resumingSessions = new Set<string>();
 
 function isAutonomousForCurrentSession(state: RootState): boolean {
-  return (
-    state.ui.permissionMode === "autonomous" &&
-    state.ui.autonomousOptInSessionId !== null &&
-    state.ui.autonomousOptInSessionId === state.session.id
-  );
+  // Selecting Autonomous is the opt-in, in every session.
+  return state.ui.permissionMode === "autonomous";
 }
 
 export const resumeAutonomousPendingToolCalls = createAsyncThunk<
@@ -98,6 +95,8 @@ export const resumeAutonomousPendingToolCalls = createAsyncThunk<
             state.config.config.experimental?.modelRoles?.imageDescription,
           ),
           mcpServerStatuses: state.config.config.mcpServerStatuses,
+          toolModeAccess: state.ui.toolModeAccess,
+          hasPlan: Boolean(state.session.plan),
           modelKind: modelKindForModel(
             selectedChatModel,
             state.config.config.experimental?.onlyUseSystemMessageTools,

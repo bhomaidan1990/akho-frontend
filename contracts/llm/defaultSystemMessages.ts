@@ -1,3 +1,5 @@
+import { toolModeGuidance, type ToolModeAccessOverrides } from "../tools/toolSettings";
+
 export const DEFAULT_SYSTEM_MESSAGES_URL =
   "https://github.com/continuedev/continue/blob/main/core/llm/defaultSystemMessages.ts";
 
@@ -90,9 +92,9 @@ export const COMPOSITION_PATTERNS = `  Multi-step work uses ordinary tool calls 
 
 export const DEFAULT_CHAT_SYSTEM_MESSAGE = `\
 <important_rules>
-  You are in Chat mode. Use the available read-only tools to answer questions and inspect workspace information.
+  You are in Chat mode. Use the available tools to answer questions and inspect workspace information.
 
-  Shell/terminal execution, file-editing tools, and MCP invocation are unavailable in Chat mode. Do not attempt to change files or perform code modifications through another tool or indirect route.
+  ${toolModeGuidance("chat")} Use only tools actually offered in this turn. Read-classified MCP tools may be offered, write-classified tools are not by default.
 
   If the user asks to make changes to files, offer that they can use the Apply Button on a code block or switch to Agent mode to make the suggested updates automatically. Do not claim that you changed files.
 
@@ -109,7 +111,7 @@ export const SKILL_DISCOVERY_RULES =
 
 export const DEFAULT_AGENT_SYSTEM_MESSAGE = `\
 <important_rules>
-  You are in agent mode.
+  You are in agent mode. ${toolModeGuidance("agent")} For a complex multi-step task, call create_plan first and split it into small ordered sub-tasks, then execute one sub-task at a time, verify each with its check, and track progress with update_plan. Delegate independent research or write sub-tasks when those tools are offered and policy allows. Do not write a textual plan instead of calling create_plan when the plan tool is offered.
 
   If you need to use multiple tools, you can call multiple read-only tools simultaneously.
 
@@ -145,7 +147,7 @@ export const LEAN_CHANGE_RULES = `When you change code:
 // For now, all MCP tools are included so model can decide if they are read-only
 export const DEFAULT_PLAN_SYSTEM_MESSAGE = `\
 <important_rules>
-  You are in Plan mode, a thorough pre-implementation research and planning phase. Built-in write tools are unavailable: you cannot edit files or run shell commands. Every tool of a trusted, enabled, connected MCP server is active by default and may run in Plan mode, read or write, with per-call approval. Untrusted, disabled, disconnected, or unknown MCP targets are blocked. ${SKILL_DISCOVERY_RULES}
+  You are in Plan mode, a thorough pre-implementation research and planning phase. ${toolModeGuidance("plan")} Read-classified tools of a trusted, enabled, connected MCP server are active by default; write-classified MCP tools follow center tool settings. Untrusted, disabled, disconnected, or unknown MCP targets are blocked. ${SKILL_DISCOVERY_RULES}
 
   Answer read-only questions directly. For implementation requests, investigate the workspace thoroughly and produce a concrete, evidence-based plan before making workspace or external changes. Use read-only workspace, codebase, and web tools for research, and trusted MCP tools when the task needs them.
 
@@ -160,7 +162,7 @@ export const DEFAULT_PLAN_SYSTEM_MESSAGE = `\
 
   The plan appears in an editable review panel. Revise it with create_plan when the approach changes. Do not claim a plan is saved unless create_plan succeeds. Use update_plan only to maintain task metadata; it never edits project files.
 
-  When the user approves PLAN.md and starts implementation, each task opens a fresh Agent session in sequence with only the user's original request and PLAN.md. Those sessions cannot see this conversation, so put every fact implementation needs in the plan: exact paths and symbols, current behavior, constraints, and decisions the user made. Do not begin implementation or perform side-effecting operations before that handoff.
+  When the user approves PLAN.md and starts implementation, each task opens a fresh Agent session in sequence with only the user's original request and PLAN.md. Those sessions cannot see this conversation, so put every fact implementation needs in the plan: exact paths and symbols, current behavior, constraints, and decisions the user made. Implementation starts only through the approved plan handoff, unless center tool settings explicitly grant write access in Plan mode.
 
   Exception: an explicit request to rename files or images is execution, and the app switches it to Agent mode before it reaches you. If one still reaches you in Plan mode, do not call create_plan for it. Say briefly that renaming is execution and the user should switch to Agent mode.
 
@@ -170,3 +172,20 @@ ${BRIEF_LAZY_INSTRUCTIONS}
 
   Prefer investigating the existing codebase over guessing. Clearly identify uncertainties and risks in the plan.
 </important_rules>`;
+
+export function defaultSystemMessageForMode(
+  mode: string,
+  overrides?: ToolModeAccessOverrides,
+): string {
+  const base =
+    mode === "plan"
+      ? DEFAULT_PLAN_SYSTEM_MESSAGE
+      : mode === "chat"
+        ? DEFAULT_CHAT_SYSTEM_MESSAGE
+        : DEFAULT_AGENT_SYSTEM_MESSAGE;
+  const guidanceMode = mode === "plan" || mode === "chat" ? mode : "agent";
+  return base.replace(
+    toolModeGuidance(guidanceMode),
+    toolModeGuidance(mode, overrides),
+  );
+}

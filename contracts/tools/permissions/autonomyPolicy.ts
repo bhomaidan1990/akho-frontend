@@ -6,7 +6,7 @@ import { outcomeForPolicy, sanitizePermissionMode } from "./permissionModes";
 
 export interface AutonomySettings {
   mode: PermissionMode;
-  /** True only after explicit opt-in for the current session. */
+  /** Derived from the selected permission mode: selecting Autonomous is the opt-in. */
   autonomousOptedIn: boolean;
 }
 
@@ -27,13 +27,15 @@ export function resolveAutonomySettings(
   if (!settings) {
     return { ...FAIL_CLOSED_AUTONOMY_SETTINGS };
   }
+  const mode =
+    settings.mode === undefined
+      ? "manual"
+      : sanitizePermissionMode(settings.mode);
   return {
-    // Present-but-invalid mode -> Manual (see sanitizePermissionMode); a missing mode in an otherwise-present settin
-    mode:
-      settings.mode === undefined
-        ? "manual"
-        : sanitizePermissionMode(settings.mode),
-    autonomousOptedIn: settings.autonomousOptedIn === true,
+    mode,
+    // Selecting Autonomous is the opt-in. A stale per-session flag
+    // must not reintroduce approval prompts in a new session.
+    autonomousOptedIn: mode === "autonomous",
   };
 }
 

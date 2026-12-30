@@ -14,6 +14,10 @@ import {
   ContinueError,
   ContinueErrorReason,
 } from "@akho/contracts/util/errors";
+import {
+  argsFingerprint,
+  resolveToolAuthorization,
+} from "@akho/contracts/tools/permissions/permissionModes";
 
 import { callClientTool } from "../../util/clientTools/callClientTool";
 import {
@@ -502,15 +506,50 @@ export const callToolById = pinnedThunk(
         await dispatch(autosaveCurrentSession());
         if (wasStopped()) return { streamResponse: false };
       }
+      if (!isAutoApproved) {
+        let approvalArgs: Record<string, unknown> = {};
+        try {
+          const parsed = JSON.parse(
+            toolCallState.toolCall.function.arguments || "{}",
+          );
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            approvalArgs = parsed;
+          }
+        } catch {}
+        await extra.ideMessenger.request("tools/approve", {
+          sessionId: state.session.id,
+          toolCallId: toolCallState.toolCall.id,
+          toolName: name,
+          argsFingerprint: argsFingerprint(approvalArgs),
+        });
+        if (wasStopped()) return { streamResponse: false };
+      }
       const result = await extra.ideMessenger.request("tools/call", {
         toolCall: toolCallState.toolCall,
         ...(toolCallState.internalOptions
           ? { internalOptions: toolCallState.internalOptions }
           : {}),
         sessionId: state.session.id,
-        autonomousOptedIn:
-          state.ui.permissionMode === "autonomous" &&
-          state.ui.autonomousOptInSessionId === state.session.id,
+        mode: state.session.mode,
+        toolAuthorization: resolveToolAuthorization({
+          sessionId: state.session.id,
+          permissionMode: state.ui.permissionMode,
+          autonomousOptInSessionId: state.ui.autonomousOptInSessionId,
+          toolSettings: state.ui.toolSettings,
+          permissionRules: state.ui.permissionRules,
+          toolModeAccess: state.ui.toolModeAccess,
+          requestTools: (state.config.config.tools ?? []).filter(
+            (tool) =>
+              tool.function.name === name ||
+              tool.function.name === BuiltInToolNames.DelegateResearch ||
+              (name === BuiltInToolNames.CallMcpTool &&
+                tool.uri ===
+                  `mcp://${encodeURIComponent(String(toolCallState.parsedArgs?.server_id ?? ""))}/${encodeURIComponent(String(toolCallState.parsedArgs?.tool_name ?? ""))}`),
+          ),
+          toolName: name,
+          hasPlan: Boolean(state.session.plan),
+        }),
+        autonomousOptedIn: state.ui.permissionMode === "autonomous",
         mcpSessionRecoveryApproved:
           toolCallState.mcpSessionRecoveryApproved === true,
         mcpSessionRecoveryApprovalBinding:

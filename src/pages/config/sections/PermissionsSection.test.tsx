@@ -6,7 +6,7 @@ import { renderWithProviders } from "../../../util/test/render";
 import { PermissionsSection } from "./PermissionsSection";
 
 describe("PermissionsSection", () => {
-  it("selecting Autonomous opts in this session, revoke returns to Smart", async () => {
+  it("selecting Autonomous opts in, revoke returns to Smart", async () => {
     const { user, store } = await renderWithProviders(<PermissionsSection />);
     await user.tab();
     expect(screen.getByRole("radio", { name: "Smart" })).toHaveFocus();
@@ -17,7 +17,7 @@ describe("PermissionsSection", () => {
     );
     expect(screen.getByText(/Autonomous is active/)).toBeVisible();
     await user.click(
-      screen.getByRole("button", { name: "Revoke session access" }),
+      screen.getByRole("button", { name: "Revoke Autonomous access" }),
     );
     expect(store.getState().ui.autonomousOptInSessionId).toBeNull();
     expect(store.getState().ui.permissionMode).toBe("smart");

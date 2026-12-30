@@ -227,7 +227,7 @@ export function capWorkerResult(input: WorkerResult): WorkerResult {
     JSON.stringify(result).length > RESULT_CAPS.resultChars &&
     result.findings.length > 0
   ) {
-    result.findings.pop();
+    if (!trimOneFinding(result)) break;
     truncated = true;
   }
   while (
@@ -243,23 +243,62 @@ export function capWorkerResult(input: WorkerResult): WorkerResult {
   return result;
 }
 
+function hasVerifiedEvidence(finding: WorkerFinding): boolean {
+  return finding.evidence.some((evidence) => evidence.verified === true);
+}
+
+/**
+ * Remove one finding for budget trimming, preserving evidence: findings
+ * without verified evidence go first, and the last verified finding is
+ * never removed, so a trimmed result still carries its proof location.
+ */
+function trimOneFinding(result: WorkerResult): boolean {
+  let index = -1;
+  for (let i = result.findings.length - 1; i >= 0; i--) {
+    if (!hasVerifiedEvidence(result.findings[i])) {
+      index = i;
+      break;
+    }
+  }
+  if (index === -1 && result.findings.length > 1) {
+    index = result.findings.length - 1;
+  }
+  if (index === -1) return false;
+  result.findings.splice(index, 1);
+  return true;
+}
+
 /** Cap the combined payload returned to the parent, visibly. */
 export function capTotalResults(results: WorkerResult[]): WorkerResult[] {
   const capped = results.map(capWorkerResult);
-  let total = capped.reduce(
-    (sum, result) => sum + JSON.stringify(result).length,
-    0,
-  );
-  for (
-    let i = capped.length - 1;
-    i >= 0 && total > RESULT_CAPS.totalResultChars;
-    i--
-  ) {
-    const result = capped[i];
-    while (total > RESULT_CAPS.totalResultChars && result.findings.length > 0) {
-      const removed = result.findings.pop();
-      total -= JSON.stringify(removed).length;
-      result.truncated = true;
+  const size = (result: WorkerResult) => JSON.stringify(result).length;
+  let total = capped.reduce((sum, result) => sum + size(result), 0);
+  // Fair allocation: always trim the currently largest result, so one
+  // task cannot keep its full budget while a later task loses every
+  // finding to the shared cap.
+  while (total > RESULT_CAPS.totalResultChars) {
+    const candidates = capped
+      .filter((result) => result.findings.length > 0)
+      .sort((a, b) => size(b) - size(a));
+    let trimmed = false;
+    for (const result of candidates) {
+      const before = size(result);
+      if (trimOneFinding(result)) {
+        result.truncated = true;
+        total -= before - size(result);
+        trimmed = true;
+        break;
+      }
+    }
+    if (!trimmed) {
+      const withFiles = capped
+        .filter((result) => result.filesRead.length > 0)
+        .sort((a, b) => size(b) - size(a))[0];
+      if (!withFiles) break;
+      const before = size(withFiles);
+      withFiles.filesRead.pop();
+      withFiles.truncated = true;
+      total -= before - size(withFiles);
     }
   }
   return capped;

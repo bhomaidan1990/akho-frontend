@@ -1139,6 +1139,7 @@ describe("streamResponseThunk - tool calls", () => {
         expect.anything(),
         tools,
         "what is in my open file?",
+        {},
       );
       if (loaded) {
         expect(names).toEqual(["ls", "read_currently_open_file"]);
@@ -1478,7 +1479,9 @@ describe("streamResponseThunk - tool calls", () => {
       },
     });
 
-    expect(requestSpy).toHaveBeenCalledWith("tools/call", {
+    expect(requestSpy).toHaveBeenCalledWith(
+      "tools/call",
+      expect.objectContaining({
       modelKey: "Claude 3.5 Sonnet",
       toolCall: {
         id: "tool-call-1",
@@ -1489,9 +1492,16 @@ describe("streamResponseThunk - tool calls", () => {
         },
       },
       sessionId: "session-123",
-      autonomousOptedIn: false,
-      mcpSessionRecoveryApproved: false,
-    });
+        autonomousOptedIn: false,
+        mcpSessionRecoveryApproved: false,
+        mode: "agent",
+        toolAuthorization: expect.objectContaining({
+          toolModeAccess: expect.objectContaining({
+            plan: ["read", "artifact"],
+          }),
+        }),
+      }),
+    );
 
     // Verify that multiple compilation calls were made (due to tool call continuation)
     const compileCallsCount = requestSpy.mock.calls.filter(
@@ -2069,7 +2079,7 @@ describe("streamResponseThunk - tool calls", () => {
       {
         modelKey: "Claude 3.5 Sonnet",
         completionOptions: { tools: [grepTool] },
-        messageOptions: { precompiled: true },
+        messageOptions: { precompiled: true, contextPlanId: undefined },
         messages: [
           {
             role: "user",
@@ -2077,6 +2087,23 @@ describe("streamResponseThunk - tool calls", () => {
           },
         ],
         title: "Claude 3.5 Sonnet",
+        sessionId: "session-123",
+        mode: "agent",
+        toolAuthorization: {
+          permissionMode: "smart",
+          autonomousOptedIn: false,
+          delegateResearchPolicy: "allowedWithPermission",
+          permissionRules: [],
+          toolPolicies: { grep_search: "allowedWithPermission" },
+          toolModeAccess: {
+            chat: ["read"],
+            plan: ["read", "artifact"],
+            agent: ["read", "write"],
+            background: ["read", "write"],
+          },
+          effectiveTools: ["grep_search"],
+          hasPlan: false,
+        },
       },
       expect.any(AbortSignal),
     );
@@ -2907,7 +2934,9 @@ describe("streamResponseThunk - tool calls", () => {
     ]);
 
     // Verify IDE messenger calls for tool execution
-    expect(requestSpy).toHaveBeenCalledWith("tools/call", {
+    expect(requestSpy).toHaveBeenCalledWith(
+      "tools/call",
+      expect.objectContaining({
       modelKey: "Claude 3.5 Sonnet",
       toolCall: {
         id: "tool-approval-flow-1",
@@ -2918,9 +2947,16 @@ describe("streamResponseThunk - tool calls", () => {
         },
       },
       sessionId: "session-123",
-      autonomousOptedIn: false,
-      mcpSessionRecoveryApproved: false,
-    });
+        autonomousOptedIn: false,
+        mcpSessionRecoveryApproved: false,
+        mode: "agent",
+        toolAuthorization: expect.objectContaining({
+          toolModeAccess: expect.objectContaining({
+            plan: ["read", "artifact"],
+          }),
+        }),
+      }),
+    );
 
     // Verify second streaming call was made for continuation
     expect(streamCallCount).toBe(2);

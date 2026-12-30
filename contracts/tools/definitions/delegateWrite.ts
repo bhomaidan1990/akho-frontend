@@ -11,7 +11,7 @@ export const delegateWriteTool: Tool = {
   function: {
     name: BuiltInToolNames.DelegateWrite,
     description:
-      'Call with exactly this shape: {"tasks":[{"title":"...","prompt":"...","paths":["src/file.ts"]}]} for one write worker. Selected paths are structured claimed paths: the backend validates them and blocks worker edits outside the claim, prompt text alone is not the enforcement, or {"plan":{...}} with a validated decomposition plan containing kind write subtasks for an approved sequential write plan. A write plan is presented to the user with sequence, model, origin, budgets and cost, and needs separate approvals before any worker starts; execution approval never approves Apply. Launch exactly one write worker at a time in an isolated git worktree to make a small, well-specified code change. The main tree stays untouched. The worker returns a typed result and a diff that the user reviews and explicitly applies or rejects in the worker row. Use for one bounded edit task with exact files and acceptance criteria. The worker cannot use terminal, MCP, browser, or delegate further, and cannot commit or push. Running repository tests executes code with host permissions and is blocked unless the user explicitly enables it in Settings.',
+      'Call with exactly this shape: {"tasks":[{"title":"...","prompt":"...","paths":["src/file.ts"]}]}. One task runs one isolated write worker. Selected paths are structured claimed paths: the backend validates them, rejects unsafe or overlapping claims, and blocks worker edits outside the claim, prompt text alone is not the enforcement. When async research, run tracking, and parallel writers are enabled in Settings, 2 to 3 independent tasks run as a parallel fleet batch with exclusive claimed paths. Without that setting, send exactly one task. Or call with {"plan":{...}} with a validated decomposition plan containing kind write subtasks for an approved sequential write plan, presented with sequence, model, origin, budgets and cost, needing separate approvals before any worker starts; execution approval never approves Apply. The main tree stays untouched. Each worker returns a typed result and a diff that the user reviews and explicitly applies or rejects in the worker row. Judge each worker result against its acceptance criteria before applying, and steer a failed task with one concrete correction in a new call. Workers cannot use terminal, MCP, browser, or delegate further, and cannot commit or push. Running repository tests executes code with host permissions and is blocked unless the user explicitly enables it in Settings.',
     parameters: {
       type: "object",
       properties: {
@@ -33,8 +33,9 @@ export const delegateWriteTool: Tool = {
         tasks: {
           type: "array",
           minItems: 1,
-          maxItems: 1,
-          description: "Exactly one write task.",
+          maxItems: 3,
+          description:
+            "One write task, or 2 to 3 independent fleet tasks with exclusive claimed paths when parallel writers are enabled.",
           items: {
             type: "object",
             required: ["title", "prompt"],
@@ -55,7 +56,7 @@ export const delegateWriteTool: Tool = {
   },
   defaultToolPolicy: "allowedWithoutPermission",
   systemMessageDescription: {
-    prefix: `To delegate one isolated write task, call ${BuiltInToolNames.DelegateWrite} with exactly one task. For example:`,
+    prefix: `To delegate isolated write work, call ${BuiltInToolNames.DelegateWrite} with one task, or parallel fleet tasks with exclusive claimed paths when parallel writers are enabled. For example:`,
     exampleArgs: [
       [
         "tasks",

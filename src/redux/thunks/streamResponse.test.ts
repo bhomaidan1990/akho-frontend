@@ -8,6 +8,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
 import {
+  resolveToolAuthorization,
   resolveWebSearchQuery,
   streamNormalInput,
   WEB_SEARCH_GROUNDING_INSTRUCTION,
@@ -111,6 +112,41 @@ beforeEach(() => {
   mockGetBaseSystemMessage.mockReturnValue("You are a helpful assistant.");
 });
 
+
+describe("sender tool authorization contract", () => {
+  it("resolves mode access and effective tools from central settings", () => {
+    const auth = resolveToolAuthorization({
+      sessionId: "s1",
+      permissionMode: "autonomous",
+      autonomousOptInSessionId: "s1",
+      toolSettings: { delegate_research: "disabled" },
+      permissionRules: [
+        { id: "1", toolName: "delegate_research", decision: "deny", createdAt: 1 },
+        { id: "2", toolName: "read_file", decision: "allow", createdAt: 1 },
+      ],
+      toolModeAccess: { chat: ["read", "write"] },
+      requestTools: [{ function: { name: "read_file" } }] as any,
+    });
+    expect(auth.permissionMode).toBe("autonomous");
+    expect(auth.autonomousOptedIn).toBe(true);
+    expect(auth.delegateResearchPolicy).toBe("disabled");
+    expect(auth.permissionRules.map((r: any) => r.id)).toEqual(["1", "2"]);
+    expect(auth.toolPolicies).toEqual({ delegate_research: "disabled" });
+    expect(auth.toolModeAccess.chat).toEqual(["read", "write"]);
+    expect(auth.toolModeAccess.plan).toEqual(["read", "artifact"]);
+    expect(auth.effectiveTools).toEqual(["read_file"]);
+  });
+  it("selected Autonomous mode opts in every session", () => {
+    const auth = resolveToolAuthorization({
+      sessionId: "s1", permissionMode: "autonomous", autonomousOptInSessionId: "other",
+      toolSettings: {}, permissionRules: [], toolModeAccess: {}, requestTools: [],
+    });
+    expect(auth.autonomousOptedIn).toBe(true);
+    expect(auth.delegateResearchPolicy).toBe("allowedWithPermission");
+    expect(auth.toolModeAccess.chat).toEqual(["read"]);
+  });
+});
+
 describe("streamResponseThunk", () => {
   it("marks only plain composer submissions for memory capture", async () => {
     for (const [enabled, fromComposer, attachment, capture] of [
@@ -193,6 +229,21 @@ describe("streamResponseThunk", () => {
     expect(
       (store.getState() as RootState).session.userNotice?.message,
     ).toContain("dependency depth 1");
+  });
+
+  it("routes assessment failure to Plan instead of textual Agent planning", async () => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "agent";
+    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "ask", suggestPlan: true };
+    const store = createMockStore(state);
+    store.mockIdeMessenger.responses["llm/complete"] = "not json";
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    await store.dispatch(streamResponseThunk({ editorState: mockEditorState, modifiers: mockModifiers }) as any);
+    expect((store.getState() as RootState).session.mode).toBe("plan");
+    expect(stream.mock.calls[0][0].mode).toBe("plan");
+    expect(stream.mock.calls[0][0].sessionId).toBe(state.session.id);
+    expect(stream.mock.calls[0][0].toolAuthorization?.effectiveTools).toBeDefined();
+    expect((store.getState() as RootState).session.userNotice?.message).toContain("routed to Plan");
   });
 
   it.each([
@@ -854,7 +905,7 @@ describe("streamResponseThunk", () => {
       {
         modelKey: "Claude 3.5 Sonnet",
         completionOptions: {},
-        messageOptions: { precompiled: true },
+        messageOptions: { precompiled: true, contextPlanId: undefined },
         messages: [
           {
             role: "user",
@@ -862,6 +913,23 @@ describe("streamResponseThunk", () => {
           },
         ],
         title: "Claude 3.5 Sonnet",
+        sessionId: "session-123",
+        mode: "agent",
+        toolAuthorization: {
+          permissionMode: "smart",
+          autonomousOptedIn: false,
+          delegateResearchPolicy: "allowedWithPermission",
+          permissionRules: [],
+          toolPolicies: {},
+          toolModeAccess: {
+            chat: ["read"],
+            plan: ["read", "artifact"],
+            agent: ["read", "write"],
+            background: ["read", "write"],
+          },
+          effectiveTools: [],
+          hasPlan: false,
+        },
       },
       expect.any(AbortSignal),
     );
@@ -1214,20 +1282,30 @@ describe("streamResponseThunk", () => {
       options: { tools: [grepTool] },
     });
 
-    expect(requestSpy).toHaveBeenCalledWith("tools/call", {
-      modelKey: "Claude 3.5 Sonnet",
-      toolCall: {
-        id: "tool-call-1",
-        type: "function",
-        function: {
-          name: grepName,
-          arguments: JSON.stringify({ query: "test function" }),
+    expect(requestSpy).toHaveBeenCalledWith(
+      "tools/call",
+      expect.objectContaining({
+        modelKey: "Claude 3.5 Sonnet",
+        toolCall: {
+          id: "tool-call-1",
+          type: "function",
+          function: {
+            name: grepName,
+            arguments: JSON.stringify({ query: "test function" }),
+          },
         },
-      },
-      sessionId: "session-123",
-      autonomousOptedIn: false,
-      mcpSessionRecoveryApproved: false,
-    });
+        sessionId: "session-123",
+        mode: "agent",
+        autonomousOptedIn: false,
+        mcpSessionRecoveryApproved: false,
+        toolAuthorization: expect.objectContaining({
+          toolModeAccess: expect.objectContaining({
+            plan: ["read", "artifact"],
+          }),
+          hasPlan: false,
+        }),
+      }),
+    );
 
     // Verify that multiple compilation calls were made (due to tool call continuation)
     expect(requestSpy).toHaveBeenCalledWith(
@@ -1728,7 +1806,7 @@ describe("streamResponseThunk", () => {
       {
         modelKey: "Claude 3.5 Sonnet",
         completionOptions: {},
-        messageOptions: { precompiled: true },
+        messageOptions: { precompiled: true, contextPlanId: undefined },
         messages: [
           {
             role: "user",
@@ -1736,6 +1814,23 @@ describe("streamResponseThunk", () => {
           },
         ],
         title: "Claude 3.5 Sonnet",
+        sessionId: "session-123",
+        mode: "agent",
+        toolAuthorization: {
+          permissionMode: "smart",
+          autonomousOptedIn: false,
+          delegateResearchPolicy: "allowedWithPermission",
+          permissionRules: [],
+          toolPolicies: {},
+          toolModeAccess: {
+            chat: ["read"],
+            plan: ["read", "artifact"],
+            agent: ["read", "write"],
+            background: ["read", "write"],
+          },
+          effectiveTools: [],
+          hasPlan: false,
+        },
       },
       expect.any(AbortSignal),
     );

@@ -143,10 +143,17 @@ export function assessmentPrompt(promptText: string): string {
 export class PlanDecisionGate {
   private pending = new Map<string, (decision: "plan" | "agent") => void>();
   private settled = new Set<string>();
-  wait(turnId: string, timeoutMs: number): Promise<"plan" | "agent"> {
-    if (this.settled.has(turnId)) return Promise.resolve("agent");
+  wait(
+    turnId: string,
+    timeoutMs: number,
+    timeoutDecision: "plan" | "agent" = "plan",
+  ): Promise<"plan" | "agent"> {
+    if (this.settled.has(turnId)) return Promise.resolve(timeoutDecision);
     return new Promise((resolve) => {
-      const timer = setTimeout(() => this.resolve(turnId, "agent"), timeoutMs);
+      const timer = setTimeout(
+        () => this.resolve(turnId, timeoutDecision),
+        timeoutMs,
+      );
       this.pending.set(turnId, (decision) => {
         clearTimeout(timer);
         resolve(decision);

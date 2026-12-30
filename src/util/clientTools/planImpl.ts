@@ -7,6 +7,7 @@ import {
 } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { WRITE_CAPABILITIES } from "@akho/contracts/subagents/decompositionPlan";
+import { isToolAvailableInMode } from "@akho/contracts/tools/toolSettings";
 import { v4 as uuidv4 } from "uuid";
 import { selectActiveTools } from "../../redux/selectors/selectActiveTools";
 import { setPlan } from "../../redux/slices/sessionSlice";
@@ -333,7 +334,10 @@ async function rejectUnknownNames(
   const { toolSettings, toolGroupSettings } = state.ui;
   const known = new Set(
     [
-      ...selectActiveTools(state),
+      ...selectActiveTools({
+        ...state,
+        session: { ...state.session, mode: "agent", plan: state.session.plan ?? ({} as any) },
+      } as any),
       ...state.config.config.tools.filter(
         (tool) =>
           tool.uri?.startsWith("mcp://") &&
@@ -353,6 +357,7 @@ async function rejectUnknownNames(
   }
   for (const [index, skillName] of skills.entries()) {
     const result = await ideMessenger.request("tools/call", {
+      sessionId: state.session.id,
       toolCall: {
         id: `${toolCallId}-skill-${index}`,
         type: "function",
@@ -368,17 +373,28 @@ async function rejectUnknownNames(
   }
 }
 
+function assertToolAvailable(name: string, extras: ClientToolExtras): void {
+  const state = extras.getState() as any;
+  const available = isToolAvailableInMode(
+    { function: { name } },
+    state.session.mode,
+    state.ui?.toolModeAccess,
+    { hasPlan: true },
+  );
+  if (!available) {
+    throw new Error(
+      `${name} is unavailable in ${state.session.mode} mode by center tool settings. Change center tool settings or switch mode.`,
+    );
+  }
+}
+
 export const createPlanImpl: ClientToolImpl = async (
   args,
   toolCallId,
   extras,
 ): Promise<ClientToolOutput> => {
+  assertToolAvailable(BuiltInToolNames.CreatePlan, extras);
   const session = extras.getState().session;
-  if (session.mode !== "plan") {
-    throw new Error(
-      "create_plan is only available in Plan mode. In Act mode, execute the current task with tools and mark it with update_plan.",
-    );
-  }
   const plan: PlanDocument = {
     ...buildPlanDocument(args),
     planningSessionId: session.id,
@@ -386,7 +402,7 @@ export const createPlanImpl: ClientToolImpl = async (
     // present, so every fresh task packet carries its constraints.
     originalRequest: originalRequestFromHistory(
       session.history,
-      session.mode === "plan",
+      true,
     ),
   };
   const { id } = session;
@@ -442,6 +458,7 @@ export const updatePlanImpl: ClientToolImpl = async (
   toolCallId,
   extras,
 ): Promise<ClientToolOutput> => {
+  assertToolAvailable(BuiltInToolNames.UpdatePlan, extras);
   const currentPlan = extras.getState().session.plan;
   if (!currentPlan) {
     throw new Error(

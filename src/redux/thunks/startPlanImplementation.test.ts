@@ -43,6 +43,9 @@ import {
   formatTaskForImplementation,
   formatValidationForImplementation,
   measurePlanTaskContext,
+  parsePlanJudgeVerdict,
+  planJudgePrompt,
+  planTaskResumeAction,
   readyResearchBatch,
   startPlanImplementation,
 } from "./startPlanImplementation";
@@ -182,7 +185,7 @@ function setup(
     };
   }
   const request = vi.spyOn(messenger, "request");
-  const start = () => store.dispatch(startPlanImplementation()).unwrap();
+  const start = () => store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap();
   const session = () => (store.getState() as typeof state).session;
   const chatModel = () =>
     (store.getState() as typeof state).config.config.selectedModelByRole.chat;
@@ -242,6 +245,54 @@ describe("Plan research dispatch", () => {
     ).toEqual(["task-1", "task-2", "task-3"]);
   });
 
+  it("selects a dependency-aware frontier across completed and unready gaps, stopping at an unfinished non-research barrier", () => {
+    const task = (id: string, overrides: Partial<PlanTask> = {}): PlanTask => ({
+      id,
+      title: id,
+      description: id,
+      files: [],
+      status: "pending",
+      execution: "research",
+      ...overrides,
+    });
+    const frontierPlan: PlanDocument = {
+      ...researchPlan,
+      tasks: [
+        task("done", { status: "completed" }),
+        task("ready-1"),
+        task("waiting", { dependencies: ["ready-1"] }),
+        task("ready-2", { dependencies: ["done"] }),
+        task("ready-2"),
+        task("missing-dep", { dependencies: ["nope"] }),
+        task("ready-3", { status: "blocked" }),
+        task("barrier", { execution: "write" }),
+        task("after-barrier"),
+      ],
+    };
+
+    expect(
+      readyResearchBatch(frontierPlan, 0, 8).map((entry) => entry.id),
+    ).toEqual(["ready-1", "ready-2", "ready-3"]);
+    expect(
+      readyResearchBatch(frontierPlan, 0, 2).map((entry) => entry.id),
+    ).toEqual(["ready-1", "ready-2"]);
+    expect(readyResearchBatch(frontierPlan, 0, 0)).toEqual([]);
+    const afterBarrierDone: PlanDocument = {
+      ...frontierPlan,
+      tasks: frontierPlan.tasks.map((entry) =>
+        entry.id === "barrier" || entry.id === "ready-1"
+          ? { ...entry, status: "completed" as const }
+          : entry,
+      ),
+    };
+    expect(
+      readyResearchBatch(afterBarrierDone, 0, 8).map((entry) => entry.id),
+    ).toEqual(["waiting", "ready-2", "ready-3"]);
+    expect(
+      readyResearchBatch(afterBarrierDone, 7, 8).map((entry) => entry.id),
+    ).toEqual(["after-barrier"]);
+  });
+
   it("builds a validated read-only decomposition for multiple independent research tasks", () => {
     const args = buildResearchDispatchArguments(
       researchPlan,
@@ -265,6 +316,7 @@ describe("Plan research dispatch", () => {
       researchPlan.tasks[0],
       0,
     );
+    expect(firstPrompt).toContain("Blockers are only for work that cannot be completed");
     expect(firstPrompt.length).toBeLessThanOrEqual(
       DECOMPOSITION_CAPS.maxTaskContextChars,
     );
@@ -341,6 +393,23 @@ describe("Plan research dispatch", () => {
     expect(() =>
       buildResearchDispatchArguments(researchPlan, [oversizedTask]),
     ).toThrow(/acceptance criteria/);
+  });
+
+  it("dispatches research tasks whose description exceeds the objective cap", () => {
+    const longTask: PlanTask = {
+      ...researchPlan.tasks[0],
+      description: "Trace every worker state to the user. ".repeat(60),
+    };
+    const args = buildResearchDispatchArguments(researchPlan, [
+      longTask,
+      researchPlan.tasks[1],
+    ]) as any;
+    expect(args.plan.subtasks[0].objective.length).toBeLessThanOrEqual(
+      DECOMPOSITION_CAPS.objectiveChars,
+    );
+    expect(args.plan.subtasks[0].context).toContain(
+      "Trace every worker state to the user.",
+    );
   });
 
   it("uses the direct Phase A task shape for a single research task", () => {
@@ -595,6 +664,26 @@ describe("Plan research dispatch", () => {
     ).toBe(true);
     expect(partial.get("task-2")?.status).toBe("blocked");
     expect(partial.get("task-2")?.result).toContain("independently verified");
+  });
+
+  it("accepts a truncated result when checks PASS and verified evidence locations remain", () => {
+    const worker = (workerId: string, verified: boolean) => ({
+      workerId, status: "completed", title: workerId, modelTitle: "Model", modelLocation: "Local",
+      elapsedMs: 1, tokensUsed: 1, contextTokens: 1, toolsAllowed: [], toolsCalled: [], validationFailures: 0,
+      verificationOutcome: "PASS",
+      result: { schemaVersion: 1, status: "completed", summary: "Verified findings, extra detail omitted.", truncated: true,
+        findings: [{ claim: "Claim", evidence: [{ path: "src/settings.ts", line: 42, observation: "Verified.", verified }] }],
+        filesRead: ["src/settings.ts"], blockers: [] },
+    });
+    const mapped = mapPlanResearchWorkerResults([researchPlan.tasks[0]], {
+      runId: "run-truncated", createdAt: 1, verificationOutcome: "PASS", workers: [worker("task-1", true)],
+    } as any);
+    expect(mapped.get("task-1")?.status).toBe("completed");
+    expect(mapped.get("task-1")?.result).toContain("omitted by the shared result budget");
+    const incomplete = mapPlanResearchWorkerResults([researchPlan.tasks[0]], {
+      runId: "run-truncated-incomplete", createdAt: 1, verificationOutcome: "PASS", workers: [worker("task-1", false)],
+    } as any);
+    expect(incomplete.get("task-1")?.status).toBe("blocked");
   });
 
   it("does not accept completed claims without verified evidence or after run verification blocks", () => {
@@ -1005,6 +1094,75 @@ describe("startPlanImplementation", () => {
     // Direct dispatch uses no model turn; only Plan validation runs.
     // There is no parent-model continuation after the worker result.
     expect(modelTurns).toBe(1);
+  });
+
+  it("dispatches the ready frontier around an unready research task, then revisits it without duplicates", async () => {
+    const { config, messenger, session, start, store } = setup(
+      undefined,
+      false,
+    );
+    const research = (id: string, dependencies?: string[]): PlanTask => ({
+      id,
+      title: `Research ${id}`,
+      description: `Research ${id}`,
+      files: ["src/settings.ts"],
+      status: "pending",
+      execution: "research",
+      dependencies,
+    });
+    const tasks = [
+      research("task-1"),
+      research("task-2", ["task-1"]),
+      research("task-3"),
+      research("task-4"),
+    ];
+    enableResearchWorkers(config, store);
+    store.dispatch(setPlan({ ...plan, tasks }));
+    messenger.llmStreamChat = async function* () {
+      const current = session();
+      if (
+        current.plan &&
+        !current.plan.currentTaskId &&
+        current.plan.tasks.every((task) => task.status === "completed")
+      ) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: "Plan dispatch turn" }] as any;
+      return undefined;
+    };
+    const dispatched: string[][] = [];
+    messenger.responseHandlers["tools/call"] = async (data) => {
+      const args = JSON.parse(data.toolCall.function.arguments);
+      const ids: string[] = args.plan
+        ? args.plan.subtasks.map((task: any) => task.id)
+        : args.tasks.map((task: any) => task.workerId);
+      dispatched.push(ids);
+      return {
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Settled worker snapshot",
+            content: JSON.stringify({
+              runId: `run-${dispatched.length}`,
+              createdAt: 1,
+              verificationOutcome: "PASS",
+              workers: ids.map((id) => researchWorker(id)),
+            }),
+          },
+        ],
+      } as any;
+    };
+
+    await start();
+
+    expect(dispatched).toEqual([["task-1", "task-3", "task-4"], ["task-2"]]);
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual([
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+    ]);
+    expect(session().plan?.status).toBe("completed");
   });
 
   it("persists partial research failure and never starts dependent or later tasks", async () => {
@@ -2238,5 +2396,146 @@ describe("Plan to Act review regressions", () => {
     expect(
       request.mock.calls.some(([type]) => type === "llm/compileChat"),
     ).toBe(false);
+  });
+});
+
+describe("plan judge and resume semantics", () => {
+  it("parses strict judge verdicts only", () => {
+    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "FAIL", rationale: "missing test", steering: "add regression test" }))).toMatchObject({ verdict: "FAIL", steering: "add regression test" });
+    expect(parsePlanJudgeVerdict("looks good")).toBeUndefined();
+    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "ok", extra: 1 }))?.verdict).toBe("PASS");
+    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }))?.rationale.length).toBeLessThanOrEqual(1000);
+    expect(planJudgePrompt(plan, plan.tasks[0], "evidence")).toContain("typed worker result");
+  });
+  it("blocked and in-progress tasks need explicit retry, completed skip", () => {
+    const base: any = { id: "t", title: "t", description: "d", files: [] };
+    expect(planTaskResumeAction({ ...base, status: "completed" }, false)).toBe("skip-completed");
+    expect(planTaskResumeAction({ ...base, status: "pending" }, false)).toBe("dispatch");
+    expect(planTaskResumeAction({ ...base, status: "blocked" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe("retry-explicit");
+  });
+  it("resume packets carry judge FAIL steering to research, write and single executors", () => {
+    const judged: PlanTask = {
+      ...plan.tasks[0],
+      status: "blocked",
+      execution: "research",
+      acceptanceCriteria: ["exact line present with line number"],
+      result: "Planner judge FAIL: line absent. Steering: re-run the exact grep.",
+      judge: {
+        verdict: "FAIL",
+        rationale: "Evidence contradicts presence.",
+        judgedAt: 1,
+        steering: "Re-run grep -n '^fleet-unicorn-xyz$' and report PRESENT at line N.",
+        attempts: 1,
+      },
+    };
+    const judgedPlan = { ...plan, tasks: [judged] };
+    for (const packet of [
+      formatResearchTaskForWorker(judgedPlan, judged, 0),
+      formatTaskForImplementation(judgedPlan, judged, 0),
+      formatWriteTaskForWorker(judgedPlan, {
+        ...judged,
+        execution: "write",
+        writeCapabilities: ["edit_file"],
+        writeBudget: { contextTokens: 12000, toolCalls: 18, timeSeconds: 240 },
+      }, 0),
+    ]) {
+      expect(packet).toContain("Planner judge FAIL");
+      expect(packet).toContain("Evidence contradicts presence.");
+      expect(packet).toContain("Re-run grep -n '^fleet-unicorn-xyz$'");
+    }
+  });
+  it("research fallback wording does not claim Plan is read only", () => {
+    const packet = formatResearchTaskForAgent(plan, { ...plan.tasks[0], execution: "research" }, 0);
+    expect(packet).not.toContain("only the read-only tools");
+    expect(packet).toContain("not dispatched");
+  });
+});
+
+describe("plan handover integration", () => {
+  it("approval automatically starts executor without re-prompting", async () => {
+    const { session, store } = setup();
+    await store.dispatch(approveChangedPlan() as any);
+    expect(session().plan?.status).toBe("completed");
+    expect(session().plan?.tasks[0].judge?.verdict).toBe("PASS");
+  });
+  it("judge FAIL steers executor once then re-judges before advancing", async () => {
+    const { messenger, session, start } = setup();
+    const verdicts = [
+      JSON.stringify({ verdict: "FAIL", rationale: "No regression evidence.", steering: "Add and run the regression check." }),
+      JSON.stringify({ verdict: "PASS", rationale: "Regression evidence present." }),
+    ];
+    const judgeOptions: any[] = [];
+    messenger.responseHandlers["llm/complete"] = async (data: any) => { judgeOptions.push(data.completionOptions); return verdicts.shift()!; };
+    messenger.responseHandlers["llm/compileChat"] = async (data: any) => ({ compiledChatMessages: data.messages, didPrune: false, contextPercentage: 0.01 }) as any;
+    const packets: string[] = [];
+    const inner = messenger.llmStreamChat.bind(messenger);
+    messenger.llmStreamChat = async function* (msg: any, signal: any) {
+      packets.push(JSON.stringify(msg.messages));
+      yield* inner(msg, signal);
+      return undefined;
+    } as any;
+    await start();
+    expect(session().plan?.status).toBe("completed");
+    expect(session().plan?.tasks[0].judge).toMatchObject({ verdict: "PASS", attempts: 2 });
+    expect(packets.join("\n")).toContain("Planner judge FAIL");
+    expect(packets.join("\n")).toContain("Add and run the regression check");
+    // Thinking models must not burn the whole judge budget before the
+    // verdict JSON: budget covers thinking plus the capped verdict.
+    expect(judgeOptions[0].maxTokens).toBeGreaterThanOrEqual(4096);
+  });
+  it("blocked task is not silently redispatched without explicit retry", async () => {
+    const { messenger, session, store } = setup();
+    store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [{ ...plan.tasks[0], status: "blocked", dispatchId: "plan-plan-1-task-1-1", result: "blocked earlier" }] }));
+    const stream = vi.spyOn(messenger, "llmStreamChat");
+    await store.dispatch(startPlanImplementation()).unwrap();
+    expect(stream).not.toHaveBeenCalled();
+    expect(session().userNotice?.message).toContain("not silently redispatched");
+    expect(session().plan?.tasks[0].status).toBe("blocked");
+  });
+  it("duplicate dispatch of same plan is rejected while running", async () => {
+    const { session, start, store } = setup();
+    const first = start();
+    await expect(store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap()).rejects.toThrow("already running");
+    expect(session().userNotice?.message).toContain("already running");
+    await first;
+  });
+  it("each sub-task gets a fresh window and provider token table, task 2 starts near seed", async () => {
+    const { messenger, session, start, store } = setup();
+    const twoTasks: PlanDocument = { ...plan, tasks: [plan.tasks[0], { id: "task-2", title: "Update tests", description: "Cover both names", files: ["src/settings.test.ts"], status: "pending", dependencies: ["task-1"] }] };
+    store.dispatch(setPlan(twoTasks));
+    messenger.responseHandlers["llm/compileChat"] = async (data: any) => ({ compiledChatMessages: data.messages, didPrune: false, contextPercentage: 0.01, breakdown: { totalTokens: 700, availableTokens: 262144, contextPercentage: 0.01, prunedTokens: 0, summarizedToolOutputs: 0, categories: {} } }) as any;
+    const calls: any[] = [];
+    let promptTokens = 700;
+    messenger.llmStreamChat = async function* (msg: any) {
+      calls.push(msg);
+      const current = session();
+      if (current.plan?.currentTaskId) {
+        store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((t) => t.id === current.plan!.currentTaskId ? { ...t, status: "completed" as const, result: "done" } : t) }));
+      } else if (current.plan?.tasks.every((t) => t.status === "completed")) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: "done" }] as any;
+      const usage = { promptTokens, completionTokens: 25 };
+      promptTokens += 50;
+      return { usage } as any;
+    } as any;
+    await start();
+    const tasks = session().plan!.tasks;
+    expect(session().plan?.status).toBe("completed");
+    expect(tasks[0].contextBudget?.contextWindowId).toBeTruthy();
+    expect(tasks[1].contextBudget?.contextWindowId).toBeTruthy();
+    expect(tasks[0].contextBudget?.contextWindowId).not.toBe(tasks[1].contextBudget?.contextWindowId);
+    expect(tasks[0].contextBudget).toMatchObject({ startPromptTokens: 700, usageSource: "provider" });
+    expect(tasks[1].contextBudget?.startPromptTokens).toBe(750);
+    expect(tasks[1].contextBudget!.startPromptTokens!).toBeLessThan(tasks[1].contextBudget!.estimatedTokens + 1000);
+    const taskCalls = calls.filter((c) => c.toolAuthorization);
+    expect(taskCalls[0].mode).toBe("agent");
+    expect(taskCalls[0].sessionId).not.toBe(taskCalls[1].sessionId);
+    expect(taskCalls[0].contextWindowId).toBe(tasks[0].contextBudget?.contextWindowId);
+    expect(taskCalls[1].contextWindowId).toBe(tasks[1].contextBudget?.contextWindowId);
+    expect(JSON.stringify(taskCalls[1].messages)).not.toContain("PLANNING NOTES");
+    expect(JSON.stringify(taskCalls[1].messages)).toContain("Fresh context for plan task 2");
   });
 });

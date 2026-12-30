@@ -29,7 +29,7 @@ const MODE_DESCRIPTIONS: Record<PermissionMode, string> = {
   smart:
     "Allow reads. Ask before writes, shell commands and network access. Respect individual tool settings.",
   autonomous:
-    "Allow tools, MCP, writes, shell and network for this session without approval dialogs. Selecting it opts in this session.",
+    "Allow tools, MCP, writes, shell and network without approval dialogs. Selecting it is the opt-in, in every session, until another mode is selected.",
 };
 
 const field =
@@ -45,11 +45,7 @@ export function PermissionsSection() {
   const rules = useAppSelector((store) => store.ui.permissionRules ?? []);
   const auditLog = useAppSelector((store) => store.ui.permissionAuditLog);
   const sessionId = useAppSelector((store) => store.session.id);
-  const optedIn = useAppSelector(
-    (store) =>
-      store.ui.autonomousOptInSessionId !== null &&
-      store.ui.autonomousOptInSessionId === store.session.id,
-  );
+  const optedIn = mode === "autonomous";
 
   const ideMessenger = useContext(IdeMessengerContext);
   const [durableAudit, setDurableAudit] = useState<AuditListResult | null>(
@@ -159,7 +155,7 @@ export function PermissionsSection() {
           <Alert type="warning" className="mt-3">
             <strong role="status">
               {optedIn
-                ? "Autonomous is active for this session."
+                ? "Autonomous is active."
                 : "Smart rules apply until you opt in."}
             </strong>
             <div>
@@ -191,14 +187,14 @@ export function PermissionsSection() {
                     dispatch(setPermissionMode("smart"));
                   }}
                 >
-                  Revoke session access
+                  Revoke Autonomous access
                 </Button>
               ) : (
                 <Button
                   className={primary}
                   onClick={() => dispatch(optInAutonomous(sessionId))}
                 >
-                  Enable Autonomous for this session
+                  Enable Autonomous
                 </Button>
               )}
             </div>

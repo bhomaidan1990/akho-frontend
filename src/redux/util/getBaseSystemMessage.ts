@@ -1,17 +1,16 @@
 import { ModelDescription, Tool } from "@akho/contracts";
 import {
-  DEFAULT_AGENT_SYSTEM_MESSAGE,
-  DEFAULT_CHAT_SYSTEM_MESSAGE,
-  DEFAULT_PLAN_SYSTEM_MESSAGE,
   IMAGE_FILE_RULES,
   LEAN_CHANGE_RULES,
   RENAME_RULES,
+  defaultSystemMessageForMode,
 } from "@akho/contracts/llm/defaultSystemMessages";
 import {
   modelVisionSupport,
   visionLimitationMessage,
 } from "@akho/contracts/llm/modelCapabilities";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import { type ToolModeAccessOverrides } from "@akho/contracts/tools/toolSettings";
 import { classifyModelLocation } from "../../components/modelSelection/modelLocation";
 
 export const NO_TOOL_WARNING =
@@ -22,15 +21,22 @@ export function getBaseSystemMessage(
   model: ModelDescription,
   activeTools?: Tool[],
   userText?: string,
+  toolModeAccess?: ToolModeAccessOverrides,
 ): string {
   let baseMessage: string;
 
-  if (messageMode === "agent") {
-    baseMessage = model.baseAgentSystemMessage ?? DEFAULT_AGENT_SYSTEM_MESSAGE;
+  if (messageMode === "agent" || messageMode === "background") {
+    baseMessage =
+      model.baseAgentSystemMessage ??
+      defaultSystemMessageForMode(messageMode, toolModeAccess);
   } else if (messageMode === "plan") {
-    baseMessage = model.basePlanSystemMessage ?? DEFAULT_PLAN_SYSTEM_MESSAGE;
+    baseMessage =
+      model.basePlanSystemMessage ??
+      defaultSystemMessageForMode("plan", toolModeAccess);
   } else {
-    baseMessage = model.baseChatSystemMessage ?? DEFAULT_CHAT_SYSTEM_MESSAGE;
+    baseMessage =
+      model.baseChatSystemMessage ??
+      defaultSystemMessageForMode("chat", toolModeAccess);
   }
 
   if (userText !== undefined) {

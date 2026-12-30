@@ -9,6 +9,10 @@ import {
   resolveFrontendMcpToolModalities,
 } from "../util/mcpModelCapability";
 import { isTrustedEnabledConnectedMcpServer } from "@akho/contracts/context/mcp/mcpPresets";
+import {
+  isToolAvailableInMode,
+  toolSetting,
+} from "@akho/contracts/tools/toolSettings";
 
 /**
  * Direct MCP schema budget in approximate tokens. An explicit
@@ -40,6 +44,7 @@ export const selectActiveTools = createSelector(
     (store: RootState) => store.config.config?.tools,
     (store: RootState) => store.ui.toolSettings,
     (store: RootState) => store.ui.toolGroupSettings,
+    (store: RootState) => store.ui.toolModeAccess,
     (store: RootState) => store.session.plan,
     (store: RootState) => store.ui.memoryEnabled,
     selectSelectedChatModel,
@@ -55,6 +60,7 @@ export const selectActiveTools = createSelector(
     tools,
     policies,
     groupPolicies,
+    toolModeAccess,
     plan,
     memoryEnabled,
     chatModel,
@@ -94,16 +100,8 @@ export const selectActiveTools = createSelector(
         return false;
       }
 
-      // The structured plan-authoring tool is specific to Plan mode.
-      if (
-        mode !== "plan" &&
-        tool.function.name === BuiltInToolNames.CreatePlan
-      ) {
-        return false;
-      }
-
-      // Progress updates only make sense after a plan exists.
-      if (tool.function.name === BuiltInToolNames.UpdatePlan && !plan) {
+      // State-gated tools wait for their state.
+      if (toolSetting(tool)?.requiresPlan && !plan) {
         return false;
       }
 
@@ -184,57 +182,31 @@ export const selectActiveTools = createSelector(
         : !tool.uri?.startsWith("mcp://"),
     );
 
-    if (mode === "chat" || mode === "plan") {
-      // Chat stays non-mutating and exposes no MCP tools. Plan keeps
-      // built-in write tools and shell out, but every tool of a
-      // trusted, enabled, connected MCP server is active by default,
-      // read or write, direct or through search_mcp_tools plus
-      // call_mcp_tool (Belal decision 2026-12-26). Per-call approval
-      // still applies, and the policy gate re-checks the MCP target
-      // before any call. When no status snapshot is available, a
-      // direct MCP tool in the config already implies its server was
-      // connected at load, because untrusted and disabled servers
-      // never connect.
-      const activeServerIds = new Set(
-        (mcpServerStatuses ?? [])
-          .filter(isTrustedEnabledConnectedMcpServer)
-          .map((server) => server.id),
-      );
-      const hasStatusSnapshot = (mcpServerStatuses?.length ?? 0) > 0;
-      const isActiveMcpTool = (tool: Tool): boolean => {
-        if (!tool.uri?.startsWith("mcp://")) return false;
-        if (!hasStatusSnapshot) return true;
-        const rest = tool.uri.slice("mcp://".length);
-        const slash = rest.indexOf("/");
-        if (slash < 0) return false;
-        try {
-          return activeServerIds.has(decodeURIComponent(rest.slice(0, slash)));
-        } catch {
-          return false;
-        }
-      };
-      return sentTools.filter((tool) => {
-        if (tool.function.name === BuiltInToolNames.RunTerminalCommand) {
-          return false;
-        }
-        if (mode === "chat") {
-          return (
-            tool.readonly === true &&
-            tool.function.name !== BuiltInToolNames.CallMcpTool &&
-            tool.function.name !== BuiltInToolNames.SearchMcpTools &&
-            !tool.uri?.startsWith("mcp://")
-          );
-        }
-        return (
-          tool.readonly === true ||
-          tool.function.name === BuiltInToolNames.CreatePlan ||
-          tool.function.name === BuiltInToolNames.SearchMcpTools ||
-          tool.function.name === BuiltInToolNames.CallMcpTool ||
-          isActiveMcpTool(tool)
-        );
-      });
-    }
-
-    return sentTools;
+    // MCP trust is routing safety in every mode, not a mode rule.
+    const activeServerIds = new Set(
+      (mcpServerStatuses ?? [])
+        .filter(isTrustedEnabledConnectedMcpServer)
+        .map((server) => server.id),
+    );
+    const hasStatusSnapshot = (mcpServerStatuses?.length ?? 0) > 0;
+    const isActiveMcpTool = (tool: Tool): boolean => {
+      if (!tool.uri?.startsWith("mcp://")) return false;
+      if (!hasStatusSnapshot) return true;
+      const rest = tool.uri.slice("mcp://".length);
+      const slash = rest.indexOf("/");
+      if (slash < 0) return false;
+      try {
+        return activeServerIds.has(decodeURIComponent(rest.slice(0, slash)));
+      } catch {
+        return false;
+      }
+    };
+    return sentTools.filter(
+      (tool) =>
+        isToolAvailableInMode(tool, mode, toolModeAccess, {
+          hasPlan: Boolean(plan),
+        }) &&
+        (!tool.uri?.startsWith("mcp://") || isActiveMcpTool(tool)),
+    );
   },
 );

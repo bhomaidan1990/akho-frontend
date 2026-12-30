@@ -253,6 +253,18 @@ type SessionState = {
   newestToolbarPreviewForInput: Record<string, string>;
   hasReasoningEnabled?: boolean;
   isPruned?: boolean;
+  contextWindow?: {
+    id: string;
+    sessionId: string;
+    planId?: string;
+    taskId?: string;
+    seedEstimatedTokens?: number;
+    startPromptTokens?: number;
+    endPromptTokens?: number;
+    promptTokens?: number;
+    completionTokens?: number;
+    usageSource?: "provider" | "estimate";
+  };
   contextPercentage?: number;
   contextBreakdown?: ContextTokenBreakdown;
   inlineErrorMessage?: InlineErrorMessageType;
@@ -951,6 +963,16 @@ export const sessionSlice = createSlice({
       state.isPruned = false;
       state.contextPercentage = undefined;
       state.contextBreakdown = undefined;
+      const windowTask = payload?.plan?.tasks.find(
+        (task) => task.id === payload?.plan?.currentTaskId,
+      );
+      state.contextWindow = {
+        id: payload?.contextWindowId ?? windowTask?.contextBudget?.contextWindowId ?? uuidv4(),
+        sessionId: nextSessionId,
+        ...(payload?.plan ? { planId: payload.plan.id } : {}),
+        ...(payload?.plan?.currentTaskId ? { taskId: payload.plan.currentTaskId } : {}),
+        ...(windowTask?.contextBudget ? { seedEstimatedTokens: windowTask.contextBudget.estimatedTokens, usageSource: "estimate" as const } : {}),
+      };
       state.mode = payload?.mode ?? "agent";
       state.plan = payload?.plan;
       state.workspaceState = payload?.workspaceState;
@@ -1537,6 +1559,30 @@ export const sessionSlice = createSlice({
     setContextPercentage: (state, action: PayloadAction<number>) => {
       state.contextPercentage = action.payload;
     },
+    recordContextWindowUsage: (
+      state,
+      action: PayloadAction<{ sessionId: string; contextWindowId?: string; promptTokens: number; completionTokens: number }>,
+    ) => {
+      const win = state.contextWindow;
+      if (!win || win.sessionId !== state.id || action.payload.sessionId !== state.id) return;
+      if (action.payload.contextWindowId && action.payload.contextWindowId !== win.id) return;
+      if (!Number.isFinite(action.payload.promptTokens) || !Number.isFinite(action.payload.completionTokens)) return;
+      win.startPromptTokens ??= action.payload.promptTokens;
+      win.endPromptTokens = action.payload.promptTokens;
+      win.promptTokens = (win.promptTokens ?? 0) + action.payload.promptTokens;
+      win.completionTokens = (win.completionTokens ?? 0) + action.payload.completionTokens;
+      win.usageSource = "provider";
+      if (state.plan) {
+        for (const task of state.plan.tasks) {
+          if (task.contextBudget?.contextWindowId !== win.id) continue;
+          task.contextBudget.startPromptTokens ??= action.payload.promptTokens;
+          task.contextBudget.endPromptTokens = action.payload.promptTokens;
+          task.contextBudget.promptTokens = (task.contextBudget.promptTokens ?? 0) + action.payload.promptTokens;
+          task.contextBudget.completionTokens = (task.contextBudget.completionTokens ?? 0) + action.payload.completionTokens;
+          task.contextBudget.usageSource = "provider";
+        }
+      }
+    },
     setContextBreakdown: (
       state,
       action: PayloadAction<ContextTokenBreakdown | undefined>,
@@ -1650,6 +1696,7 @@ export const {
   dismissUserNoticeByDedupeKey,
   setIsPruned,
   setContextPercentage,
+  recordContextWindowUsage,
   setContextBreakdown,
   setCompactionLoading,
 } = sessionSlice.actions;

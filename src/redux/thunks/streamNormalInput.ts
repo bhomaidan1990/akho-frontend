@@ -10,14 +10,17 @@ import {
 } from "@akho/contracts";
 import {
   classifyToolRisk,
+  resolveToolAuthorization,
   sanitizePermissionMode,
 } from "@akho/contracts/tools/permissions/permissionModes";
+
 import { getRuleId } from "@akho/contracts/llm/rules/getSystemMessageWithRules";
-import { ToCoreProtocol } from "@akho/contracts/protocol";
 import {
   BUILT_IN_GROUP_NAME,
   BuiltInToolNames,
 } from "@akho/contracts/tools/builtIn";
+
+export { resolveToolAuthorization };
 import { normalizeToMessageParts } from "@akho/contracts/util/messageContent";
 import { describeCompileContextError } from "../../util/errorAnalysis";
 import { editorText } from "../../util/renameExecutionRequest";
@@ -41,6 +44,7 @@ import {
   setActive,
   setAppliedRulesAtIndex,
   setContextBreakdown,
+  recordContextWindowUsage,
   setContextPercentage,
   setInactive,
   setInlineErrorMessage,
@@ -366,6 +370,7 @@ export const streamNormalInput = createAsyncThunk<
         .flatMap((item) => normalizeToMessageParts(item.message))
         .flatMap((part) => (part.type === "text" ? [part.text] : []))
         .join("\n"),
+      state.ui.toolModeAccess,
     );
     if (reviewChanges) {
       baseSystemMessage +=
@@ -589,6 +594,9 @@ export const streamNormalInput = createAsyncThunk<
             modelKey: state.session.runModelKey,
             ...(composerText ? { composerText } : {}),
             ...(recallText ? { recallText } : {}),
+            ...(state.session.contextWindow?.id
+              ? { contextWindowId: state.session.contextWindow.id }
+              : {}),
           },
           ...(selectedChatModel.underlyingProviderName === "ollama"
             ? [streamAborter.signal]
@@ -659,6 +667,21 @@ export const streamNormalInput = createAsyncThunk<
               title: selectedChatModel.title,
               modelKey: state.session.runModelKey,
               messages: compiledChatMessages,
+              sessionId: state.session.id,
+              mode: state.session.mode,
+              ...(state.session.contextWindow?.id
+                ? { contextWindowId: state.session.contextWindow.id }
+                : {}),
+              toolAuthorization: resolveToolAuthorization({
+                sessionId: state.session.id,
+                permissionMode: state.ui.permissionMode,
+                autonomousOptInSessionId: state.ui.autonomousOptInSessionId,
+                toolSettings: state.ui.toolSettings,
+                permissionRules: state.ui.permissionRules,
+                toolModeAccess: state.ui.toolModeAccess,
+                requestTools,
+                hasPlan: Boolean(state.session.plan),
+              }),
               ...(composerText ? { composerText } : {}),
               ...(recallText ? { recallText } : {}),
               messageOptions: { precompiled: true, contextPlanId },
@@ -711,13 +734,23 @@ export const streamNormalInput = createAsyncThunk<
       if (current.id !== state.session.id) {
         return;
       }
-      if (next?.done && next.value?.usage && current.contextBreakdown)
+      if (next?.done && next.value?.usage) {
         dispatch(
-          setContextBreakdown({
-            ...current.contextBreakdown,
-            providerUsage: next.value.usage,
+          recordContextWindowUsage({
+            sessionId: current.id,
+            contextWindowId: current.contextWindow?.id,
+            promptTokens: next.value.usage.promptTokens,
+            completionTokens: next.value.usage.completionTokens,
           }),
         );
+        if (current.contextBreakdown)
+          dispatch(
+            setContextBreakdown({
+              ...current.contextBreakdown,
+              providerUsage: next.value.usage,
+            }),
+          );
+      }
       if (
         current.streamAborter !== streamAborter ||
         streamAborter.signal.aborted ||
@@ -1121,8 +1154,7 @@ export const streamNormalInput = createAsyncThunk<
         mode: sanitizePermissionMode(state3.ui.permissionMode),
         rules: state3.ui.permissionRules ?? [],
         autonomousOptedIn:
-          state3.ui.autonomousOptInSessionId !== null &&
-          state3.ui.autonomousOptInSessionId === state3.session.id,
+          sanitizePermissionMode(state3.ui.permissionMode) === "autonomous",
         sessionId: state3.session.id,
         // Frontend adapter for the shared derivation contract:
         // separate booleans, missing modelsByRole.chat is both
@@ -1133,6 +1165,8 @@ export const streamNormalInput = createAsyncThunk<
           state3.config.config.experimental?.modelRoles?.imageDescription,
         ),
         mcpServerStatuses: state3.config.config.mcpServerStatuses,
+        toolModeAccess: state3.ui.toolModeAccess,
+        hasPlan: Boolean(state3.session.plan),
         modelKind: modelKindForModel(
           selectSelectedChatModel(state3),
           state3.config.config.experimental?.onlyUseSystemMessageTools,
@@ -1165,8 +1199,8 @@ export const streamNormalInput = createAsyncThunk<
     // 4. Execute remaining tool calls. Independent proven read-only
     // calls may run in parallel; side-effecting and unknown calls are
     // sequential barriers. Results settle in call order. Calls that
-    // need approval are never executed here: per-call approval in the
-    // pending toolbar is unchanged.
+    // need approval are never executed here: approval follows the
+    // selected permission mode and tool policy.
     const executeAutoApproved = async (
       toRun: typeof autoApprovedPolicies,
     ): Promise<void> => {

@@ -12,7 +12,7 @@ import {
 import { RootState } from "../redux/store";
 import { streamThunkWrapper } from "../redux/thunks/streamThunkWrapper";
 import { renderWithProviders } from "../util/test/render";
-import { BackgroundRuns } from "./BackgroundRuns";
+import { BackgroundRuns, runLifecycleDetail } from "./BackgroundRuns";
 
 const chat = (id: string, history: Session["history"] = []): Session => ({
   sessionId: id,
@@ -165,6 +165,60 @@ describe("list of other active chats", () => {
       ).toBe("review");
       expect(plan({ status: "completed" })).toBe("done");
     });
+  });
+});
+
+describe("run lifecycle detail", () => {
+  it("surfaces origin, objective, progress, error, and manual recovery", () => {
+    const detail = runLifecycleDetail({
+      mode: "plan",
+      interrupted: true,
+      userNotice: { level: "error", message: "Worker dispatch failed." },
+      plan: {
+        objective: "Rename the port setting",
+        currentTaskId: "task-2",
+        tasks: [
+          { id: "task-1", title: "Trace callers", status: "completed" },
+          { id: "task-2", title: "Trace tests", status: "blocked" },
+        ],
+      },
+    } as any);
+
+    expect(detail).toContain("Origin: plan session");
+    expect(detail).toContain("Objective: Rename the port setting");
+    expect(detail).toContain("Progress: 1/2 plan task(s)");
+    expect(detail).toContain("Current: Trace tests (blocked)");
+    expect(detail).toContain("Error: Worker dispatch failed.");
+    expect(detail).toContain("not auto-restarted");
+  });
+
+  it("shows lifecycle detail under a background run without opening it", async () => {
+    const { store } = await renderWithProviders(<BackgroundRuns />);
+    const dispatch = store.dispatch as any;
+    act(() => {
+      dispatch(newSession({ ...chat("a", [asked]), mode: "plan" }));
+      dispatch(
+        setPlan({
+          objective: "Rename the port setting",
+          tasks: [
+            { id: "task-1", title: "Trace callers", status: "completed" },
+            { id: "task-2", title: "Trace tests", status: "in_progress" },
+          ],
+        } as any),
+      );
+      dispatch(setActive());
+      dispatch(newSession(chat("b")));
+    });
+
+    expect(screen.getByTestId("run-lifecycle-a")).toHaveTextContent(
+      "Objective: Rename the port setting",
+    );
+    expect(screen.getByTestId("run-lifecycle-a")).toHaveTextContent(
+      "Progress: 1/2 plan task(s)",
+    );
+    expect(screen.getByTestId("run-lifecycle-a")).toHaveTextContent(
+      "Current: Trace tests (in_progress)",
+    );
   });
 });
 

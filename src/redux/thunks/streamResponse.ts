@@ -208,41 +208,33 @@ export const streamResponseThunk = pinnedThunk(
                       subtaskOutline: assessment.subtaskOutline,
                     }),
                   );
-                  const decision = await planDecisionGate.wait(turnId, 10_000);
+                  const decision = await planDecisionGate.wait(turnId, 10_000, "plan");
                   dispatch(routePlanAssessment({ turnId, decision }));
                   if (decision === "plan") {
                     dispatch(setMode("plan"));
+                    dispatch(setUserNotice({ level: "info", message: "Plan selected for this complex request, by your choice or because the 10-second choice window expired without a Skip. The plan is split and reviewed before execution; switch to Agent explicitly to override." }));
                   } else {
                     dispatch(
                       setUserNotice({
                         level: "info",
                         message:
-                          "Continuing in Agent: the Plan suggestion was skipped or the 10-second choice window expired. No plan workers were started.",
+                          "Continuing in Agent by your explicit Skip. No plan workers were started.",
                       }),
                     );
                   }
                 }
-              } else {
+              } else if (assessment) {
                 dispatch(routePlanAssessment({ turnId, decision: "agent" }));
-                dispatch(
-                  setUserNotice({
-                    level: "info",
-                    message: assessment
-                      ? explainAgentRoute(assessment)
-                      : "Continuing in Agent: the complexity assessment did not return valid structured output. The normal Agent tool and approval policy remains in effect.",
-                  }),
-                );
+                dispatch(setUserNotice({ level: "info", message: explainAgentRoute(assessment) }));
+              } else {
+                dispatch(routePlanAssessment({ turnId, decision: "plan" }));
+                dispatch(setMode("plan"));
+                dispatch(setUserNotice({ level: "warning", message: "Complexity assessment did not return valid structured output after retry, so this request was routed to Plan instead of producing a textual plan in Agent. Create and review PLAN.md there, or switch to Agent explicitly to override." }));
               }
             } catch {
-              // Assessment failure never blocks chat or changes Agent permissions.
-              dispatch(routePlanAssessment({ turnId, decision: "agent" }));
-              dispatch(
-                setUserNotice({
-                  level: "info",
-                  message:
-                    "Continuing in Agent: the complexity assessment could not be completed. The normal Agent tool and approval policy remains in effect.",
-                }),
-              );
+              dispatch(routePlanAssessment({ turnId, decision: "plan" }));
+              dispatch(setMode("plan"));
+              dispatch(setUserNotice({ level: "warning", message: "Complexity assessment could not be completed, so this request was routed to Plan instead of producing a textual plan in Agent. Create and review PLAN.md there, or switch to Agent explicitly to override." }));
             } finally {
               dispatch(clearPlanAssessment({ turnId }));
             }

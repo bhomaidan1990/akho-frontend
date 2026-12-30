@@ -26,6 +26,7 @@ type MockResponseHandlers = Partial<{
 }>;
 
 const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
+  "tools/approve": { approved: true },
   fileExists: true,
   getCurrentFile: {
     isUntitled: false,
@@ -144,6 +145,12 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
         explanation:
           "Write workers cannot run repository tests with host permissions. Their test-execution tool remains blocked.",
       },
+      fleet: {
+        active: false,
+        status: "requires",
+        explanation:
+          "Fleet is not active. Enable read-only research workers, isolated write workers, task decomposition, parallel research-plan subtasks, async research, run tracking, and parallel writers in Settings > Subagents. Until then only the individually enabled capabilities above can start, and no fleet batch starts.",
+      },
       researchWorkerLimit: 3,
       writerLimit: 2,
     },
@@ -214,6 +221,12 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
 };
 
 const DEFAULT_MOCK_CORE_RESPONSE_HANDLERS: MockResponseHandlers = {
+  "llm/complete": async (data) => {
+    if (data.prompt.startsWith("Judge this plan sub-task")) {
+      return JSON.stringify({ verdict: "PASS", rationale: "Evidence satisfies the task." });
+    }
+    throw new Error("MockIdeMessenger: No llm/complete response defined");
+  },
   "config/updateSharedConfig": async (data) => data,
   "audit/append": async (data) => {
     // Mirror core: raw sessionId is never persisted/returned.
@@ -332,8 +345,19 @@ export class MockIdeMessenger implements IIdeMessenger {
     messageType: T,
     data: FromWebviewProtocol[T][0],
   ): Promise<WebviewSingleProtocolMessage<T>> {
-    if (this.responseHandlers[messageType]) {
-      const content = await this.responseHandlers[messageType](data);
+    const handler = this.responseHandlers[messageType];
+    const explicitResponse =
+      messageType in this.responses &&
+      this.responses[messageType] !==
+        DEFAULT_MOCK_CORE_RESPONSES[messageType];
+    if (
+      handler &&
+      !(
+        explicitResponse &&
+        handler === DEFAULT_MOCK_CORE_RESPONSE_HANDLERS[messageType]
+      )
+    ) {
+      const content = await handler(data);
       return {
         status: "success",
         content,

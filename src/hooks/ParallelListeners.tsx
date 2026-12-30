@@ -462,7 +462,7 @@ function ParallelListeners() {
         plan.tasks.some((task) => task.status !== "completed") &&
         !state.session.isStreaming
       ) {
-        void dispatch(startPlanImplementation());
+        void dispatch(startPlanImplementation({ explicitRetry: true }));
         return;
       }
       dispatch(setMode("agent"));
@@ -485,7 +485,7 @@ function ParallelListeners() {
           if (needsPlanApproval(currentPlan, state.session.id)) {
             await dispatch(approveChangedPlan());
           } else {
-            await dispatch(startPlanImplementation()).unwrap();
+            await dispatch(startPlanImplementation({ explicitRetry: true })).unwrap();
           }
         }
       } catch (error) {

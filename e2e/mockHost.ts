@@ -177,6 +177,25 @@ export async function installMockHost(
             case "context/getSymbolsForFiles":
               content = {};
               break;
+            case "llm/complete":
+              content = JSON.stringify({
+                schemaVersion: 1,
+                band: "single_step",
+                estimatedSteps: 1,
+                independentSubtasks: 0,
+                dependencyDepth: 0,
+                ambiguity: "low",
+                risk: "low",
+                contextPressure: "low",
+                needsInvestigation: false,
+                splitRecommended: false,
+                planRecommended: false,
+                explicitPlanRequest: false,
+                confidence: 1,
+                rationale: "Single bounded step.",
+                subtaskOutline: [],
+              });
+              break;
             case "llm/compileChat":
               content = {
                 compiledChatMessages: message.data.messages,

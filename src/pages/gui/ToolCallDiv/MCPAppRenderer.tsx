@@ -22,7 +22,7 @@ import {
   useState,
 } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
-import { useAppDispatch } from "../../../redux/hooks";
+import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { streamResponseThunk } from "../../../redux/thunks/streamResponse";
 
 const CSP_SOURCE =
@@ -83,6 +83,7 @@ export function McpAppRenderer({
 }) {
   const ideMessenger = useContext(IdeMessengerContext);
   const dispatch = useAppDispatch();
+  const sessionId = useAppSelector((state) => state.session.id);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const writtenFrameRef = useRef<Window | null>(null);
   const documentRef = useRef("");
@@ -98,6 +99,8 @@ export function McpAppRenderer({
   const consentRef = useRef<((allowed: boolean) => void) | null>(null);
   const toolGroupRef = useRef("");
   toolGroupRef.current = toolCallState.tool?.group ?? "";
+  const sessionIdRef = useRef(sessionId);
+  sessionIdRef.current = sessionId;
 
   const html = toolCallState.mcpUiState?.content.text;
   const metadata = toolCallState.mcpUiState?.content._meta?.ui;
@@ -227,6 +230,7 @@ export function McpAppRenderer({
       const args = JSON.stringify(params.arguments ?? {}, null, 2);
       await requireConsent(`This app wants to use ${params.name}`, args);
       const output = await ideMessenger.request("tools/call", {
+        sessionId: sessionIdRef.current,
         toolCall: {
           function: {
             name: getToolNameFromMCPServer(toolGroupRef.current, params.name),

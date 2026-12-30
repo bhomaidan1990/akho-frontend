@@ -5,7 +5,10 @@ import {
 } from "../../util/toolOutputBudget";
 import { MCPServerStatus, Tool, ToolCallState } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
-import { normalizeTerminalSessionAction } from "@akho/contracts/tools/definitions/terminalSession";
+import {
+  isToolAvailableInMode,
+  type ToolModeAccessOverrides,
+} from "@akho/contracts/tools/toolSettings";
 import {
   closestMcpToolName,
   formatMcpToolNameList,
@@ -112,6 +115,10 @@ export interface PermissionSettings {
    * configured tool snapshot carries no modalities (issue 446).
    */
   mcpServerStatuses?: MCPServerStatus[];
+  /** Center tool settings overrides */
+  toolModeAccess?: ToolModeAccessOverrides;
+  /** Plan state for state-gated tools */
+  hasPlan?: boolean;
 }
 
 /**
@@ -400,6 +407,8 @@ export async function evaluateToolPolicy(
     }),
     mcpServerStatuses: permissions?.mcpServerStatuses,
     modelKind: normalizeModelKindClass(permissions?.modelKind),
+    toolModeAccess: permissions?.toolModeAccess,
+    hasPlan: permissions?.hasPlan,
   };
 
   let mcpSessionRecoveryApproved = false;
@@ -660,14 +669,7 @@ export async function evaluateToolPolicy(
       : undefined;
   };
 
-  // Do not rely on the model's advertised tool list alone: reject
-  // forged or stale write-capable calls here as well. Chat invokes no
-  // MCP tools and stays non-mutating. Plan keeps built-in write tools
-  // and shell out, but every tool of a trusted, enabled, connected
-  // MCP server may run, read or write, with per-call approval
-  // preserved (Belal decision 2026-12-26). Untrusted, disabled,
-  // disconnected, or unknown MCP targets stay blocked with the exact
-  // cause. Approval, trust, and pinning still apply below.
+  // Forged or stale calls are judged by the central registry too.
   const wrapperArgsForGate = toolCallState.parsedArgs ?? {};
   const gateServerId =
     typeof wrapperArgsForGate.server_id === "string"
@@ -688,79 +690,58 @@ export async function evaluateToolPolicy(
         )
       : undefined;
   const directMcpParts = activeTool ? mcpUriParts(activeTool) : undefined;
-  const planMcpServerId =
+  const gateTool =
+    activeTool ??
+    allTools.find((tool) => tool.function.name === requestedName);
+  const mcpServerId =
     requestedName === BuiltInToolNames.CallMcpTool
       ? gateServerId
       : directMcpParts?.serverId;
-  const planMcpToolName =
+  const mcpToolName =
     requestedName === BuiltInToolNames.CallMcpTool
       ? gateToolName
       : directMcpParts?.toolName;
-  const planMcpStatus = planMcpServerId
+  const mcpStatus = mcpServerId
     ? effectivePermissions.mcpServerStatuses?.find(
-        (server) => server.id === planMcpServerId,
+        (server) => server.id === mcpServerId,
       )
     : undefined;
-  const planMcpTargetKnown =
+  const mcpKnownTarget =
     requestedName === BuiltInToolNames.CallMcpTool
       ? gateTargetTool !== undefined
       : directMcpParts !== undefined;
-  // A known target with no status snapshot was connected at config
-  // load. A snapshot entry must be trusted, enabled, and connected.
-  const planMcpBlockedCause =
-    mode === "plan" &&
-    (requestedName === BuiltInToolNames.CallMcpTool || directMcpParts)
-      ? !planMcpTargetKnown
-        ? "unknown MCP target"
-        : planMcpStatus && !isTrustedEnabledConnectedMcpServer(planMcpStatus)
-          ? mcpServerInactiveCause(planMcpStatus)
-          : undefined
+  const mcpBlockedCause =
+    mcpKnownTarget &&
+    mcpStatus &&
+    !isTrustedEnabledConnectedMcpServer(mcpStatus)
+      ? mcpServerInactiveCause(mcpStatus)
       : undefined;
-  const planMcpWriteTarget = planMcpBlockedCause !== undefined;
-  // terminal_session is action-aware like the wrapper target check:
-  // list and poll only read session state, so Plan may use them;
-  // run, interrupt, and close mutate and stay denied in Plan.
-  const terminalSessionAction =
-    requestedName === BuiltInToolNames.TerminalSession
-      ? normalizeTerminalSessionAction(toolCallState.parsedArgs ?? {})
-      : undefined;
-  const planTerminalSessionReadOnly =
-    mode === "plan" &&
-    (terminalSessionAction === "list" || terminalSessionAction === "poll");
-  if (
-    (mode === "chat" || mode === "plan") &&
-    !planTerminalSessionReadOnly &&
-    (requestedName === BuiltInToolNames.RunTerminalCommand ||
-      planMcpWriteTarget ||
-      (mode === "chat" &&
-        (requestedName === BuiltInToolNames.SearchMcpTools ||
-          requestedName === BuiltInToolNames.CallMcpTool)) ||
-      (activeTool &&
-        activeTool.readonly !== true &&
-        requestedName !== BuiltInToolNames.CallMcpTool &&
-        !(mode === "plan" && directMcpParts && !planMcpBlockedCause)) ||
-      (mode === "chat" && activeTool?.uri?.startsWith("mcp://")))
-  ) {
-    const loop = await recordPolicyDenial(mcpPolicyIdentity(), "chat-mode");
+  const unavailable =
+    gateTool !== undefined &&
+    !isToolAvailableInMode(
+      gateTool,
+      mode,
+      effectivePermissions.toolModeAccess,
+      { hasPlan: effectivePermissions.hasPlan, targetTool: gateTargetTool },
+    );
+  if (unavailable || mcpBlockedCause) {
+    const loop = await recordPolicyDenial(
+      mcpPolicyIdentity(gateTool),
+      "tool-mode",
+    );
     return finish(
       "disabled",
       denyEntry(
         requestedName,
-        mode === "plan" ? "plan-mode-deny" : "chat-mode-deny",
+        "tool-mode-deny",
         toolCallState.parsedArgs,
         requestedName === BuiltInToolNames.CallMcpTool ||
-          activeTool?.uri?.startsWith("mcp://"),
+          gateTool?.uri?.startsWith("mcp://"),
       ),
       withLoopGuidance(
-        requestedName === BuiltInToolNames.TerminalSession
-          ? `terminal_session action "${terminalSessionAction ?? "unknown"}" is write-capable and disabled in ${mode === "plan" ? "Plan" : "Chat"} mode. Read-only actions "list" and "poll" are allowed in Plan mode; approve the plan to act in a fresh Agent session for run, interrupt, or close.`
-          : requestedName === BuiltInToolNames.RunTerminalCommand
-            ? `Terminal commands are disabled in ${mode === "plan" ? "Plan" : "Chat"} mode`
-            : planMcpWriteTarget
-              ? `MCP tool ${planMcpServerId ?? "unknown"}/${planMcpToolName ?? "unknown"} cannot run in Plan mode: ${planMcpBlockedCause}. Trusted, enabled, connected MCP servers may run all their tools in Plan mode with per-call approval. Do not retry unchanged.`
-              : mode === "plan"
-                ? "Write-capable tools are disabled in Plan mode. Investigate with read-only tools, record the plan with create_plan, then approve it to act in a fresh Agent session."
-                : "Write-capable and MCP tools are disabled in Chat mode.",
+        mcpBlockedCause
+          ? `MCP tool ${mcpServerId ?? "unknown"}/${mcpToolName ?? "unknown"} cannot run: ${mcpBlockedCause}. Trusted, enabled, connected MCP servers may run their tools by center tool settings. Do not retry unchanged.`
+          : `${requestedName} is unavailable in ${mode} mode by center tool settings. Change center tool settings or switch mode. Do not retry unchanged.`,
         loop,
       ),
       !!loop.stopSummary,
@@ -1575,7 +1556,7 @@ export async function evaluateToolPolicies(
       command.startsWith("Ambiguous MCP tool") ||
       command.startsWith("Invalid tool arguments");
     const namesPolicyReason =
-      /disabled in (Plan|Chat) mode|cannot run in Plan mode|Write-capable tools are disabled|Write-capable and MCP tools are disabled/.test(
+      /unavailable in .* mode by center tool settings|cannot run:/.test(
         command,
       );
     dispatch(

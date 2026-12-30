@@ -579,7 +579,7 @@ export const MCP_PRESETS: McpPreset[] = [
     description:
       "Edit local audio and video from chat through the third-party ffmpeg-skill MCP server: cut, join, resize, convert, extract audio, captions, loudness, silence removal, GIF and vertical shorts. The server exposes four tools: edit (one call carries every wish for one file), make_short (talking-person clip to vertical short), look (inspect frames) and tool (dispatcher for probe, check, cut, join, fit, export and more). The bundled ffmpeg skill guides any model in Agent mode. Calls write media files, so every call asks before it runs, and the model must probe or check the output before claiming success.",
     setupNote:
-      "Requires FFmpeg 6.1 or newer with the common encoders (libx264, libmp3lame, libvpx-vp9, libopus, zscale) plus ffprobe, and Node.js 18 or newer with npx, on the PATH the app inherits (npx fetches the pinned ffmpeg-skill@5.5.0 package on first start; nothing is installed by adding this preset). Python is not needed. Not every ffmpeg build works: before first use run `npx -y ffmpeg-skill@5.5.0 doctor` in a terminal and fix what it names, for example an old or minimal build, or a broken ffmpeg earlier on PATH shadowing a good one. Captions from speech need extra setup (a speech model) that doctor reports. Adding the preset starts nothing: enable it and pass workspace trust to use it. There is no Akho-side tool allowlist for this preset; workspace trust and per-call approval are the boundary. Third-party server, licensed MIT.",
+      "Requires FFmpeg 6.1 or newer with the common encoders (libx264, libmp3lame, libvpx-vp9, libopus, zscale) plus ffprobe, and Node.js 18 or newer with npx, on the PATH the app inherits (npx fetches the pinned ffmpeg-skill@5.5.0 package on first start; nothing is installed by adding this preset). Python is not needed. Not every ffmpeg build works: before first use run `npx -y ffmpeg-skill@5.5.0 doctor` in a terminal and fix what it names, for example an old or minimal build, or a broken ffmpeg earlier on PATH shadowing a good one. Captions from speech need extra setup (a speech model) that doctor reports. Adding the preset starts nothing: enable it and pass workspace trust to use it. There is no Akho-side tool allowlist for this preset; workspace trust and the selected permission mode and tool policy are the boundary. Third-party server, licensed MIT.",
     homepage: "https://github.com/kajisho5/ffmpeg-skill",
     scope: "workspace",
     startDisabled: true,
@@ -689,11 +689,11 @@ export function isMcpPresetAdded(
 }
 
 /**
- * A server whose tools are active by default in Agent and Plan mode:
+ * A server whose tools are active by default by center tool settings:
  * trusted (or trust not required), enabled, and connected. Belal
  * decision 2026-12-26: every tool of such a server, read or write,
- * is offered directly and may run in Plan mode, with per-call
- * approval preserved. Untrusted, disabled, or disconnected servers
+ * is offered directly, read or write classification decides mode
+ * availability, approval follows the selected permission mode and tool policy. Untrusted, disabled, or disconnected servers
  * stay blocked. A connected status on an older snapshot without
  * trust/enabled fields already implies the server passed the trust
  * filter and was not disabled, because untrusted and disabled

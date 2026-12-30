@@ -2,7 +2,7 @@ export type PlanSwitchPreference = "ask" | "never" | "always";
 
 /**
  * After-send Plan assessment preference. "ask" shows the card under
- * the sent prompt, timeout continues in Agent. "always" auto-routes
+ * the sent prompt, timeout routes to Plan. "always" auto-routes
  * to Plan when policy recommends it. "never" skips assessment.
  */
 export function resolvePlanSwitchPreference(
