@@ -484,7 +484,7 @@ export function ToolRail() {
                 onClick={() => toggleTool(tool)}
                 className="flex cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground"
               >
-                <Icon className={`h-5 w-5 shrink-0 ${enabled ? "text-[#2fbf8f]" : "text-description-muted opacity-70"}`} />
+                <Icon className={`h-5 w-5 shrink-0 ${enabled ? "text-[#38bdf8]" : "text-description-muted opacity-70"}`} />
                 <span className="text-[11px] leading-tight">{label}</span>
               </button>
             </ToolTip>
