@@ -118,9 +118,11 @@ function NoticeCard({ notice }: { notice: Notice }) {
                 : ""}
             </p>
           )}
-          <p className="m-0 mt-0.5 text-xs leading-snug opacity-80 [overflow-wrap:anywhere]">
-            {notice.message}
-          </p>
+          {(showDetails || !notice.title || notice.actions?.length) && (
+            <p className="m-0 mt-0.5 text-xs leading-snug opacity-80 [overflow-wrap:anywhere]">
+              {notice.message}
+            </p>
+          )}
           {notice.meta && (
             <p className="m-0 mt-1.5 truncate text-[11px] opacity-60">
               {notice.meta}
@@ -165,13 +167,15 @@ function NoticeCard({ notice }: { notice: Notice }) {
       )}
 
       <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
-        {notice.details && (
+        {(notice.title || notice.details) && (
           <button
             type="button"
+            aria-label={showDetails ? "Collapse notification" : "Expand notification"}
+            aria-expanded={showDetails}
             className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
             onClick={() => setShowDetails((value) => !value)}
           >
-            {showDetails ? "Hide details" : "Details"}
+            {showDetails ? "▾" : "▸"}
           </button>
         )}
         {notice.level === "error" && (
@@ -222,15 +226,6 @@ function NoticeCard({ notice }: { notice: Notice }) {
             {action.label}
           </button>
         ))}
-        {!notice.actions?.length && notice.level !== "error" && (
-          <button
-            type="button"
-            className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
-            onClick={() => reply("dismiss")}
-          >
-            Dismiss
-          </button>
-        )}
       </div>
     </div>
   );
@@ -261,10 +256,11 @@ export default function UserNotice() {
   return (
     <>
       <SingularUserNotice />
-      <div className="pointer-events-none fixed right-3 top-14 z-[1000] flex w-[min(360px,calc(100vw-24px))] flex-col items-stretch gap-2.5">
+      <div data-testid="notification-center" aria-label="Notifications" className="pointer-events-none fixed bottom-24 left-1/2 z-[1000] flex w-[min(380px,calc(100vw-24px))] -translate-x-1/2 flex-col items-stretch gap-2">
         <style>
           {`@keyframes notice-progress { from { margin-left: 0; } to { margin-left: 55%; } }`}
         </style>
+        {notices.length > visible.length && (<div role="status" className="pointer-events-auto rounded-full bg-black/60 px-2 py-0.5 text-center text-[11px] text-white">+{notices.length - visible.length} queued</div>)}
         {visible.map((notice) => (
           <NoticeCard key={notice.id} notice={notice} />
         ))}
@@ -408,7 +404,7 @@ function SingularUserNotice() {
     );
   }
   return (
-    <div className="pointer-events-none fixed right-3 top-14 z-[1000] w-[min(360px,calc(100vw-24px))]">
+    <div data-testid="notification-center" aria-label="Notifications" className="pointer-events-none fixed bottom-24 left-1/2 z-[1000] w-[min(380px,calc(100vw-24px))] -translate-x-1/2">
       <div
         data-testid="user-notice"
         role="status"

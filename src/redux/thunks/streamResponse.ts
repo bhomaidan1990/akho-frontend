@@ -178,7 +178,10 @@ export const streamResponseThunk = pinnedThunk(
             try {
               const promptText =
                 typeof content === "string" ? content : JSON.stringify(content);
-              let assessment;
+              let assessment =
+                shouldAutoExecutePlanRequest(promptText)
+                  ? fallbackComplexityAssessment(promptText)
+                  : undefined;
               let lastReply = "";
               for (let attempt = 0; attempt < 2 && !assessment; attempt++) {
                 const result = await extra.ideMessenger.request(

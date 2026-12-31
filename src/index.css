@@ -528,12 +528,7 @@ body {
 }
 
 .compaction-summary,
-.compaction-notice {
-  --tone: var(--vscode-focusBorder);
-  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--tone) 9%, transparent);
-}
+.compaction-notice { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 999; display: flex; gap: 8px; align-items: center; max-width: min(380px, calc(100vw - 24px)); padding: 8px 12px; border-radius: 12px; background: rgb(20 24 32 / 95%); box-shadow: 0 8px 24px rgb(0 0 0 / 35%); font-size: 12px; }
 
 .compaction-notice {
   display: flex;
