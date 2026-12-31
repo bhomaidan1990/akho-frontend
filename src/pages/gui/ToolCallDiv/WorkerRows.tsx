@@ -106,7 +106,7 @@ function WorkerRow({
 
   return (
     <div
-      className="rounded-md border border-border px-3 py-2"
+      className="rounded-[10px] border border-border px-2.5 py-1.5 shadow-sm"
       data-testid={`worker-row-${worker.workerId}`}
       data-status={worker.status}
     >
@@ -121,11 +121,22 @@ function WorkerRow({
           onClick={() => setOpen(!open)}
           aria-expanded={open}
         >
+          <span aria-hidden title="Agent">◉</span>{" "}
           <span className="font-medium">{worker.title}</span>{" "}
+          <span
+            data-testid={`worker-origin-${worker.workerId}`}
+            className={`rounded px-1 text-[10px] font-semibold ${
+              (worker.fleet?.origin ?? worker.scheduling?.origin ?? worker.routing?.origin) === "ssh"
+                ? "bg-yellow-500/20 text-yellow-400"
+                : "bg-green-500/20 text-green-400"
+            }`}
+          >
+            {(worker.fleet?.origin ?? worker.scheduling?.origin ?? worker.routing?.origin) === "ssh" ? "SSH" : "LOCAL"}
+          </span>{" "}
           <span className={statusColor(worker.status)}>
             {STATUS_LABEL[worker.status]}
           </span>{" "}
-          <span className="text-description">
+          <span className="text-[11px] text-description">
             {worker.modelTitle} ({worker.modelLocation}) ·{" "}
             {formatElapsed(worker.elapsedMs)} · {worker.tokensUsed} tokens
           </span>
@@ -746,7 +757,7 @@ export function WorkerRows({
         data-testid="fleet-coordinator"
       >
         <div className="font-medium text-foreground">
-          Coordinator: {coordinator?.title ?? coordinator?.model ?? "selected chat model"}
+          ◉ Coordinator: {coordinator?.title ?? coordinator?.model ?? "selected chat model"}
           {coordinator?.originName
             ? ` · ${coordinator.originName}`
             : coordinator?.origin
