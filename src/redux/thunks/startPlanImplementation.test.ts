@@ -2426,12 +2426,13 @@ describe("plan judge and resume semantics", () => {
     expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }))?.rationale.length).toBeLessThanOrEqual(1000);
     expect(planJudgePrompt(plan, plan.tasks[0], "evidence")).toContain("typed worker result");
   });
-  it("blocked and in-progress tasks need explicit retry, completed skip", () => {
+  it("blocked write tasks need explicit retry, read-only auto retry, completed skip", () => {
     const base: any = { id: "t", title: "t", description: "d", files: [] };
     expect(planTaskResumeAction({ ...base, status: "completed" }, false)).toBe("skip-completed");
     expect(planTaskResumeAction({ ...base, status: "pending" }, false)).toBe("dispatch");
-    expect(planTaskResumeAction({ ...base, status: "blocked" }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "write", status: "blocked" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "research", status: "blocked" }, false)).toBe("retry-explicit");
+    expect(planTaskResumeAction({ ...base, execution: "write", status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
     expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe("retry-explicit");
   });
   it("resume packets carry judge FAIL steering to research, write and single executors", () => {
@@ -2504,14 +2505,13 @@ describe("plan handover integration", () => {
     // verdict JSON: budget covers thinking plus the capped verdict.
     expect(judgeOptions[0].maxTokens).toBeGreaterThanOrEqual(4096);
   });
-  it("blocked task is not silently redispatched without explicit retry", async () => {
+  it("blocked read-only task auto retries without manual Resume", async () => {
     const { messenger, session, store } = setup();
     store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [{ ...plan.tasks[0], status: "blocked", dispatchId: "plan-plan-1-task-1-1", result: "blocked earlier" }] }));
     const stream = vi.spyOn(messenger, "llmStreamChat");
     await store.dispatch(startPlanImplementation()).unwrap();
-    expect(stream).not.toHaveBeenCalled();
-    expect(session().userNotice?.message).toContain("not silently redispatched");
-    expect(session().plan?.tasks[0].status).toBe("blocked");
+    expect(stream).toHaveBeenCalled();
+    expect(session().plan?.tasks[0].status).not.toBe("blocked");
   });
   it("duplicate dispatch of same plan is ignored while running", async () => {
     const { session, start, store } = setup();
