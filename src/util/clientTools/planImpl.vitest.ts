@@ -395,6 +395,21 @@ describe("buildPlanDocument", () => {
     expect(plan.tasks[0].check).toBeUndefined();
   });
 
+  it("normalizes write-labelled review tasks to research workers", () => {
+    const plan = buildPlanDocument({
+      title: "Review",
+      objective: "Review areas",
+      summary: "Review",
+      tasks: [
+        { title: "Frontend Code Review", description: "Review frontend standards", execution: "write", write_capabilities: ["edit_file"], risk: "normal" },
+        { title: "Create Final Report", description: "Create report file", execution: "write", write_capabilities: ["write_file"], risk: "high" },
+      ],
+    });
+    expect(plan.tasks[0].execution).toBe("research");
+    expect(plan.tasks[0].writeCapabilities).toBeUndefined();
+    expect(plan.tasks[1].execution).toBe("write");
+  });
+
   it("repairs truncated nested tasks JSON text", () => {
     const tasks =
       '[{"title":"Frontend","description":"Review frontend","tasks":[{"title":"Backend","description":"Review backend"}]}';

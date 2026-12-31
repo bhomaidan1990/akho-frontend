@@ -63,6 +63,7 @@ import {
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
+import { shouldAutoExecutePlanRequest } from "../util/planAssessment";
 
 const desktopRoles = [
   "chat",
@@ -475,7 +476,11 @@ function ParallelListeners() {
   const autoStartedPlanRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (
-      sessionMode !== "agent" ||
+      (sessionMode !== "agent" &&
+        !(
+          sessionMode === "plan" &&
+          shouldAutoExecutePlanRequest(plan?.originalRequest)
+        )) ||
       isStreaming ||
       !plan ||
       plan.status !== "draft" ||
@@ -489,6 +494,7 @@ function ParallelListeners() {
     const key = sessionId + ":" + plan.id + ":" + plan.createdAt;
     if (autoStartedPlanRef.current === key) return;
     autoStartedPlanRef.current = key;
+    if (sessionMode === "plan") dispatch(setMode("agent"));
     void dispatch(
       startPlanImplementation({ explicitRetry: true, silentDuplicate: true }),
     );

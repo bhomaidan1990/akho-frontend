@@ -6,6 +6,7 @@ import {
   planOffered,
   explainAgentRoute,
   fallbackComplexityAssessment,
+  shouldAutoExecutePlanRequest,
 } from "./planAssessment";
 
 const base: ComplexityAssessment = {
@@ -143,6 +144,10 @@ describe("plan assessment policy eval", () => {
     });
     expect(planOffered(assessment!)).toBe(true);
     expect(fallbackComplexityAssessment("Fix this typo")).toBeUndefined();
+  });
+  it("detects explicit execute-after-plan requests", () => {
+    expect(shouldAutoExecutePlanRequest("Create a plan first and execute it.")).toBe(true);
+    expect(shouldAutoExecutePlanRequest("Create a plan for review")).toBe(false);
   });
   it("decision gate is exactly once, timeout defaults to Plan", async () => {
     vi.useFakeTimers();

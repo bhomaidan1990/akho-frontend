@@ -176,6 +176,13 @@ export function parseComplexityAssessment(
 }
 
 
+export function shouldAutoExecutePlanRequest(text: string | undefined): boolean {
+  if (!text) return false;
+  return /\b(execute|run|implement)\s+(it|the plan|this plan)\b/i.test(text) ||
+    /\bplan\s+first\b[\s\S]*\bexecute\b/i.test(text) ||
+    /\bcreate\s+(a\s+)?plan\b[\s\S]*\bexecute\b/i.test(text);
+}
+
 export function fallbackComplexityAssessment(
   promptText: string,
 ): ComplexityAssessment | undefined {

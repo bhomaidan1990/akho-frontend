@@ -277,13 +277,21 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
               rawExecution.startsWith(`${kind}-`),
           ) ?? rawExecution)
         : rawExecution;
+    const taskText = [task?.title, task?.name, task?.objective, task?.description]
+      .filter((value: unknown) => typeof value === "string")
+      .join(" ");
+    const readOnlyReview =
+      /\b(review|audit|inspect|analy[sz]e|research|discover|locate|identify|trace|investigate|standards|consolidate)\b/i.test(taskText) &&
+      !/\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate)\b/i.test(taskText);
     const hasWriteMetadata =
       task?.write_capabilities !== undefined ||
       task?.write_budget !== undefined ||
       (task?.risk !== undefined && aliasedExecution === undefined);
-    const execution = hasWriteMetadata
-      ? "write"
-      : (aliasedExecution ?? "agent");
+    const execution = readOnlyReview
+      ? "research"
+      : hasWriteMetadata
+        ? "write"
+        : (aliasedExecution ?? "agent");
     if (
       execution !== "agent" &&
       execution !== "research" &&
