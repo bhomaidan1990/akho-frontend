@@ -342,13 +342,22 @@ body {
 }
 
 .tool-call-card {
-  margin: 0 16px;
-  min-height: 40px;
+  margin: 4px 12px;
+  min-height: 32px;
   box-sizing: border-box;
-  padding: 8px 12px;
-  border: 1px solid var(--akho-border-soft, #1f2329);
-  border-radius: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--akho-border-soft, #252b36);
+  border-radius: 10px;
   background: var(--akho-card, #151920);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+}
+
+.agent-step-card {
+  margin: 4px 12px;
+  border: 1px solid var(--akho-border-soft, #252b36);
+  border-radius: 10px;
+  background: var(--akho-card, #151920);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
 }
 
 [data-testid="tool-call-group"] .tool-call-card {

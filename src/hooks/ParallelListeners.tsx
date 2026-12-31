@@ -474,6 +474,23 @@ function ParallelListeners() {
 
   const sessionMode = useAppSelector((store) => store.session.mode);
   const autoStartedPlanRef = useRef<string | undefined>(undefined);
+  const cancelledPlanRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (
+      !isStreaming ||
+      sessionMode !== "plan" ||
+      !plan ||
+      plan.status !== "draft" ||
+      !plan.tasks.length ||
+      !shouldAutoExecutePlanRequest(plan.originalRequest)
+    ) {
+      return;
+    }
+    const key = sessionId + ":" + plan.id + ":" + plan.createdAt;
+    if (cancelledPlanRef.current === key) return;
+    cancelledPlanRef.current = key;
+    void dispatch(cancelStream());
+  }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
     if (
       (sessionMode !== "agent" &&

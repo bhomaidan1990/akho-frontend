@@ -1,5 +1,11 @@
 import { ChatHistoryItem } from "@akho/contracts";
-import { SparklesIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  BoltIcon,
+  ClockIcon,
+  SparklesIcon,
+} from "@heroicons/react/24/outline";
 import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { shallowEqual } from "react-redux";
@@ -337,6 +343,27 @@ function RunPanel({
     .slice(trace.turnStartIndex)
     .some((item) => item.promptLogs?.length);
 
+  const metricTotals = turnHistory.reduce(
+    (totals, item) => {
+      const entries = item.promptLogs?.length
+        ? item.promptLogs.map((log) => log.metrics).filter(Boolean)
+        : item.message.role === "assistant" && item.message.metrics
+          ? [item.message.metrics]
+          : [];
+      for (const metrics of entries) {
+        if (!metrics) continue;
+        totals.input += metrics.inputTokens ?? 0;
+        totals.output += metrics.outputTokens ?? 0;
+        totals.durationMs += metrics.durationMs ?? 0;
+        if (metrics.throughputTokensPerSecond !== undefined) {
+          totals.speed = metrics.throughputTokensPerSecond;
+        }
+        totals.count += 1;
+      }
+      return totals;
+    },
+    { input: 0, output: 0, durationMs: 0, speed: undefined as number | undefined, count: 0 },
+  );
   const mcpCalls = trace.tools.filter((tool) => tool.mcp);
   const builtInCalls = trace.tools.filter((tool) => !tool.mcp);
   const tabs: [RunTab, string, number | undefined][] = [
@@ -424,6 +451,32 @@ function RunPanel({
             </button>
           ))}
         </div>
+        {metricTotals.count > 0 && (
+          <div
+            data-testid="session-metrics"
+            className="ml-auto flex shrink-0 items-center gap-2 text-[11px] tabular-nums text-description"
+            aria-label={`Session metrics: ${metricTotals.speed?.toFixed(1) ?? "unknown"} tokens per second, ${metricTotals.input} input tokens, ${metricTotals.output} output tokens, ${seconds(metricTotals.durationMs)} duration`}
+          >
+            {metricTotals.speed !== undefined && (
+              <span title="Latest response speed" className="inline-flex items-center gap-0.5">
+                <BoltIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#e8b34b]" />
+                {metricTotals.speed.toFixed(1)}
+              </span>
+            )}
+            <span title={`${metricTotals.input} total input tokens`} className="inline-flex items-center gap-0.5">
+              <ArrowDownIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#38bdf8]" />
+              {formatTokens(metricTotals.input)}
+            </span>
+            <span title={`${metricTotals.output} total output tokens`} className="inline-flex items-center gap-0.5">
+              <ArrowUpIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#2fbf8f]" />
+              {formatTokens(metricTotals.output)}
+            </span>
+            <span title={`${seconds(metricTotals.durationMs)} total response duration`} className="inline-flex items-center gap-0.5">
+              <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />
+              {seconds(metricTotals.durationMs)}
+            </span>
+          </div>
+        )}
         {open && picker}
       </div>
       {open && (

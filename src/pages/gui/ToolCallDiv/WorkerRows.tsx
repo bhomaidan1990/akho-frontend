@@ -12,6 +12,8 @@ import {
   validatedTailscaleApprovalUrl,
 } from "../../../components/TailscaleApprovalModal";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
+import { ReactReduxContext } from "react-redux";
+import { selectSelectedChatModel } from "../../../redux/slices/configSlice";
 
 /**
  * Inline Phase A worker rows (issue #418). Rendered inside the
@@ -620,6 +622,10 @@ export function WorkerRows({
       }));
 
   const ideMessenger = useContext(IdeMessengerContext);
+  const redux = useContext(ReactReduxContext);
+  const coordinator = redux?.store
+    ? selectSelectedChatModel(redux.store.getState() as never)
+    : undefined;
   const [dismissedApprovals, setDismissedApprovals] = useState<string[]>([]);
   const [retryingApproval, setRetryingApproval] = useState(false);
   const [recovered, setRecovered] = useState<WorkerSnapshot[]>();
@@ -735,6 +741,36 @@ export function WorkerRows({
 
   return (
     <div className="flex flex-col gap-2" data-testid="worker-rows">
+      <div
+        className="rounded-md border border-border px-3 py-2 text-[12px]"
+        data-testid="fleet-coordinator"
+      >
+        <div className="font-medium text-foreground">
+          Coordinator: {coordinator?.title ?? coordinator?.model ?? "selected chat model"}
+          {coordinator?.originName
+            ? ` · ${coordinator.originName}`
+            : coordinator?.origin
+              ? ` · ${coordinator.origin}`
+              : ""}
+        </div>
+        <div className="text-description">
+          Decomposes the request, assigns local and remote workers, judges
+          their evidence, and synthesizes the final answer.
+        </div>
+        <div className="text-description">
+          Workers by machine:{" "}
+          {Object.entries(
+            snapshot.workers.reduce<Record<string, number>>((counts, worker) => {
+              const machine =
+                worker.fleet?.machine ?? worker.machineLabel ?? worker.modelLocation;
+              counts[machine] = (counts[machine] ?? 0) + 1;
+              return counts;
+            }, {}),
+          )
+            .map(([machine, count]) => `${machine}: ${count}`)
+            .join(" · ")}
+        </div>
+      </div>
       {snapshot.repairReplan && (
         <div
           className="rounded-md border border-border px-3 py-2 text-[12px]"

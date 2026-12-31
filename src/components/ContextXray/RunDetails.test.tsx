@@ -41,6 +41,12 @@ function imageTurn(answeredBy: string): ChatHistoryItem[] {
           modelProvider: "ollama",
           prompt: "",
           completion: "",
+          metrics: {
+            inputTokens: 9000,
+            outputTokens: 120,
+            durationMs: 2400,
+            throughputTokensPerSecond: 50,
+          },
         },
       ],
       toolCallStates: [
@@ -117,6 +123,11 @@ describe("RunDetails", () => {
     expect(tabNamed(/Debug/)).toHaveTextContent("1 warning1 error");
     expect(screen.queryByRole("tabpanel")).toBeNull();
     expect(screen.queryByLabelText("Running")).toBeNull();
+    const metrics = screen.getByTestId("session-metrics");
+    expect(metrics).toHaveTextContent("50.0");
+    expect(metrics).toHaveTextContent("9k");
+    expect(metrics).toHaveTextContent("120");
+    expect(metrics).toHaveTextContent("2.4s");
   });
 
   it("lists tool calls in their tab and the run trace under Debug", () => {

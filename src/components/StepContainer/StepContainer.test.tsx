@@ -35,7 +35,7 @@ it("never renders a leaked tool marker in text or reasoning", async () => {
   expect(document.body.textContent).not.toContain("tool]");
 });
 
-it("shows response metrics with throughput basis and token counts", async () => {
+it("does not spam chat with per-step response metrics", async () => {
   await renderWithProviders(
     <StepContainer
       index={0}
@@ -60,16 +60,11 @@ it("shows response metrics with throughput basis and token counts", async () => 
       }
     />,
   );
-  const chip = screen.getByTestId("response-metrics");
-  expect(chip.textContent).toContain("50.0 tok/s");
-  expect(chip.textContent).not.toContain("decode");
-  expect(screen.getByLabelText("50.0 tokens per second, decode basis")).toBeInTheDocument();
-  expect(screen.getByLabelText("100 input tokens")).toHaveTextContent("100");
-  expect(screen.getByLabelText("50 output tokens")).toHaveTextContent("50");
-  expect(chip.textContent).toContain("1.2s");
+  expect(screen.queryByTestId("response-metrics")).toBeNull();
+  expect(document.body.textContent).not.toContain("tok/s");
 });
 
-it("shows interrupted metrics from the prompt log when the message has none", async () => {
+it("does not spam chat with interrupted prompt log metrics", async () => {
   await renderWithProviders(
     <StepContainer
       index={0}
@@ -98,12 +93,10 @@ it("shows interrupted metrics from the prompt log when the message has none", as
       }
     />,
   );
-  expect(screen.getByTestId("response-metrics").textContent).toContain(
-    "10.0 tok/s",
-  );
+  expect(screen.queryByTestId("response-metrics")).toBeNull();
 });
 
-it("shows throughput chip only when final metrics are present", async () => {
+it("never shows a per-step throughput chip", async () => {
   const view = await renderWithProviders(
     <StepContainer
       index={0}
@@ -123,9 +116,7 @@ it("shows throughput chip only when final metrics are present", async () => {
       }}
     />,
   );
-  expect(screen.getByTestId("throughput-chip")).toHaveTextContent(
-    "42.0 tok/s",
-  );
+  expect(screen.queryByTestId("throughput-chip")).toBeNull();
   view.unmount();
   await renderWithProviders(
     <StepContainer
