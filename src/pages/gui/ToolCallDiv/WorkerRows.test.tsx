@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { ToolCallState } from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 
+import { parseWorkerRunSnapshot } from "@akho/contracts/subagents/workerResult";
+
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { WorkerRows } from "./WorkerRows";
 
@@ -959,6 +961,179 @@ describe("WorkerRows fleet cards (issue #28)", () => {
             },
             { ...baseWorker, workerId: "local-1", status: "running" },
           ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("renders exact backend worker.fleet local and SSH cards and preserves them in the parser", () => {
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "w-local",
+        title: "Local title",
+        status: "completed",
+        modelTitle: "Worker Model",
+        modelLocation: "Local",
+        fleet: {
+          agentId: "agent-local",
+          machine: "alienware",
+          origin: "local",
+          endpointId: "local:swarm",
+          deviceId: "gpu-0",
+          instanceId: "inst-local",
+          modelId: "model-local",
+          modelTitle: "Local Fleet Model",
+          task: "Inspect local fleet task",
+          status: "completed",
+          resultSummary: "Local fleet result done",
+        },
+      },
+      {
+        ...baseWorker,
+        workerId: "w-ssh",
+        title: "SSH title",
+        status: "blocked",
+        modelTitle: "Worker Model",
+        modelLocation: "SSH",
+        fleet: {
+          agentId: "agent-ssh",
+          machine: "gpu-box",
+          origin: "ssh",
+          endpointId: "ssh:gpu-box:ollama",
+          deviceId: "gpu1",
+          instanceId: "inst-ssh",
+          modelId: "model-ssh",
+          modelTitle: "SSH Fleet Model",
+          task: "Inspect SSH fleet task",
+          status: "blocked",
+          blocker: "Tailscale approval pending for gpu-box",
+        },
+      },
+    ];
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({ runId: "run-1", createdAt: 1, workers }),
+    );
+    expect(parsed?.workers[0].fleet).toEqual(workers[0].fleet);
+    expect(parsed?.workers[1].fleet).toEqual(workers[1].fleet);
+
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    const local = screen.getByTestId("fleet-card-w-local");
+    expect(local).toHaveTextContent("agent-local");
+    expect(local).toHaveTextContent("alienware (local)");
+    expect(local).toHaveTextContent("gpu-0");
+    expect(local).toHaveTextContent("local:swarm");
+    expect(local).toHaveTextContent("Local Fleet Model");
+    expect(local).toHaveTextContent("model-local");
+    expect(local).toHaveTextContent("inst-local");
+    expect(local).toHaveTextContent("Inspect local fleet task");
+    expect(local).toHaveTextContent("Completed");
+    expect(local).toHaveTextContent("Local fleet result done");
+    const ssh = screen.getByTestId("fleet-card-w-ssh");
+    expect(ssh).toHaveTextContent("agent-ssh");
+    expect(ssh).toHaveTextContent("gpu-box (ssh)");
+    expect(ssh).toHaveTextContent("SSH Fleet Model");
+    expect(ssh).toHaveTextContent("Inspect SSH fleet task");
+    expect(ssh).toHaveTextContent("Blocked");
+    expect(ssh).toHaveTextContent("Tailscale approval pending for gpu-box");
+  });
+
+  it("opens one deduped modal from exact snapshot.blockers with machine, expiry, dismiss and retry", async () => {
+    const now = Date.now();
+    const blocker = {
+      kind: "tailscale-approval",
+      machine: "gpu-box",
+      user: "belal",
+      sshPort: 22,
+      remotePort: 18100,
+      approvalUrl: "https://login.tailscale.com/a/exact123",
+      recordedAt: now - 1000,
+      expiresAt: now + 10 * 60 * 1000,
+    };
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({
+        runId: "run-1",
+        createdAt: 1,
+        workers: [{ ...baseWorker, status: "blocked" }],
+        blockers: [
+          blocker,
+          { ...blocker },
+          { ...blocker, approvalUrl: "https://login.tailscale.com.evil.example/a/x" },
+          { ...blocker, machine: "bad..machine", approvalUrl: "https://login.tailscale.com/a/other1" },
+        ],
+      }),
+    );
+    expect(parsed?.blockers).toEqual([blocker]);
+
+    const setConnected = vi.fn().mockResolvedValue([]);
+    const list = vi
+      .fn()
+      .mockResolvedValue([{ id: "gpu-box", label: "gpu-box" }]);
+    (window as unknown as Record<string, unknown>).desktopSshMachines = {
+      list,
+      setConnected,
+    };
+    try {
+      render(
+        <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+          <WorkerRows
+            toolCallState={stateWithSnapshot(
+              [{ ...baseWorker, status: "blocked" }],
+              { blockers: [blocker, { ...blocker }] },
+            )}
+          />
+        </IdeMessengerContext.Provider>,
+      );
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent("gpu-box");
+      expect(dialog).toHaveTextContent("belal@gpu-box");
+      expect(dialog).toHaveTextContent("SSH port 22");
+      expect(dialog).toHaveTextContent("remote port 18100");
+      expect(dialog).toHaveTextContent("Approval expires");
+      expect(
+        screen.getByRole("link", { name: "Open Tailscale approval" }),
+      ).toHaveAttribute("href", blocker.approvalUrl);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Retry connection" }),
+      );
+      await vi.waitFor(() =>
+        expect(setConnected).toHaveBeenCalledWith("gpu-box", true),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      delete (window as unknown as Record<string, unknown>)
+        .desktopSshMachines;
+    }
+  });
+
+  it("does not open a modal for an expired snapshot blocker", () => {
+    const now = Date.now();
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot(
+            [{ ...baseWorker, status: "blocked" }],
+            {
+              blockers: [
+                {
+                  kind: "tailscale-approval",
+                  machine: "gpu-box",
+                  sshPort: 22,
+                  remotePort: 18100,
+                  approvalUrl: "https://login.tailscale.com/a/expired1",
+                  recordedAt: now - 20000,
+                  expiresAt: now - 10000,
+                },
+              ],
+            },
+          )}
         />
       </IdeMessengerContext.Provider>,
     );

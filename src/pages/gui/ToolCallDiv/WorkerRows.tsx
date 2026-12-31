@@ -1,5 +1,6 @@
 import { ToolCallState } from "@akho/contracts";
 import {
+  fleetBlockerKey,
   parseWorkerRunSnapshot,
   WorkerSnapshot,
   WorkerStatus,
@@ -167,41 +168,65 @@ function WorkerRow({
         <dl
           className="mt-2 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[12px]"
           data-testid={`fleet-card-${worker.workerId}`}
-          aria-label={`Fleet agent ${worker.agentTitle ?? worker.workerId}, ${STATUS_LABEL[worker.status]}`}
+          aria-label={`Fleet agent ${worker.fleet?.agentId ?? worker.agentTitle ?? worker.workerId}, ${STATUS_LABEL[worker.fleet?.status ?? worker.status]}`}
         >
           <dt className="text-description">Agent</dt>
           <dd className="m-0 min-w-0 break-words">
-            {worker.agentTitle ?? worker.agentId ?? worker.workerId}
+            {worker.fleet?.agentId ??
+              worker.agentTitle ??
+              worker.agentId ??
+              worker.workerId}
           </dd>
           <dt className="text-description">Machine</dt>
           <dd className="m-0 min-w-0 break-words">
-            {worker.machineLabel ??
-              worker.machineId ??
-              worker.endpointId ??
-              worker.result?.provenance?.endpointId ??
-              worker.modelLocation}
-            {(worker.deviceId ?? worker.result?.provenance?.deviceId)
-              ? ` · ${worker.deviceId ?? worker.result?.provenance?.deviceId}`
+            {worker.fleet
+              ? `${worker.fleet.machine} (${worker.fleet.origin})`
+              : (worker.machineLabel ??
+                worker.machineId ??
+                worker.endpointId ??
+                worker.result?.provenance?.endpointId ??
+                worker.modelLocation)}
+            {(
+              worker.fleet?.deviceId ??
+              worker.deviceId ??
+              worker.result?.provenance?.deviceId
+            )
+              ? ` · ${worker.fleet?.deviceId ?? worker.deviceId ?? worker.result?.provenance?.deviceId}`
+              : ""}
+            {worker.fleet?.endpointId
+              ? ` · ${worker.fleet.endpointId}`
               : ""}
           </dd>
           <dt className="text-description">Model</dt>
           <dd className="m-0 min-w-0 break-words">
-            {worker.modelTitle}
-            {(worker.instanceId ?? worker.result?.provenance?.instanceId)
-              ? ` · ${worker.instanceId ?? worker.result?.provenance?.instanceId}`
+            {worker.fleet?.modelTitle ?? worker.modelTitle}
+            {worker.fleet?.modelId &&
+            worker.fleet.modelId !== worker.fleet.modelTitle
+              ? ` · ${worker.fleet.modelId}`
+              : ""}
+            {(
+              worker.fleet?.instanceId ??
+              worker.instanceId ??
+              worker.result?.provenance?.instanceId
+            )
+              ? ` · ${worker.fleet?.instanceId ?? worker.instanceId ?? worker.result?.provenance?.instanceId}`
               : ""}
           </dd>
           <dt className="text-description">Task</dt>
           <dd className="m-0 min-w-0 break-words">
-            {objective ?? worker.objective ?? worker.title}
+            {worker.fleet?.task ?? objective ?? worker.objective ?? worker.title}
           </dd>
           <dt className="text-description">Status</dt>
-          <dd className={`m-0 ${statusColor(worker.status)}`}>
-            {STATUS_LABEL[worker.status]}
+          <dd
+            className={`m-0 ${statusColor(worker.fleet?.status ?? worker.status)}`}
+          >
+            {STATUS_LABEL[worker.fleet?.status ?? worker.status]}
           </dd>
           <dt className="text-description">Result</dt>
           <dd className="m-0 min-w-0 break-words">
-            {worker.error ??
+            {worker.fleet?.resultSummary ??
+              worker.fleet?.blocker ??
+              worker.error ??
               worker.result?.summary ??
               (worker.result?.blockers.length
                 ? worker.result.blockers.join("; ")
@@ -595,7 +620,7 @@ export function WorkerRows({
       }));
 
   const ideMessenger = useContext(IdeMessengerContext);
-  const [dismissedApproval, setDismissedApproval] = useState<string>();
+  const [dismissedApprovals, setDismissedApprovals] = useState<string[]>([]);
   const [retryingApproval, setRetryingApproval] = useState(false);
   const [recovered, setRecovered] = useState<WorkerSnapshot[]>();
   const isWrite = toolCallState.toolCall.function?.name === "delegate_write";
@@ -815,6 +840,7 @@ export function WorkerRows({
         <WorkerRow
           key={worker.workerId}
           fleet={
+            Boolean(worker.fleet) ||
             snapshot.workers.length > 1 ||
             Boolean(
               worker.agentTitle ??
@@ -836,6 +862,62 @@ export function WorkerRows({
         />
       ))}
       {(() => {
+        const now = Date.now();
+        const snapshotBlocker = (snapshot.blockers ?? []).find(
+          (blocker) =>
+            blocker.expiresAt > now &&
+            validatedTailscaleApprovalUrl(blocker.approvalUrl) &&
+            !dismissedApprovals.includes(fleetBlockerKey(blocker)),
+        );
+        if (snapshotBlocker) {
+          const url = validatedTailscaleApprovalUrl(
+            snapshotBlocker.approvalUrl,
+          )!;
+          const bridge = (
+            window as unknown as {
+              desktopSshMachines?: {
+                list(): Promise<Array<{ id: string; label: string }>>;
+                setConnected(id: string, connected: boolean): Promise<unknown>;
+              };
+            }
+          ).desktopSshMachines;
+          return (
+            <TailscaleApprovalModal
+              machineLabel={snapshotBlocker.machine}
+              approvalUrl={url}
+              detail={`${snapshotBlocker.user ? `${snapshotBlocker.user}@` : ""}${snapshotBlocker.machine} SSH port ${snapshotBlocker.sshPort}, remote port ${snapshotBlocker.remotePort}`}
+              expiresAt={snapshotBlocker.expiresAt}
+              retrying={retryingApproval}
+              onDismiss={() =>
+                setDismissedApprovals((keys) => [
+                  ...keys,
+                  fleetBlockerKey(snapshotBlocker),
+                ])
+              }
+              onRetry={
+                bridge
+                  ? () => {
+                      setRetryingApproval(true);
+                      void bridge
+                        .list()
+                        .then((rows) => {
+                          const machine = rows.find(
+                            (row) =>
+                              row.label === snapshotBlocker.machine ||
+                              row.id === snapshotBlocker.machine,
+                          );
+                          return machine
+                            ? bridge.setConnected(machine.id, true)
+                            : undefined;
+                        })
+                        .catch(() => undefined)
+                        .finally(() => setRetryingApproval(false));
+                    }
+                  : undefined
+              }
+            />
+          );
+        }
         const blocked = snapshot.workers.find((worker) =>
           validatedTailscaleApprovalUrl(
             worker.tailscaleApproval?.approvalUrl ??
@@ -850,10 +932,11 @@ export function WorkerRows({
                 blocked.result?.blockers.join(" "),
             )
           : undefined;
-        if (!blocked || !url || dismissedApproval === url) {
+        if (!blocked || !url || dismissedApprovals.includes(url)) {
           return null;
         }
         const machineLabel =
+          blocked.fleet?.machine ??
           blocked.tailscaleApproval?.machineLabel ??
           blocked.machineLabel ??
           blocked.endpointId ??
@@ -871,7 +954,9 @@ export function WorkerRows({
             machineLabel={machineLabel}
             approvalUrl={url}
             retrying={retryingApproval}
-            onDismiss={() => setDismissedApproval(url)}
+            onDismiss={() =>
+              setDismissedApprovals((keys) => [...keys, url])
+            }
             onRetry={
               bridge
                 ? () => {

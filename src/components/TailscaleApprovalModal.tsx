@@ -13,12 +13,15 @@ export function validatedTailscaleApprovalUrl(
   const candidate = match[0].replace(/[.,)\]]+$/, "");
   try {
     const url = new URL(candidate);
-    const host = url.hostname.toLowerCase();
     if (
       url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      (host !== "tailscale.com" && !host.endsWith(".tailscale.com"))
+      url.hostname !== "login.tailscale.com" ||
+      url.port !== "" ||
+      url.username !== "" ||
+      url.password !== "" ||
+      url.search !== "" ||
+      url.hash !== "" ||
+      !/^\/a\/[A-Za-z0-9_-]{1,256}$/.test(url.pathname)
     ) {
       return undefined;
     }
@@ -31,12 +34,16 @@ export function validatedTailscaleApprovalUrl(
 export function TailscaleApprovalModal({
   machineLabel,
   approvalUrl,
+  detail,
+  expiresAt,
   onDismiss,
   onRetry,
   retrying,
 }: {
   machineLabel: string;
   approvalUrl?: string;
+  detail?: string;
+  expiresAt?: number;
   onDismiss: () => void;
   onRetry?: () => void;
   retrying?: boolean;
@@ -89,6 +96,13 @@ export function TailscaleApprovalModal({
           {machineLabel} is waiting for Tailscale check approval. Open the
           approval page, approve this connection, then retry.
         </p>
+        {detail && <p className="mt-1 text-xs text-description">{detail}</p>}
+        {expiresAt !== undefined && (
+          <p className="mt-1 text-xs text-description">
+            Approval expires {new Date(expiresAt).toLocaleString()}
+            {expiresAt <= Date.now() ? " (expired)" : ""}
+          </p>
+        )}
         <p className="mt-2 break-all text-xs text-description">{url}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <a
