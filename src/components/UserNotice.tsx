@@ -131,8 +131,8 @@ function NoticeCard({ notice }: { notice: Notice }) {
         </div>
         <button
           type="button"
-          aria-label="Dismiss"
-          className="cursor-pointer border-0 bg-transparent text-base leading-none opacity-60 hover:opacity-100"
+          aria-label="Close notification" title="Close"
+          className="cursor-pointer border-0 bg-transparent text-base font-bold leading-none text-red-500 hover:text-red-400"
           onClick={() => reply("dismiss")}
         >
           ×
@@ -335,8 +335,8 @@ function SingularUserNotice() {
       >
         <button
           type="button"
-          aria-label="Dismiss plan notice"
-          className="absolute right-2 top-2 cursor-pointer text-xs opacity-60 hover:opacity-100"
+          aria-label="Close notification" title="Close"
+          className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
           onClick={dismiss}
         >
           {"\u00d7"}
@@ -415,8 +415,8 @@ function SingularUserNotice() {
       >
         <button
           type="button"
-          aria-label="Dismiss notice"
-          className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-xs opacity-60 hover:opacity-100"
+          aria-label="Close notification" title="Close"
+          className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
           onClick={dismiss}
         >
           {"\u00d7"}
