@@ -415,14 +415,14 @@ function RunPanel({
 
   return (
     <div className="run-dock" data-testid="run-details">
-      <div className="flex items-center gap-1 px-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 px-2">
         {running && (
           <SparklesIcon
             className="h-4 w-4 shrink-0 animate-pulse text-violet-500"
             aria-label="Running"
           />
         )}
-        <div role="tablist" aria-label="Run" className="flex min-w-0 flex-1">
+        <div role="tablist" aria-label="Run" className="flex min-w-0 flex-1 overflow-x-auto">
           {tabs.map(([id, label, count]) => (
             <button
               key={id}
