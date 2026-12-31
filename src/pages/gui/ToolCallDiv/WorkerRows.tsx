@@ -54,18 +54,63 @@ function statusColor(status: WorkerStatus): string {
   }
 }
 
+function workerEndpoints(worker: WorkerSnapshot): string[] {
+  return [
+    worker.fleet?.endpointId,
+    worker.endpointId,
+    worker.result?.provenance?.endpointId,
+  ].filter((value): value is string => Boolean(value));
+}
+
+function endpointParts(endpoint: string): {
+  origin?: string;
+  machine?: string;
+} {
+  const text = endpoint.trim();
+  try {
+    const url = new URL(text);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return { machine: cleanLabel(url.hostname) };
+    }
+  } catch {
+    // Endpoint ids are usually colon scoped, not URLs.
+  }
+  const parts = text.split(":").filter(Boolean);
+  if (parts[0] === "model-host" && parts.length >= 3) {
+    return { origin: parts[1], machine: cleanLabel(parts[2]) };
+  }
+  if (parts[0] === "ssh" && parts.length >= 2) {
+    return { origin: "ssh", machine: cleanLabel(parts[1]) };
+  }
+  if (parts[0] === "local") {
+    return { origin: "local", machine: cleanLabel(parts[1]) };
+  }
+  if (parts[0] === "remote" || parts[0] === "cloud") {
+    return { origin: parts[0], machine: cleanLabel(parts[1]) };
+  }
+  return { machine: cleanLabel(parts[0]) };
+}
+
 function workerOrigin(worker: WorkerSnapshot): string {
-  const origin =
-    worker.fleet?.origin ?? worker.scheduling?.origin ?? worker.routing?.origin;
+  const origin = [
+    worker.fleet?.origin,
+    worker.scheduling?.origin,
+    worker.routing?.origin,
+  ].find((value) => value && value !== "unknown");
   if (origin) {
     return origin;
   }
   const location = worker.modelLocation.trim().toLowerCase();
-  if (location === "local" || location.startsWith("local ")) {
-    return "local";
+  for (const candidate of ["local", "ssh", "remote", "cloud"]) {
+    if (location === candidate || location.startsWith(`${candidate} `)) {
+      return candidate;
+    }
   }
-  if (location === "ssh" || location.startsWith("ssh ")) {
-    return "ssh";
+  for (const endpoint of workerEndpoints(worker)) {
+    const endpointOrigin = endpointParts(endpoint).origin;
+    if (endpointOrigin && endpointOrigin !== "unknown") {
+      return endpointOrigin;
+    }
   }
   return "unknown";
 }
@@ -76,7 +121,9 @@ function hasFleetIdentity(worker: WorkerSnapshot): boolean {
       worker.agentTitle ??
       worker.machineLabel ??
       worker.endpointId ??
-      worker.result?.provenance?.endpointId,
+      worker.deviceId ??
+      worker.result?.provenance?.endpointId ??
+      worker.result?.provenance?.deviceId,
   );
 }
 
@@ -104,7 +151,12 @@ function cleanLabel(value: string | undefined): string | undefined {
   } catch {
     // Keep the raw label when it is not encoded text.
   }
-  if (!text || UUID_RE.test(text) || /https?:\/\//i.test(text)) {
+  if (
+    !text ||
+    UUID_RE.test(text) ||
+    /https?:\/\//i.test(text) ||
+    /^unknown(?:$|[-_ ])/i.test(text)
+  ) {
     return undefined;
   }
   text = text.replace(/^model-host:[^:]+:/, "").replace(/^ssh:[^:]+:/, "");
@@ -113,11 +165,172 @@ function cleanLabel(value: string | undefined): string | undefined {
 
 function workerMachine(worker: WorkerSnapshot): string {
   const origin = workerOrigin(worker);
+  const locationMachine = cleanLabel(
+    worker.modelLocation.replace(/^(local|ssh|remote|cloud)\s+/i, ""),
+  );
+  const endpointMachine = workerEndpoints(worker)
+    .map((endpoint) => endpointParts(endpoint).machine)
+    .find((value) => value && value !== "local" && value !== "swarm");
+  const device =
+    cleanLabel(worker.fleet?.deviceId) ??
+    cleanLabel(worker.deviceId) ??
+    cleanLabel(worker.result?.provenance?.deviceId);
   const machine =
-    cleanLabel(worker.fleet?.machine) ?? cleanLabel(worker.machineLabel);
-  if (origin === "ssh") return machine ? `SSH ${machine}` : "SSH";
-  if (origin === "local") return machine && machine !== "local" ? `Local ${machine}` : "Local";
-  return "Unknown";
+    cleanLabel(worker.fleet?.machine) ??
+    cleanLabel(worker.machineLabel) ??
+    cleanLabel(worker.tailscaleApproval?.machineLabel) ??
+    (locationMachine &&
+    !["local", "ssh", "remote", "cloud"].includes(
+      locationMachine.toLowerCase(),
+    )
+      ? locationMachine
+      : undefined) ??
+    endpointMachine;
+  const fallback = machine ?? (device ? `Device ${device}` : undefined);
+  if (origin === "ssh") return fallback ? `SSH ${fallback}` : "SSH";
+  if (origin === "local") {
+    return fallback && fallback !== "local" ? `Local ${fallback}` : "Local";
+  }
+  if (origin === "remote" || origin === "cloud") {
+    const label = origin === "remote" ? "Remote" : "Cloud";
+    return fallback ? `${label} ${fallback}` : label;
+  }
+  return fallback ?? "Unknown";
+}
+
+function fmtTokens(value: number): string {
+  return value.toLocaleString("en");
+}
+
+function ctxNumber(value: number | null | undefined): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : undefined;
+}
+
+function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
+  const context = worker.fleet?.context;
+  if (!context) {
+    return (
+      <div
+        className="mt-1 text-[11px] text-description"
+        data-testid={`worker-ctx-${worker.workerId}`}
+      >
+        ctx unknown: backend did not report worker.fleet.context for this
+        worker; main session ctx not reused
+      </div>
+    );
+  }
+  const allocated = ctxNumber(context.allocatedTokens);
+  const budget = ctxNumber(context.budgetTokens);
+  const input = ctxNumber(context.inputTokens);
+  const output = ctxNumber(context.outputTokens);
+  const used =
+    ctxNumber(context.usedTokens) ??
+    (input !== undefined && output !== undefined ? input + output : undefined);
+  const modelContext = ctxNumber(context.modelContextTokens);
+  const effective = ctxNumber(context.effectiveContextTokens);
+  const fmtBytes = (value: number) =>
+    value >= 1024 ** 3
+      ? `${(value / 1024 ** 3).toFixed(1)} GiB`
+      : `${(value / 1024 ** 2).toFixed(0)} MiB`;
+  const vramUsed = ctxNumber(context.vramUsedBytes);
+  const vramTotal = ctxNumber(context.vramTotalBytes);
+  const kvBytes = ctxNumber(context.kvCacheBytes);
+  const kvTokens = ctxNumber(context.kvCacheTokens);
+  const evidence = [
+    budget !== undefined ? `configured ctx ${fmtTokens(budget)}` : undefined,
+    modelContext !== undefined
+      ? `model ctx ${fmtTokens(modelContext)}`
+      : undefined,
+    effective !== undefined ? `effective ${fmtTokens(effective)}` : undefined,
+    context.source ? `source ${context.source}` : undefined,
+    context.isolation ? `isolation ${context.isolation}` : undefined,
+    vramUsed !== undefined
+      ? `VRAM ${fmtBytes(vramUsed)}${vramTotal !== undefined ? ` / ${fmtBytes(vramTotal)}` : ""}`
+      : undefined,
+    kvBytes !== undefined ? `KV cache ${fmtBytes(kvBytes)}` : undefined,
+    kvTokens !== undefined ? `KV ${fmtTokens(kvTokens)} tokens` : undefined,
+    context.vramEvidence ? `VRAM evidence: ${context.vramEvidence}` : undefined,
+    context.kvEvidence ? `KV evidence: ${context.kvEvidence}` : undefined,
+    context.evidence ? `evidence: ${context.evidence}` : undefined,
+  ].filter(Boolean);
+  const limited =
+    allocated !== undefined &&
+    ((budget !== undefined && allocated < budget) ||
+      Boolean(context.fallbackReason));
+  const percent =
+    allocated && used !== undefined
+      ? Math.min(100, Math.max(0, (used / allocated) * 100))
+      : undefined;
+  return (
+    <div
+      className="mt-1 text-[11px] text-description"
+      data-testid={`worker-ctx-${worker.workerId}`}
+      title={evidence.join(" · ")}
+    >
+      <div className="flex min-w-0 flex-row items-center gap-2">
+        <span className="shrink-0">
+          {allocated !== undefined && used !== undefined
+            ? `ctx ${fmtTokens(used)} / ${fmtTokens(allocated)}`
+            : allocated !== undefined
+              ? `ctx unknown used / ${fmtTokens(allocated)}`
+              : "ctx unknown allocated"}
+        </span>
+        {allocated !== undefined && used !== undefined && percent !== undefined ? (
+          <span
+            className="h-1.5 min-w-12 flex-1 overflow-hidden rounded bg-gray-500/25"
+            role="progressbar"
+            aria-label={`Worker context ${fmtTokens(used)} of ${fmtTokens(allocated)} tokens`}
+            aria-valuemin={0}
+            aria-valuemax={allocated}
+            aria-valuenow={Math.min(used, allocated)}
+            data-testid={`worker-ctx-meter-${worker.workerId}`}
+          >
+            <span
+              className={`block h-full ${limited ? "bg-yellow-500" : "bg-green-500"}`}
+              style={{ width: `${percent}%` }}
+            />
+          </span>
+        ) : null}
+        {input !== undefined || output !== undefined ? (
+          <span className="shrink-0">
+            {input !== undefined && (
+              <span title="input tokens" aria-label="input tokens">
+                ↓ {fmtTokens(input)}{" "}
+              </span>
+            )}
+            {output !== undefined && (
+              <span title="output tokens" aria-label="output tokens">
+                ↑ {fmtTokens(output)}
+              </span>
+            )}
+          </span>
+        ) : null}
+      </div>
+      {allocated !== undefined &&
+      budget !== undefined &&
+      allocated < budget ? (
+        <div className="text-yellow-500">
+          Below configured ctx {fmtTokens(budget)}: allocated{" "}
+          {fmtTokens(allocated)}; capacity limited, not full ctx success;
+          fallback: {context.fallbackReason ?? "reason not reported by backend"}
+        </div>
+      ) : allocated !== undefined && context.fallbackReason ? (
+        <div className="text-yellow-500">
+          Capacity limited: allocated {fmtTokens(allocated)}; fallback:{" "}
+          {context.fallbackReason}
+        </div>
+      ) : allocated === undefined ? (
+        <div className="text-yellow-500">
+          ctx evidence: worker.fleet.context without allocatedTokens;
+          fallback: {context.fallbackReason ?? "reason not reported by backend"}
+          ; main session ctx not reused
+        </div>
+      ) : null}
+      {evidence.length > 0 && <div>{evidence.join(" · ")}</div>}
+    </div>
+  );
 }
 
 function workerModel(worker: WorkerSnapshot): string {
@@ -154,6 +367,59 @@ function workerResultLine(worker: WorkerSnapshot, active: boolean): string {
       : cleaned;
   const text = shortText(withBlockers, 180);
   return text === shortText(worker.title, 180) ? "" : text;
+}
+
+function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
+  const endpoint = workerEndpoints(worker)[0];
+  const device =
+    worker.fleet?.deviceId ??
+    worker.deviceId ??
+    worker.result?.provenance?.deviceId;
+  const modelId = worker.fleet?.modelId ?? worker.result?.provenance?.modelId;
+  const instance =
+    worker.fleet?.instanceId ??
+    worker.instanceId ??
+    worker.result?.provenance?.instanceId;
+  const parts = [
+    endpoint ? `endpoint ${endpoint}` : undefined,
+    device ? `device ${device}` : undefined,
+    modelId ? `model ${workerModel(worker)} (${modelId})` : undefined,
+    instance ? `instance ${instance}` : undefined,
+    worker.scheduling
+      ? `${workerOrigin(worker) === "local" ? "local limit" : "limit"} ${worker.scheduling.resourceLimit} · capacity ${worker.scheduling.capacityStatus}`
+      : undefined,
+  ].filter(Boolean);
+  const queuedReason =
+    worker.waitingReason ??
+    worker.fleet?.blocker ??
+    (worker.scheduling
+      ? `excess worker waiting for capacity, limit ${worker.scheduling.resourceLimit}, capacity ${worker.scheduling.capacityStatus}`
+      : "excess reason not reported by backend");
+  return (
+    <>
+      {parts.length > 0 && (
+        <div
+          className="mt-0.5 truncate text-[11px] text-description"
+          data-testid={`worker-capacity-${worker.workerId}`}
+          title={parts.join(" · ")}
+        >
+          {parts.join(" · ")}
+        </div>
+      )}
+      {worker.status === "queued" && (
+        <div
+          className="mt-0.5 text-[11px] text-yellow-500"
+          data-testid={`worker-queued-${worker.workerId}`}
+        >
+          Queued:{" "}
+          {queuedReason
+            .replace(/pool model-host:\S+/g, "machine pool")
+            .replace(/model-host:\S+/g, "machine")}
+        </div>
+      )}
+      <WorkerContext worker={worker} />
+    </>
+  );
 }
 
 function WorkerRow({
@@ -302,6 +568,7 @@ function WorkerRow({
             : ""}
         </div>
       )}
+      {fleet && <WorkerCapacity worker={worker} />}
       </div>
       {showWriteSection && (
         <div
@@ -520,7 +787,16 @@ function WorkerRow({
       )}
       {open && (
         <div className="mt-2 flex flex-col gap-1 text-[12px] text-description">
-          <div>Context: {worker.contextTokens} tokens</div>
+          {fleet ? (
+            <div>
+              Context:{" "}
+              {worker.fleet?.context?.allocatedTokens != null
+                ? `${fmtTokens(worker.fleet.context.usedTokens ?? 0)} / ${fmtTokens(worker.fleet.context.allocatedTokens)} tokens (worker.fleet.context)`
+                : "ctx unknown (worker.fleet.context not reported; main session ctx not reused)"}
+            </div>
+          ) : (
+            <div>Context: {worker.contextTokens} tokens</div>
+          )}
           <div>Tools allowed: {worker.toolsAllowed.join(", ")}</div>
           <div>
             Tools called:{" "}
@@ -715,6 +991,14 @@ export function WorkerRows({
 
   const showFleet =
     snapshot.workers.length > 1 || snapshot.workers.some(hasFleetIdentity);
+  const placementCounts = snapshot.workers.reduce<Record<string, number>>(
+    (counts, worker) => {
+      const label = workerMachine(worker);
+      counts[label] = (counts[label] ?? 0) + 1;
+      return counts;
+    },
+    {},
+  );
   const originCounts = snapshot.workers.reduce<Record<string, number>>(
     (counts, worker) => {
       const origin = workerOrigin(worker);
@@ -747,6 +1031,11 @@ export function WorkerRows({
             .filter((label) => originCounts[label])
             .map((label) => `${label}: ${originCounts[label]}`)
             .join(" · ")}
+          {" · Placement: "}
+          {Object.entries(placementCounts)
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .map(([label, count]) => `${label} ${count}`)
+            .join(", ")}
         </div>
       )}
       {snapshot.repairReplan && (

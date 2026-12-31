@@ -533,6 +533,26 @@ export interface WorkerRoutingTrace {
   }>;
 }
 
+export interface WorkerFleetContext {
+  allocatedTokens?: number | null;
+  budgetTokens?: number | null;
+  usedTokens?: number | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  modelContextTokens?: number | null;
+  effectiveContextTokens?: number | null;
+  source?: string | null;
+  isolation?: string | null;
+  fallbackReason?: string | null;
+  vramUsedBytes?: number | null;
+  vramTotalBytes?: number | null;
+  kvCacheBytes?: number | null;
+  kvCacheTokens?: number | null;
+  evidence?: string | null;
+  vramEvidence?: string | null;
+  kvEvidence?: string | null;
+}
+
 export interface WorkerFleetProvenance {
   agentId: string;
   machine: string;
@@ -546,6 +566,7 @@ export interface WorkerFleetProvenance {
   status: WorkerStatus;
   resultSummary?: string;
   blocker?: string;
+  context?: WorkerFleetContext;
 }
 
 export interface FleetBlocker {
@@ -799,6 +820,32 @@ export const workerSnapshotSchema = z.object({
       status: workerStatusSchema,
       resultSummary: z.string().max(1200).optional(),
       blocker: z.string().max(1024).optional(),
+      context: z
+        .object({
+          allocatedTokens: z.number().min(0).max(10_000_000).nullish(),
+          budgetTokens: z.number().min(0).max(10_000_000).nullish(),
+          usedTokens: z.number().min(0).max(10_000_000).nullish(),
+          inputTokens: z.number().min(0).max(10_000_000).nullish(),
+          outputTokens: z.number().min(0).max(10_000_000).nullish(),
+          modelContextTokens: z.number().min(0).max(10_000_000).nullish(),
+          effectiveContextTokens: z
+            .number()
+            .min(0)
+            .max(10_000_000)
+            .nullish(),
+          source: z.string().max(128).nullish(),
+          isolation: z.string().max(128).nullish(),
+          fallbackReason: z.string().max(1024).nullish(),
+          vramUsedBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
+          vramTotalBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
+          kvCacheBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
+          kvCacheTokens: z.number().min(0).max(10_000_000).nullish(),
+          evidence: z.string().max(1024).nullish(),
+          vramEvidence: z.string().max(1024).nullish(),
+          kvEvidence: z.string().max(1024).nullish(),
+        })
+        .strict()
+        .optional(),
     })
     .strict()
     .optional(),
