@@ -1449,6 +1449,92 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     );
   });
 
+  it("parses backend fleet context shape and derives queued auto-start", () => {
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "q-backend",
+        status: "queued",
+        fleet: {
+          agentId: "agent-q3",
+          machine: "gpu-box",
+          origin: "ssh",
+          endpointId: "ssh:gpu-box:ollama",
+          deviceId: "gpu-0",
+          instanceId: "inst-a",
+          modelId: "model-a",
+          modelTitle: "Model A",
+          task: "Inspect",
+          status: "queued",
+          context: {
+            allocationKey: "fleet-context:ssh%3Agpu-box/gpu-0/inst-a/model-a/worker:run:q-backend:1",
+            sessionId: "worker:run:q-backend:1",
+            allocatedTokens: 32768,
+            requestedTokens: 49152,
+            budgetTokens: 32768,
+            usedTokens: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            modelContextTokens: 131072,
+            effectiveContextTokens: 32768,
+            requirement: {
+              systemTokens: 4096,
+              toolTokens: 8192,
+              taskTokens: 16384,
+              evidenceTokens: 8192,
+              outputReserveTokens: 8192,
+              safetyTokens: 4096,
+              requiredTokens: 49152,
+            },
+            source: "measured",
+            isolation: "worker",
+            queued: true,
+            queueReason:
+              "Queued for a 32768 token slot: 2 active, 2 measured slots at this window.",
+            evidence: {
+              provider: "ollama",
+              parallelSlots: 2,
+              activeSlots: 2,
+              vramFreeMiB: 1024,
+              vramTotalMiB: 20475,
+              modelWeightsMiB: 8192,
+              kvCacheBytesPerToken: 131072,
+              kvCacheMiBPerSlot: 4096,
+              measuredSlots: 2,
+            },
+          },
+        },
+      },
+    ];
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({ runId: "run-1", createdAt: 1, workers }),
+    );
+    expect(parsed?.workers[0].fleet?.context?.requestedTokens).toBe(49152);
+    expect(parsed?.workers[0].fleet?.context?.queued).toBe(true);
+    expect(
+      typeof parsed?.workers[0].fleet?.context?.evidence === "object" &&
+        parsed.workers[0].fleet.context.evidence?.measuredSlots,
+    ).toBe(2);
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    const queued = screen.getByTestId("worker-queued-q-backend");
+    expect(queued).toHaveTextContent("Waiting for GPU capacity");
+    expect(queued).toHaveTextContent("required ctx 49,152");
+    expect(queued).toHaveTextContent(
+      "auto-start: on (waiting-gpu-capacity), starts when GPU capacity frees",
+    );
+    expect(screen.getByTestId("worker-ctx-q-backend")).toHaveTextContent(
+      "measured slots 2",
+    );
+    expect(screen.getByTestId("worker-ctx-q-backend")).toHaveTextContent(
+      "weights 8,192 MiB",
+    );
+    expect(document.body.textContent).not.toContain("[object Object]");
+  });
+
   it("never labels location Unknown when endpoint, device, or model provenance is present", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>

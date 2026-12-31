@@ -536,7 +536,42 @@ export interface WorkerRoutingTrace {
   }>;
 }
 
+export interface WorkerFleetContextEvidence {
+  provider?: string | null;
+  loadedContextTokens?: number | null;
+  configuredContextTokens?: number | null;
+  contextPerSlot?: number | null;
+  parallelSlots?: number | null;
+  activeSlots?: number | null;
+  vramFreeMiB?: number | null;
+  vramTotalMiB?: number | null;
+  vramPerSlotMiB?: number | null;
+  modelWeightsMiB?: number | null;
+  kvCacheBytesPerToken?: number | null;
+  kvCacheMiBPerSlot?: number | null;
+  requiredVramMiBPerSlot?: number | null;
+  measuredSlots?: number | null;
+  capacityScore?: number | null;
+  observedAt?: number | null;
+}
+
+export interface WorkerContextRequirement {
+  systemTokens: number;
+  toolTokens: number;
+  taskTokens: number;
+  evidenceTokens: number;
+  outputReserveTokens: number;
+  safetyTokens: number;
+  requiredTokens: number;
+}
+
 export interface WorkerFleetContext {
+  allocationKey?: string | null;
+  sessionId?: string | null;
+  requestedTokens?: number | null;
+  requirement?: WorkerContextRequirement | null;
+  queued?: boolean | null;
+  queueReason?: string | null;
   requiredContextTokens?: number | null;
   allocatedTokens?: number | null;
   budgetTokens?: number | null;
@@ -552,7 +587,7 @@ export interface WorkerFleetContext {
   vramTotalBytes?: number | null;
   kvCacheBytes?: number | null;
   kvCacheTokens?: number | null;
-  evidence?: string | null;
+  evidence?: string | WorkerFleetContextEvidence | null;
   vramEvidence?: string | null;
   kvEvidence?: string | null;
 }
@@ -841,6 +876,23 @@ export const workerSnapshotSchema = z.object({
       queueState: z.string().max(128).nullish(),
       context: z
         .object({
+          allocationKey: z.string().max(1024).nullish(),
+          sessionId: z.string().max(512).nullish(),
+          requestedTokens: z.number().min(0).max(10_000_000).nullish(),
+          requirement: z
+            .object({
+              systemTokens: z.number().min(0),
+              toolTokens: z.number().min(0),
+              taskTokens: z.number().min(0),
+              evidenceTokens: z.number().min(0),
+              outputReserveTokens: z.number().min(0),
+              safetyTokens: z.number().min(0),
+              requiredTokens: z.number().min(0),
+            })
+            .strict()
+            .nullish(),
+          queued: z.boolean().nullish(),
+          queueReason: z.string().max(1024).nullish(),
           requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
           allocatedTokens: z.number().min(0).max(10_000_000).nullish(),
           budgetTokens: z.number().min(0).max(10_000_000).nullish(),
@@ -860,7 +912,31 @@ export const workerSnapshotSchema = z.object({
           vramTotalBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
           kvCacheBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
           kvCacheTokens: z.number().min(0).max(10_000_000).nullish(),
-          evidence: z.string().max(1024).nullish(),
+          evidence: z
+            .union([
+              z.string().max(1024),
+              z
+                .object({
+                  provider: z.string().max(128).nullish(),
+                  loadedContextTokens: z.number().min(0).nullish(),
+                  configuredContextTokens: z.number().min(0).nullish(),
+                  contextPerSlot: z.number().min(0).nullish(),
+                  parallelSlots: z.number().min(0).nullish(),
+                  activeSlots: z.number().min(0).nullish(),
+                  vramFreeMiB: z.number().min(0).nullish(),
+                  vramTotalMiB: z.number().min(0).nullish(),
+                  vramPerSlotMiB: z.number().min(0).nullish(),
+                  modelWeightsMiB: z.number().min(0).nullish(),
+                  kvCacheBytesPerToken: z.number().min(0).nullish(),
+                  kvCacheMiBPerSlot: z.number().min(0).nullish(),
+                  requiredVramMiBPerSlot: z.number().min(0).nullish(),
+                  measuredSlots: z.number().min(0).nullish(),
+                  capacityScore: z.number().min(0).nullish(),
+                  observedAt: z.number().min(0).nullish(),
+                })
+                .strict(),
+            ])
+            .nullish(),
           vramEvidence: z.string().max(1024).nullish(),
           kvEvidence: z.string().max(1024).nullish(),
         })

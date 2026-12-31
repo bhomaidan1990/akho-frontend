@@ -253,7 +253,37 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
     kvTokens !== undefined ? `KV ${fmtTokens(kvTokens)} tokens` : undefined,
     context.vramEvidence ? `VRAM evidence: ${context.vramEvidence}` : undefined,
     context.kvEvidence ? `KV evidence: ${context.kvEvidence}` : undefined,
-    context.evidence ? `evidence: ${context.evidence}` : undefined,
+    typeof context.evidence === "string" && context.evidence
+      ? `evidence: ${context.evidence}`
+      : context.evidence && typeof context.evidence === "object"
+        ? `evidence: ${[
+            context.evidence.provider
+              ? `provider ${context.evidence.provider}`
+              : undefined,
+            context.evidence.measuredSlots != null
+              ? `measured slots ${context.evidence.measuredSlots}`
+              : undefined,
+            context.evidence.activeSlots != null &&
+            context.evidence.parallelSlots != null
+              ? `active ${context.evidence.activeSlots}/${context.evidence.parallelSlots} slots`
+              : undefined,
+            context.evidence.modelWeightsMiB != null
+              ? `weights ${fmtTokens(context.evidence.modelWeightsMiB)} MiB`
+              : undefined,
+            context.evidence.kvCacheBytesPerToken != null
+              ? `KV ${fmtTokens(context.evidence.kvCacheBytesPerToken)} bytes/token`
+              : undefined,
+            context.evidence.kvCacheMiBPerSlot != null
+              ? `KV/slot ${fmtTokens(context.evidence.kvCacheMiBPerSlot)} MiB`
+              : undefined,
+            context.evidence.vramFreeMiB != null ||
+            context.evidence.vramTotalMiB != null
+              ? `VRAM free ${context.evidence.vramFreeMiB ?? "unknown"}/${context.evidence.vramTotalMiB ?? "unknown"} MiB`
+              : undefined,
+          ]
+            .filter(Boolean)
+            .join(", ")}`
+        : undefined,
   ].filter(Boolean);
   const limited =
     allocated !== undefined &&
@@ -392,6 +422,7 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
   const queuedReason =
     worker.waitingReason ??
     worker.fleet?.blocker ??
+    worker.fleet?.context?.queueReason ??
     (worker.scheduling
       ? `excess worker waiting for capacity, limit ${worker.scheduling.resourceLimit}, capacity ${worker.scheduling.capacityStatus}`
       : "excess reason not reported by backend");
@@ -400,12 +431,20 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
     ctxNumber(worker.fleet?.requiredContextTokens) ??
     ctxNumber(worker.requiredContextTokens) ??
     ctxNumber(worker.scheduling?.requiredContextTokens) ??
+    ctxNumber(worker.fleet?.context?.requestedTokens) ??
+    ctxNumber(worker.fleet?.context?.requirement?.requiredTokens) ??
     ctxNumber(worker.fleet?.context?.budgetTokens) ??
     ctxNumber(worker.fleet?.context?.allocatedTokens);
   const queueState =
-    worker.fleet?.queueState ?? worker.queueState ?? worker.scheduling?.queueState;
+    worker.fleet?.queueState ??
+    worker.queueState ??
+    worker.scheduling?.queueState ??
+    (worker.fleet?.context?.queued ? "waiting-gpu-capacity" : undefined);
   const autoStart =
-    worker.fleet?.autoStart ?? worker.autoStart ?? worker.scheduling?.autoStart;
+    worker.fleet?.autoStart ??
+    worker.autoStart ??
+    worker.scheduling?.autoStart ??
+    (worker.fleet?.context?.queued ? true : undefined);
   const waitingGpuCapacity =
     /capacity|gpu|vram|kv cache|full|excess|slot/i.test(queuedReason) ||
     Boolean(worker.scheduling) ||
@@ -1030,7 +1069,8 @@ export function WorkerRows({
         Boolean(worker.scheduling) ||
         worker.fleet?.queueState === "waiting-gpu-capacity" ||
         worker.queueState === "waiting-gpu-capacity" ||
-        worker.scheduling?.queueState === "waiting-gpu-capacity"),
+        worker.scheduling?.queueState === "waiting-gpu-capacity" ||
+        worker.fleet?.context?.queued === true),
   ).length;
   const placementCounts = snapshot.workers.reduce<Record<string, number>>(
     (counts, worker) => {
