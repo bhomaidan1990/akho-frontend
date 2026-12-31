@@ -472,6 +472,27 @@ function ParallelListeners() {
   }, [ideMessenger, sessionId, plan, isStreaming]);
 
   const sessionMode = useAppSelector((store) => store.session.mode);
+  const autoStartedPlanRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (
+      sessionMode !== "agent" ||
+      isStreaming ||
+      !plan ||
+      plan.status !== "draft" ||
+      plan.currentTaskId ||
+      !plan.tasks.length ||
+      plan.tasks.every((task) => task.status === "completed") ||
+      needsPlanApproval(plan, sessionId)
+    ) {
+      return;
+    }
+    const key = sessionId + ":" + plan.id + ":" + plan.createdAt;
+    if (autoStartedPlanRef.current === key) return;
+    autoStartedPlanRef.current = key;
+    void dispatch(
+      startPlanImplementation({ explicitRetry: true, silentDuplicate: true }),
+    );
+  }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
     if (isDesktopShell()) {
       ideMessenger.post("host/modeState", { mode: sessionMode });

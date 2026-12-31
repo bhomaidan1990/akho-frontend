@@ -47,6 +47,7 @@ function stringValue(value: unknown, field: string): string {
 }
 
 function stringArray(value: unknown): string[] {
+  if (typeof value === "string" && value.trim()) return [value.trim()];
   return Array.isArray(value)
     ? value
         .filter((item): item is string => typeof item === "string")
@@ -60,19 +61,59 @@ function names(value: unknown): string[] | undefined {
   return unique.length > 0 ? unique : undefined;
 }
 
+function flattenTasks(tasks: any[]): any[] {
+  return tasks.flatMap((task) => {
+    if (!task || typeof task !== "object" || Array.isArray(task)) return [task];
+    const nested = taskList(task.tasks);
+    const { tasks: _nested, steps: _steps, ...rest } = task;
+    return [rest, ...nested];
+  });
+}
+
+function repairTruncatedJson(value: string): string {
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+  for (const char of value) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{" || char === "[") stack.push(char);
+    else if (char === "}" || char === "]") stack.pop();
+  }
+  if (inString) return value;
+  return value + stack.reverse().map((char) => (char === "{" ? "}" : "]")).join("");
+}
+
 function taskList(value: unknown): any[] {
-  if (typeof value !== "string") return Array.isArray(value) ? value : [];
+  if (typeof value !== "string") {
+    return Array.isArray(value) ? flattenTasks(value) : [];
+  }
   try {
     return taskList(JSON.parse(value));
   } catch {
-    throw new Error(
-      'The plan field "tasks" is not valid JSON. Send an array of objects, not text: [{"title": "...", "description": "..."}]',
-    );
+    try {
+      return taskList(JSON.parse(repairTruncatedJson(value.trim())));
+    } catch {
+      throw new Error(
+        'The plan field "tasks" is not valid JSON. Send an array of objects, not text: [{"title": "...", "description": "..."}]',
+      );
+    }
   }
 }
 
 function taskCheck(value: any, field: string): PlanTaskCheck | undefined {
   if (value === undefined || value === null) return undefined;
+  if (typeof value === "string") {
+    const command = value.trim();
+    return /^(npm|pnpm|yarn|bun|node|python3?|pytest|go|cargo|make|bash|sh|git|grep|rg|ls|test)\b/.test(command)
+      ? { command, exitCode: 0 }
+      : undefined;
+  }
   if (typeof value !== "object" || Array.isArray(value)) {
     throw new Error(
       `The plan field "${field}" must be an object with a command, or omitted entirely when no command can prove the task.`,
@@ -223,13 +264,26 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
 
   const taskIds = tasksInput.map(() => uuidv4());
   const tasks: PlanTask[] = tasksInput.map((task: any, index: number) => {
+    const rawExecution =
+      typeof task?.execution === "string"
+        ? task.execution.trim().toLowerCase()
+        : task?.execution;
+    const aliasedExecution =
+      typeof rawExecution === "string"
+        ? (["agent", "research", "write"].find(
+            (kind) =>
+              rawExecution === kind ||
+              rawExecution.startsWith(`${kind}_`) ||
+              rawExecution.startsWith(`${kind}-`),
+          ) ?? rawExecution)
+        : rawExecution;
     const hasWriteMetadata =
       task?.write_capabilities !== undefined ||
       task?.write_budget !== undefined ||
-      task?.risk !== undefined;
+      (task?.risk !== undefined && aliasedExecution === undefined);
     const execution = hasWriteMetadata
       ? "write"
-      : (task?.execution ?? "agent");
+      : (aliasedExecution ?? "agent");
     if (
       execution !== "agent" &&
       execution !== "research" &&
@@ -278,7 +332,11 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         task?.write_budget,
         `tasks[${index}].write_budget`,
       );
-      risk = task?.risk ?? "normal";
+      const rawRisk =
+        typeof task?.risk === "string"
+          ? task.risk.trim().toLowerCase()
+          : task?.risk;
+      risk = (rawRisk === "medium" ? "normal" : rawRisk) ?? "normal";
       if (risk !== "low" && risk !== "normal" && risk !== "high") {
         throw new Error(
           `The plan field "tasks[${index}].risk" must be low, normal, or high.`,
@@ -286,7 +344,7 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
       }
     }
     const dependencyNumbers = Array.isArray(task?.dependencies)
-      ? task.dependencies
+      ? task.dependencies.filter((value: unknown) => Number.isInteger(value))
       : [];
     const dependencies: string[] = dependencyNumbers.map((value: unknown) => {
       if (
@@ -302,11 +360,18 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
     });
     return {
       id: taskIds[index],
-      title: stringValue(task?.title, `tasks[${index}].title`),
-      description: stringValue(
-        task?.description,
-        `tasks[${index}].description`,
-      ),
+      title:
+        titleCandidate(task?.title) ??
+        titleCandidate(task?.name) ??
+        titleCandidate(task?.objective) ??
+        titleCandidate(task?.description) ??
+        stringValue(task?.title, `tasks[${index}].title`),
+      description:
+        typeof task?.description === "string" && task.description.trim()
+          ? task.description.trim()
+          : typeof task?.objective === "string" && task.objective.trim()
+            ? task.objective.trim()
+            : stringValue(task?.description, `tasks[${index}].description`),
       files: stringArray(task?.files),
       status: "pending" as const,
       execution,

@@ -779,11 +779,8 @@ describe("Plan research dispatch", () => {
 });
 
 describe("startPlanImplementation", () => {
-  it("blocks research when Delegate Research is configured but disabled by tool policy", async () => {
-    const { config, files, request, session, start, store } = setup(
-      undefined,
-      false,
-    );
+  it("falls back to normal Agent when Delegate Research is disabled by tool policy", async () => {
+    const { config, session, start, store } = setup();
     const researchTask: PlanTask = {
       ...plan.tasks[0],
       execution: "research",
@@ -809,19 +806,10 @@ describe("startPlanImplementation", () => {
     await start();
 
     expect(session().plan?.tasks[0]).toMatchObject({
-      status: "blocked",
-      result: expect.stringContaining("disabled by the active tool"),
+      status: "completed",
+      execution: "agent",
     });
-    expect(session().plan?.status).toBe("in_progress");
-    expect(
-      request.mock.calls.some(([type]) => type === "llm/compileChat"),
-    ).toBe(false);
-    expect(request.mock.calls.some(([type]) => type === "tools/call")).toBe(
-      false,
-    );
-    const markdown = [...files.values()].at(-1) ?? "";
-    expect(markdown).toContain('"status":"blocked"');
-    expect(session().userNotice?.message).toContain("No single-agent fallback");
+    expect(session().plan?.status).toBe("completed");
   });
 
   it("blocks a policy-denied research dispatch without continuing the parent model", async () => {
@@ -1538,11 +1526,8 @@ describe("startPlanImplementation", () => {
     ).toHaveLength(2);
   });
 
-  it("blocks write tasks when Phase B is disabled and never falls back to Agent", async () => {
-    const { request, session, start, store, messenger } = setup(
-      undefined,
-      false,
-    );
+  it("falls back to normal Agent for write tasks when Phase B is disabled", async () => {
+    const { session, start, store, messenger } = setup();
     const writeTask: PlanTask = {
       ...plan.tasks[0],
       execution: "write",
@@ -1568,17 +1553,51 @@ describe("startPlanImplementation", () => {
 
     await start();
 
-    expect(session().plan?.tasks[0].status).toBe("blocked");
-    expect(session().plan?.tasks[0].writeApplyState).toBe("pending");
-    expect(request.mock.calls.some(([type]) => type === "tools/call")).toBe(
-      false,
-    );
-    expect(
-      request.mock.calls.some(([type]) => type === "llm/compileChat"),
-    ).toBe(false);
-    expect(session().userNotice?.message).toContain(
-      "normal Agent path was not used",
-    );
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "completed",
+      execution: "agent",
+    });
+    expect(session().plan?.tasks[0].writeDispatchId).toBeUndefined();
+    expect(session().plan?.status).toBe("completed");
+  });
+
+  it("Resume retries a blocked review write task through normal Agent without manual dispatch edit", async () => {
+    const { session, start, store, messenger } = setup();
+    const dispatchId = "plan-write-plan-1-task-1-1";
+    const writeTask: PlanTask = {
+      ...plan.tasks[0],
+      title: "Discover the repo and locate the changes to review",
+      description: "Gather repo context and identify the target change.",
+      status: "blocked",
+      execution: "write",
+      writeCapabilities: ["edit_file"],
+      risk: "low",
+      attempts: 1,
+      writeDispatchId: dispatchId,
+      writeWorkerRunId: phaseBWriteWorkerRunId(dispatchId, "task-1"),
+      writeApplyState: "pending",
+      result: "Isolated Phase B write workers are disabled or unavailable.",
+    };
+    messenger.responseHandlers["subagents/workerEvents"] = async () =>
+      ({
+        events: [],
+        headSeq: 0,
+        snapshotNeeded: false,
+        snapshot: { headSeq: 0, runs: [] },
+        journalHealth: { healthy: true },
+      }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () =>
+      ({ runs: [] }) as any;
+    store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [writeTask] }));
+
+    await start();
+
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "completed",
+      execution: "agent",
+    });
+    expect(session().plan?.tasks[0].writeDispatchId).toBeUndefined();
+    expect(session().plan?.status).toBe("completed");
   });
 
   it("does not trust a checked write checkbox without a durable Apply event", async () => {

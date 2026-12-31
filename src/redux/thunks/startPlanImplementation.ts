@@ -197,6 +197,28 @@ export function formatResearchTaskForAgent(
 }
 
 
+
+export function isReadOnlyPlanTask(task: PlanTask): boolean {
+  const text = task.title + " " + task.description;
+  const readOnly = /(review|audit|inspect|analy[sz]e|research|discover|locate|identify|trace|investigate|standards|consolidate|report)/i.test(text);
+  const writeIntent = /(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate)/i.test(text);
+  return readOnly && !writeIntent;
+}
+
+export function planTaskFallbackExecution(
+  task: PlanTask,
+  capabilities: { researchAvailable: boolean; writeAvailable: boolean },
+): "agent" | "research" | undefined {
+  if (task.execution === "research" && !capabilities.researchAvailable) {
+    return "agent";
+  }
+  if (task.execution !== "write") return undefined;
+  if (isReadOnlyPlanTask(task)) {
+    return capabilities.researchAvailable ? "research" : "agent";
+  }
+  return capabilities.writeAvailable ? undefined : "agent";
+}
+
 export type PlanJudgeVerdict = { verdict: "PASS" | "FAIL"; rationale: string; steering?: string };
 export function parsePlanJudgeVerdict(raw: string): PlanJudgeVerdict | undefined {
   const match = raw.match(/\{[\s\S]*\}/);
@@ -1570,37 +1592,26 @@ async function runPlanImplementation(
         return;
       }
       if (!workerToolAvailable) {
-        const reason = !phaseAEnabled
-          ? "Read-only research workers are disabled in orchestration settings."
-          : !researchToolConfigured
-            ? "The Delegate Research tool is not configured."
-            : "Delegate Research is disabled by the active tool or tool-group policy.";
-        const blockedTask = batch[0];
-        const blockedIndex = plan.tasks.findIndex(
-          (entry) => entry.id === blockedTask.id,
-        );
-        const message = `Plan stopped at research task ${blockedIndex + 1} of ${plan.tasks.length}: "${blockedTask.title}" was not dispatched. ${reason} Enable the required capability and resume the Plan. No single-agent fallback was started because its tool surface cannot be guaranteed to match the worker allowlist.`;
-        const persisted = await persistTaskState(
-          blockedTask.id,
-          "blocked",
-          message,
-          "pending",
-        );
-        if (!persisted) return;
-        dispatch(
-          setUserNotice({
-            kind: "plan-failure",
-            title: `Plan stopped at research task ${blockedIndex + 1} of ${plan.tasks.length}`,
-            progressDone: plan.tasks.filter(
-              (entry) => entry.status === "completed",
-            ).length,
-            progressTotal: plan.tasks.length,
-            message,
-            details: "No research worker or single-agent fallback was started.",
-            level: "error",
-          }),
-        );
-        return;
+        const fallbackTask = batch[0];
+        plan = {
+          ...plan,
+          status: "in_progress",
+          tasks: plan.tasks.map((candidate) =>
+            candidate.id === fallbackTask.id
+              ? {
+                  ...candidate,
+                  execution: "agent" as const,
+                  status: "pending" as const,
+                  context: [candidate.context, "Execution fallback: read-only research workers are unavailable, so the normal Agent path executes this investigation and may use fleet capability when available. Do not edit files unless the task explicitly requires an artifact."].filter(Boolean).join("\n"),
+                }
+              : candidate,
+          ),
+        };
+        await writePlanMarkdown(extra.ideMessenger, plan, planning.workspaceDirectory);
+        if (!owns(expectedSessionId)) return;
+        dispatch(setPlan(plan));
+        index -= 1;
+        continue;
       }
       const tasksToRun = batch;
       const contextWindowId = uuidv4();
@@ -2042,7 +2053,7 @@ async function runPlanImplementation(
             progressTotal: plan.tasks.length,
             message: reason,
             details:
-              "Resolve the existing journal/worktree identity before editing writeDispatchId for a new attempt.",
+              "Resolve the existing journal/worktree identity, then use Resume for a new attempt.",
           }),
         );
         return;
@@ -2056,6 +2067,35 @@ async function runPlanImplementation(
         });
         if (!owns(expectedSessionId)) return;
         if (task.judge?.verdict !== "PASS" && !(await judgeWriteApplied())) return;
+        continue;
+      }
+      if (
+        explicitRetry &&
+        (evidence.applyOutcome === "rejected" ||
+          evidence.applyOutcome === "abandoned")
+      ) {
+        const nextAttempt = Math.max(1, (task.attempts ?? 1) + 1);
+        plan = {
+          ...plan,
+          status: "in_progress",
+          tasks: plan.tasks.map((candidate) =>
+            candidate.id === task.id
+              ? {
+                  ...candidate,
+                  status: "pending" as const,
+                  attempts: nextAttempt,
+                  writeDispatchId: planWriteDispatchId(plan, candidate, nextAttempt),
+                  writeWorkerRunId: undefined,
+                  writeApplyState: undefined,
+                  result: undefined,
+                }
+              : candidate,
+          ),
+        };
+        await writePlanMarkdown(extra.ideMessenger, plan, planning.workspaceDirectory);
+        if (!owns(expectedSessionId)) return;
+        dispatch(setPlan(plan));
+        index -= 1;
         continue;
       }
       if (
@@ -2109,11 +2149,36 @@ async function runPlanImplementation(
         return;
       }
 
+      if (explicitRetry && evidence.parentFound && !evidence.childRunStarted) {
+        const nextAttempt = Math.max(1, (task.attempts ?? 1) + 1);
+        plan = {
+          ...plan,
+          status: "in_progress",
+          tasks: plan.tasks.map((candidate) =>
+            candidate.id === task.id
+              ? {
+                  ...candidate,
+                  status: "pending" as const,
+                  attempts: nextAttempt,
+                  writeDispatchId: planWriteDispatchId(plan, candidate, nextAttempt),
+                  writeWorkerRunId: undefined,
+                  writeApplyState: undefined,
+                  result: undefined,
+                }
+              : candidate,
+          ),
+        };
+        await writePlanMarkdown(extra.ideMessenger, plan, planning.workspaceDirectory);
+        if (!owns(expectedSessionId)) return;
+        dispatch(setPlan(plan));
+        index -= 1;
+        continue;
+      }
       if (evidence.parentFound && !evidence.childRunStarted) {
         await updateWriteTask({
           status: "blocked",
           result:
-            "The existing parent write dispatch is recorded but has no recoverable child worktree. No duplicate writer was started. Edit writeDispatchId in PLAN.md to create a new explicit attempt.",
+            "The existing parent write dispatch is recorded but has no recoverable child worktree. No duplicate writer was started. Use Resume to create a new attempt automatically.",
           applyState: "pending",
         });
         dispatch(
@@ -2127,10 +2192,52 @@ async function runPlanImplementation(
             message:
               "The previous Phase B dispatch did not leave a recoverable child worktree. No normal Agent fallback was used.",
             details:
-              "Resolve any previous approval or worker state, then edit writeDispatchId in PLAN.md to authorize a new attempt.",
+              "Use Resume to authorize a new attempt automatically.",
           }),
         );
         return;
+      }
+
+      const researchAvailable =
+        getState().config.config.experimental?.enableSubagentsPhaseA === true &&
+        (getState().config.config.tools ?? []).some(
+          (tool) => tool.function.name === BuiltInToolNames.DelegateResearch,
+        ) &&
+        selectActiveTools(getState()).some(
+          (tool) => tool.function.name === BuiltInToolNames.DelegateResearch,
+        );
+      const writeAvailable =
+        getState().config.config.experimental?.enableSubagentsPhaseB === true &&
+        getState().config.config.experimental?.enableDecompositionPlanning === true &&
+        (getState().config.config.tools ?? []).some(
+          (tool) => tool.function.name === BuiltInToolNames.DelegateWrite,
+        );
+      const fallbackExecution = evidence.childRunStarted
+        ? undefined
+        : planTaskFallbackExecution(task, { researchAvailable, writeAvailable });
+      if (fallbackExecution) {
+        plan = {
+          ...plan,
+          status: "in_progress",
+          tasks: plan.tasks.map((candidate) =>
+            candidate.id === task.id
+              ? {
+                  ...candidate,
+                  execution: fallbackExecution,
+                  status: "pending" as const,
+                  writeDispatchId: undefined,
+                  writeWorkerRunId: undefined,
+                  writeApplyState: undefined,
+                  context: [candidate.context, fallbackExecution === "research" ? "Execution fallback: read-only or review work runs through research workers, not isolated write workers." : "Execution fallback: isolated write workers are unavailable or this is read-only/review work, so the normal Agent path executes it and may use fleet capability when available."].filter(Boolean).join("\n"),
+                }
+              : candidate,
+          ),
+        };
+        await writePlanMarkdown(extra.ideMessenger, plan, planning.workspaceDirectory);
+        if (!owns(expectedSessionId)) return;
+        dispatch(setPlan(plan));
+        index -= 1;
+        continue;
       }
 
       const contextWindowId = uuidv4();
@@ -2198,41 +2305,6 @@ async function runPlanImplementation(
       if (implementationModel) {
         await dispatch(selectChatModelForProfile(implementationModel)).unwrap();
         if (!owns(taskSessionId)) return;
-      }
-
-      const phaseBEnabled =
-        getState().config.config.experimental?.enableSubagentsPhaseB === true;
-      const decompositionEnabled =
-        getState().config.config.experimental?.enableDecompositionPlanning ===
-        true;
-      const writeToolAvailable = (getState().config.config.tools ?? []).some(
-        (tool) => tool.function.name === BuiltInToolNames.DelegateWrite,
-      );
-      if (
-        !evidence.childRunStarted &&
-        (!phaseBEnabled || !decompositionEnabled || !writeToolAvailable)
-      ) {
-        await updateWriteTask({
-          status: "blocked",
-          result:
-            "Isolated Phase B write workers are disabled or unavailable. The task was not executed by the normal Agent path.",
-          applyState: "pending",
-        });
-        dispatch(
-          setUserNotice({
-            kind: "plan-failure",
-            title: `Plan stopped at write task ${index + 1} of ${plan.tasks.length}`,
-            progressDone: plan.tasks.filter(
-              (entry) => entry.status === "completed",
-            ).length,
-            progressTotal: plan.tasks.length,
-            message:
-              "This task requires isolated write-worker capability. Enable Phase B and task decomposition, then edit writeDispatchId in PLAN.md to retry. The normal Agent path was not used.",
-            details:
-              "Enable isolated write workers and task decomposition in Settings > Subagents.",
-          }),
-        );
-        return;
       }
 
       if (!evidence.childRunStarted) {

@@ -281,7 +281,7 @@ describe("buildPlanDocument", () => {
       exitCode: 0,
     });
     expect(build({ command: "grep old src", exit_code: 1 })?.exitCode).toBe(1);
-    expect(() => build("npm test")).toThrow("tasks[0].check");
+    expect(build("npm test")).toEqual({ command: "npm test", exitCode: 0 });
     expect(() => build({ command: 42 })).toThrow("tasks[0].check.command");
     expect(() => build({ command: "npm test", exit_code: "0" })).toThrow(
       "tasks[0].check.exit_code",
@@ -353,6 +353,61 @@ describe("buildPlanDocument", () => {
         tasks: [],
       }),
     ).toThrow("at least one task");
+  });
+
+  it("repairs small-model task shapes from the exact failed call", () => {
+    const plan = buildPlanDocument({
+      title: "Parallel Code Review Plan",
+      objective: "Review frontend and backend independently.",
+      summary: "Two independent tracks.",
+      tasks: [
+        {
+          acceptance_criteria: "Frontend findings are listed.",
+          check: "Run oxlint and manually scan for common issues.",
+          dependencies: [],
+          description: "Frontend agent will read the frontend directory.",
+          execution: "agent_frontend",
+          files: ["frontend/src/"],
+          risk: "Low",
+        },
+        {
+          acceptance_criteria: ["Backend findings are listed."],
+          check: "npm test",
+          dependencies: ["frontend agent"],
+          description: "Backend agent will read the backend directory.",
+          execution: "agent_backend",
+          risk: "medium",
+        },
+      ],
+    });
+    expect(plan.tasks).toMatchObject([
+      {
+        title: "Frontend agent will read the frontend directory",
+        execution: "agent",
+        acceptanceCriteria: ["Frontend findings are listed."],
+      },
+      {
+        title: "Backend agent will read the backend directory",
+        execution: "agent",
+        check: { command: "npm test", exitCode: 0 },
+      },
+    ]);
+    expect(plan.tasks[0].check).toBeUndefined();
+  });
+
+  it("repairs truncated nested tasks JSON text", () => {
+    const tasks =
+      '[{"title":"Frontend","description":"Review frontend","tasks":[{"title":"Backend","description":"Review backend"}]}';
+    const plan = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks,
+    });
+    expect(plan.tasks.map((task) => task.title)).toEqual([
+      "Frontend",
+      "Backend",
+    ]);
   });
 
   it("rejects incomplete task entries", () => {
