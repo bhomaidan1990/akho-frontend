@@ -569,6 +569,13 @@ body {
 .compaction-notice button:hover {
   color: var(--vscode-foreground);
 }
+.compaction-notice button[aria-label="Close notification"] {
+  color: #ef4444;
+  font-weight: 700;
+}
+.compaction-notice button[aria-label="Close notification"]:hover {
+  color: #f87171;
+}
 
 .terminal-card {
   overflow: hidden;

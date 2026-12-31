@@ -912,6 +912,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       </IdeMessengerContext.Provider>,
     );
     expect(screen.queryByTestId("fleet-card-w1")).toBeNull();
+    expect(screen.queryByTestId("fleet-coordinator")).toBeNull();
     expect(screen.getByTestId("worker-row-w1")).toBeTruthy();
   });
 
@@ -1023,6 +1024,12 @@ describe("WorkerRows fleet cards (issue #28)", () => {
         <WorkerRows toolCallState={stateWithSnapshot(workers)} />
       </IdeMessengerContext.Provider>,
     );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Local: 1",
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "SSH: 1",
+    );
     const local = screen.getByTestId("fleet-card-w-local");
     expect(local).toHaveTextContent("agent-local");
     expect(local).toHaveTextContent("alienware (local)");
@@ -1111,6 +1118,57 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       delete (window as unknown as Record<string, unknown>)
         .desktopSshMachines;
     }
+  });
+
+  it("labels unknown origin and unknown capacity honestly", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot(
+            [
+              {
+                ...baseWorker,
+                status: "running",
+                modelLocation: "Unknown",
+                fleet: {
+                  agentId: "agent-unknown",
+                  machine: "unknown-host",
+                  origin: "unknown",
+                  modelId: "model-a",
+                  modelTitle: "Model A",
+                  task: "Inspect",
+                  status: "running",
+                },
+              },
+            ],
+            {
+              capacity: {
+                schemaVersion: 1,
+                kind: "model-host",
+                poolKey: "model-host:unknown:unknown-host",
+                origin: "unknown",
+                capacity: 1,
+                status: "unknown",
+                reasons: ["Model origin is unknown, capacity stays one."],
+                source: "none",
+                explanation:
+                  "Capacity 1 for model-host:unknown:unknown-host (unknown, source none): Model origin is unknown, capacity stays one.",
+              },
+            },
+          )}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("worker-origin-w1")).toHaveTextContent(
+      "UNKNOWN",
+    );
+    expect(screen.getByTestId("worker-origin-w1")).not.toHaveTextContent(
+      "LOCAL",
+    );
+    const capacity = screen.getByTestId("worker-capacity-reason");
+    expect(capacity).toHaveTextContent("Run capacity: unknown");
+    expect(capacity).toHaveTextContent("serial fallback 1 lane");
+    expect(capacity).not.toHaveTextContent("effective lane");
   });
 
   it("does not open a modal for an expired snapshot blocker", () => {

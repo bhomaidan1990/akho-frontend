@@ -1,4 +1,12 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+const activeApprovalUrls = new Set<string>();
+const dismissedApprovalUrls = new Set<string>();
+const approvalListeners = new Set<() => void>();
+
+function notifyApprovalListeners() {
+  approvalListeners.forEach((listener) => listener());
+}
 
 export function validatedTailscaleApprovalUrl(
   text?: string | null,
@@ -50,9 +58,38 @@ export function TailscaleApprovalModal({
 }) {
   const url = validatedTailscaleApprovalUrl(approvalUrl);
   const openRef = useRef<HTMLAnchorElement>(null);
+  const [, setApprovalTick] = useState(0);
+  const [claimedUrl, setClaimedUrl] = useState<string>();
+  const dismiss = () => {
+    if (url) {
+      dismissedApprovalUrls.add(url);
+      notifyApprovalListeners();
+    }
+    onDismiss();
+  };
 
   useEffect(() => {
-    if (!url) {
+    const listener = () => setApprovalTick((tick) => tick + 1);
+    approvalListeners.add(listener);
+    return () => {
+      approvalListeners.delete(listener);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!url || activeApprovalUrls.has(url) || dismissedApprovalUrls.has(url)) {
+      setClaimedUrl(undefined);
+      return;
+    }
+    activeApprovalUrls.add(url);
+    setClaimedUrl(url);
+    return () => {
+      activeApprovalUrls.delete(url);
+    };
+  }, [url]);
+
+  useEffect(() => {
+    if (!url || claimedUrl !== url) {
       return;
     }
     openRef.current?.focus();
@@ -60,14 +97,14 @@ export function TailscaleApprovalModal({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        onDismiss();
+        dismiss();
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [url, onDismiss]);
+  });
 
-  if (!url) {
+  if (!url || claimedUrl !== url || dismissedApprovalUrls.has(url)) {
     return null;
   }
 
@@ -77,7 +114,7 @@ export function TailscaleApprovalModal({
       data-testid="tailscale-approval-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
-          onDismiss();
+          dismiss();
         }
       }}
     >
@@ -126,7 +163,7 @@ export function TailscaleApprovalModal({
           )}
           <button
             type="button"
-            onClick={onDismiss}
+            onClick={dismiss}
             className="rounded border border-border bg-transparent px-3 py-1.5 text-sm text-foreground"
           >
             Dismiss

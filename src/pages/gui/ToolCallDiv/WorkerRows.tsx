@@ -54,6 +54,32 @@ function statusColor(status: WorkerStatus): string {
   }
 }
 
+function workerOrigin(worker: WorkerSnapshot): string {
+  const origin =
+    worker.fleet?.origin ?? worker.scheduling?.origin ?? worker.routing?.origin;
+  if (origin) {
+    return origin;
+  }
+  const location = worker.modelLocation.trim().toLowerCase();
+  if (location === "local" || location.startsWith("local ")) {
+    return "local";
+  }
+  if (location === "ssh" || location.startsWith("ssh ")) {
+    return "ssh";
+  }
+  return "unknown";
+}
+
+function hasFleetIdentity(worker: WorkerSnapshot): boolean {
+  return Boolean(
+    worker.fleet ??
+      worker.agentTitle ??
+      worker.machineLabel ??
+      worker.endpointId ??
+      worker.result?.provenance?.endpointId,
+  );
+}
+
 function formatElapsed(ms: number): string {
   const seconds = Math.round(ms / 1000);
   if (seconds < 60) {
@@ -126,12 +152,14 @@ function WorkerRow({
           <span
             data-testid={`worker-origin-${worker.workerId}`}
             className={`rounded px-1 text-[10px] font-semibold ${
-              (worker.fleet?.origin ?? worker.scheduling?.origin ?? worker.routing?.origin) === "ssh"
+              workerOrigin(worker) === "ssh"
                 ? "bg-yellow-500/20 text-yellow-400"
-                : "bg-green-500/20 text-green-400"
+                : workerOrigin(worker) === "local"
+                  ? "bg-green-500/20 text-green-400"
+                  : "bg-gray-500/20 text-gray-400"
             }`}
           >
-            {(worker.fleet?.origin ?? worker.scheduling?.origin ?? worker.routing?.origin) === "ssh" ? "SSH" : "LOCAL"}
+            {workerOrigin(worker).toUpperCase()}
           </span>{" "}
           <span className={statusColor(worker.status)}>
             {STATUS_LABEL[worker.status]}
@@ -750,8 +778,22 @@ export function WorkerRows({
     );
   }
 
+  const showFleet =
+    snapshot.workers.length > 1 || snapshot.workers.some(hasFleetIdentity);
+  const originCounts = snapshot.workers.reduce<Record<string, number>>(
+    (counts, worker) => {
+      const origin = workerOrigin(worker);
+      const label =
+        origin === "local" ? "Local" : origin === "ssh" ? "SSH" : "Other";
+      counts[label] = (counts[label] ?? 0) + 1;
+      return counts;
+    },
+    {},
+  );
+
   return (
     <div className="flex flex-col gap-2" data-testid="worker-rows">
+      {showFleet && (
       <div
         className="rounded-md border border-border px-3 py-2 text-[12px]"
         data-testid="fleet-coordinator"
@@ -769,6 +811,13 @@ export function WorkerRows({
           their evidence, and synthesizes the final answer.
         </div>
         <div className="text-description">
+          Collective:{" "}
+          {["Local", "SSH", "Other"]
+            .filter((label) => originCounts[label])
+            .map((label) => `${label}: ${originCounts[label]}`)
+            .join(" · ")}
+        </div>
+        <div className="text-description">
           Workers by machine:{" "}
           {Object.entries(
             snapshot.workers.reduce<Record<string, number>>((counts, worker) => {
@@ -782,6 +831,7 @@ export function WorkerRows({
             .join(" · ")}
         </div>
       </div>
+      )}
       {snapshot.repairReplan && (
         <div
           className="rounded-md border border-border px-3 py-2 text-[12px]"
@@ -875,8 +925,9 @@ export function WorkerRows({
           aria-live="polite"
         >
           <div className="font-medium text-foreground">
-            Run capacity: {snapshot.capacity.capacity} effective lane(s) ·{" "}
-            {snapshot.capacity.status}
+            {snapshot.capacity.status === "trusted"
+              ? `Run capacity: ${snapshot.capacity.capacity} effective lane(s) · trusted`
+              : `Run capacity: unknown (${snapshot.capacity.status}), serial fallback ${snapshot.capacity.capacity} lane`}
           </div>
           <div className="text-description">
             {snapshot.capacity.explanation}
@@ -886,16 +937,7 @@ export function WorkerRows({
       {snapshot.workers.map((worker) => (
         <WorkerRow
           key={worker.workerId}
-          fleet={
-            Boolean(worker.fleet) ||
-            snapshot.workers.length > 1 ||
-            Boolean(
-              worker.agentTitle ??
-                worker.machineLabel ??
-                worker.endpointId ??
-                worker.result?.provenance?.endpointId,
-            )
-          }
+          fleet={showFleet}
           objective={
             planSubtasks.find(
               (subtask) =>

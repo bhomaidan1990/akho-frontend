@@ -71,6 +71,27 @@ describe("SshMachineRows", () => {
   });
 });
 
+describe("SshMachineRows approval state", () => {
+  it("does not show stale approval for a connected machine", () => {
+    render(
+      <SshMachineRows
+        machines={[
+          {
+            id: "m1",
+            label: "Machine A",
+            state: "connected",
+            approvalUrl: "https://login.tailscale.com/a/stale123",
+          },
+        ]}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "Approve in Tailscale" }),
+    ).toBeNull();
+  });
+});
+
 describe("DeviceRow PC design", () => {
   it("monitor row tones and accessible status, disconnected zero models", () => {
     render(
@@ -116,7 +137,27 @@ describe("TailscaleApprovalModal (issue #28)", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("dismisses duplicate mounts of the same approval together", () => {
+    const url = "https://login.tailscale.com/a/dup12345";
+    render(
+      <>
+        <TailscaleApprovalModal
+          machineLabel="gpu-host"
+          approvalUrl={url}
+          onDismiss={vi.fn()}
+        />
+        <TailscaleApprovalModal
+          machineLabel="gpu-host"
+          approvalUrl={url}
+          onDismiss={vi.fn()}
+        />
+      </>,
+    );
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(onDismiss).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -161,8 +161,10 @@ export function SshMachineRows({
       })}
       {machines.map((machine) => {
         const url =
-          approvalUrlFrom(machine.approvalUrl) ||
-          approvalUrlFrom(machine.detail);
+          machine.state === "connected"
+            ? undefined
+            : approvalUrlFrom(machine.approvalUrl) ||
+              approvalUrlFrom(machine.detail);
         return url ? (
           <div
             key={`approval-${machine.id}`}
@@ -571,8 +573,9 @@ function ModelSelect() {
 
   const approvalMachine = machines.find(
     (machine) =>
-      approvalUrlFrom(machine.approvalUrl) ||
-      approvalUrlFrom(machine.detail),
+      machine.state !== "connected" &&
+      (approvalUrlFrom(machine.approvalUrl) ||
+        approvalUrlFrom(machine.detail)),
   );
   const approvalUrl = approvalMachine
     ? approvalUrlFrom(approvalMachine.approvalUrl) ||
@@ -703,7 +706,7 @@ function ModelSelect() {
                       const models = connected ? sshModels.filter(({ option }) => (option.originName || "SSH") === machine.label) : [];
                       const connecting = machine.state === "connecting" || machineBusyId === machine.id;
                       const status = connecting ? "SSH connecting" : connected ? "SSH connected" : machine.state === "offline" || machine.state === "failed" ? `SSH offline${machine.detail ? `: ${machine.detail}` : ""}` : "SSH disconnected, no models";
-                      const approval = approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail);
+                      const approval = connected ? undefined : approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail);
                       return (
                         <li role="presentation" key={machine.id} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
                           <DeviceRow label={machine.label} status={status} tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"} testId={`ssh-machine-${machine.id}`}>

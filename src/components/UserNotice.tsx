@@ -88,11 +88,19 @@ function NoticeCard({ notice }: { notice: Notice }) {
     reply(actionId);
   };
 
+  const openLogs = (window as { desktopShowLogs?: () => Promise<void> })
+    .desktopShowLogs;
   const showLogs = () => {
-    const open = (window as { desktopShowLogs?: () => Promise<void> })
-      .desktopShowLogs;
-    if (open) void open();
+    if (openLogs) void openLogs();
   };
+  const actions = (notice.actions ?? []).filter((action) =>
+    action.label.trim(),
+  );
+  const canExpand = Boolean(
+    notice.details ||
+      (notice.title && notice.message && !actions.length),
+  );
+  const hasFooter = canExpand || notice.level === "error" || actions.length > 0;
 
   return (
     <div
@@ -118,7 +126,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
                 : ""}
             </p>
           )}
-          {(showDetails || !notice.title || notice.actions?.length) && (
+          {(showDetails || !notice.title || actions.length > 0) && (
             <p className="m-0 mt-0.5 text-xs leading-snug opacity-80 [overflow-wrap:anywhere]">
               {notice.message}
             </p>
@@ -166,8 +174,9 @@ function NoticeCard({ notice }: { notice: Notice }) {
         </code>
       )}
 
+      {hasFooter && (
       <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
-        {(notice.title || notice.details) && (
+        {canExpand && (
           <button
             type="button"
             aria-label={showDetails ? "Collapse notification" : "Expand notification"}
@@ -201,16 +210,18 @@ function NoticeCard({ notice }: { notice: Notice }) {
             >
               {copyFailed ? "Copy failed" : "Copy details"}
             </button>
-            <button
-              type="button"
-              className="hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-2 py-1 text-xs"
-              onClick={showLogs}
-            >
-              View logs
-            </button>
+            {openLogs && (
+              <button
+                type="button"
+                className="hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-2 py-1 text-xs"
+                onClick={showLogs}
+              >
+                View logs
+              </button>
+            )}
           </>
         )}
-        {notice.actions?.map((action) => (
+        {actions.map((action) => (
           <button
             key={action.id}
             type="button"
@@ -227,6 +238,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
           </button>
         ))}
       </div>
+      )}
     </div>
   );
 }
@@ -387,18 +399,21 @@ function SingularUserNotice() {
               Resume
             </button>
           )}
-          <button
-            type="button"
-            className="cursor-pointer border-0 bg-transparent p-0 text-xs shadow-none hover:underline focus:outline-none focus:ring-1 focus:ring-indigo-400"
-            onClick={() => {
-              const showLogs = (
-                window as { desktopShowLogs?: () => Promise<void> }
-              ).desktopShowLogs;
-              if (showLogs) void showLogs();
-            }}
-          >
-            View logs
-          </button>
+          {(window as { desktopShowLogs?: () => Promise<void> })
+            .desktopShowLogs && (
+            <button
+              type="button"
+              className="cursor-pointer border-0 bg-transparent p-0 text-xs shadow-none hover:underline focus:outline-none focus:ring-1 focus:ring-indigo-400"
+              onClick={() => {
+                const showLogs = (
+                  window as { desktopShowLogs?: () => Promise<void> }
+                ).desktopShowLogs;
+                if (showLogs) void showLogs();
+              }}
+            >
+              View logs
+            </button>
+          )}
         </div>
       </div>
     );

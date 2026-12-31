@@ -12,6 +12,7 @@ import UserNotice from "./UserNotice";
 describe("UserNotice", () => {
   it("shows a calm visible notice with collapsed details and View logs action", () => {
     const store = configureStore({ reducer: { session: sessionReducer } });
+    (window as unknown as Record<string, unknown>).desktopShowLogs = vi.fn();
     store.dispatch(
       setUserNotice({
         level: "error",
@@ -54,6 +55,39 @@ describe("UserNotice", () => {
     expect(writeText).toHaveBeenCalledWith("It broke");
   });
 
+  it("shows no empty or no-op buttons and a red close", () => {
+    delete (window as unknown as Record<string, unknown>).desktopShowLogs;
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    store.dispatch(
+      pushUserNotice({
+        id: "empty-actions",
+        level: "action",
+        title: "Choose",
+        message: "Pick one.",
+        actions: [
+          { id: "blank", label: "  " },
+          { id: "ok", label: "OK" },
+        ],
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <UserNotice />
+      </Provider>,
+    );
+    expect(screen.queryByRole("button", { name: "Expand notification" })).toBeNull();
+    expect(screen.getByRole("button", { name: "OK" })).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("button")
+        .every((button) => (button.textContent ?? "").trim().length > 0),
+    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Close notification" }).className).toContain(
+      "text-red-500",
+    );
+    expect(screen.queryByRole("button", { name: "View logs" })).toBeNull();
+  });
+
   it("offers no copy button for an info notice", () => {
     const store = configureStore({ reducer: { session: sessionReducer } });
     store.dispatch(setUserNotice({ level: "info", message: "Done" }));
@@ -86,6 +120,7 @@ describe("UserNotice", () => {
   });
 
   it("renders gentle plan success card and auto-dismisses, hover pauses", () => {
+    (window as unknown as Record<string, unknown>).desktopShowLogs = vi.fn();
     vi.useFakeTimers();
     const store = configureStore({ reducer: { session: sessionReducer } });
     store.dispatch(
