@@ -31,7 +31,7 @@ describe("UserNotice", () => {
     expect(screen.getByRole("button", { name: "View logs" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy details" })).toBeTruthy();
     expect(screen.queryByText(/done_reason: length/)).toBeNull();
-    fireEvent.click(screen.getByText("Details"));
+    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
     expect(screen.getByText(/done_reason: length/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByTestId("user-notice")).toBeNull();
@@ -232,6 +232,7 @@ describe("UserNotice acknowledgement lifecycle", () => {
     );
     expect(screen.getAllByTestId("user-notice")).toHaveLength(3);
     expect(screen.getByText("Start GitHub MCP?")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Expand notification" })[0]);
     expect(screen.getByText(/156 tools/)).toBeTruthy();
     expect(screen.getByRole("progressbar")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Trust and start" }));
