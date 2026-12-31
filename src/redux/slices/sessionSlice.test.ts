@@ -719,3 +719,59 @@ describe("activity metrics and web activity", () => {
     expect(restored.history[1].promptLogs![0].metrics).toEqual(metrics);
   });
 });
+
+describe("sessionSlice clearDanglingMessages composer restore", () => {
+  const editorState = (text: string) => ({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+  });
+  const stateWith = (hidden: boolean) =>
+    ({
+      ...sessionSlice.getInitialState(),
+      history: [
+        {
+          message: { role: "user", content: "Original request", id: "u1" },
+          contextItems: [],
+          editorState: editorState("Original request"),
+        },
+        {
+          message: { role: "assistant", content: "Working", id: "a1" },
+          contextItems: [],
+        },
+        {
+          message: {
+            role: "user",
+            content: "Dispatching delegated research tasks",
+            id: "u2",
+          },
+          contextItems: [],
+          editorState: editorState("Dispatching delegated research tasks"),
+          ...(hidden ? { hiddenFromDisplay: true } : {}),
+        },
+        {
+          message: { role: "assistant", content: "", id: "a2" },
+          contextItems: [],
+        },
+      ],
+    }) as any;
+
+  it("never leaks a hidden internal dispatch title into the composer", () => {
+    const next = sessionSlice.reducer(
+      stateWith(true),
+      sessionSlice.actions.clearDanglingMessages(),
+    );
+    expect(next.mainEditorContentTrigger).toBeUndefined();
+    expect(next.history).toHaveLength(2);
+  });
+
+  it("still restores a visible user prompt to the composer on cancel", () => {
+    const next = sessionSlice.reducer(
+      stateWith(false),
+      sessionSlice.actions.clearDanglingMessages(),
+    );
+    expect(next.mainEditorContentTrigger).toEqual(
+      editorState("Dispatching delegated research tasks"),
+    );
+    expect(next.history).toHaveLength(2);
+  });
+});

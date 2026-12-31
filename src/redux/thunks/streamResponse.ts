@@ -23,6 +23,7 @@ import {
   updateHistoryItemAtIndex,
 } from "../slices/sessionSlice";
 import {
+  applyDeterministicComplexityOverride,
   assessmentPrompt,
   autoPlanOutline,
   autoPlanSynthesisExecution,
@@ -213,6 +214,12 @@ export const streamResponseThunk = pinnedThunk(
               }
               if (streamAborter.signal.aborted) return;
               assessment ??= fallbackComplexityAssessment(promptText);
+              if (assessment) {
+                assessment = applyDeterministicComplexityOverride(
+                  assessment,
+                  promptText,
+                );
+              }
               if (assessment && planOffered(assessment)) {
                 let decision: "plan" | "agent" = "plan";
                 const planOnly = isPlanOnlyRequest(promptText);

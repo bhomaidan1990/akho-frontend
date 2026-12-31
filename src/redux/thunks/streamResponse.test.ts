@@ -292,6 +292,67 @@ describe("streamResponseThunk", () => {
     expect(notices.some((message: string) => message.includes("Complexity assessment"))).toBe(false);
   });
 
+  it.each([
+    [
+      "valid single_step multi-area separately cross-check consolidate creates collective plan first",
+      "Review the frontend, backend, tests, and docs separately. Cross-check the findings and consolidate a prioritized report.",
+      "agent",
+      "PLAN.md",
+    ],
+    [
+      "explicit plan-only multi-area valid single_step creates plan and starts no workers",
+      "Create a plan only: review the frontend, backend, tests, and docs separately, cross-check, and consolidate. Wait for my approval.",
+      "plan",
+      "plan only",
+    ],
+  ] as const)("%s", async (_name, content, expectedMode, noticePart) => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "agent";
+    state.session.workspaceDirectory = "/workspace";
+    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "always", suggestPlan: true };
+    const store = createMockStore(state);
+    store.mockIdeMessenger.responses.writeFile = undefined;
+    store.mockIdeMessenger.responses["llm/complete"] = JSON.stringify({
+      schemaVersion: 1,
+      band: "single_step",
+      estimatedSteps: 2,
+      independentSubtasks: 0,
+      dependencyDepth: 1,
+      ambiguity: "low",
+      risk: "low",
+      contextPressure: "low",
+      needsInvestigation: false,
+      splitRecommended: false,
+      planRecommended: false,
+      explicitPlanRequest: false,
+      confidence: 0.95,
+      rationale: "One contained operation.",
+      subtaskOutline: [],
+    });
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content,
+    });
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    const session = (store.getState() as RootState).session;
+    expect(session.mode).toBe(expectedMode);
+    expect(stream).not.toHaveBeenCalled();
+    expect(session.plan?.status).toBe("draft");
+    expect(session.plan?.markdownPath).toContain("PLAN.md");
+    expect(session.plan?.tasks.slice(0, -1).map((task) => task.title)).toEqual([
+      "Review frontend with file evidence",
+      "Review backend with file evidence",
+      "Review tests with file evidence",
+      "Review docs with file evidence",
+    ]);
+    expect(session.plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(session.plan?.tasks.at(-1)?.title).toContain("Cross-review");
+    const notices = store.getActions().filter((action: any) => action.type === "session/setUserNotice" && action.payload).map((action: any) => action.payload.message);
+    expect(notices.some((message: string) => message.includes(noticePart))).toBe(true);
+  });
+
   it("complex valid assessment decomposes before any coordinator exploration", async () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";

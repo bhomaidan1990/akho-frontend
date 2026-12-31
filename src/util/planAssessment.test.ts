@@ -9,6 +9,7 @@ import {
   shouldAutoExecutePlanRequest,
   isPlanOnlyRequest,
   autoPlanOutline,
+  applyDeterministicComplexityOverride,
 } from "./planAssessment";
 
 const base: ComplexityAssessment = {
@@ -146,6 +147,61 @@ describe("plan assessment policy eval", () => {
     });
     expect(planOffered(assessment!)).toBe(true);
     expect(fallbackComplexityAssessment("Fix this typo")).toBeUndefined();
+  });
+  it("deterministic multi-area slices override a valid single_step verdict", () => {
+    const overridden = applyDeterministicComplexityOverride(
+      base,
+      "Review the frontend, backend, tests, and docs separately. Cross-check the findings and consolidate a prioritized report.",
+    );
+    expect(overridden).toMatchObject({
+      band: "complex",
+      planRecommended: true,
+      splitRecommended: true,
+      independentSubtasks: 4,
+    });
+    expect(planOffered(overridden)).toBe(true);
+    expect(overridden.subtaskOutline).toEqual([
+      "Review frontend with file evidence",
+      "Review backend with file evidence",
+      "Review tests with file evidence",
+      "Review docs with file evidence",
+    ]);
+    const slices = applyDeterministicComplexityOverride(
+      base,
+      "Check auth, billing, and search separately, cross-check them, and consolidate the findings.",
+    );
+    expect(slices.subtaskOutline).toEqual([
+      "Review auth with file evidence",
+      "Review billing with file evidence",
+      "Review search with file evidence",
+    ]);
+    expect(planOffered(slices)).toBe(true);
+  });
+  it("valid single verdict stays single for simple and coupled requests", () => {
+    expect(
+      applyDeterministicComplexityOverride(base, "Fix this typo in the frontend docs"),
+    ).toBe(base);
+    expect(
+      applyDeterministicComplexityOverride(
+        base,
+        "Investigate why the tests fail against the api",
+      ),
+    ).toBe(base);
+    expect(
+      applyDeterministicComplexityOverride(
+        base,
+        "Explain frontend, backend, tests, and docs",
+      ),
+    ).toBe(base);
+  });
+  it("explicit plan-only multi-area request overrides a valid single verdict", () => {
+    const overridden = applyDeterministicComplexityOverride(
+      base,
+      "Create a plan only: review frontend, backend, tests, and docs separately, cross-check, and consolidate. Wait for my approval.",
+    );
+    expect(overridden.explicitPlanRequest).toBe(true);
+    expect(planOffered(overridden)).toBe(true);
+    expect(isPlanOnlyRequest("Create a plan only, do not execute")).toBe(true);
   });
   it("detects plan-only requests and outlines collective workers", () => {
     expect(isPlanOnlyRequest("Create a plan only, do not execute it")).toBe(true);

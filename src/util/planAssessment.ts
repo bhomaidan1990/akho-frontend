@@ -183,9 +183,44 @@ export function shouldAutoExecutePlanRequest(text: string | undefined): boolean 
     /\bcreate\s+(a\s+)?plan\b[\s\S]*\bexecute\b/i.test(text);
 }
 
-export function fallbackComplexityAssessment(
+function enumeratedSlices(promptText: string): string[] {
+  const head = promptText.split(
+    /\b(?:separately|independently|in parallel|consolidate|cross[-\s]check|cross[-\s]review|synthesize)\b/i,
+  )[0];
+  const clause =
+    head
+      .split(/[.;\n]/)
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .at(-1) ?? "";
+  const seen = new Set<string>();
+  const items = clause
+    .split(/\s*\/\s*|,\s*(?:and\s+)?|\s+and\s+/i)
+    .map((item) =>
+      item
+        .trim()
+        .replace(
+          /^(?:please\s+)?(?:review|check|investigate|audit|inspect|compare|analy[sz]e|verify|fix|update|implement|refactor)\s+(?:the\s+|this\s+|a\s+)?/i,
+          "",
+        )
+        .replace(/^(?:the|this|a|an)\s+/i, "")
+        .replace(/[:.]+$/, "")
+        .trim(),
+    )
+    .filter((item) => {
+      const key = item.toLowerCase();
+      if (!item || item.split(/\s+/).length > 4 || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 4);
+  return items.length >= 3 ? items : [];
+}
+
+function deterministicSlices(
   promptText: string,
-): ComplexityAssessment | undefined {
+  strict: boolean,
+): { slices: string[]; explicitPlanRequest: boolean } | undefined {
   const text = promptText.toLowerCase();
   const explicitPlanRequest =
     /\b(create|make|write|draft|prepare)\s+(a\s+)?plan\b/.test(text) ||
@@ -203,20 +238,62 @@ export function fallbackComplexityAssessment(
     "performance",
     "accessibility",
   ].filter((area) =>
-    new RegExp(`\\b${area === "tests" ? "tests?" : area === "docs" ? "docs|documentation" : area}\\b`).test(text),
+    new RegExp(
+      `\\b${area === "tests" ? "tests?" : area === "docs" ? "docs|documentation" : area}\\b`,
+    ).test(text),
   );
-  const independentSubtasks = Math.min(12, areas.length);
-  const splitSignal =
-    /\b(separately|independently|consolidate|prioritized report|review|audit|investigate)\b/.test(
+  const separate = /\b(separately|independently|in parallel)\b/.test(text);
+  const consolidation =
+    /\b(consolidate|consolidated|cross[-\s]check|cross[-\s]review|synthesize|synthesis|prioritized report)\b/.test(
       text,
     );
-  if (
-    !explicitPlanRequest &&
-    independentSubtasks < 3 &&
-    !(independentSubtasks >= 2 && splitSignal)
-  ) {
+  const strongSplit = separate || consolidation;
+  const work =
+    /\b(review|audit|investigate|check|verify|fix|implement|update|refactor|add|remove|migrate|build|compare|analy[sz]e|inspect)\b/.test(
+      text,
+    );
+  const enumerated = enumeratedSlices(promptText);
+  const enumeratedSlicesDetected =
+    enumerated.length >= 3 && separate && consolidation;
+  if (strict) {
+    if (areas.length >= 2 && strongSplit) {
+      return { slices: areas.slice(0, 4), explicitPlanRequest };
+    }
+    if (areas.length >= 3 && work) {
+      return { slices: areas.slice(0, 4), explicitPlanRequest };
+    }
+    if (enumeratedSlicesDetected) {
+      return { slices: enumerated, explicitPlanRequest };
+    }
+    if (explicitPlanRequest) {
+      return {
+        slices: areas.length >= 2 ? areas.slice(0, 4) : enumerated,
+        explicitPlanRequest,
+      };
+    }
     return undefined;
   }
+  const splitSignal =
+    strongSplit || /\b(review|audit|investigate)\b/.test(text);
+  if (
+    explicitPlanRequest ||
+    areas.length >= 3 ||
+    (areas.length >= 2 && splitSignal)
+  ) {
+    return { slices: areas.slice(0, 4), explicitPlanRequest };
+  }
+  if (enumeratedSlicesDetected) {
+    return { slices: enumerated, explicitPlanRequest };
+  }
+  return undefined;
+}
+
+export function fallbackComplexityAssessment(
+  promptText: string,
+): ComplexityAssessment | undefined {
+  const detected = deterministicSlices(promptText, false);
+  if (!detected) return undefined;
+  const independentSubtasks = Math.min(12, detected.slices.length);
   return {
     schemaVersion: 1,
     band: "complex",
@@ -229,11 +306,43 @@ export function fallbackComplexityAssessment(
     needsInvestigation: true,
     splitRecommended: independentSubtasks >= 2,
     planRecommended: true,
-    explicitPlanRequest,
+    explicitPlanRequest: detected.explicitPlanRequest,
     confidence: 0.55,
     rationale:
       "Complexity model output was invalid, so deterministic fallback detected a multi-area request that should be planned and split before execution.",
-    subtaskOutline: areas.map((area) => `Review ${area} with file evidence`),
+    subtaskOutline: detected.slices.map(
+      (slice) => `Review ${slice} with file evidence`,
+    ),
+  };
+}
+
+export function applyDeterministicComplexityOverride(
+  assessment: ComplexityAssessment,
+  promptText: string,
+): ComplexityAssessment {
+  if (planOffered(assessment)) return assessment;
+  const detected = deterministicSlices(promptText, true);
+  if (!detected) return assessment;
+  const independentSubtasks = Math.min(12, detected.slices.length);
+  return {
+    ...assessment,
+    band: "complex",
+    estimatedSteps: Math.max(assessment.estimatedSteps, independentSubtasks + 2),
+    independentSubtasks,
+    dependencyDepth: Math.max(2, assessment.dependencyDepth),
+    needsInvestigation: true,
+    splitRecommended: independentSubtasks >= 2,
+    planRecommended: true,
+    explicitPlanRequest:
+      detected.explicitPlanRequest || assessment.explicitPlanRequest,
+    confidence: Math.max(0.9, assessment.confidence),
+    rationale:
+      detected.slices.length >= 2
+        ? `Deterministic detection found independent slices (${detected.slices.join(", ")}), so the collective plan overrides the ${assessment.band} model assessment.`
+        : "The user explicitly requested a plan, so the collective plan overrides the model assessment.",
+    subtaskOutline: detected.slices.map(
+      (slice) => `Review ${slice} with file evidence`,
+    ),
   };
 }
 
