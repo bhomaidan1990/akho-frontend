@@ -33,7 +33,7 @@ describe("UserNotice", () => {
     expect(screen.queryByText(/done_reason: length/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
     expect(screen.getByText(/done_reason: length/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close notification" }));
     expect(screen.queryByTestId("user-notice")).toBeNull();
   });
 
@@ -137,7 +137,7 @@ describe("UserNotice", () => {
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
     act(() => vi.advanceTimersByTime(20000));
     expect(screen.getByTestId("plan-notice-card")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("Dismiss plan notice"));
+    fireEvent.click(screen.getByLabelText("Close notification"));
     expect(screen.queryByTestId("plan-notice-card")).toBeNull();
     vi.useRealTimers();
   });
