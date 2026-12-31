@@ -80,7 +80,6 @@ import { DeprecationBanner } from "../../components/DeprecationBanner";
 import { FatalErrorIndicator } from "../../components/config/FatalErrorNotice";
 import InlineErrorMessage from "../../components/mainInput/InlineErrorMessage";
 import CompactionNotice from "../../components/CompactionNotice";
-import UserNotice from "../../components/UserNotice";
 import WorkspaceSwitchNotice from "../../components/WorkspaceSwitchNotice";
 import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
 import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
@@ -1046,7 +1045,6 @@ export function Chat() {
             />
           </div>
         )}
-        <UserNotice />
         {!isInEdit && <InterruptedRun />}
         {!isInEdit && <RecurringFailureBanner />}
         {!isInEdit && <CompactionNotice />}
