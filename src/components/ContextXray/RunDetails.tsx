@@ -454,7 +454,7 @@ function RunPanel({
         {metricTotals.count > 0 && (
           <div
             data-testid="session-metrics"
-            className="ml-auto flex shrink-0 items-center gap-2 text-[11px] tabular-nums text-description"
+            className="ml-auto flex w-full shrink-0 items-center justify-end gap-2 text-[11px] tabular-nums text-description"
             aria-label={`Session metrics: ${metricTotals.speed?.toFixed(1) ?? "unknown"} tokens per second, ${metricTotals.input} input tokens, ${metricTotals.output} output tokens, ${seconds(metricTotals.durationMs)} duration`}
           >
             {metricTotals.speed !== undefined && (
