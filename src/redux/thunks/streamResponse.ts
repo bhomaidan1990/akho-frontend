@@ -15,6 +15,7 @@ import {
   resetNextCodeBlockToApplyIndex,
   routePlanAssessment,
   setMode,
+  setPlan,
   setRunModelKey,
   setUserNotice,
   submitEditorAndInitAtIndex,
@@ -27,7 +28,10 @@ import {
   parseComplexityAssessment,
   planDecisionGate,
   planOffered,
+  shouldAutoExecutePlanRequest,
 } from "../../util/planAssessment";
+import { buildPlanDocument } from "../../util/clientTools/planImpl";
+import { writePlanMarkdown } from "../../util/planMarkdownFile";
 import { resolvePlanSwitchPreference } from "../../util/planSuggestion";
 import { pinnedThunk } from "../sessionScope";
 import { ThunkApiType } from "../store";
@@ -169,6 +173,7 @@ export const streamResponseThunk = pinnedThunk(
               assessState.session.plan.status === "completed")
           ) {
             const turnId = uuidv4();
+            let synthesizedPlan = false;
             dispatch(beginPlanAssessment({ turnId }));
             try {
               const promptText =
@@ -198,7 +203,55 @@ export const streamResponseThunk = pinnedThunk(
               }
               if (streamAborter.signal.aborted) return;
               assessment ??= fallbackComplexityAssessment(promptText);
-              if (assessment && planOffered(assessment)) {
+              if (
+                assessment?.splitRecommended &&
+                assessment.subtaskOutline.length >= 2 &&
+                shouldAutoExecutePlanRequest(promptText)
+              ) {
+                const outline = assessment.subtaskOutline.slice(0, 6);
+                const plan = {
+                  ...buildPlanDocument({
+                    title: "Coordinator fleet plan",
+                    objective: promptText,
+                    tasks: [
+                      ...outline.map((title) => ({
+                        title,
+                        description: `${title}. Cite exact file evidence, severity, and a prioritized recommendation. Do not edit files.`,
+                        execution: "research",
+                        acceptance_criteria: ["Exact file evidence cited"],
+                      })),
+                      {
+                        title: "Consolidate and prioritize findings",
+                        description:
+                          "Consolidate worker evidence into a prioritized report. Judge conflicts and gaps, do not invent evidence.",
+                        execution: "research",
+                        depends_on: outline.map((_, i) => i),
+                        acceptance_criteria: ["Prioritized report with file evidence"],
+                      },
+                    ],
+                  }),
+                  planningSessionId: getState().session.id,
+                  originalRequest: promptText,
+                };
+                const markdownPath = await writePlanMarkdown(
+                  extra.ideMessenger,
+                  plan,
+                  getState().session.workspaceDirectory,
+                );
+                dispatch(setPlan({ ...plan, markdownPath }));
+                if (markdownPath) {
+                  extra.ideMessenger.post("showFile", { filepath: markdownPath });
+                }
+                dispatch(setMode("agent"));
+                dispatch(
+                  setUserNotice({
+                    level: "info",
+                    message:
+                      "Coordinator created PLAN.md and assigned independent subtasks to the fleet automatically.",
+                  }),
+                );
+                synthesizedPlan = true;
+              } else if (assessment && planOffered(assessment)) {
                 if (preference === "always") {
                   dispatch(routePlanAssessment({ turnId, decision: "plan" }));
                   dispatch(setMode("plan"));
@@ -260,6 +313,7 @@ export const streamResponseThunk = pinnedThunk(
               dispatch(clearPlanAssessment({ turnId }));
             }
             if (getState().session.id !== state.session.id) return;
+            if (synthesizedPlan) return;
           }
           if (streamAborter.signal.aborted) return;
 
