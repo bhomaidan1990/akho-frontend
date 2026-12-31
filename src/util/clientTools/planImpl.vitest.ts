@@ -312,6 +312,24 @@ describe("buildPlanDocument", () => {
     expect(plan.title).toBe("Add structured plan support");
   });
 
+  it("cleans JSON array objective, summary, and task text to plain text", () => {
+    const plan = buildPlanDocument({
+      title: "Review areas",
+      objective: '["Review frontend", "Review backend"]',
+      summary: ["Inspect independently", "Consolidate findings"],
+      tasks: [
+        {
+          title: "Frontend",
+          description: '["Check cards", "Check plan text"]',
+        },
+      ],
+    } as never);
+    expect(plan.objective).toBe("Review frontend Review backend");
+    expect(plan.summary).toBe("Inspect independently Consolidate findings");
+    expect(plan.tasks[0].description).toBe("Check cards Check plan text");
+    expect(plan.objective).not.toContain("[");
+  });
+
   it("preserves an explicit title unchanged", () => {
     const plan = buildPlanDocument({
       title: "My Exact Title",

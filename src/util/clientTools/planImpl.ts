@@ -17,7 +17,7 @@ import { v4 as uuidv4 } from "uuid";
 import { selectActiveTools } from "../../redux/selectors/selectActiveTools";
 import { setPlan } from "../../redux/slices/sessionSlice";
 import { writePlanMarkdown } from "../planMarkdownFile";
-import { originalRequestFromHistory } from "../planRequest";
+import { originalRequestFromHistory, plainPlanText } from "../planRequest";
 import type {
   ClientToolExtras,
   ClientToolImpl,
@@ -40,10 +40,11 @@ const TASK_STATUSES = new Set<PlanTaskStatus>([
 ]);
 
 function stringValue(value: unknown, field: string): string {
-  if (typeof value !== "string" || value.trim().length === 0) {
+  const text = plainPlanText(value);
+  if (!text) {
     throw new Error(`The plan field "${field}" must be a non-empty string.`);
   }
-  return value.trim();
+  return text;
 }
 
 function stringArray(value: unknown): string[] {
@@ -155,8 +156,9 @@ function boundedTitle(text: string): string {
 }
 
 function titleCandidate(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  for (const line of value.split("\n")) {
+  const plain = plainPlanText(value);
+  if (!plain) return undefined;
+  for (const line of plain.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     // First meaningful line: strip markdown heading/list markers and
@@ -173,8 +175,9 @@ function titleCandidate(value: unknown): string | undefined {
 }
 
 function headingCandidate(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  for (const line of value.split("\n")) {
+  const plain = plainPlanText(value);
+  if (!plain) return undefined;
+  for (const line of plain.split("\n")) {
     const match = line.trim().match(/^#{1,6}\s+(.+)$/);
     if (match) return boundedTitle(match[1]) || undefined;
   }
@@ -190,8 +193,8 @@ function headingCandidate(value: unknown): string | undefined {
  */
 function planTitle(args: any, tasksInput: any[]): string {
   const value = args?.title;
-  if (typeof value === "string" && value.trim().length > 0) {
-    return value.trim();
+  if (typeof value === "string" && plainPlanText(value)) {
+    return plainPlanText(value)!;
   }
   if (value !== undefined && value !== null && typeof value !== "string") {
     throw new Error(
@@ -375,11 +378,9 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         titleCandidate(task?.description) ??
         stringValue(task?.title, `tasks[${index}].title`),
       description:
-        typeof task?.description === "string" && task.description.trim()
-          ? task.description.trim()
-          : typeof task?.objective === "string" && task.objective.trim()
-            ? task.objective.trim()
-            : stringValue(task?.description, `tasks[${index}].description`),
+        plainPlanText(task?.description) ??
+        plainPlanText(task?.objective) ??
+        stringValue(task?.description, `tasks[${index}].description`),
       files: stringArray(task?.files),
       status: "pending" as const,
       execution,

@@ -49,7 +49,7 @@ const baseWorker = {
 };
 
 describe("WorkerRows", () => {
-  it("shows the exact run-level capacity reason used by the scheduler", () => {
+  it("hides run-level capacity and pool noise from compact cards", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
         <WorkerRows
@@ -72,11 +72,9 @@ describe("WorkerRows", () => {
       </IdeMessengerContext.Provider>,
     );
 
-    const capacity = screen.getByTestId("worker-capacity-reason");
-    expect(capacity).toHaveTextContent("Run capacity: 2 effective lane(s)");
-    expect(capacity).toHaveTextContent("model-host:ssh:remote-host");
-    expect(capacity).toHaveTextContent(
-      "Capacity from fresh provider or host limits",
+    expect(screen.queryByTestId("worker-capacity-reason")).toBeNull();
+    expect(document.body.textContent).not.toContain(
+      "model-host:ssh:remote-host",
     );
   });
 
@@ -100,7 +98,7 @@ describe("WorkerRows", () => {
     });
   });
 
-  it("shows a per-worker model decision trace and selected host reservation", () => {
+  it("hides per-worker routing and scheduling internals from compact cards", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
         <WorkerRows
@@ -144,27 +142,14 @@ describe("WorkerRows", () => {
       </IdeMessengerContext.Provider>,
     );
 
-    const routing = screen.getByTestId("worker-routing-w1");
-    expect(routing).toHaveTextContent(
-      "Model selection: automatic · ssh · strong",
-    );
-    fireEvent.click(screen.getByText(/Model selection:/));
-    expect(routing).toHaveTextContent("ssh:gpu-host:model-a");
-    expect(routing).toHaveTextContent(
-      "Selected the strongest eligible SSH model",
-    );
-    expect(routing).toHaveTextContent(
-      "text-only: tool-use capability missing or unknown",
-    );
-    expect(screen.getByTestId("worker-scheduling-w1")).toHaveTextContent(
-      "model-host:ssh:gpu-host",
-    );
-    expect(screen.getByTestId("worker-scheduling-w1")).toHaveTextContent(
-      "origin ssh",
-    );
+    expect(screen.queryByTestId("worker-routing-w1")).toBeNull();
+    expect(screen.queryByTestId("worker-scheduling-w1")).toBeNull();
+    expect(document.body.textContent).not.toContain("model-host:ssh:gpu-host");
+    expect(document.body.textContent).not.toContain("ssh:gpu-host:model-a");
+    expect(screen.getByTestId("worker-row-w1")).toHaveTextContent("Running");
   });
 
-  it("shows origin, objective, progress, outcome, and degraded recovery without expanding", () => {
+  it("shows compact origin, outcome, and degraded recovery without internal objective", () => {
     const state = stateWithSnapshot(
       [
         {
@@ -221,16 +206,9 @@ describe("WorkerRows", () => {
       </IdeMessengerContext.Provider>,
     );
 
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
-      "Origin ssh",
-    );
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
-      "attempt 2",
-    );
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
-      "progress 1 tool call(s)",
-    );
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
+    expect(screen.queryByTestId("worker-lifecycle-w1")).toBeNull();
+    expect(screen.getByTestId("worker-origin-w1")).toHaveTextContent("SSH");
+    expect(document.body.textContent).not.toContain(
       "Objective: Trace callers: find every dispatch site",
     );
     expect(screen.getByTestId("worker-outcome-w1")).toHaveTextContent(
@@ -242,7 +220,7 @@ describe("WorkerRows", () => {
     expect(screen.getByTestId("worker-recovery-w1")).toHaveTextContent(
       "session-only",
     );
-    expect(screen.getByTestId("worker-recovery-w1")).toHaveTextContent(
+    expect(screen.getByTestId("worker-recovery-w1")).not.toHaveTextContent(
       "Journal write failed.",
     );
   });
@@ -544,7 +522,7 @@ describe("WorkerRows interrupted recovery (second review)", () => {
         />
       </IdeMessengerContext.Provider>,
     );
-    expect(screen.getByTestId("worker-waiting-b")).toBeTruthy();
+    expect(screen.getByTestId("worker-outcome-b")).toBeTruthy();
     expect(screen.getByText(/Blocked: dependency a/)).toBeTruthy();
   });
 });
@@ -689,7 +667,7 @@ describe("WorkerRows scheduling state (issue #23)", () => {
     capacityStatus: "trusted",
     usage: { contextTokens: 900, toolCalls: 2, tokens: 120 },
   };
-  it("distinguishes queued blocked failed cancelled completed with limit and wait reason", () => {
+  it("distinguishes queued blocked failed cancelled completed with compact wait reason", () => {
     const statuses = ["queued", "blocked", "failed", "cancelled", "completed"];
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
@@ -715,17 +693,14 @@ describe("WorkerRows scheduling state (issue #23)", () => {
         screen.getByTestId(`worker-row-w${index}`).getAttribute("data-status"),
       ).toBe(status);
       expect(
-        screen.getByTestId(`worker-scheduling-w${index}`).textContent,
-      ).toContain("resource limit 3");
-      expect(
-        screen.getByTestId(`worker-scheduling-w${index}`).textContent,
-      ).toContain("origin cloud");
-      expect(
-        screen.getByTestId(`worker-scheduling-w${index}`).textContent,
-      ).toContain("cost unknown");
+        screen.queryByTestId(`worker-scheduling-w${index}`),
+      ).toBeNull();
     }
-    expect(screen.getByTestId("worker-waiting-w0").textContent).toContain(
-      "full (3/3)",
+    expect(screen.getByTestId("worker-outcome-w0").textContent).toContain(
+      "Waiting for capacity",
+    );
+    expect(document.body.textContent).not.toContain(
+      "model-host:cloud:provider-a",
     );
   });
 
@@ -793,7 +768,7 @@ describe("WorkerRows verification-gated Apply (issue #26)", () => {
 });
 
 describe("WorkerRows fleet cards (issue #28)", () => {
-  it("shows labeled local and SSH fleet cards with status and result", () => {
+  it("shows compact local and SSH fleet cards with status and result", () => {
     const { rerender } = render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
         <WorkerRows
@@ -825,14 +800,11 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       </IdeMessengerContext.Provider>,
     );
     const local = screen.getByTestId("fleet-card-local-1");
-    expect(local).toHaveTextContent("Agent");
     expect(local).toHaveTextContent("Agent Local");
-    expect(local).toHaveTextContent("Machine");
-    expect(local).toHaveTextContent("This PC");
-    expect(local).toHaveTextContent("gpu-0");
-    expect(local).toHaveTextContent("Model");
+    expect(local).toHaveTextContent("Local This PC");
+    expect(local).not.toHaveTextContent("gpu-0");
+    expect(local).not.toHaveTextContent("local:swarm");
     expect(local).toHaveTextContent("LFM3 Coder");
-    expect(local).toHaveTextContent("Task");
     expect(local).toHaveTextContent("Inspect local code");
     expect(local).toHaveTextContent("Running");
     expect(local).toHaveTextContent("Waiting for result");
@@ -1031,21 +1003,20 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       "SSH: 1",
     );
     const local = screen.getByTestId("fleet-card-w-local");
-    expect(local).toHaveTextContent("agent-local");
-    expect(local).toHaveTextContent("alienware (local)");
-    expect(local).toHaveTextContent("gpu-0");
-    expect(local).toHaveTextContent("local:swarm");
+    expect(local).not.toHaveTextContent("agent-local");
+    expect(local).toHaveTextContent("Local alienware");
+    expect(local).not.toHaveTextContent("gpu-0");
+    expect(local).not.toHaveTextContent("local:swarm");
     expect(local).toHaveTextContent("Local Fleet Model");
-    expect(local).toHaveTextContent("model-local");
-    expect(local).toHaveTextContent("inst-local");
-    expect(local).toHaveTextContent("Inspect local fleet task");
+    expect(local).not.toHaveTextContent("model-local");
+    expect(local).not.toHaveTextContent("inst-local");
     expect(local).toHaveTextContent("Completed");
     expect(local).toHaveTextContent("Local fleet result done");
     const ssh = screen.getByTestId("fleet-card-w-ssh");
-    expect(ssh).toHaveTextContent("agent-ssh");
-    expect(ssh).toHaveTextContent("gpu-box (ssh)");
+    expect(ssh).not.toHaveTextContent("agent-ssh");
+    expect(ssh).toHaveTextContent("SSH gpu-box");
     expect(ssh).toHaveTextContent("SSH Fleet Model");
-    expect(ssh).toHaveTextContent("Inspect SSH fleet task");
+    expect(ssh).not.toHaveTextContent("Inspect SSH fleet task");
     expect(ssh).toHaveTextContent("Blocked");
     expect(ssh).toHaveTextContent("Tailscale approval pending for gpu-box");
   });
@@ -1120,7 +1091,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     }
   });
 
-  it("labels unknown origin and unknown capacity honestly", () => {
+  it("labels unknown origin honestly and hides capacity noise", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
         <WorkerRows
@@ -1160,15 +1131,12 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       </IdeMessengerContext.Provider>,
     );
     expect(screen.getByTestId("worker-origin-w1")).toHaveTextContent(
-      "UNKNOWN",
+      "Unknown",
     );
     expect(screen.getByTestId("worker-origin-w1")).not.toHaveTextContent(
-      "LOCAL",
+      "Local",
     );
-    const capacity = screen.getByTestId("worker-capacity-reason");
-    expect(capacity).toHaveTextContent("Run capacity: unknown");
-    expect(capacity).toHaveTextContent("serial fallback 1 lane");
-    expect(capacity).not.toHaveTextContent("effective lane");
+    expect(screen.queryByTestId("worker-capacity-reason")).toBeNull();
   });
 
   it("does not open a modal for an expired snapshot blocker", () => {

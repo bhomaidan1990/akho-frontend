@@ -28,7 +28,10 @@ import {
   readPlanMarkdown,
   writePlanMarkdown,
 } from "../../util/planMarkdownFile";
-import { originalRequestFromHistory } from "../../util/planRequest";
+import {
+  originalRequestFromHistory,
+  plainPlanText,
+} from "../../util/planRequest";
 import {
   errorToolCall,
   newSession,
@@ -371,25 +374,28 @@ function buildResearchTaskPacket(
     ...(objective === fullObjective
       ? []
       : ["Task description:\n" + task.description]),
-    ...(plan.originalRequest?.trim()
+    ...(plainPlanText(plan.originalRequest)
       ? [
-          "Original user request (historical context; product constraints still apply):",
-          plan.originalRequest.trim(),
+          "Original user request excerpt (product constraints still apply):",
+          plainPlanText(plan.originalRequest)!.slice(0, 1200),
         ]
       : []),
-    `Plan constraints: ${plan.summary}`,
+    `Plan constraints: ${(plainPlanText(plan.summary) ?? "").slice(0, 600)}`,
     ...(plan.decisions?.length
       ? [
           "Architectural decisions:",
-          ...plan.decisions.map((value) => `- ${value}`),
+          ...plan.decisions
+            .slice(0, 4)
+            .map((value) => `- ${(plainPlanText(value) ?? value).slice(0, 200)}`),
         ]
       : []),
+    "Bounded packet: inspect at most 6 files, never repeat an identical read or search, and submit as soon as the evidence answers the task.",
   ].join("\n\n");
   const built = buildReadOnlyWorkerPrompt({
-    overallObjective: plan.objective,
+    overallObjective: plainPlanText(plan.objective) ?? plan.objective,
     taskId: task.id,
     taskObjective: objective,
-    relevantFiles: task.files,
+    relevantFiles: task.files.slice(0, 6),
     context,
     acceptanceCriteria,
     requiredReadCapabilities: [...READ_CAPABILITIES],
@@ -434,12 +440,12 @@ export function buildResearchDispatchArguments(
     return {
       plan: {
         schemaVersion: 1,
-        objective: plan.objective,
+        objective: plainPlanText(plan.objective) ?? plan.objective,
         subtasks: workerTasks.map(({ task, packet }) => ({
           id: task.id,
           objective: packet.objective,
           context: packet.context,
-          files: [...task.files],
+          files: task.files.slice(0, 6),
           acceptanceCriteria: packet.acceptanceCriteria,
           dependencies: [],
           requiredReadCapabilities: [...READ_CAPABILITIES],
@@ -447,9 +453,9 @@ export function buildResearchDispatchArguments(
           writeCapabilities: [],
           risk: "normal",
           budget: {
-            contextTokens: Math.max(
-              1,
-              Math.ceil(packet.prompt.length / 4) + 600,
+            contextTokens: Math.min(
+              12000,
+              Math.max(1, Math.ceil(packet.prompt.length / 4) + 600),
             ),
             toolCalls: 8,
             timeSeconds: 180,

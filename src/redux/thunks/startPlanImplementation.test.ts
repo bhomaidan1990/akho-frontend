@@ -379,7 +379,9 @@ describe("Plan research dispatch", () => {
     expect(prompt).toContain("Dependency claim.");
     expect(prompt).toContain("src/dep.ts:19");
     expect(prompt).toContain("verified in originating run");
-    expect(prompt).toContain("TRUNCATED");
+    expect(prompt).toContain("Original user request excerpt");
+    expect(prompt).toContain("Bounded packet: inspect at most 6 files");
+    expect(prompt).not.toContain("historical details ".repeat(100));
     expect(prompt.length).toBeLessThanOrEqual(
       DECOMPOSITION_CAPS.maxTaskContextChars,
     );

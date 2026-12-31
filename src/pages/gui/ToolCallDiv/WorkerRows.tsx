@@ -88,9 +88,77 @@ function formatElapsed(ms: number): string {
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function shortText(value: string | undefined, max: number): string {
+  const text = (value ?? "").replace(/\s+/g, " ").trim();
+  return text.length <= max ? text : `${text.slice(0, max - 1).trim()}…`;
+}
+
+function cleanLabel(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  let text = value.trim();
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // Keep the raw label when it is not encoded text.
+  }
+  if (!text || UUID_RE.test(text) || /https?:\/\//i.test(text)) {
+    return undefined;
+  }
+  text = text.replace(/^model-host:[^:]+:/, "").replace(/^ssh:[^:]+:/, "");
+  return shortText(text, 48) || undefined;
+}
+
+function workerMachine(worker: WorkerSnapshot): string {
+  const origin = workerOrigin(worker);
+  const machine =
+    cleanLabel(worker.fleet?.machine) ?? cleanLabel(worker.machineLabel);
+  if (origin === "ssh") return machine ? `SSH ${machine}` : "SSH";
+  if (origin === "local") return machine && machine !== "local" ? `Local ${machine}` : "Local";
+  return "Unknown";
+}
+
+function workerModel(worker: WorkerSnapshot): string {
+  return (
+    cleanLabel(worker.fleet?.modelTitle) ??
+    cleanLabel(worker.modelTitle) ??
+    cleanLabel(worker.fleet?.modelId) ??
+    "Model"
+  );
+}
+
+function workerName(worker: WorkerSnapshot): string {
+  const agent = cleanLabel(worker.agentTitle);
+  return shortText(agent ?? worker.title, 72);
+}
+
+function workerResultLine(worker: WorkerSnapshot, active: boolean): string {
+  const raw =
+    worker.fleet?.resultSummary ??
+    worker.fleet?.blocker ??
+    worker.error ??
+    worker.result?.summary ??
+    (worker.result?.blockers.length
+      ? worker.result.blockers.join("; ")
+      : undefined) ??
+    worker.waitingReason ??
+    (active ? "Waiting for result" : "No result reported");
+  const cleaned = (raw ?? "")
+    .replace(/pool model-host:\S+/g, "machine pool")
+    .replace(/model-host:\S+/g, "machine");
+  const withBlockers =
+    worker.result?.summary && worker.result.blockers.length
+      ? `${worker.result.summary} Blockers: ${worker.result.blockers.join("; ")}`
+      : cleaned;
+  const text = shortText(withBlockers, 180);
+  return text === shortText(worker.title, 180) ? "" : text;
+}
+
 function WorkerRow({
   fleet,
-  objective,
+  objective: _objective,
   persistence,
   recovered,
   runId,
@@ -136,6 +204,14 @@ function WorkerRow({
       data-testid={`worker-row-${worker.workerId}`}
       data-status={worker.status}
     >
+      <div
+        data-testid={fleet ? `fleet-card-${worker.workerId}` : undefined}
+        aria-label={
+          fleet
+            ? `Fleet agent ${workerName(worker)}, ${workerMachine(worker)}, ${workerModel(worker)}, ${STATUS_LABEL[worker.status]}`
+            : undefined
+        }
+      >
       <div className="flex min-w-0 flex-row items-center gap-2 text-[13px]">
         <span
           className={`h-2 w-2 shrink-0 rounded-full bg-current ${statusColor(worker.status)}`}
@@ -148,7 +224,7 @@ function WorkerRow({
           aria-expanded={open}
         >
           <span aria-hidden title="Agent">◉</span>{" "}
-          <span className="font-medium">{worker.title}</span>{" "}
+          <span className="font-medium">{workerName(worker)}</span>{" "}
           <span
             data-testid={`worker-origin-${worker.workerId}`}
             className={`rounded px-1 text-[10px] font-semibold ${
@@ -159,14 +235,14 @@ function WorkerRow({
                   : "bg-gray-500/20 text-gray-400"
             }`}
           >
-            {workerOrigin(worker).toUpperCase()}
+            {workerMachine(worker)}
           </span>{" "}
           <span className={statusColor(worker.status)}>
             {STATUS_LABEL[worker.status]}
           </span>{" "}
           <span className="text-[11px] text-description">
-            {worker.modelTitle} ({worker.modelLocation}) ·{" "}
-            {formatElapsed(worker.elapsedMs)} · {worker.tokensUsed} tokens
+            {workerModel(worker)} · {formatElapsed(worker.elapsedMs)} ·{" "}
+            {worker.tokensUsed} tokens
           </span>
         </button>
         {active && (
@@ -190,183 +266,43 @@ function WorkerRow({
           </button>
         )}
       </div>
-      <div
-        className="mt-1 text-[12px] text-description"
-        data-testid={`worker-lifecycle-${worker.workerId}`}
-      >
-        Origin{" "}
-        {worker.scheduling?.origin ??
-          worker.routing?.origin ??
-          worker.modelLocation}{" "}
-        · {worker.mode ?? "read"} worker · attempt {worker.attempt ?? 1} ·
-        progress {worker.toolsCalled.length} tool call(s),{" "}
-        {formatElapsed(worker.elapsedMs)}
-        {objective && objective !== worker.title
-          ? ` · Objective: ${objective}`
-          : ""}
-      </div>
-      {fleet && (
-        <dl
-          className="mt-2 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[12px]"
-          data-testid={`fleet-card-${worker.workerId}`}
-          aria-label={`Fleet agent ${worker.fleet?.agentId ?? worker.agentTitle ?? worker.workerId}, ${STATUS_LABEL[worker.fleet?.status ?? worker.status]}`}
-        >
-          <dt className="text-description">Agent</dt>
-          <dd className="m-0 min-w-0 break-words">
-            {worker.fleet?.agentId ??
-              worker.agentTitle ??
-              worker.agentId ??
-              worker.workerId}
-          </dd>
-          <dt className="text-description">Machine</dt>
-          <dd className="m-0 min-w-0 break-words">
-            {worker.fleet
-              ? `${worker.fleet.machine} (${worker.fleet.origin})`
-              : (worker.machineLabel ??
-                worker.machineId ??
-                worker.endpointId ??
-                worker.result?.provenance?.endpointId ??
-                worker.modelLocation)}
-            {(
-              worker.fleet?.deviceId ??
-              worker.deviceId ??
-              worker.result?.provenance?.deviceId
-            )
-              ? ` · ${worker.fleet?.deviceId ?? worker.deviceId ?? worker.result?.provenance?.deviceId}`
-              : ""}
-            {worker.fleet?.endpointId
-              ? ` · ${worker.fleet.endpointId}`
-              : ""}
-          </dd>
-          <dt className="text-description">Model</dt>
-          <dd className="m-0 min-w-0 break-words">
-            {worker.fleet?.modelTitle ?? worker.modelTitle}
-            {worker.fleet?.modelId &&
-            worker.fleet.modelId !== worker.fleet.modelTitle
-              ? ` · ${worker.fleet.modelId}`
-              : ""}
-            {(
-              worker.fleet?.instanceId ??
-              worker.instanceId ??
-              worker.result?.provenance?.instanceId
-            )
-              ? ` · ${worker.fleet?.instanceId ?? worker.instanceId ?? worker.result?.provenance?.instanceId}`
-              : ""}
-          </dd>
-          <dt className="text-description">Task</dt>
-          <dd className="m-0 min-w-0 break-words">
-            {worker.fleet?.task ?? objective ?? worker.objective ?? worker.title}
-          </dd>
-          <dt className="text-description">Status</dt>
-          <dd
-            className={`m-0 ${statusColor(worker.fleet?.status ?? worker.status)}`}
-          >
-            {STATUS_LABEL[worker.fleet?.status ?? worker.status]}
-          </dd>
-          <dt className="text-description">Result</dt>
-          <dd className="m-0 min-w-0 break-words">
-            {worker.fleet?.resultSummary ??
-              worker.fleet?.blocker ??
-              worker.error ??
-              worker.result?.summary ??
-              (worker.result?.blockers.length
-                ? worker.result.blockers.join("; ")
-                : undefined) ??
-              worker.waitingReason ??
-              (active ? "Waiting for result" : "No result reported")}
-          </dd>
-        </dl>
+      {fleet && workerName(worker) !== shortText(worker.title, 72) && (
+        <div className="mt-0.5 truncate text-[12px] text-description">
+          {shortText(worker.fleet?.task ?? worker.title, 96)}
+        </div>
       )}
-      {(worker.error || worker.result?.summary) && (
+      {workerResultLine(worker, active) && (
         <div
-          className={`mt-1 text-[12px] ${worker.error ? "text-red-500" : "text-foreground"}`}
+          className={`mt-0.5 line-clamp-2 text-[12px] ${worker.error ? "text-red-500" : "text-description"}`}
           data-testid={`worker-outcome-${worker.workerId}`}
         >
-          {worker.error ?? worker.result?.summary}
-          {worker.result?.blockers.length
-            ? ` Blockers: ${worker.result.blockers.join("; ")}`
-            : ""}
+          {workerResultLine(worker, active)}
         </div>
       )}
       {(recovered ||
         worker.status === "interrupted" ||
         persistence?.degraded) && (
         <div
-          className="mt-1 text-[12px] text-yellow-500"
+          className="mt-0.5 text-[12px] text-yellow-500"
           data-testid={`worker-recovery-${worker.workerId}`}
         >
           {recovered || worker.status === "interrupted"
-            ? "Recovered for inspection. It was not auto-restarted; apply, reject, or abandon the diff, or rerun explicitly."
-            : "Run persistence is degraded, so this run is session-only and may not survive a restart."}
-          {persistence?.error ? ` ${persistence.error}` : ""}
+            ? "Recovered for inspection. Not auto-restarted."
+            : "Run persistence is degraded, so this run is session-only."}
         </div>
       )}
-      {(worker.repairAttempts ?? 0) > 0 || worker.decisionReason ? (
+      {(worker.repairAttempts ?? 0) > 0 && (
         <div
-          className="mt-1 text-[12px] text-description"
+          className="mt-0.5 text-[12px] text-description"
           data-testid={`worker-repair-${worker.workerId}`}
         >
-          Repairs: {worker.repairAttempts ?? 0} of 2
-          {worker.decisionReason ? `. ${worker.decisionReason}` : ""}
-        </div>
-      ) : null}
-      {worker.scheduling && (
-        <div
-          className="mt-1 text-[12px] text-description"
-          data-testid={`worker-scheduling-${worker.workerId}`}
-        >
-          {worker.scheduling.parallelEnabled
-            ? "Parallel read-only"
-            : "Serial (parallel read-only off)"}{" "}
-          · origin {worker.scheduling.origin} · resource limit{" "}
-          {worker.scheduling.resourceLimit} ({worker.scheduling.poolKey},{" "}
-          {worker.scheduling.capacityStatus}) · context{" "}
-          {worker.scheduling.usage.contextTokens} tokens ·{" "}
-          {worker.scheduling.usage.toolCalls} tool calls ·{" "}
-          {worker.scheduling.usage.tokens} tokens · cost{" "}
-          {worker.scheduling.usage.costUsd === undefined
-            ? "unknown"
-            : `$${worker.scheduling.usage.costUsd.toFixed(4)}`}
+          Repairs: {worker.repairAttempts} of 2
+          {worker.decisionReason
+            ? `. ${shortText(worker.decisionReason, 120)}`
+            : ""}
         </div>
       )}
-      {worker.routing && (
-        <details
-          className="mt-1 text-[12px] text-description"
-          data-testid={`worker-routing-${worker.workerId}`}
-        >
-          <summary className="cursor-pointer">
-            Model selection: {worker.routing.source} · {worker.routing.origin}
-            {worker.routing.tier ? ` · ${worker.routing.tier}` : ""}
-            {worker.routing.estimatedCost !== undefined
-              ? ` · estimated ${worker.routing.estimatedCost.toFixed(4)}`
-              : ""}
-          </summary>
-          <div className="bg-list-active-background mt-1 rounded px-2 py-1.5">
-            <div className="font-medium text-foreground">
-              {worker.routing.modelId}
-            </div>
-            <div>{worker.routing.reason}</div>
-            {worker.routing.excluded.length > 0 && (
-              <div className="mt-1">
-                Excluded candidates:
-                {worker.routing.excluded.map((entry) => (
-                  <div key={entry.modelId}>
-                    {entry.modelId}: {entry.reasons.join("; ")}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </details>
-      )}
-      {worker.waitingReason && (
-        <div
-          className="mt-1 text-[12px] text-description"
-          data-testid={`worker-waiting-${worker.workerId}`}
-        >
-          {worker.waitingReason}
-        </div>
-      )}
+      </div>
       {showWriteSection && (
         <div
           className="mt-2 flex flex-col gap-1 text-[12px]"
@@ -769,7 +705,6 @@ export function WorkerRows({
                 : toolCallState.status === "canceled"
                   ? "Canceled"
                   : "Queued"}
-              {task.objective ? ` · Objective: ${task.objective}` : ""}
               {task.waitingReason ? ` · ${task.waitingReason}` : ""}
             </div>
           ),
@@ -794,43 +729,25 @@ export function WorkerRows({
   return (
     <div className="flex flex-col gap-2" data-testid="worker-rows">
       {showFleet && (
-      <div
-        className="rounded-md border border-border px-3 py-2 text-[12px]"
-        data-testid="fleet-coordinator"
-      >
-        <div className="font-medium text-foreground">
-          ◉ Coordinator: {coordinator?.title ?? coordinator?.model ?? "selected chat model"}
+        <div
+          className="truncate px-1 text-[12px] text-description"
+          data-testid="fleet-coordinator"
+        >
+          <span aria-hidden>◉</span> Coordinator:{" "}
+          {cleanLabel(coordinator?.title) ??
+            cleanLabel(coordinator?.model) ??
+            "selected chat model"}
           {coordinator?.originName
-            ? ` · ${coordinator.originName}`
+            ? ` · SSH ${coordinator.originName}`
             : coordinator?.origin
               ? ` · ${coordinator.origin}`
               : ""}
-        </div>
-        <div className="text-description">
-          Decomposes the request, assigns local and remote workers, judges
-          their evidence, and synthesizes the final answer.
-        </div>
-        <div className="text-description">
-          Collective:{" "}
+          {" · "}
           {["Local", "SSH", "Other"]
             .filter((label) => originCounts[label])
             .map((label) => `${label}: ${originCounts[label]}`)
             .join(" · ")}
         </div>
-        <div className="text-description">
-          Workers by machine:{" "}
-          {Object.entries(
-            snapshot.workers.reduce<Record<string, number>>((counts, worker) => {
-              const machine =
-                worker.fleet?.machine ?? worker.machineLabel ?? worker.modelLocation;
-              counts[machine] = (counts[machine] ?? 0) + 1;
-              return counts;
-            }, {}),
-          )
-            .map(([machine, count]) => `${machine}: ${count}`)
-            .join(" · ")}
-        </div>
-      </div>
       )}
       {snapshot.repairReplan && (
         <div
@@ -915,23 +832,6 @@ export function WorkerRows({
               {check.reason ? `. ${check.reason}` : ""}
             </div>
           ))}
-        </div>
-      )}
-      {snapshot.capacity && (
-        <div
-          className="rounded-md border border-border px-3 py-2 text-[12px]"
-          data-testid="worker-capacity-reason"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="font-medium text-foreground">
-            {snapshot.capacity.status === "trusted"
-              ? `Run capacity: ${snapshot.capacity.capacity} effective lane(s) · trusted`
-              : `Run capacity: unknown (${snapshot.capacity.status}), serial fallback ${snapshot.capacity.capacity} lane`}
-          </div>
-          <div className="text-description">
-            {snapshot.capacity.explanation}
-          </div>
         </div>
       )}
       {snapshot.workers.map((worker) => (
