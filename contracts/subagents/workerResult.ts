@@ -508,6 +508,9 @@ export interface WorkerSchedulingState {
   resourceLimit: number;
   poolKey: string;
   capacityStatus: string;
+  requiredContextTokens?: number | null;
+  autoStart?: boolean | null;
+  queueState?: string | null;
   /** Bounded usage. Undefined cost means unknown, never zero. */
   usage: {
     contextTokens: number;
@@ -534,6 +537,7 @@ export interface WorkerRoutingTrace {
 }
 
 export interface WorkerFleetContext {
+  requiredContextTokens?: number | null;
   allocatedTokens?: number | null;
   budgetTokens?: number | null;
   usedTokens?: number | null;
@@ -566,6 +570,9 @@ export interface WorkerFleetProvenance {
   status: WorkerStatus;
   resultSummary?: string;
   blocker?: string;
+  requiredContextTokens?: number | null;
+  autoStart?: boolean | null;
+  queueState?: string | null;
   context?: WorkerFleetContext;
 }
 
@@ -691,6 +698,9 @@ export interface WorkerSnapshot {
   subtaskId?: string;
   /** Explicit dependency or budget waiting reason, issue #17. */
   waitingReason?: string;
+  requiredContextTokens?: number | null;
+  autoStart?: boolean | null;
+  queueState?: string | null;
   scheduling?: WorkerSchedulingState;
   routing?: WorkerRoutingTrace;
   fleet?: WorkerFleetProvenance;
@@ -770,6 +780,9 @@ export const workerSnapshotSchema = z.object({
   runId: z.string().optional(),
   subtaskId: z.string().optional(),
   waitingReason: z.string().max(512).optional(),
+  requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
+  autoStart: z.boolean().nullish(),
+  queueState: z.string().max(128).nullish(),
   scheduling: z
     .object({
       parallelEnabled: z.boolean(),
@@ -777,6 +790,9 @@ export const workerSnapshotSchema = z.object({
       resourceLimit: z.number().int().min(1).max(64),
       poolKey: z.string().max(256),
       capacityStatus: z.string().max(64),
+      requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
+      autoStart: z.boolean().nullish(),
+      queueState: z.string().max(128).nullish(),
       usage: z.object({
         contextTokens: z.number().min(0).max(10_000_000),
         toolCalls: z.number().int().min(0).max(100_000),
@@ -820,8 +836,12 @@ export const workerSnapshotSchema = z.object({
       status: workerStatusSchema,
       resultSummary: z.string().max(1200).optional(),
       blocker: z.string().max(1024).optional(),
+      requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
+      autoStart: z.boolean().nullish(),
+      queueState: z.string().max(128).nullish(),
       context: z
         .object({
+          requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
           allocatedTokens: z.number().min(0).max(10_000_000).nullish(),
           budgetTokens: z.number().min(0).max(10_000_000).nullish(),
           usedTokens: z.number().min(0).max(10_000_000).nullish(),

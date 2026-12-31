@@ -395,6 +395,31 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
     (worker.scheduling
       ? `excess worker waiting for capacity, limit ${worker.scheduling.resourceLimit}, capacity ${worker.scheduling.capacityStatus}`
       : "excess reason not reported by backend");
+  const requiredCtx =
+    ctxNumber(worker.fleet?.context?.requiredContextTokens) ??
+    ctxNumber(worker.fleet?.requiredContextTokens) ??
+    ctxNumber(worker.requiredContextTokens) ??
+    ctxNumber(worker.scheduling?.requiredContextTokens) ??
+    ctxNumber(worker.fleet?.context?.budgetTokens) ??
+    ctxNumber(worker.fleet?.context?.allocatedTokens);
+  const queueState =
+    worker.fleet?.queueState ?? worker.queueState ?? worker.scheduling?.queueState;
+  const autoStart =
+    worker.fleet?.autoStart ?? worker.autoStart ?? worker.scheduling?.autoStart;
+  const waitingGpuCapacity =
+    /capacity|gpu|vram|kv cache|full|excess|slot/i.test(queuedReason) ||
+    Boolean(worker.scheduling) ||
+    queueState === "waiting-gpu-capacity";
+  const autoStartLabel =
+    autoStart === true
+      ? `auto-start: on${queueState ? ` (${queueState})` : ""}, starts when GPU capacity frees`
+      : autoStart === false
+        ? `auto-start: off${queueState ? ` (${queueState})` : ""}, manual start required`
+        : queueState
+          ? `auto-start: ${queueState}`
+          : waitingGpuCapacity
+            ? "auto-start: waiting, starts when GPU capacity frees"
+            : "auto-start state not reported by backend";
   return (
     <>
       {parts.length > 0 && (
@@ -411,10 +436,15 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
           className="mt-0.5 text-[11px] text-yellow-500"
           data-testid={`worker-queued-${worker.workerId}`}
         >
-          Queued:{" "}
+          {waitingGpuCapacity ? "Waiting for GPU capacity: " : "Queued: "}
           {queuedReason
             .replace(/pool model-host:\S+/g, "machine pool")
-            .replace(/model-host:\S+/g, "machine")}
+            .replace(/model-host:\S+/g, "machine")}{" "}
+          ·{" "}
+          {requiredCtx !== undefined
+            ? `required ctx ${fmtTokens(requiredCtx)}`
+            : "required ctx not reported by backend"}{" "}
+          · {autoStartLabel}
         </div>
       )}
       <WorkerContext worker={worker} />
@@ -991,6 +1021,17 @@ export function WorkerRows({
 
   const showFleet =
     snapshot.workers.length > 1 || snapshot.workers.some(hasFleetIdentity);
+  const queuedGpuCount = snapshot.workers.filter(
+    (worker) =>
+      worker.status === "queued" &&
+      (/capacity|gpu|vram|kv cache|full|excess|slot/i.test(
+        worker.waitingReason ?? worker.fleet?.blocker ?? "",
+      ) ||
+        Boolean(worker.scheduling) ||
+        worker.fleet?.queueState === "waiting-gpu-capacity" ||
+        worker.queueState === "waiting-gpu-capacity" ||
+        worker.scheduling?.queueState === "waiting-gpu-capacity"),
+  ).length;
   const placementCounts = snapshot.workers.reduce<Record<string, number>>(
     (counts, worker) => {
       const label = workerMachine(worker);
@@ -1031,6 +1072,9 @@ export function WorkerRows({
             .filter((label) => originCounts[label])
             .map((label) => `${label}: ${originCounts[label]}`)
             .join(" · ")}
+          {queuedGpuCount > 0
+            ? ` · Queued: ${queuedGpuCount} waiting for GPU capacity`
+            : ""}
           {" · Placement: "}
           {Object.entries(placementCounts)
             .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))

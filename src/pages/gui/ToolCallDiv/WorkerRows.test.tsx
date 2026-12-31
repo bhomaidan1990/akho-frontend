@@ -1347,7 +1347,16 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       "Placement: SSH gpu-box 3, Local this-pc 1",
     );
     expect(screen.getByTestId("worker-queued-r3")).toHaveTextContent(
-      "Queued: Excess worker: gpu-box capacity full (2/2).",
+      "Waiting for GPU capacity: Excess worker: gpu-box capacity full (2/2).",
+    );
+    expect(screen.getByTestId("worker-queued-r3")).toHaveTextContent(
+      "required ctx 32,768",
+    );
+    expect(screen.getByTestId("worker-queued-r3")).toHaveTextContent(
+      "auto-start: waiting, starts when GPU capacity frees",
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Queued: 1 waiting for GPU capacity",
     );
     expect(screen.getByTestId("worker-capacity-r1")).toHaveTextContent(
       "endpoint ssh:gpu-box:ollama · device gpu-0 · model Model A (model-a)",
@@ -1359,6 +1368,85 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       "Below configured ctx 32,768",
     );
     expect(document.body.textContent).not.toContain("model-host:local");
+  });
+
+
+  it("shows queued required ctx and explicit auto-start state, honestly when not reported", () => {
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "q-explicit",
+        status: "queued",
+        waitingReason: "GPU VRAM capacity full on gpu-box.",
+        fleet: {
+          agentId: "agent-q1",
+          machine: "gpu-box",
+          origin: "ssh",
+          endpointId: "ssh:gpu-box:ollama",
+          deviceId: "gpu-0",
+          modelId: "model-a",
+          modelTitle: "Model A",
+          task: "Inspect",
+          status: "queued",
+          requiredContextTokens: 49152,
+          autoStart: true,
+          queueState: "waiting-gpu-capacity",
+          context: {
+            allocatedTokens: 0,
+            budgetTokens: 32768,
+            usedTokens: 0,
+            requiredContextTokens: 49152,
+            source: "backend-queue",
+            isolation: "per-worker",
+          },
+        },
+      },
+      {
+        ...baseWorker,
+        workerId: "q-dependency",
+        status: "queued",
+        waitingReason: "Waiting for dependency task-1.",
+        fleet: {
+          agentId: "agent-q2",
+          machine: "gpu-box",
+          origin: "ssh",
+          modelId: "model-a",
+          modelTitle: "Model A",
+          task: "Inspect later",
+          status: "queued",
+        },
+      },
+    ];
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({ runId: "run-1", createdAt: 1, workers }),
+    );
+    expect(parsed?.workers[0].fleet?.requiredContextTokens).toBe(49152);
+    expect(parsed?.workers[0].fleet?.autoStart).toBe(true);
+    expect(parsed?.workers[0].fleet?.context?.requiredContextTokens).toBe(
+      49152,
+    );
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    const explicit = screen.getByTestId("worker-queued-q-explicit");
+    expect(explicit).toHaveTextContent("Waiting for GPU capacity");
+    expect(explicit).toHaveTextContent("required ctx 49,152");
+    expect(explicit).toHaveTextContent(
+      "auto-start: on (waiting-gpu-capacity), starts when GPU capacity frees",
+    );
+    const dependency = screen.getByTestId("worker-queued-q-dependency");
+    expect(dependency).toHaveTextContent(
+      "Queued: Waiting for dependency task-1.",
+    );
+    expect(dependency).not.toHaveTextContent("Waiting for GPU capacity");
+    expect(dependency).toHaveTextContent(
+      "required ctx not reported by backend",
+    );
+    expect(dependency).toHaveTextContent(
+      "auto-start state not reported by backend",
+    );
   });
 
   it("never labels location Unknown when endpoint, device, or model provenance is present", () => {
