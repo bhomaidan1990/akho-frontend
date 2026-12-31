@@ -224,9 +224,9 @@ export const streamResponseThunk = pinnedThunk(
                         acceptance_criteria: ["Exact file evidence cited"],
                       })),
                       {
-                        title: "Consolidate and prioritize findings",
+                        title: "Cross-review, challenge, and synthesize findings",
                         description:
-                          "Consolidate worker evidence into a prioritized report. Judge conflicts and gaps, do not invent evidence.",
+                          "Cross-review all worker findings: challenge weak claims, surface disagreements and gaps, credit each agent contribution, then synthesize a prioritized final report. Do not invent evidence.",
                         execution: "research",
                         depends_on: outline.map((_, i) => i),
                         acceptance_criteria: ["Prioritized report with file evidence"],
