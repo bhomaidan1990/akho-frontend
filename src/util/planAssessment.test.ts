@@ -7,6 +7,8 @@ import {
   explainAgentRoute,
   fallbackComplexityAssessment,
   shouldAutoExecutePlanRequest,
+  isPlanOnlyRequest,
+  autoPlanOutline,
 } from "./planAssessment";
 
 const base: ComplexityAssessment = {
@@ -144,6 +146,11 @@ describe("plan assessment policy eval", () => {
     });
     expect(planOffered(assessment!)).toBe(true);
     expect(fallbackComplexityAssessment("Fix this typo")).toBeUndefined();
+  });
+  it("detects plan-only requests and outlines collective workers", () => {
+    expect(isPlanOnlyRequest("Create a plan only, do not execute it")).toBe(true);
+    expect(isPlanOnlyRequest("Fix it and verify")).toBe(false);
+    expect(autoPlanOutline(base, "Fix this typo")).toHaveLength(2);
   });
   it("detects explicit execute-after-plan requests", () => {
     expect(shouldAutoExecutePlanRequest("Create a plan first and execute it.")).toBe(true);

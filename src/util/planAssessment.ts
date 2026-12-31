@@ -268,6 +268,41 @@ export function explainAgentRoute(a: ComplexityAssessment): string {
   return `Continuing in Agent: the request did not meet the deterministic Plan-routing policy. ${shape}`;
 }
 
+export function autoPlanOutline(
+  assessment: ComplexityAssessment,
+  promptText: string,
+): string[] {
+  const clean = (items: string[]) =>
+    [...new Set(items.map((item) => item.trim()).filter(Boolean))].slice(0, 4);
+  const outline = clean(assessment.subtaskOutline);
+  if (outline.length >= 2) return outline;
+  const fallback = clean(
+    fallbackComplexityAssessment(promptText)?.subtaskOutline ?? [],
+  );
+  if (fallback.length >= 2) return fallback;
+  return [
+    "Gather evidence for the first independent part of the request",
+    "Gather evidence for the remaining parts, risks, and verification",
+  ];
+}
+
+export function isPlanOnlyRequest(text: string | undefined): boolean {
+  if (!text) return false;
+  return /\b(plan only|only (create|make|write) (a )?plan|do not execute|don't execute|without executing|for review only|review (the )?plan first|wait for (my )?approval)\b/i.test(
+    text,
+  );
+}
+
+export function autoPlanSynthesisExecution(
+  promptText: string,
+): "agent" | "research" {
+  const writeIntent =
+    /\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate|build)\b/i.test(
+      promptText,
+    );
+  return writeIntent ? "agent" : "research";
+}
+
 export function assessmentPrompt(promptText: string): string {
   return [
     "Assess this user request before any tool runs. Reply with one JSON object only, no markdown.",

@@ -14,6 +14,17 @@ describe("planCorrection", () => {
   it("corrects Plan prose without create_plan", () => {
     expect(planCorrection(base)).toContain("Call create_plan now");
   });
+  it("recovers after a tool error instead of ending Plan without create_plan", () => {
+    const correction = planCorrection({
+      ...base,
+      assistantText: "Could not list files in tests. I recommend stopping, should I?",
+      toolNamesSinceInput: ["ls", "grep_search", "read_file"],
+      failedToolNames: ["ls"],
+    });
+    expect(correction).toContain("Call create_plan now");
+    expect(correction).toContain("Do not retry the failed tool call unchanged");
+    expect(correction).toContain("ls");
+  });
   it("does not correct after create_plan, in Agent, or past the bound", () => {
     expect(
       planCorrection({ ...base, toolNamesSinceInput: ["create_plan"] }),

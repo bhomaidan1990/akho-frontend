@@ -178,6 +178,52 @@ describe("UserNotice", () => {
   });
 });
 
+describe("UserNotice layout and focus", () => {
+  it("reserves layout, preserves input focus, and dismiss persists for the session", () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    render(
+      <Provider store={store}>
+        <div>
+          <input aria-label="Chat input" />
+          <UserNotice />
+        </div>
+      </Provider>,
+    );
+    const input = screen.getByLabelText("Chat input");
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    act(() => {
+      store.dispatch(
+        setUserNotice({
+          level: "warning",
+          message: "Complexity assessment invalid example.",
+        }),
+      );
+    });
+    const center = screen.getByTestId("notification-center");
+    expect(center.className).not.toContain("fixed");
+    expect(center.className).not.toContain("bottom-24");
+    expect(document.activeElement).toBe(input);
+    const close = screen.getByRole("button", { name: "Close notification" });
+    expect(fireEvent.mouseDown(close)).toBe(false);
+    fireEvent.click(close);
+    expect(screen.queryByTestId("user-notice")).toBeNull();
+    expect(document.activeElement).toBe(input);
+    act(() => {
+      store.dispatch(
+        setUserNotice({
+          level: "warning",
+          message: "Complexity assessment invalid example.",
+        }),
+      );
+    });
+    expect(screen.queryByTestId("user-notice")).toBeNull();
+    expect(document.activeElement).toBe(input);
+  });
+});
+
 describe("UserNotice acknowledgement lifecycle", () => {
   it("auto-dismisses an info notice and persists acknowledgement", () => {
     vi.useFakeTimers();

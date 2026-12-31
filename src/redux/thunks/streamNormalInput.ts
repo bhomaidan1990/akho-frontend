@@ -1226,6 +1226,11 @@ export const streamNormalInput = createAsyncThunk<
           .slice(inputIndex + 1)
           .flatMap((item) => item.toolCallStates ?? [])
           .map((call) => call.toolCall.function.name),
+        failedToolNames: historyNow
+          .slice(inputIndex + 1)
+          .flatMap((item) => item.toolCallStates ?? [])
+          .filter((call) => call.status === "errored")
+          .map((call) => call.toolCall.function.name),
         corrections: planCorrections,
       });
       if (!correction) return false;

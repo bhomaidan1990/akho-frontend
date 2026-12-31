@@ -14,6 +14,7 @@ import {
   offerPlanAssessment,
   resetNextCodeBlockToApplyIndex,
   routePlanAssessment,
+  setInactive,
   setMode,
   setPlan,
   setRunModelKey,
@@ -23,8 +24,10 @@ import {
 } from "../slices/sessionSlice";
 import {
   assessmentPrompt,
-  explainAgentRoute,
+  autoPlanOutline,
+  autoPlanSynthesisExecution,
   fallbackComplexityAssessment,
+  isPlanOnlyRequest,
   parseComplexityAssessment,
   planDecisionGate,
   planOffered,
@@ -183,88 +186,41 @@ export const streamResponseThunk = pinnedThunk(
                   ? fallbackComplexityAssessment(promptText)
                   : undefined;
               let lastReply = "";
-              for (let attempt = 0; attempt < 2 && !assessment; attempt++) {
-                const result = await extra.ideMessenger.request(
-                  "llm/complete",
-                  {
-                    prompt:
-                      assessmentPrompt(promptText) +
-                      (attempt
-                        ? `\nPrevious reply was not valid schema JSON: ${lastReply.slice(0, 500)}\nReply with the JSON object only, all keys present, no markdown, no explanation.`
-                        : ""),
-                    completionOptions: { maxTokens: 400, temperature: 0 },
-                    title: selectedChatModel.title,
-                  },
-                  streamAborter.signal,
-                );
-                if (result.status === "success") {
-                  lastReply = result.content;
-                  assessment = parseComplexityAssessment(result.content);
-                } else {
-                  lastReply = result.error ?? "assessment request failed";
+              try {
+                for (let attempt = 0; attempt < 2 && !assessment; attempt++) {
+                  const result = await extra.ideMessenger.request(
+                    "llm/complete",
+                    {
+                      prompt:
+                        assessmentPrompt(promptText) +
+                        (attempt
+                          ? `\nPrevious reply was not valid schema JSON: ${lastReply.slice(0, 500)}\nReply with the JSON object only, all keys present, no markdown, no explanation.`
+                          : ""),
+                      completionOptions: { maxTokens: 400, temperature: 0 },
+                      title: selectedChatModel.title,
+                    },
+                    streamAborter.signal,
+                  );
+                  if (result.status === "success") {
+                    lastReply = result.content;
+                    assessment = parseComplexityAssessment(result.content);
+                  } else {
+                    lastReply = result.error ?? "assessment request failed";
+                  }
                 }
+              } catch {
+                if (streamAborter.signal.aborted) return;
               }
               if (streamAborter.signal.aborted) return;
               assessment ??= fallbackComplexityAssessment(promptText);
-              if (
-                assessment?.splitRecommended &&
-                assessment.subtaskOutline.length >= 2 &&
-                shouldAutoExecutePlanRequest(promptText)
-              ) {
-                const outline = assessment.subtaskOutline.slice(0, 6);
-                const plan = {
-                  ...buildPlanDocument({
-                    title: "Coordinator fleet plan",
-                    objective: promptText,
-                    tasks: [
-                      ...outline.map((title) => ({
-                        title,
-                        description: `${title}. Cite exact file evidence, severity, and a prioritized recommendation. Do not edit files.`,
-                        execution: "research",
-                        acceptance_criteria: ["Exact file evidence cited"],
-                      })),
-                      {
-                        title: "Cross-review, challenge, and synthesize findings",
-                        description:
-                          "Cross-review all worker findings: challenge weak claims, surface disagreements and gaps, credit each agent contribution, then synthesize a prioritized final report. Do not invent evidence.",
-                        execution: "research",
-                        depends_on: outline.map((_, i) => i),
-                        acceptance_criteria: ["Prioritized report with file evidence"],
-                      },
-                    ],
-                  }),
-                  planningSessionId: getState().session.id,
-                  originalRequest: promptText,
-                };
-                const markdownPath = await writePlanMarkdown(
-                  extra.ideMessenger,
-                  plan,
-                  getState().session.workspaceDirectory,
-                );
-                dispatch(setPlan({ ...plan, markdownPath }));
-                if (markdownPath) {
-                  extra.ideMessenger.post("showFile", { filepath: markdownPath });
-                }
-                dispatch(setMode("agent"));
-                dispatch(
-                  setUserNotice({
-                    level: "info",
-                    message:
-                      "Coordinator created PLAN.md and assigned independent subtasks to the fleet automatically.",
-                  }),
-                );
-                synthesizedPlan = true;
-              } else if (assessment && planOffered(assessment)) {
-                if (preference === "always") {
-                  dispatch(routePlanAssessment({ turnId, decision: "plan" }));
-                  dispatch(setMode("plan"));
-                  dispatch(
-                    setUserNotice({
-                      level: "info",
-                      message: `Plan selected automatically by your Always preference. ${assessment.rationale}`,
-                    }),
-                  );
-                } else {
+              if (assessment && planOffered(assessment)) {
+                let decision: "plan" | "agent" = "plan";
+                const planOnly = isPlanOnlyRequest(promptText);
+                if (
+                  preference !== "always" &&
+                  !shouldAutoExecutePlanRequest(promptText) &&
+                  !planOnly
+                ) {
                   dispatch(
                     offerPlanAssessment({
                       turnId,
@@ -273,7 +229,7 @@ export const streamResponseThunk = pinnedThunk(
                       subtaskOutline: assessment.subtaskOutline,
                     }),
                   );
-                  const decision = await Promise.race([
+                  decision = await Promise.race([
                     planDecisionGate.wait(turnId, 10_000, "plan"),
                     new Promise<"plan">((resolve) =>
                       streamAborter.signal.addEventListener(
@@ -284,34 +240,102 @@ export const streamResponseThunk = pinnedThunk(
                     ),
                   ]);
                   if (streamAborter.signal.aborted) return;
-                  dispatch(routePlanAssessment({ turnId, decision }));
-                  if (decision === "plan") {
-                    dispatch(setMode("plan"));
-                    dispatch(setUserNotice({ level: "info", message: "Plan selected for this complex request, by your choice or because the 10-second choice window expired without a Skip. The plan is split and reviewed before execution; switch to Agent explicitly to override." }));
-                  } else {
-                    dispatch(
-                      setUserNotice({
-                        level: "info",
-                        message:
-                          "Continuing in Agent by your explicit Skip. No plan workers were started.",
-                      }),
-                    );
-                  }
                 }
-              } else if (assessment) {
-                dispatch(routePlanAssessment({ turnId, decision: "agent" }));
-                dispatch(setUserNotice({ level: "info", message: explainAgentRoute(assessment) }));
+                dispatch(routePlanAssessment({ turnId, decision }));
+                if (decision !== "plan") {
+                  dispatch(
+                    setUserNotice({
+                      level: "info",
+                      message:
+                        "Continuing in Agent by your explicit Skip. No plan workers were started.",
+                    }),
+                  );
+                } else {
+                  const outline = autoPlanOutline(assessment, promptText);
+                  const synthesisExecution =
+                    autoPlanSynthesisExecution(promptText);
+                  const plan = {
+                    ...buildPlanDocument({
+                      title: "Coordinator fleet plan",
+                      objective:
+                        promptText.length <= 600
+                          ? promptText
+                          : promptText.slice(0, 597) + "...",
+                      summary:
+                        assessment.rationale ||
+                        "Collective decomposition: independent workers gather evidence in parallel, then the coordinator synthesizes and verifies.",
+                      tasks: [
+                        ...outline.map((title) => ({
+                          title,
+                          description: `${title}. Investigate only this slice in parallel with the other workers. Cite exact evidence, severity, and a prioritized recommendation. Do not edit files. If a tool fails, do not retry it unchanged and do not stop the whole task: use a narrower read, list the workspace root instead of an invented path, or record this slice as an explicit blocker with the evidence already gathered.`,
+                          execution: "research",
+                          acceptance_criteria: [
+                            "Exact evidence cited or explicit blocker recorded",
+                          ],
+                        })),
+                        {
+                          title:
+                            "Cross-review, challenge, and synthesize findings",
+                          description:
+                            synthesisExecution === "agent"
+                              ? "Cross-review all worker findings, challenge weak claims, then implement the original request using only verified findings. Verify with relevant tests or checks. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged and do not abandon the task. Credit each worker contribution in the final report and do not invent evidence."
+                              : "Cross-review all worker findings: challenge weak claims, surface disagreements and gaps, credit each agent contribution, then synthesize a prioritized final report. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged. Do not invent evidence.",
+                          execution: synthesisExecution,
+                          dependencies: outline.map((_, i) => i + 1),
+                          acceptance_criteria: [
+                            "Prioritized report with file evidence",
+                          ],
+                        },
+                      ],
+                      risks: [
+                        "Worker tool failures are recorded as explicit blockers and synthesis continues with verified evidence.",
+                      ],
+                      test_strategy: [
+                        "Verify each worker result and the synthesis against its acceptance criteria.",
+                      ],
+                    }),
+                    planningSessionId: getState().session.id,
+                    originalRequest: promptText,
+                  };
+                  let markdownPath: string | undefined;
+                  try {
+                    markdownPath = await writePlanMarkdown(
+                      extra.ideMessenger,
+                      plan,
+                      getState().session.workspaceDirectory,
+                    );
+                  } catch {
+                    markdownPath = undefined;
+                  }
+                  dispatch(setPlan({ ...plan, markdownPath }));
+                  if (markdownPath) {
+                    extra.ideMessenger.post("showFile", {
+                      filepath: markdownPath,
+                    });
+                  }
+                  dispatch(setMode(planOnly ? "plan" : "agent"));
+                  dispatch(setInactive());
+                  dispatch(
+                    setUserNotice({
+                      level: "info",
+                      message: planOnly
+                        ? "Coordinator created the collective plan first for your review. No workers were started because you asked for plan only."
+                        : markdownPath
+                          ? "Coordinator created PLAN.md first and assigned independent subtasks to local and SSH workers automatically. Synthesis runs after workers settle."
+                          : "Coordinator created the collective plan first and assigned independent subtasks to local and SSH workers automatically. PLAN.md could not be written, so workers run from the session plan and synthesis runs after they settle.",
+                    }),
+                  );
+                  synthesizedPlan = true;
+                }
               } else {
-                // Assessment failure never hijacks the selected mode and
-                // never shows a Plan suggestion: only a valid assessment
-                // can do that. Fall back to Agent as selected.
+                // Single route is silent: invalid assessment already fell
+                // back deterministically above, complex to Plan or fleet,
+                // otherwise Agent as selected with no notice over the input.
                 dispatch(routePlanAssessment({ turnId, decision: "agent" }));
-                dispatch(setUserNotice({ level: "warning", message: "Complexity assessment did not return valid structured output after retry, so continuing in Agent as selected. No Plan suggestion was shown. Switch to Plan explicitly if you want a reviewed plan first." }));
               }
             } catch {
               if (streamAborter.signal.aborted) return;
               dispatch(routePlanAssessment({ turnId, decision: "agent" }));
-              dispatch(setUserNotice({ level: "warning", message: "Complexity assessment could not be completed, so continuing in Agent as selected. No Plan suggestion was shown. Switch to Plan explicitly if you want a reviewed plan first." }));
             } finally {
               dispatch(clearPlanAssessment({ turnId }));
             }

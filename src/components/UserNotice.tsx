@@ -4,7 +4,12 @@ import { IdeMessengerContext } from "../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { dismissUserNotice, setUserNotice } from "../redux/slices/sessionSlice";
 import { startPlanImplementation } from "../redux/thunks/startPlanImplementation";
-import { acknowledgeNotice, isNoticeAcknowledged } from "../util/noticeAck";
+import {
+  acknowledgeNotice,
+  dismissNoticeForSession,
+  isNoticeAcknowledged,
+  isNoticeDismissedForSession,
+} from "../util/noticeAck";
 
 type Notice = DesktopNotice & { id: string; repeatCount?: number };
 
@@ -78,6 +83,13 @@ function NoticeCard({ notice }: { notice: Notice }) {
     notice.level,
   ]);
 
+  const close = () => {
+    dismissNoticeForSession(
+      notice.dedupeKey ?? `user-notice:${notice.message}`,
+    );
+    reply("dismiss");
+  };
+
   const onAction = (actionId: string) => {
     if (actionId.startsWith("mcp-retry:")) {
       const id = actionId.slice("mcp-retry:".length);
@@ -141,7 +153,8 @@ function NoticeCard({ notice }: { notice: Notice }) {
           type="button"
           aria-label="Close notification" title="Close"
           className="cursor-pointer border-0 bg-transparent text-base font-bold leading-none text-red-500 hover:text-red-400"
-          onClick={() => reply("dismiss")}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={close}
         >
           ×
         </button>
@@ -243,15 +256,15 @@ function NoticeCard({ notice }: { notice: Notice }) {
   );
 }
 
-/**
- * Gentle in-app notifications: inside Continue only, centered above the composer,
- * stacked, non-modal, chat stays usable. Warning, error, and success
- * are distinct by icon, color, wording, and actions.
- */
+// Gentle notifications in reserved layout below the composer, never overlay.
 export default function UserNotice() {
   const allNotices = useAppSelector((state) => state.session.userNotices);
   const notices = allNotices?.filter(
-    (notice) => !isNoticeAcknowledged(notice.id),
+    (notice) =>
+      !isNoticeAcknowledged(notice.id) &&
+      !isNoticeDismissedForSession(
+        notice.dedupeKey ?? `user-notice:${notice.message}`,
+      ),
   );
   if (!notices?.length) return <SingularUserNotice />;
   const rank = (level: Notice["level"]) =>
@@ -268,7 +281,7 @@ export default function UserNotice() {
   return (
     <>
       <SingularUserNotice />
-      <div data-testid="notification-center" aria-label="Notifications" className="pointer-events-none fixed bottom-24 left-1/2 z-[1000] flex w-[min(380px,calc(100vw-24px))] -translate-x-1/2 flex-col items-stretch gap-2">
+      <div data-testid="notification-center" aria-label="Notifications" className="mx-auto flex max-h-[40vh] w-[min(380px,calc(100vw-24px))] flex-col items-stretch gap-2 overflow-y-auto px-3 py-2">
         <style>
           {`@keyframes notice-progress { from { margin-left: 0; } to { margin-left: 55%; } }`}
         </style>
@@ -300,10 +313,18 @@ function SingularUserNotice() {
   const autoDismiss = isPlanSuccess || notice?.level === "info";
   const dismiss = () => {
     acknowledgeNotice(notice?.id);
+    if (notice && !notice.kind) {
+      dismissNoticeForSession(`user-notice:${notice.message}`);
+    }
     dispatch(setUserNotice(undefined));
   };
   useEffect(() => {
-    if (notice?.id && isNoticeAcknowledged(notice.id)) {
+    if (
+      (notice?.id && isNoticeAcknowledged(notice.id)) ||
+      (notice &&
+        !notice.kind &&
+        isNoticeDismissedForSession(`user-notice:${notice.message}`))
+    ) {
       dispatch(setUserNotice(undefined));
       return;
     }
@@ -315,6 +336,12 @@ function SingularUserNotice() {
     return () => clearTimeout(dismissTimer.current);
   }, [autoDismiss, hovered, dispatch, notice]);
   if (!notice) {
+    return null;
+  }
+  if (
+    !notice.kind &&
+    isNoticeDismissedForSession(`user-notice:${notice.message}`)
+  ) {
     return null;
   }
   if (
@@ -349,6 +376,7 @@ function SingularUserNotice() {
           type="button"
           aria-label="Close notification" title="Close"
           className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={dismiss}
         >
           {"\u00d7"}
@@ -419,7 +447,7 @@ function SingularUserNotice() {
     );
   }
   return (
-    <div data-testid="notification-center" aria-label="Notifications" className="pointer-events-none fixed bottom-24 left-1/2 z-[1000] w-[min(380px,calc(100vw-24px))] -translate-x-1/2">
+    <div data-testid="notification-center" aria-label="Notifications" className="mx-auto max-h-[40vh] w-[min(380px,calc(100vw-24px))] overflow-y-auto px-3 py-2">
       <div
         data-testid="user-notice"
         role="status"
@@ -432,6 +460,7 @@ function SingularUserNotice() {
           type="button"
           aria-label="Close notification" title="Close"
           className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={dismiss}
         >
           {"\u00d7"}
