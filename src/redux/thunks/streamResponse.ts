@@ -23,6 +23,7 @@ import {
 import {
   assessmentPrompt,
   explainAgentRoute,
+  fallbackComplexityAssessment,
   parseComplexityAssessment,
   planDecisionGate,
   planOffered,
@@ -196,6 +197,7 @@ export const streamResponseThunk = pinnedThunk(
                 }
               }
               if (streamAborter.signal.aborted) return;
+              assessment ??= fallbackComplexityAssessment(promptText);
               if (assessment && planOffered(assessment)) {
                 if (preference === "always") {
                   dispatch(routePlanAssessment({ turnId, decision: "plan" }));

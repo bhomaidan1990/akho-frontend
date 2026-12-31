@@ -175,6 +175,61 @@ export function parseComplexityAssessment(
   return undefined;
 }
 
+
+export function fallbackComplexityAssessment(
+  promptText: string,
+): ComplexityAssessment | undefined {
+  const text = promptText.toLowerCase();
+  const explicitPlanRequest =
+    /\b(create|make|write|draft|prepare)\s+(a\s+)?plan\b/.test(text) ||
+    /\bplan\s+first\b/.test(text) ||
+    /\bexecute\s+(the\s+)?plan\b/.test(text);
+  const areas = [
+    "frontend",
+    "backend",
+    "tests",
+    "docs",
+    "ui",
+    "api",
+    "database",
+    "security",
+    "performance",
+    "accessibility",
+  ].filter((area) =>
+    new RegExp(`\\b${area === "tests" ? "tests?" : area === "docs" ? "docs|documentation" : area}\\b`).test(text),
+  );
+  const independentSubtasks = Math.min(12, areas.length);
+  const splitSignal =
+    /\b(separately|independently|consolidate|prioritized report|review|audit|investigate)\b/.test(
+      text,
+    );
+  if (
+    !explicitPlanRequest &&
+    independentSubtasks < 3 &&
+    !(independentSubtasks >= 2 && splitSignal)
+  ) {
+    return undefined;
+  }
+  return {
+    schemaVersion: 1,
+    band: "complex",
+    estimatedSteps: Math.max(4, independentSubtasks + 2),
+    independentSubtasks,
+    dependencyDepth: 2,
+    ambiguity: "medium",
+    risk: "medium",
+    contextPressure: "medium",
+    needsInvestigation: true,
+    splitRecommended: independentSubtasks >= 2,
+    planRecommended: true,
+    explicitPlanRequest,
+    confidence: 0.55,
+    rationale:
+      "Complexity model output was invalid, so deterministic fallback detected a multi-area request that should be planned and split before execution.",
+    subtaskOutline: areas.map((area) => `Review ${area} with file evidence`),
+  };
+}
+
 /** Deterministic policy. Model output is evidence, not authority. */
 export function planOffered(a: ComplexityAssessment): boolean {
   if (a.explicitPlanRequest) return true;

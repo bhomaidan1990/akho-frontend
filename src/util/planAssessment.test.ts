@@ -5,6 +5,7 @@ import {
   PlanDecisionGate,
   planOffered,
   explainAgentRoute,
+  fallbackComplexityAssessment,
 } from "./planAssessment";
 
 const base: ComplexityAssessment = {
@@ -129,6 +130,19 @@ describe("plan assessment policy eval", () => {
     expect(parseComplexityAssessment("not json")).toBeUndefined();
     expect(parseComplexityAssessment('{"band":"complex"}')).toBeUndefined();
     expect(parseComplexityAssessment('{"hello":"world"}')).toBeUndefined();
+  });
+  it("falls back deterministically for explicit multi-area plan requests", () => {
+    const assessment = fallbackComplexityAssessment(
+      "Review this repo frontend, backend, tests, and docs separately. Consolidate a prioritized report. Create a plan first and execute it.",
+    );
+    expect(assessment).toMatchObject({
+      band: "complex",
+      explicitPlanRequest: true,
+      planRecommended: true,
+      independentSubtasks: 4,
+    });
+    expect(planOffered(assessment!)).toBe(true);
+    expect(fallbackComplexityAssessment("Fix this typo")).toBeUndefined();
   });
   it("decision gate is exactly once, timeout defaults to Plan", async () => {
     vi.useFakeTimers();

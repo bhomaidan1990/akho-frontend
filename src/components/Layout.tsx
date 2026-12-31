@@ -180,7 +180,7 @@ const Layout = () => {
               )}
               {/* The fatal error for chat is shown below input */}
               {!isHome && <FatalErrorIndicator />}
-              {!isHome && <UserNotice />}
+              <UserNotice />
             </GridDiv>
           </div>
           <div aria-hidden="true" style={{ fontSize: fontSize(-4) }} id="tooltip-portal-div" />

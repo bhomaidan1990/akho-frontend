@@ -26,6 +26,7 @@ const ICON_CLASSES: Record<Notice["level"], string> = {
 
 function NoticeCard({ notice }: { notice: Notice }) {
   const dispatch = useAppDispatch();
+  const singularNotice = useAppSelector((state) => state.session.userNotice);
   const ideMessenger = useContext(IdeMessengerContext);
   const [showDetails, setShowDetails] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -37,6 +38,14 @@ function NoticeCard({ notice }: { notice: Notice }) {
       actionId,
     });
     dispatch(dismissUserNotice(notice.id));
+    if (
+      singularNotice &&
+      !singularNotice.kind &&
+      (singularNotice.id === notice.id ||
+        singularNotice.message === notice.message)
+    ) {
+      dispatch(setUserNotice(undefined));
+    }
   };
 
   useEffect(() => {
@@ -273,6 +282,7 @@ function SingularUserNotice() {
   const dispatch = useAppDispatch();
   const ideMessenger = useContext(IdeMessengerContext);
   const notice = useAppSelector((state) => state.session.userNotice);
+  const stackedNotices = useAppSelector((state) => state.session.userNotices);
   const planPath = useAppSelector((state) => state.session.plan?.markdownPath);
   const [hovered, setHovered] = useState(false);
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -296,7 +306,18 @@ function SingularUserNotice() {
     }, 6000);
     return () => clearTimeout(dismissTimer.current);
   }, [autoDismiss, hovered, dispatch, notice]);
-  if (!notice?.kind) {
+  if (!notice) {
+    return null;
+  }
+  if (
+    !notice.kind &&
+    stackedNotices?.some(
+      (stacked) =>
+        (notice.id && stacked.id === notice.id) ||
+        stacked.dedupeKey === `user-notice:${notice.message}` ||
+        stacked.message === notice.message,
+    )
+  ) {
     return null;
   }
   if (notice.kind === "plan-success" || notice.kind === "plan-failure") {
@@ -386,5 +407,38 @@ function SingularUserNotice() {
       </div>
     );
   }
-  return null;
+  return (
+    <div className="pointer-events-none fixed right-3 top-14 z-[1000] w-[min(360px,calc(100vw-24px))]">
+      <div
+        data-testid="user-notice"
+        role="status"
+        aria-live="polite"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className="bg-vsc-input-background/95 pointer-events-auto relative rounded-xl border border-solid border-border p-3 pr-8 text-foreground shadow-lg"
+      >
+        <button
+          type="button"
+          aria-label="Dismiss notice"
+          className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-xs opacity-60 hover:opacity-100"
+          onClick={dismiss}
+        >
+          {"\u00d7"}
+        </button>
+        {notice.title && (
+          <p className="m-0 text-[13px] font-semibold leading-tight">
+            {notice.title}
+          </p>
+        )}
+        <p className="m-0 mt-0.5 text-xs leading-snug opacity-80 [overflow-wrap:anywhere]">
+          {notice.message}
+        </p>
+        {notice.details && (
+          <p className="m-0 mt-1 text-xs opacity-70 [overflow-wrap:anywhere]">
+            {notice.details}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }
