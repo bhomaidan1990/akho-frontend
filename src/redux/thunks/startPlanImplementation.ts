@@ -241,6 +241,7 @@ export function parsePlanJudgeVerdict(raw: string): PlanJudgeVerdict | undefined
 export function planTaskResumeAction(task: PlanTask, explicitRetry: boolean): "skip-completed" | "dispatch" | "retry-explicit" | "needs-explicit-retry" {
   if (task.status === "completed") return "skip-completed";
   if (task.status === "pending") return "dispatch";
+  if (task.execution !== "write") return "retry-explicit";
   return explicitRetry ? "retry-explicit" : "needs-explicit-retry";
 }
 export function planJudgePrompt(plan: PlanDocument, task: PlanTask, evidence: string): string {
