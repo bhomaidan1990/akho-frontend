@@ -17,6 +17,10 @@ import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { updateSelectedModelByRole } from "../../redux/thunks/updateSelectedModelByRole";
 import { getMetaKeyLabel, isMetaEquivalentKeyPressed } from "../../util";
 import { CONFIG_ROUTES } from "../../util/navigation";
+import {
+  TailscaleApprovalModal,
+  validatedTailscaleApprovalUrl,
+} from "../TailscaleApprovalModal";
 import { Button, useFontSize } from "../ui";
 import { ModelLocationBadge } from "./ModelLocationBadge";
 import { classifyModelLocation } from "./modelLocation";
@@ -37,14 +41,7 @@ export interface SshMachineRow {
 }
 
 export function approvalUrlFrom(text?: string): string | undefined {
-  const match = text?.match(/https:\/\/[^\s"'<>]+/);
-  if (!match) return undefined;
-  const url = match[0].replace(/[.,)]+$/, "");
-  try {
-    return new URL(url).protocol === "https:" ? url : undefined;
-  } catch {
-    return undefined;
-  }
+  return validatedTailscaleApprovalUrl(text);
 }
 
 interface SshMachineBridge {
@@ -290,6 +287,7 @@ function ModelSelect() {
   const [machines, setMachines] = useState<SshMachineRow[]>([]);
   const [machineBusyId, setMachineBusyId] = useState<string>();
   const [machineError, setMachineError] = useState<string>();
+  const [dismissedApproval, setDismissedApproval] = useState<string>();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -352,6 +350,7 @@ function ModelSelect() {
     if (!bridge) return;
     setMachineBusyId(machine.id);
     setMachineError(undefined);
+    setDismissedApproval(undefined);
     try {
       const wasConnected = machine.state === "connected";
       const rows = await bridge.setConnected(machine.id, !wasConnected);
@@ -385,6 +384,22 @@ function ModelSelect() {
     } catch (e) {
       setMachineError(
         `Could not ${machine.state === "connected" ? "disconnect" : "connect"} ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    } finally {
+      setMachineBusyId(undefined);
+    }
+  }
+
+  async function onRetryMachine(machine: SshMachineRow) {
+    const bridge = sshMachineBridge();
+    if (!bridge) return;
+    setMachineBusyId(machine.id);
+    setMachineError(undefined);
+    try {
+      setMachines(await bridge.setConnected(machine.id, true));
+    } catch (e) {
+      setMachineError(
+        `Could not connect ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
       );
     } finally {
       setMachineBusyId(undefined);
@@ -554,8 +569,35 @@ function ModelSelect() {
     }
   };
 
+  const approvalMachine = machines.find(
+    (machine) =>
+      approvalUrlFrom(machine.approvalUrl) ||
+      approvalUrlFrom(machine.detail),
+  );
+  const approvalUrl = approvalMachine
+    ? approvalUrlFrom(approvalMachine.approvalUrl) ||
+      approvalUrlFrom(approvalMachine.detail)
+    : approvalUrlFrom(machineError);
+
   return (
       <div ref={rootRef} className="relative flex min-w-0 max-w-full flex-1" title={selectedTitle}>
+        {approvalUrl && dismissedApproval !== approvalUrl && (
+          <TailscaleApprovalModal
+            machineLabel={approvalMachine?.label ?? "SSH machine"}
+            approvalUrl={approvalUrl}
+            retrying={
+              approvalMachine
+                ? machineBusyId === approvalMachine.id
+                : false
+            }
+            onDismiss={() => setDismissedApproval(approvalUrl)}
+            onRetry={
+              approvalMachine
+                ? () => void onRetryMachine(approvalMachine)
+                : undefined
+            }
+          />
+        )}
         <button
           type="button"
           data-testid="model-select-button"

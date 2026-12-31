@@ -6,6 +6,10 @@ import {
 } from "@akho/contracts/subagents/workerResult";
 import { useContext, useEffect, useMemo, useState } from "react";
 
+import {
+  TailscaleApprovalModal,
+  validatedTailscaleApprovalUrl,
+} from "../../../components/TailscaleApprovalModal";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 
 /**
@@ -56,12 +60,14 @@ function formatElapsed(ms: number): string {
 }
 
 function WorkerRow({
+  fleet,
   objective,
   persistence,
   recovered,
   runId,
   worker,
 }: {
+  fleet?: boolean;
   objective?: string;
   persistence?: { durable: boolean; degraded: boolean; error?: string };
   recovered?: boolean;
@@ -157,6 +163,54 @@ function WorkerRow({
           ? ` · Objective: ${objective}`
           : ""}
       </div>
+      {fleet && (
+        <dl
+          className="mt-2 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-[12px]"
+          data-testid={`fleet-card-${worker.workerId}`}
+          aria-label={`Fleet agent ${worker.agentTitle ?? worker.workerId}, ${STATUS_LABEL[worker.status]}`}
+        >
+          <dt className="text-description">Agent</dt>
+          <dd className="m-0 min-w-0 break-words">
+            {worker.agentTitle ?? worker.agentId ?? worker.workerId}
+          </dd>
+          <dt className="text-description">Machine</dt>
+          <dd className="m-0 min-w-0 break-words">
+            {worker.machineLabel ??
+              worker.machineId ??
+              worker.endpointId ??
+              worker.result?.provenance?.endpointId ??
+              worker.modelLocation}
+            {(worker.deviceId ?? worker.result?.provenance?.deviceId)
+              ? ` · ${worker.deviceId ?? worker.result?.provenance?.deviceId}`
+              : ""}
+          </dd>
+          <dt className="text-description">Model</dt>
+          <dd className="m-0 min-w-0 break-words">
+            {worker.modelTitle}
+            {(worker.instanceId ?? worker.result?.provenance?.instanceId)
+              ? ` · ${worker.instanceId ?? worker.result?.provenance?.instanceId}`
+              : ""}
+          </dd>
+          <dt className="text-description">Task</dt>
+          <dd className="m-0 min-w-0 break-words">
+            {objective ?? worker.objective ?? worker.title}
+          </dd>
+          <dt className="text-description">Status</dt>
+          <dd className={`m-0 ${statusColor(worker.status)}`}>
+            {STATUS_LABEL[worker.status]}
+          </dd>
+          <dt className="text-description">Result</dt>
+          <dd className="m-0 min-w-0 break-words">
+            {worker.error ??
+              worker.result?.summary ??
+              (worker.result?.blockers.length
+                ? worker.result.blockers.join("; ")
+                : undefined) ??
+              worker.waitingReason ??
+              (active ? "Waiting for result" : "No result reported")}
+          </dd>
+        </dl>
+      )}
       {(worker.error || worker.result?.summary) && (
         <div
           className={`mt-1 text-[12px] ${worker.error ? "text-red-500" : "text-foreground"}`}
@@ -541,6 +595,8 @@ export function WorkerRows({
       }));
 
   const ideMessenger = useContext(IdeMessengerContext);
+  const [dismissedApproval, setDismissedApproval] = useState<string>();
+  const [retryingApproval, setRetryingApproval] = useState(false);
   const [recovered, setRecovered] = useState<WorkerSnapshot[]>();
   const isWrite = toolCallState.toolCall.function?.name === "delegate_write";
   const terminalWithoutSnapshot =
@@ -758,6 +814,15 @@ export function WorkerRows({
       {snapshot.workers.map((worker) => (
         <WorkerRow
           key={worker.workerId}
+          fleet={
+            snapshot.workers.length > 1 ||
+            Boolean(
+              worker.agentTitle ??
+                worker.machineLabel ??
+                worker.endpointId ??
+                worker.result?.provenance?.endpointId,
+            )
+          }
           objective={
             planSubtasks.find(
               (subtask) =>
@@ -770,6 +835,69 @@ export function WorkerRows({
           worker={worker}
         />
       ))}
+      {(() => {
+        const blocked = snapshot.workers.find((worker) =>
+          validatedTailscaleApprovalUrl(
+            worker.tailscaleApproval?.approvalUrl ??
+              worker.error ??
+              worker.result?.blockers.join(" "),
+          ),
+        );
+        const url = blocked
+          ? validatedTailscaleApprovalUrl(
+              blocked.tailscaleApproval?.approvalUrl ??
+                blocked.error ??
+                blocked.result?.blockers.join(" "),
+            )
+          : undefined;
+        if (!blocked || !url || dismissedApproval === url) {
+          return null;
+        }
+        const machineLabel =
+          blocked.tailscaleApproval?.machineLabel ??
+          blocked.machineLabel ??
+          blocked.endpointId ??
+          blocked.modelLocation;
+        const bridge = (
+          window as unknown as {
+            desktopSshMachines?: {
+              list(): Promise<Array<{ id: string; label: string }>>;
+              setConnected(id: string, connected: boolean): Promise<unknown>;
+            };
+          }
+        ).desktopSshMachines;
+        return (
+          <TailscaleApprovalModal
+            machineLabel={machineLabel}
+            approvalUrl={url}
+            retrying={retryingApproval}
+            onDismiss={() => setDismissedApproval(url)}
+            onRetry={
+              bridge
+                ? () => {
+                    setRetryingApproval(true);
+                    void bridge
+                      .list()
+                      .then((rows) => {
+                        const machine = rows.find(
+                          (row) =>
+                            row.label === machineLabel ||
+                            row.id ===
+                              (blocked.tailscaleApproval?.machineId ??
+                                blocked.machineId),
+                        );
+                        return machine
+                          ? bridge.setConnected(machine.id, true)
+                          : undefined;
+                      })
+                      .catch(() => undefined)
+                      .finally(() => setRetryingApproval(false));
+                  }
+                : undefined
+            }
+          />
+        );
+      })()}
     </div>
   );
 }

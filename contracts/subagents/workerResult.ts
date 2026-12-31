@@ -145,6 +145,18 @@ export const workerResultSchema = z.object({
     .array(cappedString(RESULT_CAPS.blockerChars))
     .max(RESULT_CAPS.maxBlockers),
   truncated: z.boolean().optional(),
+  provenance: z
+    .object({
+      source: z.literal("local-swarm-mcp"),
+      externalTaskId: z.string().min(1).max(200).optional(),
+      kind: z.string().min(1).max(80),
+      endpointId: z.string().min(1).max(300).optional(),
+      deviceId: z.string().min(1).max(200).optional(),
+      instanceId: z.string().min(1).max(200).optional(),
+      modelId: z.string().min(1).max(200).optional(),
+    })
+    .strict()
+    .optional(),
 });
 export type WorkerResult = z.infer<typeof workerResultSchema>;
 
@@ -523,6 +535,19 @@ export interface WorkerRoutingTrace {
 
 export interface WorkerSnapshot {
   workerId: string;
+  agentId?: string;
+  agentTitle?: string;
+  machineId?: string;
+  machineLabel?: string;
+  endpointId?: string;
+  deviceId?: string;
+  instanceId?: string;
+  objective?: string;
+  tailscaleApproval?: {
+    machineId?: string;
+    machineLabel?: string;
+    approvalUrl: string;
+  };
   /** Execution attempt, 1-based. Retry creates a new attempt (442). */
   attempt?: number;
   /** Owning run for this worker when a snapshot merges parallel runs. */
@@ -588,6 +613,22 @@ export interface WorkerRunSnapshot {
 
 export const workerSnapshotSchema = z.object({
   workerId: z.string(),
+  agentId: z.string().min(1).max(200).optional(),
+  agentTitle: z.string().min(1).max(200).optional(),
+  machineId: z.string().min(1).max(200).optional(),
+  machineLabel: z.string().min(1).max(200).optional(),
+  endpointId: z.string().min(1).max(300).optional(),
+  deviceId: z.string().min(1).max(200).optional(),
+  instanceId: z.string().min(1).max(200).optional(),
+  objective: z.string().min(1).max(2000).optional(),
+  tailscaleApproval: z
+    .object({
+      machineId: z.string().min(1).max(200).optional(),
+      machineLabel: z.string().min(1).max(200).optional(),
+      approvalUrl: z.string().min(1).max(2048),
+    })
+    .strict()
+    .optional(),
   attempt: z.number().int().min(1).optional(),
   runId: z.string().optional(),
   subtaskId: z.string().optional(),
@@ -706,7 +747,27 @@ export const workerRunSnapshotSchema = z.object({
 export function parseWorkerRunSnapshot(
   text: string,
 ): WorkerRunSnapshot | undefined {
-  const candidate = extractJsonObject(text);
+  const candidate = extractJsonObject(text) as
+    | { workers?: Array<Record<string, unknown>> }
+    | undefined;
+  for (const worker of candidate?.workers ?? []) {
+    const text = (...values: unknown[]) =>
+      values.find((value) => typeof value === "string" && value);
+    worker.agentTitle ??= text(worker.agentName, worker.agent);
+    worker.machineLabel ??= text(worker.machineName, worker.machine);
+    worker.endpointId ??= text(worker.endpoint);
+    worker.deviceId ??= text(worker.device);
+    worker.objective ??= text(worker.task);
+    if (!worker.tailscaleApproval && typeof worker.approvalUrl === "string") {
+      worker.tailscaleApproval = {
+        machineLabel:
+          typeof worker.machineLabel === "string"
+            ? worker.machineLabel
+            : undefined,
+        approvalUrl: worker.approvalUrl,
+      };
+    }
+  }
   const parsed = workerRunSnapshotSchema.safeParse(candidate);
   if (!parsed.success) {
     return undefined;

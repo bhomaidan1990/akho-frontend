@@ -1,0 +1,124 @@
+import { useEffect, useRef } from "react";
+
+export function validatedTailscaleApprovalUrl(
+  text?: string | null,
+): string | undefined {
+  if (!text) {
+    return undefined;
+  }
+  const match = text.match(/https:\/\/[^\s"'<>]+/);
+  if (!match) {
+    return undefined;
+  }
+  const candidate = match[0].replace(/[.,)\]]+$/, "");
+  try {
+    const url = new URL(candidate);
+    const host = url.hostname.toLowerCase();
+    if (
+      url.protocol !== "https:" ||
+      url.username ||
+      url.password ||
+      (host !== "tailscale.com" && !host.endsWith(".tailscale.com"))
+    ) {
+      return undefined;
+    }
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
+export function TailscaleApprovalModal({
+  machineLabel,
+  approvalUrl,
+  onDismiss,
+  onRetry,
+  retrying,
+}: {
+  machineLabel: string;
+  approvalUrl?: string;
+  onDismiss: () => void;
+  onRetry?: () => void;
+  retrying?: boolean;
+}) {
+  const url = validatedTailscaleApprovalUrl(approvalUrl);
+  const openRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (!url) {
+      return;
+    }
+    openRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onDismiss();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [url, onDismiss]);
+
+  if (!url) {
+    return null;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[300000] flex items-center justify-center bg-black/50 p-4"
+      data-testid="tailscale-approval-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) {
+          onDismiss();
+        }
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tailscale-approval-title"
+        aria-describedby="tailscale-approval-detail"
+        data-testid="tailscale-approval-modal"
+        className="w-full max-w-md rounded-lg border border-yellow-400/70 bg-vsc-input-background p-4 text-foreground shadow-xl"
+      >
+        <h2 id="tailscale-approval-title" className="text-base font-semibold">
+          Tailscale approval needed
+        </h2>
+        <p id="tailscale-approval-detail" className="mt-2 text-sm">
+          {machineLabel} is waiting for Tailscale check approval. Open the
+          approval page, approve this connection, then retry.
+        </p>
+        <p className="mt-2 break-all text-xs text-description">{url}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a
+            ref={openRef}
+            href={url}
+            target="_blank"
+            rel="noreferrer"
+            className="rounded border border-yellow-400/70 px-3 py-1.5 text-sm font-semibold text-yellow-300 underline"
+          >
+            Open Tailscale approval
+          </a>
+          {onRetry && (
+            <button
+              type="button"
+              disabled={retrying}
+              onClick={onRetry}
+              className="rounded border border-border bg-transparent px-3 py-1.5 text-sm text-foreground disabled:opacity-50"
+            >
+              {retrying ? "Retrying" : "Retry connection"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onDismiss}
+            className="rounded border border-border bg-transparent px-3 py-1.5 text-sm text-foreground"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

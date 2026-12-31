@@ -789,3 +789,179 @@ describe("WorkerRows verification-gated Apply (issue #26)", () => {
     ).toBe(false);
   });
 });
+
+describe("WorkerRows fleet cards (issue #28)", () => {
+  it("shows labeled local and SSH fleet cards with status and result", () => {
+    const { rerender } = render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "local-1",
+              agentTitle: "Agent Local",
+              machineLabel: "This PC",
+              endpointId: "local:swarm",
+              deviceId: "gpu-0",
+              title: "Inspect local code",
+              status: "running",
+            },
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              agentTitle: "Agent SSH",
+              machineLabel: "gpu-host",
+              endpointId: "gpu-host:swarm",
+              modelTitle: "Remote Model",
+              modelLocation: "SSH gpu-host",
+              title: "Inspect remote code",
+              status: "blocked",
+              error: "Waiting on machine approval",
+            },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    const local = screen.getByTestId("fleet-card-local-1");
+    expect(local).toHaveTextContent("Agent");
+    expect(local).toHaveTextContent("Agent Local");
+    expect(local).toHaveTextContent("Machine");
+    expect(local).toHaveTextContent("This PC");
+    expect(local).toHaveTextContent("gpu-0");
+    expect(local).toHaveTextContent("Model");
+    expect(local).toHaveTextContent("LFM3 Coder");
+    expect(local).toHaveTextContent("Task");
+    expect(local).toHaveTextContent("Inspect local code");
+    expect(local).toHaveTextContent("Running");
+    expect(local).toHaveTextContent("Waiting for result");
+    const ssh = screen.getByTestId("fleet-card-ssh-1");
+    expect(ssh).toHaveTextContent("gpu-host");
+    expect(ssh).toHaveTextContent("Remote Model");
+    expect(ssh).toHaveTextContent("Blocked");
+    expect(ssh).toHaveTextContent("Waiting on machine approval");
+
+    rerender(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "local-1",
+              agentTitle: "Agent Local",
+              machineLabel: "This PC",
+              title: "Inspect local code",
+              status: "completed",
+              result: {
+                schemaVersion: 1,
+                status: "completed",
+                summary: "Local inspection done",
+                findings: [],
+                filesRead: [],
+                blockers: [],
+                provenance: {
+                  source: "local-swarm-mcp",
+                  kind: "research",
+                  endpointId: "local:swarm",
+                  deviceId: "gpu-0",
+                  instanceId: "model-a",
+                  modelId: "model-a",
+                },
+              },
+            },
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              agentTitle: "Agent SSH",
+              machineLabel: "gpu-host",
+              title: "Inspect remote code",
+              status: "failed",
+              result: {
+                schemaVersion: 1,
+                status: "failed",
+                summary: "",
+                findings: [],
+                filesRead: [],
+                blockers: ["Remote endpoint unavailable"],
+              },
+            },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("fleet-card-local-1")).toHaveTextContent(
+      "Completed",
+    );
+    expect(screen.getByTestId("fleet-card-local-1")).toHaveTextContent(
+      "Local inspection done",
+    );
+    expect(screen.getByTestId("fleet-card-ssh-1")).toHaveTextContent(
+      "Failed",
+    );
+  });
+
+  it("shows no fleet card for a simple single worker", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            { ...baseWorker, status: "running" },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.queryByTestId("fleet-card-w1")).toBeNull();
+    expect(screen.getByTestId("worker-row-w1")).toBeTruthy();
+  });
+
+  it("opens a Tailscale modal for a validated blocker and dismisses it", () => {
+    const url = "https://login.tailscale.com/a/fleet123";
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              machineLabel: "gpu-host",
+              status: "blocked",
+              tailscaleApproval: {
+                machineLabel: "gpu-host",
+                approvalUrl: url,
+              },
+            },
+            { ...baseWorker, workerId: "local-1", status: "running" },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("gpu-host");
+    const link = screen.getByRole("link", {
+      name: "Open Tailscale approval",
+    });
+    expect(link).toHaveAttribute("href", url);
+    expect(link).toHaveAttribute("target", "_blank");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not open a modal for an unvalidated approval link", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              machineLabel: "gpu-host",
+              status: "blocked",
+              error:
+                "Approve at https://login.tailscale.com.evil.example/a/x",
+            },
+            { ...baseWorker, workerId: "local-1", status: "running" },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
