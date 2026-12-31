@@ -232,7 +232,7 @@ describe("UserNotice acknowledgement lifecycle", () => {
     );
     expect(screen.getAllByTestId("user-notice")).toHaveLength(3);
     expect(screen.getByText("Start GitHub MCP?")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Expand notification" })[0]);
+    screen.getAllByRole("button", { name: "Expand notification" }).forEach((b) => fireEvent.click(b));
     expect(screen.getByText(/156 tools/)).toBeTruthy();
     expect(screen.getByRole("progressbar")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Trust and start" }));
