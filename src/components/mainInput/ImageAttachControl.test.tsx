@@ -20,7 +20,7 @@ describe("ImageAttachControl", () => {
           notice={notice}
           onImageFilesSelected={onSelect}
         />
-        <VisionSupportNotice notice={notice} />
+        <VisionSupportNotice notice={notice} disabled />
       </>,
     );
     const button = screen.getByTestId("attach-image-button");
@@ -31,7 +31,27 @@ describe("ImageAttachControl", () => {
     expect(button).toHaveFocus();
     fireEvent.click(button);
     expect(onSelect).not.toHaveBeenCalled();
-    expect(screen.getByTestId("vision-support-hint")).toHaveTextContent(notice);
+    const hint = screen.getByTestId("vision-support-hint");
+    expect(hint.textContent?.trim()).toBe("");
+    expect(screen.queryByText("Image support is limited")).toBeNull();
+    expect(screen.queryByText(notice)).toBeNull();
+    expect(hint).toHaveAttribute("aria-disabled", "true");
+    expect(hint.getAttribute("aria-label")).toContain("Vision disabled");
+    expect(hint.getAttribute("aria-label")).toContain(notice);
+    expect(hint.getAttribute("title")).toContain("Vision disabled");
+    expect(hint.getAttribute("title")).toContain(notice);
+  });
+
+  it("keeps the describer fallback icon only and not disabled", () => {
+    const describerNotice =
+      "This model cannot see images directly. Attached photos are described for it by Vision.";
+    render(<VisionSupportNotice notice={describerNotice} />);
+    const hint = screen.getByTestId("vision-support-hint");
+    expect(hint.textContent?.trim()).toBe("");
+    expect(screen.queryByText(describerNotice)).toBeNull();
+    expect(hint).toHaveAttribute("aria-disabled", "false");
+    expect(hint.getAttribute("aria-label")).toContain("Vision limited");
+    expect(hint.getAttribute("title")).toContain(describerNotice);
   });
 
   it("updates immediately when switching to a vision model", () => {

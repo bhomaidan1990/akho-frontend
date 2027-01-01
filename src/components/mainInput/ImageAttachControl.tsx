@@ -1,7 +1,4 @@
-import {
-  ExclamationTriangleIcon,
-  PhotoIcon,
-} from "@heroicons/react/24/outline";
+import { EyeSlashIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { useRef } from "react";
 
 interface ImageAttachControlProps {
@@ -58,22 +55,24 @@ export function ImageAttachControl(props: ImageAttachControlProps) {
   );
 }
 
-export function VisionSupportNotice({ notice }: { notice: string }) {
+export function VisionSupportNotice({
+  notice,
+  disabled = false,
+}: {
+  notice: string;
+  disabled?: boolean;
+}) {
+  const label = `${disabled ? "Vision disabled" : "Vision limited"}. ${notice}`;
   return (
-    <details
+    <span
       data-testid="vision-support-hint"
-      className="min-w-0 text-xs text-warning"
+      role="img"
+      aria-label={label}
+      aria-disabled={disabled}
+      title={label}
+      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-warning"
     >
-      <summary aria-label="Image support is limited" title="Image support is limited" className="flex cursor-pointer list-none items-center gap-1 whitespace-nowrap hover:underline">
-        <ExclamationTriangleIcon
-          className="h-3.5 w-3.5 shrink-0"
-          aria-hidden="true"
-        />
-        <span className="hidden md:inline">Image support is limited</span>
-      </summary>
-      <div role="status" aria-live="polite" className="mt-1">
-        {notice}
-      </div>
-    </details>
+      <EyeSlashIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+    </span>
   );
 }

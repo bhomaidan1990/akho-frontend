@@ -235,7 +235,7 @@ function InputToolbar(props: InputToolbarProps) {
         </div>
       </div>
       {props.isMainInput && !desktopMainInput && !props.hidden && notice && (
-        <VisionSupportNotice notice={notice} />
+        <VisionSupportNotice notice={notice} disabled={!supportsImages} />
       )}
     </>
   );
@@ -249,10 +249,12 @@ export function ComposerStatusRow() {
   const imageDescriptionTitle = useAppSelector(
     (state) => state.config.config.experimental?.modelRoles?.imageDescription,
   );
-  const notice = visionNotice(
-    model,
-    imageDescriptionModel(chatModels, imageDescriptionTitle),
+  const describer = imageDescriptionModel(
+    chatModels,
+    imageDescriptionTitle,
   );
+  const supportsImages = canAttachImages(model, describer);
+  const notice = visionNotice(model, describer);
   const workspaceName =
     (window as { workspacePaths?: string[] }).workspacePaths?.[0]
       ?.replace(/[\\/]+$/, "")
@@ -271,7 +273,9 @@ export function ComposerStatusRow() {
           <span className="truncate">{workspaceName}</span>
         </span>
       )}
-      {notice && <VisionSupportNotice notice={notice} />}
+      {notice && (
+        <VisionSupportNotice notice={notice} disabled={!supportsImages} />
+      )}
       <div className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap">
         <WebReaderCredits />
         <McpStatus />
