@@ -12,7 +12,7 @@ import { callToolById } from "../../../../redux/thunks/callToolById";
 import { resumeAutonomousPendingToolCalls } from "../../../../redux/thunks/resumeAutonomousPendingToolCalls";
 import { cancelStream } from "../../../../redux/thunks/cancelStream";
 import { logToolUsage } from "../../../../redux/util";
-import { isDesktopShell } from "../../../../util";
+import { isEmbeddedHost } from "../../../../util";
 import { getTerminalCommand } from "../../../../util/toolCallState";
 import { useMainEditor } from "../../TipTapEditor";
 import { BlockSettingsTopToolbar } from "./BlockSettingsTopToolbar";
@@ -201,16 +201,16 @@ export function LumpToolbar() {
   if (pendingToolCalls.length > 0) {
     // Desktop design: Deny / Allow once render inline in the tool row
     // (ToolCallDiv); keyboard shortcuts above still apply.
-    return isDesktopShell() ? null : <PendingToolCallToolbar />;
+    return isEmbeddedHost() ? null : <PendingToolCallToolbar />;
   }
 
   if (pendingApplyStates.length > 0) {
     // Desktop design: edit review lives in the Edited card + Changes
     // panel, not a composer toolbar.
-    return isDesktopShell() ? null : (
+    return isEmbeddedHost() ? null : (
       <PendingApplyStatesToolbar pendingApplyStates={pendingApplyStates} />
     );
   }
 
-  return isDesktopShell() ? null : <BlockSettingsTopToolbar />;
+  return isEmbeddedHost() ? null : <BlockSettingsTopToolbar />;
 }

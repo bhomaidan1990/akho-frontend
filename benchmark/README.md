@@ -4,9 +4,13 @@ Runs a fixed task set through the real chat store and the real engine, then
 grades the resulting files or answer in code. It is opt-in and never part of
 pull request checks.
 
+The engine is the akho-backend build, expected in a sibling checkout at
+`../akho-backend/out/engine.cjs`. Build it first, or point
+`AKHO_ENGINE_PATH` at a built `out/engine.cjs` elsewhere:
+
 ```bash
-npm run build:engine --prefix desktop
-npm run benchmark:agent --workspace gui
+npm run build --prefix ../akho-backend
+npm run benchmark:agent
 ```
 
 Results are written to `artifacts/agent-benchmark/<time>/`: `report.md`,
@@ -15,6 +19,7 @@ number.
 
 | Variable                    | Default           | Meaning                                               |
 | --------------------------- | ----------------- | ----------------------------------------------------- |
+| `AKHO_ENGINE_PATH`          | sibling checkout  | Path to a built akho-backend `out/engine.cjs`         |
 | `BENCHMARK_PROVIDER`        | `ollama`          | Provider name as in `config.yaml`                     |
 | `BENCHMARK_MODEL`           | `lfm3-vl:latest`  | Exact model ID, never a moving alias for cloud models |
 | `BENCHMARK_API_KEY`         | none              | Key for a cloud provider                              |

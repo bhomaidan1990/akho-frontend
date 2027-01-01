@@ -39,7 +39,7 @@ import {
   setToolPolicy,
   toolDefinition,
 } from "../redux/slices/uiSlice";
-import { isDesktopShell } from "../util";
+import { isEmbeddedHost } from "../util";
 import { ToolTip } from "./gui/Tooltip";
 import { BrainIcon } from "./svg/BrainIcon";
 import { formatCredits } from "./WebReaderCredits";
@@ -72,7 +72,7 @@ function RailButton({
   testId,
   disabled,
 }: RailButtonProps) {
-  const desktop = isDesktopShell();
+  const desktop = isEmbeddedHost();
   return (
     <ToolTip place={desktop ? "top" : "left"} content={tooltip}>
       <button

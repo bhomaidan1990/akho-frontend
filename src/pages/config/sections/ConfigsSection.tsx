@@ -48,7 +48,7 @@ export function ConfigsSection() {
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-baseline gap-3">
                     <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center">
-                      <AssistantIcon assistant={profile} />
+                      <AssistantIcon />
                     </div>
                     <div className="flex flex-1 flex-col gap-2">
                       <h3

@@ -1,4 +1,4 @@
-import { getMetaKeyLabel, isDesktopShell } from "../../../../util";
+import { getMetaKeyLabel, isEmbeddedHost } from "../../../../util";
 import { GeneratingIndicator } from "./GeneratingIndicator";
 
 interface StreamingToolbarProps {
@@ -11,7 +11,7 @@ export function StreamingToolbar({
   displayText = "Stop",
 }: StreamingToolbarProps) {
   // Desktop shows the design progress bar + composer Stop instead.
-  if (isDesktopShell()) {
+  if (isEmbeddedHost()) {
     return null;
   }
 

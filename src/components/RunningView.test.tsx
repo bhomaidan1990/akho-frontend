@@ -74,7 +74,7 @@ describe("agent working view", () => {
   });
 
   it("collapses desktop thinking into a card once it is done", async () => {
-    vi.stubGlobal("isDesktopShell", true);
+    vi.stubGlobal("isEmbeddedHost", true);
     try {
       const props = {
         content: "Checking the lockfile",

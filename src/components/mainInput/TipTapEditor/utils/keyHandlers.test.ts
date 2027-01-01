@@ -8,7 +8,7 @@ afterEach(() => {
 
 describe("shouldInterceptMetaKeys", () => {
   it("never intercepts copy, paste, cut, undo in desktop Electron", () => {
-    vi.stubGlobal("isDesktopShell", true);
+    vi.stubGlobal("isEmbeddedHost", true);
     expect(shouldInterceptMetaKeys()).toBe(false);
   });
 
