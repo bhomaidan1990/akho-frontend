@@ -55,7 +55,7 @@ function statusColor(status: WorkerStatus): string {
     case "interrupted":
     case "queued":
     case "blocked":
-      return "text-gray-500";
+      return "text-gray-400";
   }
 }
 

@@ -156,7 +156,19 @@ test("chat.composer.submit.running element visual compare against Penpot export"
   await expect(page.getByTestId("queue-count-badge")).toHaveText("1");
   await editor.fill("Third queued prompt");
   await expect(submit).toBeEnabled();
-  const actualPng = await submit.screenshot({ animations: "disabled" });
+  const submitBox = await submit.boundingBox();
+  expect(submitBox).not.toBeNull();
+  const captureSubmit = () =>
+    page.screenshot({
+      animations: "disabled",
+      clip: {
+        x: Math.round(submitBox!.x),
+        y: Math.round(submitBox!.y),
+        width: visual.region.width,
+        height: visual.region.height,
+      },
+    });
+  const actualPng = await captureSubmit();
   const result = await compareRegionToPenpotExport(page, {
     actualPng,
     referencePng: readFileSync(fixedTarget.reference),
@@ -174,7 +186,7 @@ test("chat.composer.submit.running element visual compare against Penpot export"
     (el as HTMLElement).style.backgroundColor = "rgb(255, 0, 0)";
   });
   const drift = await compareRegionToPenpotExport(page, {
-    actualPng: await submit.screenshot({ animations: "disabled" }),
+    actualPng: await captureSubmit(),
     referencePng: readFileSync(fixedTarget.reference),
     region: visual.region,
     mask: visual.mask,

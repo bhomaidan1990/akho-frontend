@@ -162,7 +162,7 @@ test("behavior.planManualStartValidation plans, manual start, repairs a failed c
     .getByTestId("continue-input-box-main-editor-input")
     .locator('[contenteditable="true"]')
     .first()
-    .fill("Fix the wrong total.");
+    .fill("Fix the wrong total and wait for my approval before starting.");
   await page.getByTestId("submit-input-button").click();
 
   await expect(page.getByText("The plan is ready.")).toBeVisible();
