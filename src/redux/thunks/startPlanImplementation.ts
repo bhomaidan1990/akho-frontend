@@ -664,7 +664,7 @@ export function buildResearchDispatchArguments(
   plan: PlanDocument,
   tasks: PlanTask[],
   activeToolNames?: Iterable<string>,
-  options?: { resume?: boolean },
+  options?: { resume?: boolean; runId?: string },
 ): Record<string, unknown> {
   // Backend explicit resume retries only non-completed subtasks and
   // merges preserved evidence. Never set it for a first dispatch or
@@ -697,6 +697,7 @@ export function buildResearchDispatchArguments(
 
   if (workerTasks.length > 1 || resume) {
     return {
+      ...(options?.runId ? { runId: options.runId } : {}),
       ...(resume ? { resume: true } : {}),
       plan: {
         schemaVersion: 1,
@@ -727,6 +728,7 @@ export function buildResearchDispatchArguments(
   }
 
   return {
+    ...(options?.runId ? { runId: options.runId } : {}),
     tasks: workerTasks.map(({ task, packet }) => ({
       workerId: task.id,
       title: task.title.slice(0, 80),
@@ -1187,6 +1189,9 @@ export function backendPlanRecordStatus(
   return snapshot.records?.find((record) => record.id === taskId)?.status;
 }
 
+// Write recovery: backend planExecution snapshot is authoritative for
+// parent status, recoveredWriteRuns owns worktree apply state. Inspect
+// both before any redispatch, a found parent or child means no new run.
 export async function inspectPlanWriteDispatch(
   ideMessenger: IIdeMessenger,
   dispatchId: string,
@@ -2034,6 +2039,7 @@ async function runPlanImplementation(
           ),
         };
       });
+      const backendRunId = `plan-research-${plan.id}-${tasksToRun[0].id}-${(tasksToRun[0].attempts ?? 0) + 1}`;
       plan = {
         ...plan,
         tasks: plan.tasks.map((candidate) => {
@@ -2045,7 +2051,7 @@ async function runPlanImplementation(
                 ...candidate,
                 status: "in_progress" as const,
                 attempts: (candidate.attempts ?? 0) + 1,
-                dispatchId: `plan-${plan.id}-${candidate.id}-${(candidate.attempts ?? 0) + 1}`,
+                dispatchId: backendRunId,
                 contextBudget: dispatch.contextBudget,
               }
             : candidate;
@@ -2105,7 +2111,7 @@ async function runPlanImplementation(
               plan,
               tasksToRun,
               registryActiveToolNames(getState()),
-              { resume: resumeDispatch },
+              { resume: resumeDispatch, runId: backendRunId },
             ),
           ),
           internalOptions: {
