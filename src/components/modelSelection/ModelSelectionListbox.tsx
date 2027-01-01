@@ -123,9 +123,9 @@ function ModelSelectionListbox({
       <div className="relative mb-2 mt-1">
         <ListboxButton className="relative m-0 grid h-full w-full cursor-pointer grid-cols-[1fr_auto] items-center rounded-lg border border-solid border-border bg-background py-2 pl-3 pr-10 text-left text-foreground hover:bg-input focus:outline-none">
           <span className="flex items-center">
-            {window.vscMediaUrl && selectedProvider.icon && (
+            {selectedProvider.icon && (
               <img
-                src={`${window.vscMediaUrl}/logos/${selectedProvider.icon}`}
+                src={`${import.meta.env.BASE_URL}logos/${selectedProvider.icon}`}
                 className="mr-3 h-4 w-4 object-contain object-center"
               />
             )}
@@ -188,10 +188,9 @@ function ModelSelectionListbox({
                                 {option.title === "Autodetect" ? (
                                   <CubeIcon className="mr-2 h-4 w-4" />
                                 ) : (
-                                  window.vscMediaUrl &&
                                   option.icon && (
                                     <img
-                                      src={`${window.vscMediaUrl}/logos/${option.icon}`}
+                                      src={`${import.meta.env.BASE_URL}logos/${option.icon}`}
                                       className="mr-2 h-4 w-4 object-contain object-center"
                                     />
                                   )
@@ -233,10 +232,9 @@ function ModelSelectionListbox({
                                 {option.title === "Autodetect" ? (
                                   <CubeIcon className="mr-2 h-4 w-4" />
                                 ) : (
-                                  window.vscMediaUrl &&
                                   option.icon && (
                                     <img
-                                      src={`${window.vscMediaUrl}/logos/${option.icon}`}
+                                      src={`${import.meta.env.BASE_URL}logos/${option.icon}`}
                                       className="mr-2 h-4 w-4 object-contain object-center"
                                     />
                                   )
@@ -272,9 +270,9 @@ function ModelSelectionListbox({
                           {({ selected }) => (
                             <>
                               <div className="flex items-center">
-                                {window.vscMediaUrl && option.icon && (
+                                {option.icon && (
                                   <img
-                                    src={`${window.vscMediaUrl}/logos/${option.icon}`}
+                                    src={`${import.meta.env.BASE_URL}logos/${option.icon}`}
                                     className="mr-2 h-4 w-4 object-contain object-center"
                                   />
                                 )}

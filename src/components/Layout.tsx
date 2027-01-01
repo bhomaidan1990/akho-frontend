@@ -12,7 +12,7 @@ import { setCodeToEdit } from "../redux/slices/editState";
 import { setShowDialog } from "../redux/slices/uiSlice";
 import { enterEdit, exitEdit } from "../redux/thunks/edit";
 import { saveCurrentSession } from "../redux/thunks/session";
-import { fontSize, isDesktopShell, isMetaEquivalentKeyPressed } from "../util";
+import { fontSize, isEmbeddedHost, isMetaEquivalentKeyPressed } from "../util";
 import { ROUTES } from "../util/navigation";
 import { FatalErrorIndicator } from "./config/FatalErrorNotice";
 import TextDialog from "./dialogs";
@@ -46,7 +46,7 @@ const Layout = () => {
   const isHome =
     location.pathname === ROUTES.HOME ||
     location.pathname === ROUTES.HOME_INDEX;
-  const desktopConfig = isDesktopShell() && location.pathname === ROUTES.CONFIG;
+  const desktopConfig = isEmbeddedHost() && location.pathname === ROUTES.CONFIG;
   const wasDesktopConfig = useRef(false);
 
   useLayoutEffect(() => {
@@ -85,7 +85,7 @@ const Layout = () => {
     async (data) => {
       if (data.toggle && location.pathname === data.path) {
         navigate("/");
-      } else if (isDesktopShell()) {
+      } else if (isEmbeddedHost()) {
         navigate(data.path, { state: "workbench", replace: desktopConfig });
       } else {
         navigate(data.path);
@@ -168,7 +168,7 @@ const Layout = () => {
             />
 
             <GridDiv>
-              {isDesktopShell() && (isHome || desktopConfig) ? (
+              {isEmbeddedHost() && (isHome || desktopConfig) ? (
                 <>
                   <div className={isHome ? "contents" : "hidden"}>
                     <Chat />

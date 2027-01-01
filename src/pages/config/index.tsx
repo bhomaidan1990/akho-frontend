@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Alert from "../../components/gui/Alert";
 import { TabGroup } from "../../components/ui/TabGroup";
 import { useNavigationListener } from "../../hooks/useNavigationListener";
-import { isDesktopShell } from "../../util";
+import { isEmbeddedHost } from "../../util";
 import { bottomTabSections, getAllTabs, topTabSections } from "./configTabs";
 
 function ConfigPage() {
@@ -20,7 +20,7 @@ function ConfigPage() {
   const section = allTabs.find((tab) => tab.id === activeTab);
 
   useLayoutEffect(() => {
-    if (!isDesktopShell()) return;
+    if (!isEmbeddedHost()) return;
     const channel = new BroadcastChannel(`settings:${window.windowId}`);
     const fromWorkbench = location.state === "workbench";
     channel.postMessage({ tab: activeTab, fromWorkbench });
@@ -65,7 +65,7 @@ function ConfigPage() {
     }
   };
 
-  if (isDesktopShell()) {
+  if (isEmbeddedHost()) {
     return (
       <main
         key={activeTab}

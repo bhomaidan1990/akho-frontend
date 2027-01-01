@@ -17,7 +17,7 @@ export async function installMockHost(
 ): Promise<void> {
   await page.addInitScript(
     ({ model, tools }) => {
-      const storageKey = "__continueE2EHostState";
+      const storageKey = "__akhoE2EHostState";
       const hostState = JSON.parse(
         window.localStorage.getItem(storageKey) ?? "{}",
       );
@@ -25,10 +25,7 @@ export async function installMockHost(
       const persistHostState = () => {
         window.localStorage.setItem(storageKey, JSON.stringify(hostState));
       };
-      (window as any).__continueE2EHostState = hostState;
-      (window as any).fullColorTheme = {
-        rules: [{ token: "comment", foreground: "#6A9955" }],
-      };
+      (window as any).__akhoE2EHostState = hostState;
 
       const roles = [
         "chat",

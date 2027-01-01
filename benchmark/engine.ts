@@ -69,7 +69,7 @@ export function startEngine(workspace: string, globalDir: string) {
   });
 
   Object.assign(window, {
-    isDesktopShell: true,
+    isEmbeddedHost: true,
     workspacePaths: [pathToFileURL(workspace).href],
   });
 

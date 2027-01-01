@@ -10,7 +10,7 @@ import { CopyIconButton } from "../../gui/CopyIconButton";
 import { BrainIcon } from "../../svg/BrainIcon";
 import StyledMarkdownPreview from "../../StyledMarkdownPreview";
 import { Button } from "../../ui";
-import { isDesktopShell } from "../../../util";
+import { isEmbeddedHost } from "../../../util";
 
 const MarkdownWrapper = styled.div`
   & > div > *:first-child {
@@ -70,7 +70,7 @@ function ThinkingBlockPeek({
     }
   }, [inProgress]);
 
-  const desktop = isDesktopShell();
+  const desktop = isEmbeddedHost();
   if (duplicateRedactedThinkingBlock) {
     return null;
   }

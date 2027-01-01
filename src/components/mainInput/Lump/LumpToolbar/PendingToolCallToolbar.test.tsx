@@ -145,7 +145,7 @@ describe("PendingToolCallToolbar", () => {
   });
 
   it("renders Deny / Allow once inline on desktop", () => {
-    (window as { isDesktopShell?: boolean }).isDesktopShell = true;
+    (window as { isEmbeddedHost?: boolean }).isEmbeddedHost = true;
     try {
       const empty = getEmptyRootState();
       const { mockIdeMessenger, ...store } = createMockStore({
@@ -170,7 +170,7 @@ describe("PendingToolCallToolbar", () => {
       fireEvent.click(screen.getByTestId("accept-tool-call-button-call-1"));
       expect(callToolById).toHaveBeenCalledWith({ toolCallId: "call-1" });
     } finally {
-      delete (window as { isDesktopShell?: boolean }).isDesktopShell;
+      delete (window as { isEmbeddedHost?: boolean }).isEmbeddedHost;
     }
   });
 

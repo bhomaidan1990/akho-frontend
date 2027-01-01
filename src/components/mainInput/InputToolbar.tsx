@@ -7,7 +7,7 @@ import { selectToolCallsByStatus } from "../../redux/selectors/selectToolCalls";
 import { selectSelectedChatModel } from "../../redux/slices/configSlice";
 import { exitEdit } from "../../redux/thunks/edit";
 import { hasComposerDraft } from "../../redux/thunks/session";
-import { isDesktopShell } from "../../util";
+import { isEmbeddedHost } from "../../util";
 import { ToolTip } from "../gui/Tooltip";
 import ModelSelect from "../modelSelection/ModelSelect";
 import { ModeSelect } from "../ModeSelect";
@@ -63,7 +63,7 @@ function InputToolbar(props: InputToolbarProps) {
     (store) => selectToolCallsByStatus(store, "calling").length > 0,
   );
   const isRunning = isStreaming || hasCallingTools;
-  const desktopMainInput = isDesktopShell() && props.isMainInput && !isInEdit;
+  const desktopMainInput = isEmbeddedHost() && props.isMainInput && !isInEdit;
   const codeToEdit = useAppSelector((store) => store.editModeState.codeToEdit);
   const hasDraft = useAppSelector((store) =>
     hasComposerDraft(store.session.composerDraft),

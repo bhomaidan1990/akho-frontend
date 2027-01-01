@@ -9,7 +9,7 @@ import {
 } from "../../../../redux/slices/uiSlice";
 import { argsFingerprint } from "@akho/contracts/tools/permissions/permissionModes";
 import { cancelToolCallThunk } from "../../../../redux/thunks/cancelToolCall";
-import { getMetaKeyLabel, isDesktopShell } from "../../../../util";
+import { getMetaKeyLabel, isEmbeddedHost } from "../../../../util";
 import { getTerminalCommand } from "../../../../util/toolCallState";
 import { SplitButton } from "../../../ui/SplitButton";
 import { useMainEditor } from "../../TipTapEditor";
@@ -24,10 +24,10 @@ export const generateToolCallButtonTestId = (
 function RejectLabel({ showShortcut }: { showShortcut: boolean }) {
   return (
     <>
-      {showShortcut && !isDesktopShell() && (
+      {showShortcut && !isEmbeddedHost() && (
         <span className="mr-1 text-2xs">{getMetaKeyLabel()}⌫</span>
       )}
-      <span>{isDesktopShell() ? "Deny" : "Reject"}</span>
+      <span>{isEmbeddedHost() ? "Deny" : "Reject"}</span>
     </>
   );
 }
@@ -35,10 +35,10 @@ function RejectLabel({ showShortcut }: { showShortcut: boolean }) {
 function AcceptLabel({ showShortcut }: { showShortcut: boolean }) {
   return (
     <>
-      {showShortcut && !isDesktopShell() && (
+      {showShortcut && !isEmbeddedHost() && (
         <span className="mr-1 text-2xs">{getMetaKeyLabel()}⏎</span>
       )}
-      <span>{isDesktopShell() ? "Allow once" : "Accept"}</span>
+      <span>{isEmbeddedHost() ? "Allow once" : "Accept"}</span>
     </>
   );
 }

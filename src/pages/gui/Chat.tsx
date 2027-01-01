@@ -70,7 +70,7 @@ import {
   saveCurrentSession,
 } from "../../redux/thunks/session";
 import { streamResponseThunk } from "../../redux/thunks/streamResponse";
-import { isDesktopShell, isMetaEquivalentKeyPressed } from "../../util";
+import { isEmbeddedHost, isMetaEquivalentKeyPressed } from "../../util";
 import { ToolCallDiv } from "./ToolCallDiv";
 
 import { useStore } from "react-redux";
@@ -493,7 +493,7 @@ export function Chat() {
   const hasInlineError = useAppSelector(
     (state) => !!state.session.inlineErrorMessage,
   );
-  const desktop = isDesktopShell();
+  const desktop = isEmbeddedHost();
   const inSettings = useLocation().pathname === ROUTES.CONFIG;
   const mainTextInputRef = useRef<HTMLInputElement>(null);
   const stepsDivRef = useRef<HTMLDivElement>(null);

@@ -50,7 +50,7 @@ import { updateSelectedModelByRole } from "../redux/thunks/updateSelectedModelBy
 import { handleApplyStateUpdate } from "../redux/thunks/handleApplyStateUpdate";
 import { loadSession, refreshSessionMetadata } from "../redux/thunks/session";
 import { updateFileSymbolsFromHistory } from "../redux/thunks/updateFileSymbols";
-import { isDesktopShell } from "../util";
+import { isEmbeddedHost } from "../util";
 import { setLocalStorage } from "../util/localStorage";
 import { migrateLocalStorage } from "../util/migrateLocalStorage";
 import { useWebviewListener } from "./useWebviewListener";
@@ -438,7 +438,7 @@ function ParallelListeners() {
     "host/settleReview",
     async ({ sessionId, workspaceId, txId, accept }) => {
       const state = store.getState();
-      if (!isDesktopShell() || sessionId !== state.session.id) return;
+      if (!isEmbeddedHost() || sessionId !== state.session.id) return;
       const edit = selectDoneApplyStates(state).find(
         (item) => item.txId === txId && item.workspaceId === workspaceId,
       );
@@ -455,7 +455,7 @@ function ParallelListeners() {
   );
 
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post("host/reviewState", {
         sessionId,
         txIds: pending.flatMap((edit) => (edit.txId ? [edit.txId] : [])),
@@ -464,7 +464,7 @@ function ParallelListeners() {
   }, [ideMessenger, sessionId, pending]);
 
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post(
         "host/planState",
         buildPlanPanelState(sessionId, plan, isStreaming),
@@ -517,13 +517,13 @@ function ParallelListeners() {
     );
   }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post("host/modeState", { mode: sessionMode });
     }
   }, [ideMessenger, sessionMode]);
 
   useWebviewListener("host/setMode", async ({ mode: nextMode }) => {
-    if (!isDesktopShell()) return;
+    if (!isEmbeddedHost()) return;
     const state = store.getState();
     if (nextMode === state.session.mode) return;
     if (nextMode === "agent") {
@@ -548,7 +548,7 @@ function ParallelListeners() {
     "host/planAction",
     async ({ sessionId: actionSessionId, action, taskId, snapshot }) => {
       const state = store.getState();
-      if (!isDesktopShell() || actionSessionId !== state.session.id) return;
+      if (!isEmbeddedHost() || actionSessionId !== state.session.id) return;
       const currentPlan = state.session.plan;
       if (!currentPlan) return;
       try {
@@ -584,7 +584,7 @@ function ParallelListeners() {
   }, []);
 
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post("host/modelState", {
         ...desktopModelState,
         save: settingsSave,

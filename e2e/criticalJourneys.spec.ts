@@ -40,7 +40,7 @@ test("streams a conversation and restores it after a webview reload", async ({
   await expect
     .poll(() =>
       page.evaluate(() =>
-        (window as any).__continueE2EHostState.messages.some(
+        (window as any).__akhoE2EHostState.messages.some(
           (message: { messageType: string }) =>
             message.messageType === "llm/streamChat",
         ),
@@ -51,7 +51,7 @@ test("streams a conversation and restores it after a webview reload", async ({
     .poll(
       () =>
         page.evaluate(() =>
-          Boolean((window as any).__continueE2EHostState.savedSession),
+          Boolean((window as any).__akhoE2EHostState.savedSession),
         ),
       { timeout: 10_000 },
     )
@@ -65,7 +65,7 @@ test("streams a conversation and restores it after a webview reload", async ({
   await expect
     .poll(() =>
       page.evaluate(() => {
-        const state = (window as any).__continueE2EHostState;
+        const state = (window as any).__akhoE2EHostState;
         return state.messages.some(
           (message: { messageType: string; data?: { id?: string } }) =>
             message.messageType === "history/load" &&

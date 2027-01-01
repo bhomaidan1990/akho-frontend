@@ -10,7 +10,7 @@ const LONG_OUTPUT = Array.from({ length: 25 }, (_, i) => `Line ${i + 1}`).join(
   "\n",
 );
 
-describe("desktop command card", () => {
+describe("embedded host command card", () => {
   const callState = (status: ToolCallState["status"]): ToolCallState => ({
     status,
     toolCallId: MOCK_TOOL_CALL_ID,
@@ -23,7 +23,7 @@ describe("desktop command card", () => {
   });
 
   beforeEach(() => {
-    vi.stubGlobal("isDesktopShell", true);
+    vi.stubGlobal("isEmbeddedHost", true);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
