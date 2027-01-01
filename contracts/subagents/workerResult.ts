@@ -26,6 +26,7 @@ export const workerStatusSchema = z.enum([
   "budget_exhausted",
   "blocked",
   "interrupted",
+  "partial",
 ]);
 export type WorkerStatus = z.infer<typeof workerStatusSchema>;
 
@@ -37,6 +38,7 @@ export const TERMINAL_WORKER_STATUSES: ReadonlySet<WorkerStatus> = new Set([
   "budget_exhausted",
   "blocked",
   "interrupted",
+  "partial",
 ]);
 
 /**
@@ -55,6 +57,7 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
     "budget_exhausted",
     "blocked",
     "interrupted",
+    "partial",
   ],
   cancelling: ["cancelled", "timed_out", "failed", "interrupted"],
   completed: [],
@@ -64,6 +67,7 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
   budget_exhausted: [],
   blocked: [],
   interrupted: [],
+  partial: [],
 };
 
 export function canTransitionWorker(
@@ -130,6 +134,7 @@ export const workerResultStatusSchema = z.enum([
   "timed_out",
   "budget_exhausted",
   "blocked",
+  "partial",
 ]);
 export type WorkerResultStatus = z.infer<typeof workerResultStatusSchema>;
 
@@ -781,6 +786,7 @@ export interface WorkerSnapshot {
 
 export interface WorkerRunSnapshot {
   runId: string;
+  status?: string;
   synthesis?: string;
   notice?: string;
   workersStarted?: number;
@@ -1023,6 +1029,7 @@ export const workerSnapshotSchema = z.object({
 
 export const workerRunSnapshotSchema = z.object({
   runId: z.string(),
+  status: z.string().max(64).optional(),
   synthesis: z.string().max(20000).optional(),
   notice: z.string().max(4000).optional(),
   workersStarted: z.number().int().min(0).max(1000).optional(),
@@ -1125,6 +1132,7 @@ function snapshotCandidate(
   const merged: Record<string, unknown> = nested
     ? {
         ...nested,
+        status: record.status ?? nested.status,
         synthesis: record.synthesis ?? nested.synthesis,
         notice: record.notice ?? nested.notice,
         workersStarted: record.workersStarted ?? nested.workersStarted,
@@ -1139,21 +1147,111 @@ function snapshotCandidate(
           record.verificationOutcome ??
           verificationOutcomeOf(record.verification),
       };
+  const normalizeStatus = (value: unknown): unknown => {
+    if (typeof value !== "string") return value;
+    const status = value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+    if (status === "partially_completed" || status === "partially_complete") {
+      return "partial";
+    }
+    if (status === "complete" || status === "succeeded" || status === "success") {
+      return "completed";
+    }
+    if (status === "error" || status === "errored") return "failed";
+    return status;
+  };
+  merged.status = normalizeStatus(merged.status);
+  if (
+    typeof merged.verificationOutcome === "string" &&
+    merged.verificationOutcome.toUpperCase() === "PARTIAL"
+  ) {
+    merged.status = "partial";
+    merged.verificationOutcome = undefined;
+  }
+  if (typeof merged.synthesis === "string") {
+    merged.synthesis = merged.synthesis.slice(0, 20000);
+  }
+  if (typeof merged.notice === "string") {
+    merged.notice = merged.notice.slice(0, 4000);
+  }
+  merged.createdAt ??= 0;
   for (const worker of Array.isArray(merged.workers) ? merged.workers : []) {
     if (!worker || typeof worker !== "object") continue;
     const w = worker as Record<string, unknown>;
     const text = (...values: unknown[]) =>
-      values.find((value) => typeof value === "string" && value);
+      values.find((value) => typeof value === "string" && value) as
+        | string
+        | undefined;
+    w.status = normalizeStatus(w.status);
     w.agentTitle ??= text(w.agentName, w.agent);
     w.machineLabel ??= text(w.machineName, w.machine);
     w.endpointId ??= text(w.endpoint);
     w.deviceId ??= text(w.device);
     w.objective ??= text(w.task);
+    if (typeof w.objective === "string") {
+      w.objective = w.objective.slice(0, 2000);
+    }
     const fleet =
       w.fleet && typeof w.fleet === "object"
         ? (w.fleet as Record<string, unknown>)
         : undefined;
-    w.modelIdentityId ??= text(fleet?.modelIdentityId);
+    if (fleet) {
+      fleet.status = normalizeStatus(fleet.status ?? w.status);
+      fleet.agentId ??= text(w.agentId, w.workerId);
+      fleet.machine ??= text(w.machineLabel, w.machineName, w.machine);
+      fleet.origin ??=
+        typeof w.modelLocation === "string" &&
+        /^ssh\b/i.test(w.modelLocation)
+          ? "ssh"
+          : typeof w.modelLocation === "string" &&
+              /^local\b/i.test(w.modelLocation)
+            ? "local"
+            : "unknown";
+      fleet.modelTitle ??= text(w.modelTitle, fleet.modelId);
+      fleet.modelId ??= text(fleet.modelTitle, w.modelTitle);
+      fleet.task = text(fleet.task, w.objective, w.title, w.workerId)?.slice(
+        0,
+        600,
+      );
+      if (!fleet.machine || !fleet.modelId || !fleet.modelTitle || !fleet.task) {
+        delete w.fleet;
+      }
+    }
+    const fleetNow =
+      w.fleet && typeof w.fleet === "object"
+        ? (w.fleet as Record<string, unknown>)
+        : undefined;
+    w.modelIdentityId ??= text(fleetNow?.modelIdentityId);
+    w.title ??= text(w.objective, w.subtaskId, w.workerId) ?? "Worker";
+    w.modelTitle ??=
+      text(fleetNow?.modelTitle, fleetNow?.modelId) ?? "Model not reported";
+    w.modelLocation ??=
+      fleetNow && typeof fleetNow.origin === "string" && fleetNow.origin !== "unknown"
+        ? `${fleetNow.origin === "ssh" ? "SSH" : fleetNow.origin === "local" ? "Local" : fleetNow.origin} ${text(fleetNow.machine) ?? ""}`.trim()
+        : (text(w.machineLabel) ?? "Location not reported");
+    w.elapsedMs ??= 0;
+    w.tokensUsed ??= 0;
+    w.contextTokens ??= 0;
+    w.toolsAllowed ??= [];
+    w.toolsCalled ??= [];
+    w.validationFailures ??= 0;
+    if (
+      typeof w.verificationOutcome === "string" &&
+      w.verificationOutcome.toUpperCase() === "PARTIAL"
+    ) {
+      w.verificationOutcome = "FAIL";
+    }
+    const result =
+      w.result && typeof w.result === "object"
+        ? (w.result as Record<string, unknown>)
+        : undefined;
+    if (result) {
+      result.schemaVersion ??= WORKER_RESULT_SCHEMA_VERSION;
+      result.status = normalizeStatus(result.status ?? w.status);
+      result.summary ??= text(w.error) ?? "";
+      result.findings ??= [];
+      result.filesRead ??= [];
+      result.blockers ??= text(w.error) ? [text(w.error)] : [];
+    }
     if (!w.tailscaleApproval && typeof w.approvalUrl === "string") {
       w.tailscaleApproval = {
         machineLabel:

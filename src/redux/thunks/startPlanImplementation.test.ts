@@ -1423,8 +1423,8 @@ describe("startPlanImplementation", () => {
       },
       {
         id: "task-3",
-        title: "Summarize findings",
-        description: "Synthesize completed research.",
+        title: "Apply findings",
+        description: "Use completed research to change the reader.",
         files: [],
         status: "pending",
         execution: "agent",
@@ -1470,7 +1470,99 @@ describe("startPlanImplementation", () => {
     const markdown = [...files.values()].at(-1) ?? "";
     expect(markdown).toContain("- [x] Update the reader");
     expect(markdown).toContain("- [ ] Trace unavailable tests (blocked)");
-    expect(markdown).toContain("- [ ] Summarize findings");
+    expect(markdown).toContain("- [ ] Apply findings");
+  });
+
+
+  it("accepts exact partial snapshot and continues synthesis from verified evidence plus blocker without Resume or redispatch", async () => {
+    const { config, messenger, request, session, start, store } = setup(
+      undefined,
+      false,
+    );
+    const tasks: PlanTask[] = [
+      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend with file evidence. Do not edit files.", files: [], status: "pending", execution: "research" },
+      { id: "task-2", title: "Review backend with file evidence", description: "Review backend with file evidence. Do not edit files.", files: [], status: "pending", execution: "research" },
+      { id: "task-3", title: "Review docs with file evidence", description: "Review docs with file evidence. Do not edit files.", files: [], status: "pending", execution: "research" },
+      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "pending", execution: "research", dependencies: ["task-1", "task-2", "task-3"] },
+    ];
+    enableResearchWorkers(config, store);
+    store.dispatch(setPlan({ ...plan, originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.", tasks }));
+    const packets: string[] = [];
+    messenger.llmStreamChat = async function* (data: any) {
+      packets.push(JSON.stringify(data));
+      const current = session();
+      if (current.plan?.currentTaskId === "task-4") {
+        store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((task) => task.id === "task-4" ? { ...task, status: "completed" as const, result: "Synthesized verified frontend and backend evidence; docs blocked by VRAM 503." } : task) }));
+      }
+      yield [{ role: "assistant", content: "Synthesis done." }] as any;
+      return undefined;
+    };
+    let dispatches = 0;
+    messenger.responseHandlers["tools/call"] = async () => {
+      dispatches++;
+      const completed = (id: string, replica: string) => ({
+        ...researchWorker(id),
+        modelTitle: "LFM2.5 1.2B Instruct Q4_K_M",
+        modelLocation: "SSH ai-pc",
+        fleet: { agentId: id, machine: "ai-pc", origin: "ssh", modelId: `lfm2-5-1-2b-instruct-q4-k-m-ctx32768-p1-cuda0-${replica}`, modelTitle: "LFM2.5 1.2B Instruct Q4_K_M", task: id, status: "completed", context: { allocatedTokens: 32768 } },
+      });
+      return {
+        contextItems: [{
+          name: "Delegate Research",
+          description: "Partial worker snapshot",
+          content: JSON.stringify({
+            status: "partial",
+            notice: "dependency-aware read-only decomposition: partial, 2 of 3 workers completed",
+            workersStarted: 3,
+            snapshot: {
+              runId: "run-partial-exact",
+              status: "partial",
+              createdAt: 1,
+              verificationOutcome: "PARTIAL",
+              workers: [
+                completed("task-1", "r1"),
+                completed("task-2", "r2"),
+                {
+                  workerId: "task-3",
+                  subtaskId: "task-3",
+                  title: "Review docs",
+                  status: "partial",
+                  error: "Qwen VRAM allocation failed with 503",
+                  fleet: { agentId: "task-3", machine: "ai-pc", origin: "ssh", modelId: "qwen3-coder", modelTitle: "Qwen3 Coder", task: "Review docs", status: "partial", blocker: "Qwen VRAM allocation failed with 503" },
+                  result: { schemaVersion: 1, status: "partial", summary: "Docs worker did not settle.", findings: [], filesRead: [], blockers: ["Qwen VRAM allocation failed with 503"] },
+                },
+              ],
+            },
+          }),
+        }],
+      } as any;
+    };
+
+    await start();
+
+    expect(dispatches).toBe(1);
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual([
+      "completed",
+      "completed",
+      "blocked",
+      "completed",
+    ]);
+    expect(session().plan?.tasks[0].researchResult?.findings[0].evidence[0].verified).toBe(true);
+    expect(session().plan?.tasks[2].result).toContain("VRAM");
+    expect(session().plan?.tasks[2].result).toContain("503");
+    expect(session().plan?.status).not.toBe("completed");
+    expect(session().isStreaming).toBe(false);
+    expect(session().userNotice?.title).toContain("partially completed");
+    expect(session().userNotice?.title).not.toContain("stopped at research task 1");
+    const joined = packets.join("\n") + JSON.stringify(session().history) + JSON.stringify(request.mock.calls);
+    expect(joined).toContain("Verified task-1");
+    expect(joined).toContain("Verified task-2");
+    expect(joined).toContain("Qwen VRAM allocation failed with 503");
+    expect(joined).toContain("Do not edit files and do not delegate this synthesis");
+    const packet = formatTaskForImplementation(session().plan!, session().plan!.tasks[3], 3);
+    expect(packet).toContain("Verified task-1");
+    expect(packet).toContain("Blocked dependency results");
+    expect(packet).toContain("Qwen VRAM allocation failed with 503");
   });
 
   it("blocks a backend single-agent fallback result instead of claiming workers completed", async () => {

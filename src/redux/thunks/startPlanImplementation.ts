@@ -120,23 +120,37 @@ export function isReadOnlySynthesisTask(
 /** In-progress synthesis whose dependencies all completed: the engine
  * that owned it is gone (restart, stopped dispatch), so it is stale and
  * resumable, never silently redispatched as a duplicate. */
+export function synthesisDependenciesSettled(
+  plan: PlanDocument,
+  task: PlanTask,
+): boolean {
+  if (!isPlanSynthesisTask(task)) return false;
+  const dependencies = (task.dependencies ?? []).map((dependency) =>
+    plan.tasks.find((candidate) => candidate.id === dependency),
+  );
+  return (
+    dependencies.length > 0 &&
+    dependencies.some((dependency) => dependency?.status === "completed") &&
+    dependencies.every(
+      (dependency) =>
+        dependency?.status === "completed" ||
+        dependency?.status === "blocked",
+    )
+  );
+}
+
 export function isStaleSynthesisTask(
   plan: PlanDocument,
   task: PlanTask,
 ): boolean {
   return (
     task.status === "in_progress" &&
-    isPlanSynthesisTask(task) &&
-    (task.dependencies ?? []).every(
-      (dependency) =>
-        plan.tasks.find((candidate) => candidate.id === dependency)
-          ?.status === "completed",
-    )
+    synthesisDependenciesSettled(plan, task)
   );
 }
 
 export const SYNTHESIS_READ_ONLY_CONTEXT =
-  "Synthesis coordinator: synthesize only from the completed dependency results in this packet, challenge weak claims, and credit each worker. Do not edit files and do not delegate this synthesis to a research worker.";
+  "Synthesis coordinator: synthesize only from the verified completed dependency results in this packet, disclose every blocked dependency and its blocker without inventing its missing evidence, challenge weak claims, and credit each worker. Do not edit files and do not delegate this synthesis to a research worker.";
 
 /**
  * Convert a persisted research synthesis with completed dependencies to
@@ -156,12 +170,7 @@ export function reconcilePlanSynthesisTasks(
     if (task.status === "completed" || !isPlanSynthesisTask(task)) {
       return task;
     }
-    const dependenciesCompleted = (task.dependencies ?? []).every(
-      (dependency) =>
-        plan.tasks.find((candidate) => candidate.id === dependency)
-          ?.status === "completed",
-    );
-    if (!dependenciesCompleted) return task;
+    if (!synthesisDependenciesSettled(plan, task)) return task;
     const stale = task.status === "in_progress";
     if (stale) staleSynthesisIds.push(task.id);
     const readOnly = isReadOnlySynthesisTask(plan, task);
@@ -257,6 +266,12 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
     (candidate) =>
       dependencyIds.has(candidate.id) && candidate.status === "completed",
   );
+  const blockedDependencies = isPlanSynthesisTask(task)
+    ? plan.tasks.filter(
+        (candidate) =>
+          dependencyIds.has(candidate.id) && candidate.status === "blocked",
+      )
+    : [];
   const readOnlySynthesis = isReadOnlySynthesisTask(plan, task);
   return {
     dependencies,
@@ -276,16 +291,31 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
           ...plan.decisions.map((decision) => `- ${decision}`),
         ].join("\n")
       : "",
-    dependencyResults: dependencies.length
-      ? [
-          "Dependency results (reuse these, do not repeat or redispatch them):",
-          ...dependencies.map((candidate) =>
-            candidate.researchResult
-              ? formatResearchDependencyResult(candidate)
-              : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
-          ),
-        ].join("\n")
-      : "",
+    dependencyResults:
+      dependencies.length || blockedDependencies.length
+        ? [
+            ...(dependencies.length
+              ? [
+                  "Dependency results (reuse these, do not repeat or redispatch them):",
+                  ...dependencies.map((candidate) =>
+                    candidate.researchResult
+                      ? formatResearchDependencyResult(candidate)
+                      : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
+                  ),
+                ]
+              : []),
+            ...(blockedDependencies.length
+              ? [
+                  "Blocked dependency results (disclose these blockers, do not claim their missing evidence):",
+                  ...blockedDependencies.map((candidate) =>
+                    candidate.researchResult
+                      ? formatResearchDependencyResult(candidate)
+                      : `- ${candidate.title}: ${candidate.result ?? "blocked without a recorded result"}`,
+                  ),
+                ]
+              : []),
+          ].join("\n")
+        : "",
     task: [
       `Task: ${task.title} (task_id: ${task.id})`,
       task.description,
@@ -308,7 +338,7 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
         : []),
       "",
       readOnlySynthesis
-        ? "You are the synthesis coordinator in Act mode. Do not call create_plan. Synthesize the completed dependency results above into the final report, challenge weak claims, and credit each worker. Do not edit files and do not delegate this synthesis to a research worker. Read a file only to recheck a specific cited claim."
+        ? "You are the synthesis coordinator in Act mode. Do not call create_plan. Synthesize the verified completed dependency results above into the final report, disclose every blocked dependency and its blocker, challenge weak claims, and credit each worker. Do not edit files and do not delegate this synthesis to a research worker. Read a file only to recheck a specific cited claim."
         : "You are in Act mode. Do not call create_plan. Use the available file and terminal tools to execute only this task, do not start later tasks. Inspect current files before editing. You may delegate this task to a subagent if that tool is available, but validate its result yourself before completing the task.",
       `When done, mark only it completed with update_plan (task_id: ${task.id}) and include a concise result: changes, interfaces, tests, risks. Then stop. If you cannot finish, mark it blocked with a result explaining why.`,
     ].join("\n"),
@@ -857,7 +887,9 @@ export function mapPlanResearchWorkerResults(
   const updates = new Map<string, PlanResearchTaskOutcome>();
   const runBlocker = snapshot.repairReplan?.blocked
     ? `Research run verification/repair is blocked: ${snapshot.repairReplan.decisionReason ?? snapshot.repairReplan.blocked.nextAction}`
-    : snapshot.verificationOutcome && snapshot.verificationOutcome !== "PASS"
+    : snapshot.status !== "partial" &&
+        snapshot.verificationOutcome &&
+        snapshot.verificationOutcome !== "PASS"
       ? `Research run verification is ${snapshot.verificationOutcome}; the result is not accepted as completed.`
       : undefined;
 
@@ -1644,12 +1676,14 @@ async function runPlanImplementation(
       )
       .filter(
         (candidate): candidate is PlanTask =>
-          !!candidate && candidate.status === "completed",
+          !!candidate &&
+          (candidate.status === "completed" ||
+            (isPlanSynthesisTask(task) && candidate.status === "blocked")),
       )
       .map((candidate) =>
         candidate.researchResult
           ? formatResearchDependencyResult(candidate)
-          : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
+          : `- ${candidate.title} (${candidate.status})${candidate.result ? `: ${candidate.result}` : ""}`,
       )
       .join("\n")
       .slice(0, 8000);
@@ -1782,6 +1816,17 @@ async function runPlanImplementation(
       }
     }
     if (task.status === "completed") continue;
+    if (
+      task.status === "blocked" &&
+      plan.tasks.some(
+        (candidate) =>
+          candidate.status !== "completed" &&
+          (candidate.dependencies ?? []).includes(task.id) &&
+          synthesisDependenciesSettled(plan, candidate),
+      )
+    ) {
+      continue;
+    }
     if (staleSynthesisIds.has(task.id) && !explicitRetry) {
       dispatch(
         setUserNotice({
@@ -1817,7 +1862,11 @@ async function runPlanImplementation(
         plan.tasks.find((candidate) => candidate.id === dependency)?.status !==
         "completed",
     );
-    if (unmet.length && task.execution !== "research") {
+    if (
+      unmet.length &&
+      task.execution !== "research" &&
+      !synthesisDependenciesSettled(plan, task)
+    ) {
       dispatch(
         setUserNotice({
           message: `Plan stopped at task ${index + 1} of ${plan.tasks.length}: "${task.title}" waits for unfinished dependencies. Later tasks were not started.`,
@@ -2172,6 +2221,19 @@ async function runPlanImplementation(
       }));
 
       if (researchFailed) {
+        const partialSynthesis = plan.tasks.find(
+          (candidate) =>
+            candidate.status !== "completed" &&
+            tasksToRun.some((entry) =>
+              (candidate.dependencies ?? []).includes(entry.id),
+            ) &&
+            synthesisDependenciesSettled(plan, candidate),
+        );
+        if (partialSynthesis) {
+          plan = reconcilePlanSynthesisTasks(plan, explicitRetry).plan;
+          dispatch(setPlan(plan));
+          continue;
+        }
         const repairAllowed =
           /verification|evidence|repair attempt|judge|valid typed worker snapshot|no worker result|duplicate entries|did not settle|ended with status "(failed|timed_out|budget_exhausted|interrupted)"/i.test(
             failureReason,
@@ -2939,12 +3001,14 @@ async function runPlanImplementation(
         .map((id) => currentPlan.tasks.find((candidate) => candidate.id === id))
         .filter(
           (candidate): candidate is PlanTask =>
-            !!candidate && candidate.status === "completed",
+            !!candidate &&
+            (candidate.status === "completed" ||
+              (isPlanSynthesisTask(task) && candidate.status === "blocked")),
         )
         .map((candidate) =>
           candidate.researchResult
             ? formatResearchDependencyResult(candidate)
-            : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
+            : `- ${candidate.title} (${candidate.status})${candidate.result ? `: ${candidate.result}` : ""}`,
         )
         .join("\n");
       const readOnlySynthesis = isReadOnlySynthesisTask(currentPlan, task);
@@ -2953,10 +3017,10 @@ async function runPlanImplementation(
           `Automatic repair ${repair} of 2. Continue this same task now. It is not completed yet: ${cause}.`,
           "Do not call create_plan. Do not replace this plan and do not start later tasks.",
           readOnlySynthesis
-            ? "You are the synthesis coordinator. Synthesize only from the completed dependency results below, challenge weak claims, credit each worker, and do not edit files, deploy, or delegate this synthesis to a research worker."
+            ? "You are the synthesis coordinator. Synthesize only from the verified completed dependency results below, disclose blocked dependencies and their blockers, challenge weak claims, credit each worker, and do not edit files, deploy, or delegate this synthesis to a research worker."
             : "Use tools to finish exactly this task and verify the result.",
           ...(dependencyEvidence
-            ? ["Completed dependency results (reuse these, do not repeat or redispatch them):", dependencyEvidence]
+            ? ["Dependency results (reuse verified evidence and disclose blockers, do not repeat or redispatch them):", dependencyEvidence]
             : []),
           `Then mark only task_id ${task.id} completed with update_plan and a concise result. If truly impossible, mark it blocked with the exact reason.`,
         ].join("\n"),
@@ -3052,6 +3116,30 @@ async function runPlanImplementation(
       );
       return;
     }
+  }
+  const blockedTasks = plan.tasks.filter(
+    (candidate) => candidate.status === "blocked",
+  );
+  if (blockedTasks.length) {
+    dispatch(
+      setUserNotice({
+        kind: "plan-failure" as const,
+        title: `Plan partially completed \u00b7 ${plan.tasks.filter((candidate) => candidate.status === "completed").length} of ${plan.tasks.length} tasks completed`,
+        progressDone: plan.tasks.filter(
+          (candidate) => candidate.status === "completed",
+        ).length,
+        progressTotal: plan.tasks.length,
+        message:
+          "Synthesis completed from verified evidence and disclosed the blocker. Blocked tasks were not completed and the plan is not claimed complete.",
+        details: blockedTasks
+          .map(
+            (candidate) =>
+              `${candidate.title}: ${candidate.result ?? "blocked without a recorded result"}`,
+          )
+          .join("\n"),
+      }),
+    );
+    return;
   }
   // Final validation in its own fresh session, same tab.
   if (!owns(lastTaskSessionId)) return;

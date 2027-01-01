@@ -38,6 +38,7 @@ const STATUS_LABEL: Record<WorkerStatus, string> = {
   budget_exhausted: "Budget exhausted",
   blocked: "Blocked",
   interrupted: "Interrupted",
+  partial: "Partial",
 };
 
 function statusColor(status: WorkerStatus): string {
@@ -51,6 +52,8 @@ function statusColor(status: WorkerStatus): string {
     case "timed_out":
     case "budget_exhausted":
       return "text-red-500";
+    case "partial":
+      return "text-yellow-500";
     case "cancelled":
     case "interrupted":
     case "queued":
@@ -274,7 +277,11 @@ function blockedEvidence(worker: WorkerSnapshot): string[] {
 function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
   if (worker.status !== "completed") return worker.status;
   const result = worker.result;
-  if (result?.status === "blocked" || result?.status === "failed") {
+  if (
+    result?.status === "blocked" ||
+    result?.status === "failed" ||
+    result?.status === "partial"
+  ) {
     return result.status;
   }
   const hasEvidence = Boolean(
@@ -299,6 +306,7 @@ function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
   const rank: Record<WorkerStatus, number> = {
     blocked: 6,
     failed: 6,
+    partial: 6,
     timed_out: 5,
     budget_exhausted: 5,
     interrupted: 4,
