@@ -65,7 +65,7 @@ import {
 import { needsPlanApproval } from "../util/clientTools/planCheck";
 import { shouldAutoExecutePlanRequest } from "../util/planAssessment";
 
-const desktopRoles = [
+const hostRoles = [
   "chat",
   "edit",
   "apply",
@@ -73,7 +73,7 @@ const desktopRoles = [
   "embed",
 ] as const;
 
-const selectDesktopModelState = createSelector(
+const selectHostModelState = createSelector(
   [
     (store: RootState) => store.config.config.modelsByRole,
     (store: RootState) => store.config.config.selectedModelByRole,
@@ -90,7 +90,7 @@ const selectDesktopModelState = createSelector(
   ) => ({
     roles: {
       ...Object.fromEntries(
-        desktopRoles.map((role) => [
+        hostRoles.map((role) => [
           role,
           {
             models: (modelsByRole[role] ?? []).map((model) => {
@@ -155,7 +155,7 @@ function ParallelListeners() {
   );
   const hasDoneInitialConfigLoad = useRef(false);
   const selectedProfile = useAppSelector(selectSelectedProfile);
-  const desktopModelState = useAppSelector(selectDesktopModelState);
+  const hostModelState = useAppSelector(selectHostModelState);
   const config = useAppSelector((store) => store.config.config);
   const [settingsSave, setSettingsSave] = useState<
     "saving" | "saved" | "failed"
@@ -586,11 +586,11 @@ function ParallelListeners() {
   useEffect(() => {
     if (isEmbeddedHost()) {
       ideMessenger.post("host/modelState", {
-        ...desktopModelState,
+        ...hostModelState,
         save: settingsSave,
       });
     }
-  }, [desktopModelState, settingsSave]);
+  }, [hostModelState, settingsSave]);
 
   useWebviewListener(
     "host/selectModel",

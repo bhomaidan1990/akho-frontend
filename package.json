@@ -25,7 +25,8 @@
     "design:sync": "node scripts/sync-canonical-registry.mjs",
     "test:benchmark": "vitest run --config benchmark/vitest.unit.config.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" index.html",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" index.html"
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" index.html",
+    "contracts:audit": "node scripts/audit-contracts.mjs"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",
