@@ -82,6 +82,37 @@ interface SshHostStatus {
   displayName?: string;
   label?: string;
   models?: unknown[];
+  modelIdentities?: unknown[];
+}
+
+function meaningfulModelNames(host: SshHostStatus, label: string): string[] {
+  const identities =
+    Array.isArray(host.modelIdentities) && host.modelIdentities.length
+      ? host.modelIdentities
+      : (host.models ?? []);
+  return identities
+    .map((entry) => {
+      const input =
+        entry && typeof entry === "object"
+          ? { ...(entry as Record<string, unknown>) }
+          : { model: String(entry ?? "") };
+      const id = String(
+        (input as Record<string, unknown>).id ??
+          (input as Record<string, unknown>).model ??
+          "",
+      ).trim();
+      if (!id && !(input as Record<string, unknown>).title) return "";
+      return modelDisplayName(
+        {
+          ...(input as object),
+          model: id || undefined,
+          origin: "ssh",
+          originName: label,
+        } as never,
+        { includeOrigin: false },
+      );
+    })
+    .filter(Boolean);
 }
 
 function sshRowsFromHosts(hosts: SshHostStatus[]): SshMachineRow[] {
@@ -106,56 +137,113 @@ function sshRowsFromHosts(hosts: SshHostStatus[]): SshMachineRow[] {
           : host.error
             ? "failed"
             : "disconnected";
+      const label = host.displayName?.trim() || host.label?.trim() || id;
+      const modelNames = connected ? meaningfulModelNames(host, label) : [];
       return {
         id,
-        label: host.displayName?.trim() || host.label?.trim() || id,
+        label,
         state,
         detail:
           host.detail ||
           host.error ||
           (connected
-            ? `Connected, ${host.models?.length ?? 0} models`
+            ? modelNames.length
+              ? `Connected: ${modelNames.join("; ")}`
+              : `Connected, ${host.models?.length ?? 0} models`
             : "Disconnected, 0 models"),
         approvalUrl: host.approvalUrl,
       };
     });
 }
 
+async function fetchWithTimeout(
+  fetchFn: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+  label: string,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetchFn(url, {
+      credentials: "same-origin",
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (e) {
+    if (controller.signal.aborted) {
+      throw new Error(
+        `${label} timed out after ${Math.round(timeoutMs / 1000)}s (${url}), check machine status and retry`,
+      );
+    }
+    throw new Error(
+      `${label} could not reach ${url}: ${e instanceof Error ? e.message : String(e)}`,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function normalizeBackendBase(value?: string): string {
+  const base = (value ?? "").trim().replace(/\/+$/, "");
+  return base === "." || base === "./" ? "" : base;
+}
+
 export function createHttpSshMachineBridge(
   fetchFn: typeof fetch = fetch,
   baseUrl?: string,
 ): SshMachineBridge {
+  let cachedHosts: SshHostStatus[] | undefined;
   const base = async () =>
-    (baseUrl ?? (await loadRuntimeConfig()).backendUrl ?? "").replace(
-      /\/$/,
-      "",
+    normalizeBackendBase(
+      baseUrl ?? (await loadRuntimeConfig()).backendUrl ?? "",
     );
   const hosts = async (): Promise<SshHostStatus[]> => {
-    const res = await fetchFn(`${await base()}/api/ssh/status`);
+    const res = await fetchWithTimeout(
+      fetchFn,
+      `${await base()}/api/ssh/status`,
+      { headers: { accept: "application/json" } },
+      8000,
+      "SSH status",
+    );
     if (!res.ok) throw new Error(`SSH status failed (${res.status})`);
     const body = await res.json().catch(() => ({}));
-    return Array.isArray(body?.hosts) ? body.hosts : [];
+    const list: SshHostStatus[] = Array.isArray(body?.hosts) ? body.hosts : [];
+    cachedHosts = list;
+    return list;
   };
   return {
     async list() {
       return sshRowsFromHosts(await hosts());
     },
     async setConnected(id, connected) {
-      const host = (await hosts()).find((entry) => entry.host === id);
+      const host =
+        cachedHosts?.find((entry) => entry.host === id) ??
+        (await hosts()).find((entry) => entry.host === id);
       if (!host) throw new Error(`unknown SSH device ${id}`);
-      const res = await fetchFn(`${await base()}/api/ssh/connect`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          host: id,
-          disconnect: !connected,
-          user: host.user,
-          sshPort: host.sshPort,
-          provider: host.provider,
-          remotePort: host.remotePort,
-          ...(connected ? { save: true } : {}),
-        }),
-      });
+      const res = await fetchWithTimeout(
+        fetchFn,
+        `${await base()}/api/ssh/connect`,
+        {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            host: id,
+            disconnect: !connected,
+            user: host.user,
+            sshPort: host.sshPort,
+            provider: host.provider,
+            remotePort: host.remotePort,
+            ...(connected ? { save: true } : {}),
+          }),
+        },
+        60000,
+        connected ? "SSH connect" : "SSH disconnect",
+      );
       const body = await res.json().catch(() => ({}));
       if (connected && body?.connected !== true) {
         const approval = body?.approvalUrl
@@ -173,11 +261,158 @@ export function createHttpSshMachineBridge(
   };
 }
 
+function correctedInjectedRow(row: SshMachineRow): SshMachineRow {
+  if (
+    row.state === "failed" &&
+    /disconnected/i.test(row.detail ?? "") &&
+    !approvalUrlFrom(row.detail)
+  ) {
+    return { ...row, state: "disconnected" };
+  }
+  return row;
+}
+
+function raceTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  label: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () =>
+          reject(
+            new Error(
+              `${label} timed out after ${Math.round(timeoutMs / 1000)}s, falling back to backend HTTP`,
+            ),
+          ),
+        timeoutMs,
+      );
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+export function createSshMachineBridge(
+  getInjected: () => SshMachineBridge | undefined,
+  http: SshMachineBridge,
+  injectedTimeoutMs = 3000,
+): SshMachineBridge {
+  let httpRows: SshMachineRow[] | undefined;
+  let httpAt = 0;
+  let listInFlight: Promise<SshMachineRow[]> | undefined;
+  const listOnce = async (): Promise<SshMachineRow[]> => {
+    const injected = getInjected();
+    let injectedRows: SshMachineRow[] | undefined;
+    let injectedError: unknown;
+    if (injected) {
+      try {
+        injectedRows = (
+          await raceTimeout(
+            injected.list(),
+            injectedTimeoutMs,
+            "Injected SSH bridge status",
+          )
+        ).map(correctedInjectedRow);
+      } catch (e) {
+        injectedError = e;
+      }
+    }
+    const stateMismatch =
+      injectedRows?.some((row) => {
+        const known = httpRows?.find((entry) => entry.id === row.id);
+        return known && known.state !== row.state;
+      }) ?? false;
+    let httpError: unknown;
+    if (!httpRows || stateMismatch || Date.now() - httpAt > 30000) {
+      try {
+        httpRows = await http.list();
+        httpAt = Date.now();
+      } catch (e) {
+        httpError = e;
+      }
+    }
+    if (!injectedRows) {
+      if (httpRows && !httpError) return httpRows;
+      const detail = httpError ?? injectedError;
+      throw new Error(
+        `SSH machine status unavailable: ${detail instanceof Error ? detail.message : String(detail ?? "no bridge")}`,
+      );
+    }
+    const merged = new Map<string, SshMachineRow>();
+    for (const row of httpRows ?? []) merged.set(row.id, row);
+    for (const row of injectedRows) {
+      const known = merged.get(row.id);
+      if (!known) {
+        merged.set(row.id, row);
+      } else if (row.state === "connected" && known.state === "connected") {
+        merged.set(row.id, {
+          ...row,
+          detail:
+            known.detail && /replica|ctx/i.test(known.detail)
+              ? known.detail
+              : row.detail,
+        });
+      } else {
+        merged.set(row.id, { ...known, label: row.label || known.label });
+      }
+    }
+    return [...merged.values()];
+  };
+  return {
+    list() {
+      listInFlight ??= listOnce().finally(() => {
+        listInFlight = undefined;
+      });
+      return listInFlight;
+    },
+    async setConnected(id, connected) {
+      const rows = await http.setConnected(id, connected);
+      httpRows = rows;
+      httpAt = Date.now();
+      return rows;
+    },
+  };
+}
+
+let sharedSshBridge: SshMachineBridge | undefined;
+
 function sshMachineBridge(): SshMachineBridge {
-  const injected = (
-    window as unknown as { desktopSshMachines?: SshMachineBridge }
-  ).desktopSshMachines;
-  return injected ?? createHttpSshMachineBridge();
+  sharedSshBridge ??= createSshMachineBridge(
+    () =>
+      (window as unknown as { desktopSshMachines?: SshMachineBridge })
+        .desktopSshMachines,
+    createHttpSshMachineBridge(),
+  );
+  return sharedSshBridge;
+}
+
+export function preserveConnectingRow(
+  rows: SshMachineRow[],
+  busyId?: string,
+): SshMachineRow[] {
+  if (!busyId) return rows;
+  return rows.map((row) =>
+    row.id === busyId && row.state !== "connected"
+      ? { ...row, state: "connecting" as const }
+      : row,
+  );
+}
+
+function machineStatus(machine: SshMachineRow, connecting: boolean): string {
+  if (connecting) return "SSH connecting";
+  if (machine.state === "connected") {
+    const detail = (machine.detail ?? "")
+      .replace(/^Connected[:,]?\s*/i, "")
+      .replace(/^Connected\s*·\s*/i, "")
+      .trim();
+    return detail ? `SSH connected, ${detail}` : "SSH connected";
+  }
+  if (machine.state === "offline" || machine.state === "failed") {
+    return `SSH offline${machine.detail ? `: ${machine.detail}` : ""}`;
+  }
+  return "SSH disconnected, no models";
 }
 
 function SshConnectButton({
@@ -287,13 +522,7 @@ export function SshMachineRows({
         const connected = machine.state === "connected";
         const connecting =
           machine.state === "connecting" || busyId === machine.id;
-        const status = connecting
-          ? "SSH connecting"
-          : connected
-            ? "SSH connected"
-            : machine.state === "offline" || machine.state === "failed"
-              ? `SSH offline${machine.detail ? `: ${machine.detail}` : ""}`
-              : "SSH disconnected, no models";
+        const status = machineStatus(machine, connecting);
         return (
           <DeviceRow
             key={machine.id}
@@ -445,6 +674,8 @@ function ModelSelect() {
   const autoSelectRef = useRef<string | undefined>(undefined);
   const migratedSelectionRef = useRef<string | undefined>(undefined);
   const machinesKeyRef = useRef<string>("");
+  const machineBusyRef = useRef<string | undefined>(undefined);
+  const machineLoadErrorRef = useRef(false);
   const [legacyBlockedNotice, setLegacyBlockedNotice] = useState(false);
   const { selectedProfile } = useAuth();
   const tinyFont = useFontSize(-4);
@@ -475,14 +706,26 @@ function ModelSelect() {
     const refresh = () => {
       sshMachineBridge()
         .list()
-        .then((rows) => {
+        .then((listed) => {
+          if (!alive) return;
+          const rows = preserveConnectingRow(listed, machineBusyRef.current);
           const key = JSON.stringify(rows);
-          if (alive && key !== machinesKeyRef.current) {
+          if (key !== machinesKeyRef.current) {
             machinesKeyRef.current = key;
             setMachines(rows);
           }
+          if (machineLoadErrorRef.current) {
+            machineLoadErrorRef.current = false;
+            setMachineError(undefined);
+          }
         })
-        .catch(() => undefined);
+        .catch((e) => {
+          if (!alive || machineBusyRef.current) return;
+          machineLoadErrorRef.current = true;
+          setMachineError(
+            `Could not load SSH machines: ${e instanceof Error ? e.message : String(e)}`,
+          );
+        });
     };
     refresh();
     const timer = setInterval(refresh, 2000);
@@ -493,9 +736,16 @@ function ModelSelect() {
   }, []);
 
   async function onToggleMachine(machine: SshMachineRow) {
-    if (machineBusyId) return;
+    if (machineBusyId) {
+      setOpen(true);
+      setMachineError(
+        `Already connecting ${machines.find((row) => row.id === machineBusyId)?.label ?? machineBusyId}, wait for it to finish or fail.`,
+      );
+      return;
+    }
     const bridge = sshMachineBridge();
     setOpen(true);
+    machineBusyRef.current = machine.id;
     setMachineBusyId(machine.id);
     if (machine.state !== "connected") {
       setMachines((rows) =>
@@ -511,6 +761,16 @@ function ModelSelect() {
       const rows = await bridge.setConnected(machine.id, !wasConnected);
       machinesKeyRef.current = JSON.stringify(rows);
       setMachines(rows);
+      const row = rows.find((entry) => entry.id === machine.id);
+      if (!wasConnected && row?.state !== "connected") {
+        setMachineError(
+          `Could not connect ${machine.label}: backend status is ${row?.state ?? "missing"}${row?.detail ? `: ${row.detail}` : ""}${row?.approvalUrl ? ` Tailscale approval needed: ${row.approvalUrl}` : ""}`,
+        );
+      } else if (wasConnected && row?.state === "connected") {
+        setMachineError(
+          `Could not disconnect ${machine.label}: backend status is still connected.`,
+        );
+      }
       if (
         wasConnected &&
         selectedModel?.origin === "ssh" &&
@@ -539,26 +799,46 @@ function ModelSelect() {
         `Could not ${machine.state === "connected" ? "disconnect" : "connect"} ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
       );
     } finally {
+      machineBusyRef.current = undefined;
       setMachineBusyId(undefined);
       setOpen(true);
     }
   }
 
   async function onRetryMachine(machine: SshMachineRow) {
-    if (machineBusyId) return;
+    if (machineBusyId) {
+      setOpen(true);
+      setMachineError(
+        `Already connecting ${machines.find((row) => row.id === machineBusyId)?.label ?? machineBusyId}, wait for it to finish or fail.`,
+      );
+      return;
+    }
     const bridge = sshMachineBridge();
     setOpen(true);
+    machineBusyRef.current = machine.id;
     setMachineBusyId(machine.id);
+    setMachines((rows) =>
+      rows.map((row) =>
+        row.id === machine.id ? { ...row, state: "connecting" } : row,
+      ),
+    );
     setMachineError(undefined);
     try {
       const rows = await bridge.setConnected(machine.id, true);
       machinesKeyRef.current = JSON.stringify(rows);
       setMachines(rows);
+      const row = rows.find((entry) => entry.id === machine.id);
+      if (row?.state !== "connected") {
+        setMachineError(
+          `Could not connect ${machine.label}: backend status is ${row?.state ?? "missing"}${row?.detail ? `: ${row.detail}` : ""}${row?.approvalUrl ? ` Tailscale approval needed: ${row.approvalUrl}` : ""}`,
+        );
+      }
     } catch (e) {
       setMachineError(
         `Could not connect ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
       );
     } finally {
+      machineBusyRef.current = undefined;
       setMachineBusyId(undefined);
       setOpen(true);
     }
@@ -982,7 +1262,7 @@ function ModelSelect() {
                       const connected = machine.state === "connected";
                       const models = connected ? sshModels.filter(({ option }) => (option.originName || "SSH") === machine.label) : [];
                       const connecting = machine.state === "connecting" || machineBusyId === machine.id;
-                      const status = connecting ? "SSH connecting" : connected ? "SSH connected" : machine.state === "offline" || machine.state === "failed" ? `SSH offline${machine.detail ? `: ${machine.detail}` : ""}` : "SSH disconnected, no models";
+                      const status = machineStatus(machine, connecting);
                       const approval = connected ? undefined : approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail);
                       return (
                         <li role="presentation" key={machine.id} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
