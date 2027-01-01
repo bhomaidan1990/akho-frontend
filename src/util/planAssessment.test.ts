@@ -8,6 +8,7 @@ import {
   fallbackComplexityAssessment,
   shouldAutoExecutePlanRequest,
   shouldAutoStartPlan,
+  freshPromptReplacesPlan,
   isPlanOnlyRequest,
   autoPlanOutline,
   autoPlanSynthesisExecution,
@@ -232,6 +233,32 @@ describe("plan assessment policy eval", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     await expect(timed).resolves.toBe("plan");
     vi.useRealTimers();
+  });
+});
+
+describe("freshPromptReplacesPlan", () => {
+  const plan = (status: string, tasks: Array<Record<string, unknown>>, extra = {}) =>
+    ({ id: "p1", status, tasks, ...extra }) as any;
+  it("replaces completed and settled blocked plans, never executing or draft review plans", () => {
+    expect(freshPromptReplacesPlan(undefined)).toBe(true);
+    expect(freshPromptReplacesPlan(plan("completed", [{ status: "completed" }]))).toBe(true);
+    expect(freshPromptReplacesPlan(plan("approved", [
+      { status: "blocked", attempts: 4, dispatchId: "old" },
+      { status: "pending" },
+    ]))).toBe(true);
+    expect(freshPromptReplacesPlan(plan("in_progress", [
+      { status: "completed", attempts: 1 },
+      { status: "pending" },
+    ]))).toBe(true);
+    expect(freshPromptReplacesPlan(plan("draft", [{ status: "pending" }]))).toBe(false);
+    expect(freshPromptReplacesPlan(plan("approved", [{ status: "pending" }]))).toBe(false);
+    expect(freshPromptReplacesPlan(plan("in_progress", [
+      { status: "blocked", attempts: 4 },
+      { status: "in_progress" },
+    ]))).toBe(false);
+    expect(freshPromptReplacesPlan(plan("approved", [
+      { status: "blocked", attempts: 4 },
+    ], { currentTaskId: "t1" }))).toBe(false);
   });
 });
 

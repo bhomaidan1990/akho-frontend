@@ -322,6 +322,75 @@ describe("streamResponseThunk", () => {
     expect((write?.[1] as any).contents).not.toContain("contextBudget");
   });
 
+  it("fresh Plan prompt replaces a persisted blocked plan instead of reusing it", async () => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "plan";
+    state.session.workspaceDirectory = "/workspace";
+    state.session.plan = {
+      id: "c82a3fb4-stale",
+      title: "Coordinator fleet plan",
+      objective: "Old objective",
+      summary: "Old summary",
+      originalRequest: "Review old areas separately, consolidate, do not edit.",
+      status: "approved",
+      createdAt: 1,
+      updatedAt: 1,
+      planningSessionId: state.session.id,
+      markdownPath: "/workspace/.continue/plans/c82a3fb4-stale/PLAN.md",
+      tasks: [
+        { id: "old-1", title: "Review frontend with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4, dispatchId: "old-run", result: "invalid typed snapshot" },
+        { id: "old-2", title: "Review backend with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4, dispatchId: "old-run", result: "partial notice" },
+        { id: "old-3", title: "Review docs with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4, dispatchId: "old-run" },
+        { id: "old-4", title: "Cross-review, challenge, and synthesize findings", description: "Old", files: [], status: "pending", execution: "agent", dependencies: ["old-1", "old-2", "old-3"] },
+      ],
+      risks: [],
+      testStrategy: [],
+    } as never;
+    const store = createMockStore(state);
+    store.mockIdeMessenger.responses.writeFile = undefined;
+    const content = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+    mockResolveEditorContent.mockResolvedValue({ selectedContextItems: [], selectedCode: [], content });
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    const session = (store.getState() as RootState).session;
+    expect(stream).not.toHaveBeenCalled();
+    expect(session.plan?.id).not.toBe("c82a3fb4-stale");
+    expect(session.plan?.originalRequest).toBe(content);
+    expect(session.plan?.objective).toBe(content);
+    expect(session.plan?.tasks).toHaveLength(4);
+    expect(session.plan?.tasks.every((task) => task.status === "pending" && !task.attempts && !task.dispatchId && !task.result)).toBe(true);
+    expect(session.plan?.tasks.some((task) => task.id.startsWith("old-"))).toBe(false);
+    expect(session.plan?.markdownPath).not.toContain("c82a3fb4-stale");
+  });
+
+  it("hidden internal task packet never replaces a blocked plan", async () => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "plan";
+    state.session.workspaceDirectory = "/workspace";
+    state.session.plan = {
+      id: "executing-stale",
+      title: "Coordinator fleet plan",
+      objective: "Old objective",
+      summary: "Old summary",
+      status: "approved",
+      createdAt: 1,
+      updatedAt: 1,
+      tasks: [
+        { id: "old-1", title: "Review frontend with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4 },
+        { id: "old-4", title: "Cross-review, challenge, and synthesize findings", description: "Old", files: [], status: "pending", execution: "agent", dependencies: ["old-1"] },
+      ],
+      risks: [],
+      testStrategy: [],
+    } as never;
+    const store = createMockStore(state);
+    const content = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+    mockResolveEditorContent.mockResolvedValue({ selectedContextItems: [], selectedCode: [], content });
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers, hiddenFromDisplay: true }) as any);
+    expect(stream).toHaveBeenCalled();
+    expect((store.getState() as RootState).session.plan?.id).toBe("executing-stale");
+  });
+
   it.each([
     [
       "valid single_step multi-area separately cross-check consolidate creates collective plan first",

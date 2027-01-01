@@ -19,7 +19,10 @@ import { selectActiveTools } from "../../redux/selectors/selectActiveTools";
 import { setPlan } from "../../redux/slices/sessionSlice";
 import { writePlanMarkdown } from "../planMarkdownFile";
 import { originalRequestFromHistory, plainPlanText } from "../planRequest";
-import { deterministicReadOnlyPlanTasks } from "../planAssessment";
+import {
+  deterministicReadOnlyPlanTasks,
+  freshPromptReplacesPlan,
+} from "../planAssessment";
 import type {
   ClientToolExtras,
   ClientToolImpl,
@@ -531,9 +534,13 @@ export const createPlanImpl: ClientToolImpl = async (
       "create_plan cannot replace the executing plan during the current plan task. Finish only the current task with update_plan, using its completed dependency results as evidence. Do not edit files or start deployment work from a read-only synthesis task.",
     );
   }
+  const historyRequest = originalRequestFromHistory(session.history, true);
   const originalRequest =
-    session.plan?.originalRequest ??
-    originalRequestFromHistory(session.history, true);
+    historyRequest &&
+    (freshPromptReplacesPlan(session.plan) ||
+      historyRequest !== session.plan?.originalRequest)
+      ? historyRequest
+      : (session.plan?.originalRequest ?? historyRequest);
   const deterministicTasks = deterministicReadOnlyPlanTasks(originalRequest);
   const planArgs = deterministicTasks
     ? {

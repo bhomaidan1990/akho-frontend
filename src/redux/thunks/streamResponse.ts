@@ -28,6 +28,7 @@ import {
   autoPlanOutline,
   autoPlanSynthesisExecution,
   fallbackComplexityAssessment,
+  freshPromptReplacesPlan,
   hasDoNotEditInstruction,
   isPlanOnlyRequest,
   parseComplexityAssessment,
@@ -178,11 +179,12 @@ export const streamResponseThunk = pinnedThunk(
               : undefined;
           if (
             index === undefined &&
+            !hiddenFromDisplay &&
+            !directToolCall &&
             ((assessState.session.mode === "agent" &&
               preference !== "never") ||
               deterministicPlan) &&
-            (!assessState.session.plan ||
-              assessState.session.plan.status === "completed")
+            freshPromptReplacesPlan(assessState.session.plan)
           ) {
             const turnId = uuidv4();
             let synthesizedPlan = false;

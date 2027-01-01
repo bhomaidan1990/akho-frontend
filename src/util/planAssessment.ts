@@ -203,6 +203,25 @@ export function shouldAutoStartPlan(
   );
 }
 
+export function freshPromptReplacesPlan(
+  plan:
+    | {
+        status: string;
+        currentTaskId?: string;
+        tasks: Array<{ status: string; attempts?: number; dispatchId?: string }>;
+      }
+    | undefined,
+): boolean {
+  if (!plan || plan.status === "completed") return true;
+  if (plan.currentTaskId) return false;
+  if (plan.tasks.some((task) => task.status === "in_progress")) return false;
+  if (plan.tasks.some((task) => task.status === "blocked")) return true;
+  return (
+    plan.status !== "draft" &&
+    plan.tasks.some((task) => task.dispatchId || (task.attempts ?? 0) > 0)
+  );
+}
+
 export function shouldAutoExecutePlanRequest(text: string | undefined): boolean {
   if (!text) return false;
   return /\b(execute|run|implement)\s+(it|the plan|this plan)\b/i.test(text) ||
