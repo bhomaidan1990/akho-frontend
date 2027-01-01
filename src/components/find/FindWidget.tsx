@@ -113,16 +113,16 @@ export const useFindWidget = (
   // Handle keyboard shortcuts for navigation
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey && event.key.toLowerCase() === "f" && !event.shiftKey) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f" && !event.shiftKey) {
         event.preventDefault();
         event.stopPropagation();
         openWidget();
+      } else if (open && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(false);
       } else if (document.activeElement === inputRef.current) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          setOpen(false);
-        } else if (event.key === "Enter") {
+        if (event.key === "Enter") {
           event.preventDefault();
           event.stopPropagation();
           if (event.shiftKey) previousMatch();
@@ -135,7 +135,7 @@ export const useFindWidget = (
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [inputRef, matches, nextMatch]);
+  }, [inputRef, matches, nextMatch, open, openWidget, previousMatch]);
 
   // Handle container resize changes - highlight positions must adjust
   const { clientHeight: headerHeight, isResizing: headerResizing } =
@@ -215,7 +215,8 @@ export const useFindWidget = (
   // Find widget component
   const widget = (
     <div
-      className={`fixed top-0 z-50 transition-all ${open ? "" : "-translate-y-full"} right-0 flex flex-row items-center gap-1.5 rounded-bl-lg border-0 border-b border-l border-solid border-zinc-700 bg-vsc-background pl-[3px] pr-3 sm:gap-2`}
+      aria-hidden={!open}
+      className={`fixed top-0 z-50 transition-all ${open ? "" : "-translate-y-full pointer-events-none invisible"} right-0 flex flex-row items-center gap-1.5 rounded-bl-lg border-0 border-b border-l border-solid border-zinc-700 bg-vsc-background pl-[3px] pr-3 sm:gap-2`}
     >
       <Input id="find-in-conversation" name="find-in-conversation" autoComplete="off"
         disabled={disabled}

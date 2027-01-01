@@ -257,6 +257,8 @@ describe("buildTurnTrace", () => {
       "tools-not-supported",
       "context-over-limit",
     ]);
+    expect(trace.warnings[0].message).toContain("native tools: false");
+    expect(trace.warnings[0].message).toContain("system-message tool fallback");
     expect(trace.errors.join(" ")).toContain("out-of-context");
   });
 

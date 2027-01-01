@@ -479,7 +479,7 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
   ) {
     warnings.push({
       code: "tools-not-supported",
-      message: `${tools.length} tool call${tools.length === 1 ? "" : "s"} in this turn, but model "${model.title}" declares tools: false.`,
+      message: `${tools.length} tool call${tools.length === 1 ? "" : "s"} in this turn, but model "${model.title}" declares native tools: false. Tool calls can still arrive through the system-message tool fallback or a direct dispatch, so this is a routing mismatch to check, not proof no tools ran.`,
     });
   }
   if (
@@ -594,7 +594,7 @@ export function turnTraceToMarkdown(trace: TurnTrace): string {
       `- Origin: ${trace.model.originLabel} (${trace.model.originKind})`,
     );
     lines.push(
-      `- Capabilities: vision ${capabilityText(trace.model.capabilities.vision)}, tools ${capabilityText(trace.model.capabilities.tools)}, thinking ${capabilityText(trace.model.capabilities.thinking)}, context ${trace.model.contextLength?.toLocaleString() ?? "unknown"}`,
+      `- Capabilities: vision ${capabilityText(trace.model.capabilities.vision)}, native tools ${capabilityText(trace.model.capabilities.tools)}, thinking ${capabilityText(trace.model.capabilities.thinking)}, context ${trace.model.contextLength?.toLocaleString() ?? "unknown"}`,
     );
   } else {
     lines.push("- Model: none selected");

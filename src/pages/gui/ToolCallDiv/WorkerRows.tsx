@@ -186,14 +186,30 @@ function workerMachine(worker: WorkerSnapshot): string {
       ? locationMachine
       : undefined) ??
     endpointMachine;
-  const fallback = machine ?? (device ? `Device ${device}` : undefined);
-  if (origin === "ssh") return fallback ? `SSH ${fallback}` : "SSH";
-  if (origin === "local") {
-    return fallback && fallback !== "local" ? `Local ${fallback}` : "Local";
+  const rawFallback = machine ?? (device ? `Device ${device}` : undefined);
+  const originLabel =
+    origin === "ssh"
+      ? "SSH"
+      : origin === "local"
+        ? "Local"
+        : origin === "remote"
+          ? "Remote"
+          : origin === "cloud"
+            ? "Cloud"
+            : undefined;
+  let fallback = rawFallback;
+  while (
+    fallback &&
+    originLabel &&
+    fallback.toLowerCase().startsWith(originLabel.toLowerCase())
+  ) {
+    const rest = fallback.slice(originLabel.length).replace(/^[\s:_-]+/, "");
+    if (rest === fallback) break;
+    fallback = rest || undefined;
+    if (!fallback) break;
   }
-  if (origin === "remote" || origin === "cloud") {
-    const label = origin === "remote" ? "Remote" : "Cloud";
-    return fallback ? `${label} ${fallback}` : label;
+  if (originLabel) {
+    return fallback ? `${originLabel} ${fallback}` : originLabel;
   }
   return fallback ?? "Unknown";
 }
@@ -248,6 +264,87 @@ function blockedEvidence(worker: WorkerSnapshot): string[] {
         .replace(/pool model-host:\S+/g, "machine pool")
         .replace(/model-host:\S+/g, "machine"),
     );
+}
+
+function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
+  if (worker.status !== "completed") return worker.status;
+  const result = worker.result;
+  if (result?.status === "blocked" || result?.status === "failed") {
+    return result.status;
+  }
+  const hasEvidence = Boolean(
+    result?.summary?.trim() ||
+      result?.findings?.length ||
+      result?.filesRead?.length ||
+      worker.diff?.files?.length ||
+      worker.checks?.length,
+  );
+  if (
+    blockedEvidence(worker).length > 0 ||
+    worker.verificationOutcome === "FAIL" ||
+    (result && !hasEvidence)
+  ) {
+    return "blocked";
+  }
+  return "completed";
+}
+
+function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
+  const rank: Record<WorkerStatus, number> = {
+    blocked: 6,
+    failed: 6,
+    timed_out: 5,
+    budget_exhausted: 5,
+    interrupted: 4,
+    cancelled: 4,
+    cancelling: 3,
+    running: 3,
+    queued: 2,
+    completed: 1,
+  };
+  const byKey = new Map<string, WorkerSnapshot>();
+  for (const worker of workers) {
+    const key = `${worker.runId ?? ""}\n${worker.workerId}`;
+    const existing = byKey.get(key);
+    if (
+      !existing ||
+      rank[workerDisplayStatus(worker)] >=
+        rank[workerDisplayStatus(existing)]
+    ) {
+      byKey.set(key, worker);
+    }
+  }
+  return [...byKey.values()];
+}
+
+function formatEndpoint(endpoint: string): string {
+  const text = endpoint.trim();
+  try {
+    const url = new URL(text);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.port ? `${url.hostname}:${url.port}` : url.hostname;
+    }
+  } catch {
+    // Colon scoped endpoint ids are formatted below.
+  }
+  const parts = text.split(":").filter(Boolean);
+  const label = (value: string) =>
+    value === "ssh"
+      ? "SSH"
+      : value === "local"
+        ? "Local"
+        : value === "remote"
+          ? "Remote"
+          : value === "cloud"
+            ? "Cloud"
+            : cleanLabel(value) ?? value;
+  if (parts[0] === "model-host" && parts.length >= 3) {
+    return [label(parts[1]), ...parts.slice(2).map(label)].join(" ");
+  }
+  if (["ssh", "local", "remote", "cloud"].includes(parts[0])) {
+    return parts.map(label).join(" ");
+  }
+  return parts.map(label).join(" ") || text;
 }
 
 function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
@@ -468,7 +565,7 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
     worker.instanceId ??
     worker.result?.provenance?.instanceId;
   const parts = [
-    endpoint ? `endpoint ${endpoint}` : undefined,
+    endpoint ? `endpoint ${formatEndpoint(endpoint)}` : undefined,
     device ? `device ${device}` : undefined,
     modelId ? `model ${workerModel(worker)} (${modelId})` : undefined,
     instance ? `instance ${instance}` : undefined,
@@ -530,7 +627,7 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
           · {autoStartLabel}
         </div>
       )}
-      {worker.status === "blocked" && (
+      {workerDisplayStatus(worker) === "blocked" && (
         <div
           className="mt-0.5 text-[11px] text-yellow-500"
           data-testid={`worker-blocked-${worker.workerId}`}
@@ -568,13 +665,12 @@ function WorkerRow({
   const applyState = localApplyState ?? worker.applyState;
   const [applyError, setApplyError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const status = workerDisplayStatus(worker);
   const showWriteSection =
     worker.mode === "write" &&
-    (worker.diff !== undefined || worker.status === "interrupted");
+    (worker.diff !== undefined || status === "interrupted");
   const active =
-    worker.status === "queued" ||
-    worker.status === "running" ||
-    worker.status === "cancelling";
+    status === "queued" || status === "running" || status === "cancelling";
   // Verification gate, issue #26: Apply is unavailable until
   // provenance-backed checks pass for this exact diff. The backend
   // re-assesses before mutation; this only mirrors that state.
@@ -591,19 +687,19 @@ function WorkerRow({
     <div
       className="rounded-[10px] border border-border px-2.5 py-1.5 shadow-sm"
       data-testid={`worker-row-${worker.workerId}`}
-      data-status={worker.status}
+      data-status={status}
     >
       <div
         data-testid={fleet ? `fleet-card-${worker.workerId}` : undefined}
         aria-label={
           fleet
-            ? `Fleet agent ${workerName(worker)}, ${workerMachine(worker)}, ${workerModel(worker)}, ${STATUS_LABEL[worker.status]}`
+            ? `Fleet agent ${workerName(worker)}, ${workerMachine(worker)}, ${workerModel(worker)}, ${STATUS_LABEL[status]}`
             : undefined
         }
       >
       <div className="flex min-w-0 flex-row items-center gap-2 text-[13px]">
         <span
-          className={`h-2 w-2 shrink-0 rounded-full bg-current ${statusColor(worker.status)}`}
+          className={`h-2 w-2 shrink-0 rounded-full bg-current ${statusColor(status)}`}
           aria-hidden
         />
         <button
@@ -630,9 +726,7 @@ function WorkerRow({
           >
             {workerMachine(worker)}
           </span>{" "}
-          <span className={statusColor(worker.status)}>
-            {STATUS_LABEL[worker.status]}
-          </span>{" "}
+          <span className={statusColor(status)}>{STATUS_LABEL[status]}</span>{" "}
           <span className="text-[11px] text-description">
             {workerModel(worker)} · {formatElapsed(worker.elapsedMs)} ·{" "}
             {worker.tokensUsed} tokens
@@ -642,7 +736,7 @@ function WorkerRow({
           <button
             type="button"
             className="shrink-0 rounded border border-border bg-transparent px-2 py-0.5 text-[12px] text-foreground disabled:opacity-50"
-            disabled={cancelling || worker.status === "cancelling"}
+            disabled={cancelling || status === "cancelling"}
             onClick={async () => {
               setCancelling(true);
               try {
@@ -675,14 +769,12 @@ function WorkerRow({
           {workerResultLine(worker, active)}
         </div>
       )}
-      {(recovered ||
-        worker.status === "interrupted" ||
-        persistence?.degraded) && (
+      {(recovered || status === "interrupted" || persistence?.degraded) && (
         <div
           className="mt-0.5 text-[12px] text-yellow-500"
           data-testid={`worker-recovery-${worker.workerId}`}
         >
-          {recovered || worker.status === "interrupted"
+          {recovered || status === "interrupted"
             ? "Recovered for inspection. Not auto-restarted."
             : "Run persistence is degraded, so this run is session-only."}
         </div>
@@ -1066,7 +1158,7 @@ export function WorkerRows({
   if (!snapshot && recovered && recovered.length > 0) {
     return (
       <div className="flex flex-col gap-2" data-testid="worker-rows-recovered">
-        {recovered.map((worker) => (
+        {dedupeWorkers(recovered).map((worker) => (
           <WorkerRow
             key={worker.workerId}
             recovered
@@ -1119,16 +1211,16 @@ export function WorkerRows({
     );
   }
 
-  const showFleet =
-    snapshot.workers.length > 1 || snapshot.workers.some(hasFleetIdentity);
-  const queuedCount = snapshot.workers.filter(
-    (worker) => worker.status === "queued",
+  const workers = dedupeWorkers(snapshot.workers);
+  const showFleet = workers.length > 1 || workers.some(hasFleetIdentity);
+  const queuedCount = workers.filter(
+    (worker) => workerDisplayStatus(worker) === "queued",
   ).length;
-  const queuedGpuCount = snapshot.workers.filter(isGpuCapacityQueued).length;
-  const blockedCount = snapshot.workers.filter(
-    (worker) => worker.status === "blocked",
+  const queuedGpuCount = workers.filter(isGpuCapacityQueued).length;
+  const blockedCount = workers.filter(
+    (worker) => workerDisplayStatus(worker) === "blocked",
   ).length;
-  const placementCounts = snapshot.workers.reduce<Record<string, number>>(
+  const placementCounts = workers.reduce<Record<string, number>>(
     (counts, worker) => {
       const label = workerMachine(worker);
       counts[label] = (counts[label] ?? 0) + 1;
@@ -1136,7 +1228,7 @@ export function WorkerRows({
     },
     {},
   );
-  const originCounts = snapshot.workers.reduce<Record<string, number>>(
+  const originCounts = workers.reduce<Record<string, number>>(
     (counts, worker) => {
       const origin = workerOrigin(worker);
       const label =
@@ -1264,7 +1356,7 @@ export function WorkerRows({
           ))}
         </div>
       )}
-      {snapshot.workers.map((worker) => (
+      {workers.map((worker) => (
         <WorkerRow
           key={worker.workerId}
           fleet={showFleet}
@@ -1337,7 +1429,7 @@ export function WorkerRows({
             />
           );
         }
-        const blocked = snapshot.workers.find((worker) =>
+        const blocked = workers.find((worker) =>
           validatedTailscaleApprovalUrl(
             worker.tailscaleApproval?.approvalUrl ??
               worker.error ??

@@ -546,7 +546,7 @@ function RunPanel({
                           value={trace.model.capabilities.vision}
                         />
                         <CapabilityChip
-                          label="tools"
+                          label="native tools"
                           value={trace.model.capabilities.tools}
                         />
                         <CapabilityChip

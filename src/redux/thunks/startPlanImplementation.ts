@@ -1211,14 +1211,21 @@ export function formatValidationForImplementation(plan: PlanDocument): string {
  */
 const runningPlans = new Set<string>();
 
-function runningPlanKey(session: {
+function runningPlanKeys(session: {
   id: string;
   workspaceDirectory: string;
   plan?: PlanDocument;
-}): string | undefined {
-  if (!session.plan) return undefined;
-  const scope = session.workspaceDirectory || `session:${session.id}`;
-  return `${scope}\n${session.plan.id}`;
+}): string[] {
+  if (!session.plan) return [];
+  const scope = (session.workspaceDirectory || `session:${session.id}`).replace(
+    /\/+$/,
+    "",
+  );
+  const keys = [`${scope}\n${session.plan.id}`];
+  if (session.plan.markdownPath) {
+    keys.push(`plan-file\n${session.plan.markdownPath.replace(/\/+$/, "")}`);
+  }
+  return keys;
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -2904,8 +2911,8 @@ export const startPlanImplementation = createAsyncThunk<
 >(
   "session/startPlanImplementation",
   async (arg, { dispatch, getState, extra }) => {
-    const key = runningPlanKey(getState().session);
-    if (!key) {
+    const keys = runningPlanKeys(getState().session);
+    if (!keys.length) {
       dispatch(
         setUserNotice({
           level: "error",
@@ -2914,7 +2921,7 @@ export const startPlanImplementation = createAsyncThunk<
       );
       throw new Error("No plan is loaded in this session.");
     }
-    if (runningPlans.has(key)) {
+    if (keys.some((key) => runningPlans.has(key))) {
       if (arg?.silentDuplicate) return;
       dispatch(
         setUserNotice({
@@ -2924,7 +2931,7 @@ export const startPlanImplementation = createAsyncThunk<
       );
       throw new Error("Plan implementation is already running for this plan.");
     }
-    runningPlans.add(key);
+    for (const key of keys) runningPlans.add(key);
     try {
       await runPlanImplementation(dispatch, getState, extra, arg?.explicitRetry === true);
     } catch (error) {
@@ -2937,7 +2944,7 @@ export const startPlanImplementation = createAsyncThunk<
       );
       throw error;
     } finally {
-      runningPlans.delete(key);
+      for (const key of keys) runningPlans.delete(key);
     }
   },
 );
