@@ -224,7 +224,7 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                 }}
                 topOptions={popularProviders}
                 otherOptions={otherProviders}
-                legacyOptions={legacyProviders}
+                legacyOptions={legacyEnabled ? legacyProviders : []}
                 searchPlaceholder="Search providers..."
               />
               <div className="mt-2 rounded-md border border-solid border-border px-2 py-2">

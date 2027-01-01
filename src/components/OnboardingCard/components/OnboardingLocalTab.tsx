@@ -154,9 +154,7 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
             </p>
             <p className="text-sm text-description-muted">
               Preferred local provider. Connect a machine or add a
-              LlamaRack / llama.cpp server in Models. Ollama is legacy and
-              deprecated, and is only used when you explicitly enable it
-              below.
+              LlamaRack / llama.cpp server in Models.
             </p>
             <div className="mt-3 rounded-md border border-solid border-border px-2 py-2">
               <LegacyOllamaToggle />
@@ -174,8 +172,7 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
           {discoveredModels.length === 0 && !legacyEnabled ? (
             <p className="text-sm text-description-muted">
               No LlamaRack / llama.cpp models discovered yet. Connect
-              LlamaRack, skip and configure manually, or enable legacy
-              Ollama above.
+              LlamaRack, or skip and configure manually.
             </p>
           ) : discoveredModels.length === 0 ? (
             <p className="text-sm text-description-muted">
