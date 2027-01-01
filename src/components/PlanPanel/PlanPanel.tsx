@@ -12,7 +12,10 @@ import {
   startPlanImplementation,
 } from "../../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../../util/clientTools/planCheck";
-import { isManagedPlanMarkdownPath } from "../../util/planMarkdownFile";
+import {
+  isManagedPlanMarkdownPath,
+  openPlanMarkdown as openManagedPlanMarkdown,
+} from "../../util/planMarkdownFile";
 import ConfirmationDialog from "../dialogs/ConfirmationDialog";
 
 /**
@@ -116,9 +119,7 @@ export function buildPlanPanelState(
     })),
     markdownPath: plan.markdownPath,
     canDeletePlan:
-      isManagedPlanMarkdownPath(plan.markdownPath, plan.id) &&
-      !isStreaming &&
-      !plan.tasks.some((task) => task.status === "in_progress"),
+      isManagedPlanMarkdownPath(plan.markdownPath, plan.id) && !isStreaming,
     showAction,
     running:
       isStreaming || plan.tasks.some((task) => task.status === "in_progress"),
@@ -173,6 +174,7 @@ export function PlanPanel() {
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
   const ideMessenger = useContext(IdeMessengerContext);
   const [isStarting, setIsStarting] = useState(false);
+  const [openError, setOpenError] = useState<string | undefined>(undefined);
 
   if (!plan) {
     return null;
@@ -230,9 +232,7 @@ export function PlanPanel() {
   };
 
   const canDeletePlan =
-    isManagedPlanMarkdownPath(plan.markdownPath, plan.id) &&
-    !isStreaming &&
-    !plan.tasks.some((task) => task.status === "in_progress");
+    isManagedPlanMarkdownPath(plan.markdownPath, plan.id) && !isStreaming;
   const confirmDeletePlan = () => {
     dispatch(
       setDialogMessage(
@@ -249,9 +249,13 @@ export function PlanPanel() {
     dispatch(setShowDialog(true));
   };
 
-  const openPlanMarkdown = () => {
-    if (plan.markdownPath) {
-      ideMessenger.post("showFile", { filepath: plan.markdownPath });
+  const openPlanMarkdown = async () => {
+    if (!plan.markdownPath) return;
+    setOpenError(undefined);
+    try {
+      await openManagedPlanMarkdown(ideMessenger, plan.markdownPath);
+    } catch (error) {
+      setOpenError(error instanceof Error ? error.message : String(error));
     }
   };
 
@@ -274,7 +278,7 @@ export function PlanPanel() {
             <button
               type="button"
               className="cursor-pointer rounded-md border-none bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-800 [font-family:inherit] hover:bg-indigo-200"
-              onClick={openPlanMarkdown}
+              onClick={() => void openPlanMarkdown()}
             >
               Open PLAN.md
             </button>
@@ -297,6 +301,11 @@ export function PlanPanel() {
           )}
         </span>
       </div>
+      {openError && (
+        <p role="alert" className="m-0 mt-2 text-2xs text-error">
+          {openError}
+        </p>
+      )}
       <div
         className="mt-3 h-1.5 w-full overflow-hidden rounded-[3px] bg-border"
         role="progressbar"

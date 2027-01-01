@@ -3656,10 +3656,7 @@ export function deleteCurrentPlan() {
     const session = getState().session;
     const plan = session.plan;
     if (!plan) return false;
-    if (
-      session.isStreaming ||
-      plan.tasks.some((task) => task.status === "in_progress")
-    ) {
+    if (session.isStreaming) {
       dispatch(
         setUserNotice({
           level: "error",

@@ -3,7 +3,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { updateConfig } from "../../redux/slices/configSlice";
-import { newSession, setPlan } from "../../redux/slices/sessionSlice";
+import { newSession, setActive, setPlan } from "../../redux/slices/sessionSlice";
 import { renderWithProviders } from "../../util/test/render";
 import { buildPlanPanelState, PlanPanel } from "./PlanPanel";
 
@@ -48,7 +48,11 @@ it("renders only the compact strip and opens PLAN.md in the center", async () =>
   const { store, user, ideMessenger } = await renderWithProviders(
     <PlanPanel />,
   );
-  const post = vi.spyOn(ideMessenger, "post");
+  const opened: string[] = [];
+  ideMessenger.responseHandlers["fileExists"] = async () => true;
+  ideMessenger.responseHandlers["openFile"] = async ({ path }) => {
+    opened.push(path);
+  };
   await act(async () => {
     store.dispatch(setPlan(plan()));
   });
@@ -79,9 +83,9 @@ it("renders only the compact strip and opens PLAN.md in the center", async () =>
   }
 
   await user.click(screen.getByRole("button", { name: "Open PLAN.md" }));
-  expect(post).toHaveBeenCalledWith("showFile", {
-    filepath: ".continue/plans/plan-1/PLAN.md",
-  });
+  await waitFor(() =>
+    expect(opened).toEqual([".continue/plans/plan-1/PLAN.md"]),
+  );
 });
 
 it("hides internal context budget fields from the clean plan render", async () => {
@@ -260,6 +264,10 @@ it("continues a changed approved plan only after the strip action", async () => 
 it("builds bottom panel state scoped to the session", () => {
   const state = buildPlanPanelState("session-a", plan(), true);
   expect(state.canDeletePlan).toBe(false);
+  expect(
+    buildPlanPanelState("session-a", plan({ status: "partial" }), false)
+      .canDeletePlan,
+  ).toBe(true);
   expect(state).toMatchObject({
     sessionId: "session-a",
     completed: 1,
@@ -368,12 +376,18 @@ it("deletes a terminal managed plan only after confirmation and clears session p
   expect(store.getState().session.userNotice?.message).toContain("Plan deleted");
 });
 
-it("disables delete while a plan task is running", async () => {
+it("disables delete while streaming, not for a stale in-progress task", async () => {
   const { store } = await renderWithProviders(<PlanPanel />);
   await act(async () => {
     store.dispatch(
-      setPlan(plan({ markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md" })),
+      setPlan(plan({ status: "partial", markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md" })),
     );
+  });
+  expect(
+    screen.getByRole("button", { name: "Delete plan Rename port" }),
+  ).toBeEnabled();
+  await act(async () => {
+    store.dispatch(setActive());
   });
   expect(
     screen.getByRole("button", { name: "Delete plan Rename port" }),

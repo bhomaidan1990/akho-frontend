@@ -4,6 +4,7 @@ import { MockIdeMessenger } from "../context/MockIdeMessenger";
 import {
   deletePlanMarkdown,
   isManagedPlanMarkdownPath,
+  openPlanMarkdown,
   writePlanMarkdown,
 } from "./planMarkdownFile";
 
@@ -35,7 +36,7 @@ describe("managed PLAN.md lifecycle", () => {
     };
     const workspace = "/workspace-gitignore-test";
     await writePlanMarkdown(messenger, plan, workspace);
-    expect(files.get(`${workspace}/.continue/plans/.gitignore`)).toContain("*");
+    expect(files.get(`${workspace}/.continue/plans/.gitignore`)).toBe("*\n");
     expect(files.has(`${workspace}/.continue/plans/plan-1/PLAN.md`)).toBe(true);
     files.set(`${workspace}/.continue/plans/.gitignore`, "!plan-1/\n");
     await writePlanMarkdown(messenger, plan, workspace);
@@ -81,6 +82,29 @@ describe("managed PLAN.md lifecycle", () => {
       "/workspace",
     );
     expect([...files.keys()]).toEqual(["/workspace/docs/PLAN.md"]);
+  });
+
+  it("opens PLAN.md through an acknowledged openFile request and errors truthfully", async () => {
+    const messenger = new MockIdeMessenger();
+    const opened: string[] = [];
+    messenger.responseHandlers["fileExists"] = async () => true;
+    messenger.responseHandlers["openFile"] = async ({ path }) => {
+      opened.push(path);
+    };
+    await openPlanMarkdown(messenger, "/workspace/.continue/plans/plan-1/PLAN.md");
+    expect(opened).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
+    messenger.responseHandlers["fileExists"] = async () => false;
+    await expect(
+      openPlanMarkdown(messenger, "/workspace/.continue/plans/plan-1/PLAN.md"),
+    ).rejects.toThrow(/does not exist/);
+    expect(opened).toHaveLength(1);
+    messenger.responseHandlers["fileExists"] = async () => true;
+    messenger.responseHandlers["openFile"] = async () => {
+      throw new Error("editor refused");
+    };
+    await expect(
+      openPlanMarkdown(messenger, "/workspace/.continue/plans/plan-1/PLAN.md"),
+    ).rejects.toThrow(/editor refused/);
   });
 
   it("deletes only the managed PLAN.md for the same plan id", async () => {

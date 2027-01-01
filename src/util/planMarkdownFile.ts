@@ -46,14 +46,34 @@ async function ensureManagedPlansGitignore(
     if (exists.status === "success" && !exists.content) {
       const written = await ideMessenger.request("writeManagedPlanFile", {
         path: gitignorePath,
-        contents:
-          "# Managed plan artifacts stay out of git by default. Edit or delete this file to track plans.\n*\n",
+        contents: "*\n",
       });
       if (written.status === "error") throw new Error(written.error);
     }
     ensuredPlansGitignores.add(gitignorePath);
   } catch (error) {
     console.warn("Could not ensure managed plans .gitignore", error);
+  }
+}
+
+export async function openPlanMarkdown(
+  ideMessenger: IIdeMessenger,
+  path: string,
+): Promise<void> {
+  try {
+    const exists = await ideMessenger.request("fileExists", {
+      filepath: path,
+    });
+    if (exists.status === "error") throw new Error(exists.error);
+    if (!exists.content) {
+      throw new Error(`PLAN.md does not exist at ${path}.`);
+    }
+    const opened = await ideMessenger.request("openFile", { path });
+    if (opened.status === "error") throw new Error(opened.error);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message.includes("does not exist")) throw error;
+    throw new Error(`Could not open PLAN.md at ${path}: ${message}`);
   }
 }
 
