@@ -13,10 +13,7 @@ describe("Akho syntax colours", () => {
     ["", "#3ecf9a"],
   ])("follows the app background %s", async (background, keyword) => {
     if (background) {
-      document.body.style.setProperty(
-        "--vscode-editor-background",
-        background,
-      );
+      document.body.style.setProperty("--vscode-editor-background", background);
     }
     vi.resetModules();
     const { useSyntaxTheme } = await import("./SyntaxTheme");
