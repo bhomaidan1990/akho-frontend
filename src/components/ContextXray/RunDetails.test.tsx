@@ -166,7 +166,7 @@ describe("RunDetails", () => {
     expect(screen.queryByRole("tabpanel")).toBeNull();
   });
 
-  it("log viewer filters, searches, dedupes adjacent, collapses INFO, clears and pauses", () => {
+  it("log viewer filters, searches, dedupes interleaved repeats, collapses INFO, clears and pauses", () => {
     const history = imageTurn("lfm3-vl");
     const duplicate = {
       toolCallId: "call-dup",
@@ -180,8 +180,9 @@ describe("RunDetails", () => {
       output: [{ content: "same output", name: "read", description: "" }],
     } as any;
     history[1].toolCallStates = [
-      history[1].toolCallStates![0],
       duplicate,
+      history[1].toolCallStates![0],
+      { ...duplicate },
       { ...duplicate },
     ];
     setup(history);
@@ -196,7 +197,8 @@ describe("RunDetails", () => {
     expect(log).not.toHaveTextContent("prompt log:");
     fireEvent.click(screen.getByRole("button", { name: /Show info/ }));
     expect(log).toHaveTextContent("prompt log:");
-    expect(log).toHaveTextContent("x2");
+    expect(log).toHaveTextContent("x3");
+    expect(log.textContent?.split("same output")).toHaveLength(2);
     fireEvent.change(screen.getByLabelText("Search logs"), {
       target: { value: "same output" },
     });

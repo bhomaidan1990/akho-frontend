@@ -219,6 +219,10 @@ describe("UserNotice", () => {
     expect(body.className).toContain("min-h-0");
     const actions = screen.getByTestId("plan-notice-actions");
     expect(actions.className).toContain("shrink-0");
+    expect(actions.className).toContain("relative");
+    expect(actions.className).toContain("z-10");
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain("h-9");
+    expect(screen.getByRole("button", { name: "Open PLAN.md" }).className).toContain("h-9");
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Close notification" }).className).toContain("text-red-500");
     expect(screen.queryByText(/Long blocker detail/)).toBeNull();

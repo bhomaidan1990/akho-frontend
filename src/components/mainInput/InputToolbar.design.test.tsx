@@ -131,7 +131,8 @@ describe("vision support icon", () => {
     expect(hints[0].compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(hints[0].parentElement?.contains(send)).toBe(true);
     expect(hints[0].textContent?.trim()).toBe("");
-    expect(hints[0].getAttribute("title")).toContain("cannot see images");
+    expect(hints[0].getAttribute("title")).toBeNull();
+    expect(hints[0].getAttribute("aria-label")).toContain("cannot see images");
     expect(screen.queryByText(/cannot see images/)).toBeNull();
   });
 });

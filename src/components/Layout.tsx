@@ -27,7 +27,7 @@ const LayoutTopDiv = styled(CustomScrollbarDiv)`
 
 const GridDiv = styled.div`
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   height: 100dvh;
   min-height: 0;
   overflow-x: visible;

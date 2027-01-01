@@ -200,13 +200,22 @@ function LogViewer({ entries }: { entries: string[] }) {
           .includes(needle)),
   );
   const groups: Array<{ record: (typeof filtered)[number]; count: number; last: number }> = [];
+  const groupByKey = new Map<string, (typeof groups)[number]>();
   for (const record of filtered) {
-    const lastGroup = groups.at(-1);
-    if (lastGroup && lastGroup.record.text === record.text) {
-      lastGroup.count++;
-      lastGroup.last = record.index;
+    const key = record.text
+      .replace(/^#\d+\s+/, "")
+      .replace(/^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\]?\s*/, "")
+      .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>")
+      .replace(/\s+/g, " ")
+      .trim();
+    const group = groupByKey.get(key);
+    if (group) {
+      group.count++;
+      group.last = record.index;
     } else {
-      groups.push({ record, count: 1, last: record.index });
+      const next = { record, count: 1, last: record.index };
+      groupByKey.set(key, next);
+      groups.push(next);
     }
   }
   const infoCount = groups.filter((group) => group.record.severity === "info").length;

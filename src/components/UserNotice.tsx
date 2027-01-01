@@ -416,7 +416,7 @@ function SingularUserNotice() {
         </div>
         <div
           data-testid="plan-notice-actions"
-          className="sticky bottom-0 flex shrink-0 flex-row flex-wrap items-center gap-4"
+          className="relative z-10 flex shrink-0 flex-row flex-wrap items-center gap-2"
         >
           {notice.details && (
             <button
@@ -433,7 +433,7 @@ function SingularUserNotice() {
           {planPath && (
             <button
               type="button"
-              className="h-6 cursor-pointer rounded-md border-0 bg-indigo-100 px-2.5 text-xs font-medium text-indigo-800 shadow-none hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-700"
+              className="h-9 cursor-pointer rounded-md border-0 bg-indigo-100 px-3 text-xs font-medium text-indigo-800 shadow-none hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-700"
               onClick={() =>
                 ideMessenger.post("showFile", { filepath: planPath })
               }
@@ -445,7 +445,7 @@ function SingularUserNotice() {
             <button
               type="button"
               disabled={resuming}
-              className="h-6 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-2.5 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-default disabled:opacity-60"
+              className="h-9 min-w-24 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-3 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-default disabled:opacity-60"
               onClick={async () => {
                 if (resuming) return;
                 setResuming(true);
