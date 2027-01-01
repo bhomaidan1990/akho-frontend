@@ -38,6 +38,7 @@ import {
   originalRequestFromHistory,
   plainPlanText,
 } from "../../util/planRequest";
+import { hasDoNotEditInstruction } from "../../util/planAssessment";
 import {
   errorToolCall,
   newSession,
@@ -86,17 +87,131 @@ function previousJudgeSteering(task: PlanTask): string {
   ].join("\n");
 }
 
+
+/**
+ * A synthesis task aggregates completed dependency results. It is
+ * coordinator work, not a research worker task: workers must produce
+ * their own file evidence, so synthesis routed to delegate_research
+ * settles with no tools called and no files read and fails validation.
+ */
+export function isPlanSynthesisTask(task: PlanTask): boolean {
+  if (!(task.dependencies?.length)) return false;
+  return /\b(synthes\w*|cross[-\s]review|consolidat\w*)\b/i.test(
+    task.title + " " + task.description,
+  );
+}
+
+export function isReadOnlySynthesisTask(
+  plan: PlanDocument,
+  task: PlanTask,
+): boolean {
+  return (
+    isPlanSynthesisTask(task) &&
+    (hasDoNotEditInstruction(plan.originalRequest) ||
+      hasDoNotEditInstruction(task.description) ||
+      hasDoNotEditInstruction(task.context))
+  );
+}
+
+/** In-progress synthesis whose dependencies all completed: the engine
+ * that owned it is gone (restart, stopped dispatch), so it is stale and
+ * resumable, never silently redispatched as a duplicate. */
+export function isStaleSynthesisTask(
+  plan: PlanDocument,
+  task: PlanTask,
+): boolean {
+  return (
+    task.status === "in_progress" &&
+    isPlanSynthesisTask(task) &&
+    (task.dependencies ?? []).every(
+      (dependency) =>
+        plan.tasks.find((candidate) => candidate.id === dependency)
+          ?.status === "completed",
+    )
+  );
+}
+
+export const SYNTHESIS_READ_ONLY_CONTEXT =
+  "Synthesis coordinator: synthesize only from the completed dependency results in this packet, challenge weak claims, and credit each worker. Do not edit files and do not delegate this synthesis to a research worker.";
+
+/**
+ * Convert a persisted research synthesis with completed dependencies to
+ * the coordinator agent path. A stale in-progress synthesis becomes
+ * blocked (resumable) unless this run is an explicit Resume, which
+ * reruns only the synthesis and reuses dependency results. Returns the
+ * ids reconciled from stale in-progress so a non-explicit start can stop
+ * instead of dispatching a duplicate.
+ */
+export function reconcilePlanSynthesisTasks(
+  plan: PlanDocument,
+  explicitRetry: boolean,
+): { plan: PlanDocument; staleSynthesisIds: string[] } {
+  const staleSynthesisIds: string[] = [];
+  let changed = false;
+  const tasks = plan.tasks.map((task) => {
+    if (task.status === "completed" || !isPlanSynthesisTask(task)) {
+      return task;
+    }
+    const dependenciesCompleted = (task.dependencies ?? []).every(
+      (dependency) =>
+        plan.tasks.find((candidate) => candidate.id === dependency)
+          ?.status === "completed",
+    );
+    if (!dependenciesCompleted) return task;
+    const stale = task.status === "in_progress";
+    if (stale) staleSynthesisIds.push(task.id);
+    const readOnly = isReadOnlySynthesisTask(plan, task);
+    const context =
+      readOnly && !task.context?.includes(SYNTHESIS_READ_ONLY_CONTEXT)
+        ? [task.context, SYNTHESIS_READ_ONLY_CONTEXT]
+            .filter(Boolean)
+            .join("\n")
+        : task.context;
+    if (
+      task.execution === "agent" &&
+      !stale &&
+      context === task.context
+    ) {
+      return task;
+    }
+    changed = true;
+    return {
+      ...task,
+      execution: "agent" as const,
+      status: stale
+        ? explicitRetry
+          ? ("pending" as const)
+          : ("blocked" as const)
+        : task.status,
+      ...(stale && !explicitRetry
+        ? {
+            result:
+              "Synthesis was left in progress by a stopped engine. Completed dependency results are kept; use Resume to rerun only the synthesis.",
+          }
+        : {}),
+      ...(context ? { context } : {}),
+    };
+  });
+  return {
+    plan: changed ? { ...plan, tasks } : plan,
+    staleSynthesisIds,
+  };
+}
+
 function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
   const dependencyIds = new Set(task.dependencies ?? []);
   const dependencies = plan.tasks.filter(
     (candidate) =>
       dependencyIds.has(candidate.id) && candidate.status === "completed",
   );
+  const readOnlySynthesis = isReadOnlySynthesisTask(plan, task);
   return {
     dependencies,
     previousAttempt: previousJudgeSteering(task),
     originalRequest: plan.originalRequest?.trim()
-      ? `Original user request (verbatim, historical context; product constraints in it still apply, but planning-only instructions such as calling create_plan or not editing files were for Plan mode and do not apply now):\n${plan.originalRequest.trim()}`
+      ? readOnlySynthesis
+        ? `Original user request (verbatim; its do-not-edit constraint still applies to this synthesis):\n${plan.originalRequest.trim()}`
+        : `Original user request (verbatim, historical context; product constraints in it still apply, but planning-only instructions such as calling create_plan or not editing files were for Plan mode and do not apply now):\n${plan.originalRequest.trim()}`
       : "",
     objective: [
       `Plan objective: ${plan.objective}`,
@@ -110,10 +225,11 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
       : "",
     dependencyResults: dependencies.length
       ? [
-          "Dependency results (do not repeat):",
-          ...dependencies.map(
-            (candidate) =>
-              `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
+          "Dependency results (reuse these, do not repeat or redispatch them):",
+          ...dependencies.map((candidate) =>
+            candidate.researchResult
+              ? formatResearchDependencyResult(candidate)
+              : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
           ),
         ].join("\n")
       : "",
@@ -138,7 +254,9 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
           ]
         : []),
       "",
-      "You are in Act mode. Do not call create_plan. Use the available file and terminal tools to execute only this task, do not start later tasks. Inspect current files before editing. You may delegate this task to a subagent if that tool is available, but validate its result yourself before completing the task.",
+      readOnlySynthesis
+        ? "You are the synthesis coordinator in Act mode. Do not call create_plan. Synthesize the completed dependency results above into the final report, challenge weak claims, and credit each worker. Do not edit files and do not delegate this synthesis to a research worker. Read a file only to recheck a specific cited claim."
+        : "You are in Act mode. Do not call create_plan. Use the available file and terminal tools to execute only this task, do not start later tasks. Inspect current files before editing. You may delegate this task to a subagent if that tool is available, but validate its result yourself before completing the task.",
       `When done, mark only it completed with update_plan (task_id: ${task.id}) and include a concise result: changes, interfaces, tests, risks. Then stop. If you cannot finish, mark it blocked with a result explaining why.`,
     ].join("\n"),
     header: `Fresh context for plan task ${index + 1} of ${plan.tasks.length} only. Previous planning and task transcripts are intentionally not included, so this task has the full context budget. Carry forward artifacts and decisions, never conversation history.`,
@@ -1369,6 +1487,16 @@ async function runPlanImplementation(
     approvedAt: now,
     updatedAt: now,
   };
+  // Persisted research synthesis converts to coordinator agent here, on
+  // start and on Resume alike, before anything is dispatched. Stale
+  // in-progress synthesis reconciles to blocked/resumable; only an
+  // explicit Resume reruns it, reusing completed dependency results.
+  const reconciledSynthesis = reconcilePlanSynthesisTasks(
+    plan,
+    explicitRetry,
+  );
+  plan = reconciledSynthesis.plan;
+  const staleSynthesisIds = new Set(reconciledSynthesis.staleSynthesisIds);
   const markdownPath = await writePlanMarkdown(
     extra.ideMessenger,
     plan,
@@ -1454,7 +1582,24 @@ async function runPlanImplementation(
       const snapshot = await snapshotPlanWorkspace(extra.ideMessenger, [task], baseline.snapshot).catch(() => undefined);
       diff = snapshot?.diff?.slice(0, 8000) ?? "";
     }
-    return [diff ? `Diff since plan baseline:\n${diff}` : "Diff: unavailable or empty.", historyEvidence ? `Tool evidence:\n${historyEvidence}` : "Tool evidence: none in this session.", task.researchResult ? `Worker result: ${JSON.stringify(task.researchResult).slice(0, 6000)}` : ""].filter(Boolean).join("\n\n");
+    const dependencyEvidence = (task.dependencies ?? [])
+      .map((dependency) =>
+        (getState().session.plan ?? plan).tasks.find(
+          (candidate) => candidate.id === dependency,
+        ),
+      )
+      .filter(
+        (candidate): candidate is PlanTask =>
+          !!candidate && candidate.status === "completed",
+      )
+      .map((candidate) =>
+        candidate.researchResult
+          ? formatResearchDependencyResult(candidate)
+          : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
+      )
+      .join("\n")
+      .slice(0, 8000);
+    return [diff ? `Diff since plan baseline:\n${diff}` : "Diff: unavailable or empty.", historyEvidence ? `Tool evidence:\n${historyEvidence}` : "Tool evidence: none in this session.", dependencyEvidence ? `Completed dependency results reused by this task:\n${dependencyEvidence}` : "", task.researchResult ? `Worker result: ${JSON.stringify(task.researchResult).slice(0, 6000)}` : ""].filter(Boolean).join("\n\n");
   };
   const withJudge = (task: PlanTask, verdict: PlanJudgeVerdict | undefined, attempts: number): PlanTask => ({
     ...task,
@@ -1583,6 +1728,19 @@ async function runPlanImplementation(
       }
     }
     if (task.status === "completed") continue;
+    if (staleSynthesisIds.has(task.id) && !explicitRetry) {
+      dispatch(
+        setUserNotice({
+          kind: "plan-failure",
+          title: `Plan paused at task ${index + 1} of ${plan.tasks.length}`,
+          progressDone: plan.tasks.filter((entry) => entry.status === "completed").length,
+          progressTotal: plan.tasks.length,
+          message: `Synthesis task "${task.title}" was left in progress by a stopped engine and is now blocked and resumable. It was not silently redispatched. Use Resume to rerun only the synthesis; completed dependency results are reused.`,
+          details: task.result,
+        }),
+      );
+      return;
+    }
     if (
       task.execution !== "write" &&
       planTaskResumeAction(task, explicitRetry) === "needs-explicit-retry"

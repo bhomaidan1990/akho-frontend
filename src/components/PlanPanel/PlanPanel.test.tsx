@@ -301,6 +301,22 @@ it("builds bottom panel state scoped to the session", () => {
       false,
     ),
   ).toMatchObject({ showAction: true, actionLabel: "Resume" });
+  // Stale in-progress synthesis with completed dependencies is resumable
+  // when not streaming, and not resumable while streaming.
+  const staleSynthesis = plan({
+    status: "in_progress",
+    tasks: [
+      { id: "task-1", title: "Review frontend", description: "Review", files: [], status: "completed", execution: "research" },
+      { id: "task-2", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings", files: [], status: "in_progress", execution: "research", attempts: 2, dispatchId: "plan-plan-1-task-2-2", dependencies: ["task-1"] },
+    ],
+  });
+  expect(buildPlanPanelState("planning", staleSynthesis, false)).toMatchObject({
+    showAction: true,
+    actionLabel: "Resume",
+  });
+  expect(buildPlanPanelState("planning", staleSynthesis, true)).toMatchObject({
+    showAction: false,
+  });
   expect(buildPlanPanelState("session-b", undefined, false)).toMatchObject({
     sessionId: "session-b",
     completed: 0,

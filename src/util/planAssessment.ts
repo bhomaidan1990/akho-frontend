@@ -429,17 +429,22 @@ export function isPlanOnlyRequest(text: string | undefined): boolean {
   );
 }
 
+export function hasDoNotEditInstruction(text: string | undefined): boolean {
+  if (!text) return false;
+  return /\b(do not|don.t|never|no)\s+(edit|modify|change|write)\b/i.test(text) || /\bread[- ]only\b/i.test(text);
+}
+
+/**
+ * Synthesis is coordinator work over completed dependency results, not a
+ * research worker task: a worker must produce its own file evidence, so a
+ * synthesis routed there fails validation with no tools or files read.
+ * The coordinator always runs as agent; a do-not-edit request is carried
+ * as a read-only instruction in its task packet instead.
+ */
 export function autoPlanSynthesisExecution(
-  promptText: string,
-): "agent" | "research" {
-  if (/\b(do not|don.t|never|no)\s+(edit|modify|change|write)\b/i.test(promptText) || /\bread[- ]only\b/i.test(promptText)) {
-    return "research";
-  }
-  const writeIntent =
-    /\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate|build)\b/i.test(
-      promptText,
-    );
-  return writeIntent ? "agent" : "research";
+  _promptText: string,
+): "agent" {
+  return "agent";
 }
 
 export function assessmentPrompt(promptText: string): string {

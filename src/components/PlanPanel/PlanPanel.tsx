@@ -6,6 +6,7 @@ import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { setPlan, setUserNotice } from "../../redux/slices/sessionSlice";
 import {
   approveChangedPlan,
+  isStaleSynthesisTask,
   startPlanImplementation,
 } from "../../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../../util/clientTools/planCheck";
@@ -81,9 +82,12 @@ export function buildPlanPanelState(
     plan.status === "approved"
       ? plan.tasks.some((task) => task.status !== "completed")
       : plan.status === "in_progress" &&
-        !plan.tasks.some((task) => task.status === "in_progress") &&
-        plan.tasks.some(
-          (task) => task.status === "blocked" || task.status === "pending",
+        !isStreaming &&
+        plan.tasks.some((task) => task.status !== "completed") &&
+        plan.tasks.every(
+          (task) =>
+            task.status !== "in_progress" ||
+            isStaleSynthesisTask(plan, task),
         );
   const showAction =
     (waitsForApproval || plan.status === "draft" || resumable) &&
@@ -181,11 +185,16 @@ export function PlanPanel() {
     plan.status === "approved"
       ? plan.tasks.some((task) => task.status !== "completed")
       : plan.status === "in_progress" &&
-        !plan.tasks.some((task) => task.status === "in_progress") &&
-        plan.tasks.some(
-          (task) => task.status === "blocked" || task.status === "pending",
+        !isStreaming &&
+        plan.tasks.some((task) => task.status !== "completed") &&
+        plan.tasks.every(
+          (task) =>
+            task.status !== "in_progress" ||
+            isStaleSynthesisTask(plan, task),
         );
-  const showAction = waitsForApproval || plan.status === "draft" || resumable;
+  const showAction =
+    !isStreaming &&
+    (waitsForApproval || plan.status === "draft" || resumable);
   const actionLabel = waitsForApproval
     ? "Continue"
     : plan.status === "in_progress" ||
@@ -233,7 +242,7 @@ export function PlanPanel() {
         {plan.markdownPath && (
           <button
             type="button"
-            className="cursor-pointer border-none bg-transparent p-0 text-xs text-accent [font-family:inherit] hover:underline"
+            className="cursor-pointer rounded-md border-none bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-800 [font-family:inherit] hover:bg-indigo-200"
             onClick={openPlanMarkdown}
           >
             Open PLAN.md
@@ -310,7 +319,7 @@ export function PlanPanel() {
       {showAction && (
         <button
           type="button"
-          className="mt-3 h-9 w-full cursor-pointer rounded-lg border-none bg-primary px-3 text-xs font-semibold text-white hover:enabled:bg-primary-hover disabled:bg-disabled"
+          className="mt-3 h-9 w-full cursor-pointer rounded-lg border-none bg-indigo-700 px-3 text-xs font-semibold text-white hover:enabled:bg-indigo-800 disabled:bg-disabled"
           onClick={() =>
             void run(() =>
               waitsForApproval

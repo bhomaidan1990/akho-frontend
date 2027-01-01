@@ -314,7 +314,9 @@ describe("streamResponseThunk", () => {
       "Review docs with file evidence",
       "Cross-review, challenge, and synthesize findings",
     ]);
-    expect(session.plan?.tasks.every((task) => task.execution === "research")).toBe(true);
+    expect(session.plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(session.plan?.tasks.at(-1)?.execution).toBe("agent");
+    expect(session.plan?.tasks.at(-1)?.description).toContain("Do not edit files");
     const write = request.mock.calls.find(([name]) => name === "writeFile");
     expect((write?.[1] as any).contents).toContain("Review frontend with file evidence");
     expect((write?.[1] as any).contents).not.toContain("contextBudget");

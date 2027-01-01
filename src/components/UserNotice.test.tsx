@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
 import sessionReducer, {
   pushUserNotice,
+  setPlan,
   setUserNotice,
 } from "../redux/slices/sessionSlice";
 import { IdeMessengerContext } from "../context/IdeMessenger";
@@ -175,6 +176,52 @@ describe("UserNotice", () => {
     fireEvent.click(screen.getByLabelText("Close notification"));
     expect(screen.queryByTestId("plan-notice-card")).toBeNull();
     vi.useRealTimers();
+  });
+
+  it("plan failure Resume and Open PLAN.md use paired AA colors", () => {
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    store.dispatch(
+      setPlan({
+        id: "plan-1",
+        title: "Review",
+        objective: "Review",
+        summary: "Review",
+        tasks: [],
+        risks: [],
+        testStrategy: [],
+        status: "in_progress",
+        createdAt: 1,
+        updatedAt: 1,
+        markdownPath: "PLAN.md",
+      } as any),
+    );
+    store.dispatch(
+      setUserNotice({
+        kind: "plan-failure",
+        title: "Plan stopped at task 4 of 4",
+        progressDone: 3,
+        progressTotal: 4,
+        message: "Synthesis blocked.",
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <UserNotice />
+      </Provider>,
+    );
+    // Solid paired colors, not indigo text on the dark card (axe 4.46:1).
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain(
+      "bg-indigo-700",
+    );
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain(
+      "text-white",
+    );
+    expect(
+      screen.getByRole("button", { name: "Open PLAN.md" }).className,
+    ).toContain("bg-indigo-100");
+    expect(
+      screen.getByRole("button", { name: "Open PLAN.md" }).className,
+    ).toContain("text-indigo-800");
   });
 });
 

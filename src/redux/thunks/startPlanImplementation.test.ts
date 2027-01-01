@@ -48,6 +48,8 @@ import {
   planJudgePrompt,
   planTaskResumeAction,
   readyResearchBatch,
+  reconcilePlanSynthesisTasks,
+  isStaleSynthesisTask,
   startPlanImplementation,
 } from "./startPlanImplementation";
 
@@ -2835,5 +2837,134 @@ describe("plan handover integration", () => {
     expect(taskCalls[1].contextWindowId).toBe(tasks[1].contextBudget?.contextWindowId);
     expect(JSON.stringify(taskCalls[1].messages)).not.toContain("PLANNING NOTES");
     expect(JSON.stringify(taskCalls[1].messages)).toContain("Fresh context for plan task 2");
+  });
+});
+
+describe("plan synthesis coordinator", () => {
+  const synthesisPlan = (): PlanDocument => ({
+    ...plan,
+    status: "in_progress",
+    originalRequest:
+      "Review frontend, backend, and tests separately, cross-check, and consolidate. Do not edit.",
+    tasks: [
+      {
+        id: "task-1",
+        title: "Review frontend",
+        description: "Review frontend with file evidence. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        result: "Frontend finding.",
+        researchResult: {
+          schemaVersion: 1,
+          status: "completed",
+          summary: "Frontend verified outcome.",
+          findings: [
+            {
+              claim: "Frontend claim.",
+              evidence: [
+                {
+                  path: "src/frontend.ts",
+                  line: 7,
+                  observation: "Frontend evidence was read.",
+                  verified: true,
+                },
+              ],
+            },
+          ],
+          filesRead: ["src/frontend.ts"],
+          blockers: [],
+        },
+      },
+      {
+        id: "task-2",
+        title: "Review backend",
+        description: "Review backend with file evidence. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        result: "Backend finding.",
+      },
+      {
+        id: "task-3",
+        title: "Review tests",
+        description: "Review tests with file evidence. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        result: "Tests finding.",
+      },
+      {
+        id: "task-4",
+        title: "Cross-review, challenge, and synthesize findings",
+        description:
+          "Cross-review all worker findings and synthesize a prioritized final report. Do not invent evidence.",
+        files: [],
+        status: "in_progress",
+        execution: "research",
+        attempts: 2,
+        dispatchId: "plan-plan-1-task-4-2",
+        dependencies: ["task-1", "task-2", "task-3"],
+        result: "Engine stopped",
+      },
+    ],
+  });
+
+  it("reconciles stale research synthesis to blocked agent without explicit retry", () => {
+    const stale = synthesisPlan();
+    expect(isStaleSynthesisTask(stale, stale.tasks[3])).toBe(true);
+    const { plan: reconciled, staleSynthesisIds } =
+      reconcilePlanSynthesisTasks(stale, false);
+    expect(staleSynthesisIds).toEqual(["task-4"]);
+    expect(reconciled.tasks[3]).toMatchObject({
+      execution: "agent",
+      status: "blocked",
+      attempts: 2,
+    });
+    expect(reconciled.tasks[3].context).toContain("Do not edit files");
+    expect(reconciled.tasks.slice(0, 3).map((task) => task.attempts)).toEqual([1, 1, 1]);
+    const explicit = reconcilePlanSynthesisTasks(stale, true).plan;
+    expect(explicit.tasks[3]).toMatchObject({
+      execution: "agent",
+      status: "pending",
+    });
+  });
+
+  it("non-explicit start does not dispatch stale synthesis", async () => {
+    const { messenger, session, store } = setup();
+    store.dispatch(setPlan(synthesisPlan()));
+    const stream = vi.spyOn(messenger, "llmStreamChat");
+    await store.dispatch(startPlanImplementation()).unwrap();
+    expect(stream).not.toHaveBeenCalled();
+    expect(session().plan?.tasks[3]).toMatchObject({
+      execution: "agent",
+      status: "blocked",
+      attempts: 2,
+    });
+    expect(session().userNotice?.message).toContain("not silently redispatched");
+  });
+
+  it("Resume reruns only synthesis as read-only agent reusing dependency results", async () => {
+    const { request, session, start, store } = setup();
+    store.dispatch(setPlan(synthesisPlan()));
+    await start();
+    const packets = [JSON.stringify(request.mock.calls)];
+    const tasks = session().plan!.tasks;
+    expect(session().plan?.status).toBe("completed");
+    expect(tasks.slice(0, 3).map((task) => task.attempts)).toEqual([1, 1, 1]);
+    expect(tasks[3]).toMatchObject({
+      execution: "agent",
+      status: "completed",
+      attempts: 3,
+    });
+    const joined = packets.join("\n");
+    expect(joined).toContain("Frontend claim.");
+    expect(joined).toContain("src/frontend.ts:7");
+    expect(joined).toContain("Backend finding.");
+    expect(joined).toContain("Do not edit files and do not delegate this synthesis");
+    expect(joined).not.toContain("Dispatching 1 approved read-only research task");
   });
 });

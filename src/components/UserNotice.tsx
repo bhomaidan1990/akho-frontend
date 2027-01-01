@@ -407,7 +407,7 @@ function SingularUserNotice() {
           {planPath && (
             <button
               type="button"
-              className="cursor-pointer border-0 bg-transparent p-0 text-xs font-medium text-indigo-500 shadow-none hover:underline focus:outline-none focus:ring-1 focus:ring-indigo-400"
+              className="h-6 cursor-pointer rounded-md border-0 bg-indigo-100 px-2.5 text-xs font-medium text-indigo-800 shadow-none hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-700"
               onClick={() =>
                 ideMessenger.post("showFile", { filepath: planPath })
               }
@@ -418,7 +418,7 @@ function SingularUserNotice() {
           {!success && (
             <button
               type="button"
-              className="h-6 cursor-pointer rounded-md border border-solid border-indigo-500/40 bg-indigo-500/15 px-2.5 text-xs font-medium text-indigo-600 shadow-none hover:bg-indigo-500/25 focus:outline-none focus:ring-1 focus:ring-indigo-400 dark:text-indigo-300"
+              className="h-6 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-2.5 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
               onClick={() => {
                 dispatch(setUserNotice(undefined));
                 void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true }));

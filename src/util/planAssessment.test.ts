@@ -11,6 +11,7 @@ import {
   isPlanOnlyRequest,
   autoPlanOutline,
   autoPlanSynthesisExecution,
+  hasDoNotEditInstruction,
   applyDeterministicComplexityOverride,
 } from "./planAssessment";
 
@@ -210,9 +211,11 @@ describe("plan assessment policy eval", () => {
     expect(isPlanOnlyRequest("Fix it and verify")).toBe(false);
     expect(autoPlanOutline(base, "Fix this typo")).toHaveLength(2);
   });
-  it("keeps do-not-edit synthesis read-only", () => {
-    expect(autoPlanSynthesisExecution("Review frontend and backend, do not edit")).toBe("research");
+  it("synthesis coordinator always runs as agent, do-not-edit stays an instruction", () => {
+    expect(autoPlanSynthesisExecution("Review frontend and backend, do not edit")).toBe("agent");
     expect(autoPlanSynthesisExecution("Fix the frontend and backend")).toBe("agent");
+    expect(hasDoNotEditInstruction("Review, do not edit")).toBe(true);
+    expect(hasDoNotEditInstruction("Fix the frontend")).toBe(false);
   });
   it("detects explicit execute-after-plan requests", () => {
     expect(shouldAutoExecutePlanRequest("Create a plan first and execute it.")).toBe(true);
