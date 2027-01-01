@@ -12,7 +12,6 @@ import {
   validatedTailscaleApprovalUrl,
 } from "../../../components/TailscaleApprovalModal";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
-import { MIN_WORKER_CONTEXT_TOKENS } from "@akho/contracts/subagents/decompositionPlan";
 import { ReactReduxContext } from "react-redux";
 import { selectSelectedChatModel } from "../../../redux/slices/configSlice";
 
@@ -209,6 +208,48 @@ function ctxNumber(value: number | null | undefined): number | undefined {
     : undefined;
 }
 
+function queueReasonText(worker: WorkerSnapshot): string | undefined {
+  return (
+    worker.waitingReason ??
+    worker.fleet?.blocker ??
+    worker.fleet?.context?.queueReason ??
+    undefined
+  );
+}
+
+function isGpuCapacityQueued(worker: WorkerSnapshot): boolean {
+  if (worker.status !== "queued") return false;
+  const state =
+    worker.fleet?.queueState ??
+    worker.queueState ??
+    worker.scheduling?.queueState;
+  if (state === "waiting-gpu-capacity" || worker.fleet?.context?.queued) {
+    return true;
+  }
+  const reason = queueReasonText(worker) ?? "";
+  return (
+    !/dependency|depends/i.test(reason) &&
+    /capacity|gpu|vram|kv cache|full|excess|slot/i.test(reason)
+  );
+}
+
+function blockedEvidence(worker: WorkerSnapshot): string[] {
+  const values = [
+    worker.fleet?.blocker,
+    ...(worker.result?.blockers ?? []),
+    worker.error,
+    worker.waitingReason,
+    worker.decisionReason,
+    worker.fleet?.context?.fallbackReason ?? undefined,
+  ];
+  return [...new Set(values.filter((v): v is string => Boolean(v?.trim())))]
+    .map((v) =>
+      v
+        .replace(/pool model-host:\S+/g, "machine pool")
+        .replace(/model-host:\S+/g, "machine"),
+    );
+}
+
 function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
   const context = worker.fleet?.context;
   if (!context) {
@@ -218,7 +259,7 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
         data-testid={`worker-ctx-${worker.workerId}`}
       >
         ctx unknown: backend did not report worker.fleet.context for this
-        worker; main session ctx not reused
+        worker; source not reported by backend; main session ctx not reused
       </div>
     );
   }
@@ -239,20 +280,27 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
   const vramTotal = ctxNumber(context.vramTotalBytes);
   const kvBytes = ctxNumber(context.kvCacheBytes);
   const kvTokens = ctxNumber(context.kvCacheTokens);
-  const required = Math.max(
-    MIN_WORKER_CONTEXT_TOKENS,
-    ctxNumber(context.requiredContextTokens) ?? 0,
-    ctxNumber(worker.fleet?.requiredContextTokens) ?? 0,
-    budget ?? 0,
-  );
+  const reportedRequired = [
+    ctxNumber(context.requiredContextTokens),
+    ctxNumber(worker.fleet?.requiredContextTokens),
+    ctxNumber(context.requestedTokens),
+    ctxNumber(context.requirement?.requiredTokens),
+  ].filter((v): v is number => v !== undefined);
+  const required = reportedRequired.length
+    ? Math.max(...reportedRequired)
+    : undefined;
   const evidence = [
-    `required ctx ${fmtTokens(required)} (min ${fmtTokens(MIN_WORKER_CONTEXT_TOKENS)})`,
+    required !== undefined
+      ? `required ctx ${fmtTokens(required)}`
+      : "required ctx not reported by backend",
     budget !== undefined ? `configured ctx ${fmtTokens(budget)}` : undefined,
     modelContext !== undefined
       ? `model ctx ${fmtTokens(modelContext)}`
       : undefined,
     effective !== undefined ? `effective ${fmtTokens(effective)}` : undefined,
-    context.source ? `source ${context.source}` : undefined,
+    context.source
+      ? `source ${context.source}`
+      : "source not reported by backend",
     context.isolation ? `isolation ${context.isolation}` : undefined,
     vramUsed !== undefined
       ? `VRAM ${fmtBytes(vramUsed)}${vramTotal !== undefined ? ` / ${fmtBytes(vramTotal)}` : ""}`
@@ -271,9 +319,10 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
             context.evidence.measuredSlots != null
               ? `measured slots ${context.evidence.measuredSlots}`
               : undefined,
-            context.evidence.activeSlots != null &&
-            context.evidence.parallelSlots != null
-              ? `active ${context.evidence.activeSlots}/${context.evidence.parallelSlots} slots`
+            context.evidence.activeSlots != null
+              ? context.evidence.parallelSlots != null
+                ? `active ${context.evidence.activeSlots}/${context.evidence.parallelSlots} slots`
+                : `active ${context.evidence.activeSlots} slots`
               : undefined,
             context.evidence.modelWeightsMiB != null
               ? `weights ${fmtTokens(context.evidence.modelWeightsMiB)} MiB`
@@ -295,7 +344,8 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
   ].filter(Boolean);
   const limited =
     allocated !== undefined &&
-    (allocated < required || Boolean(context.fallbackReason));
+    ((required !== undefined && allocated < required) ||
+      Boolean(context.fallbackReason));
   const percent =
     allocated && used !== undefined
       ? Math.min(100, Math.max(0, (used / allocated) * 100))
@@ -345,7 +395,9 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
           </span>
         ) : null}
       </div>
-      {allocated !== undefined && allocated < required ? (
+      {allocated !== undefined &&
+      required !== undefined &&
+      allocated < required ? (
         <div className="text-yellow-500">
           Below required ctx {fmtTokens(required)}: allocated{" "}
           {fmtTokens(allocated)}; capacity limited, not full ctx success;
@@ -425,25 +477,15 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
       : undefined,
   ].filter(Boolean);
   const queuedReason =
-    worker.waitingReason ??
-    worker.fleet?.blocker ??
-    worker.fleet?.context?.queueReason ??
-    (worker.scheduling
-      ? `excess worker waiting for capacity, limit ${worker.scheduling.resourceLimit}, capacity ${worker.scheduling.capacityStatus}`
-      : "excess reason not reported by backend");
+    queueReasonText(worker) ?? "queue reason not reported by backend";
   const reportedRequiredCtx =
     ctxNumber(worker.fleet?.context?.requiredContextTokens) ??
     ctxNumber(worker.fleet?.requiredContextTokens) ??
     ctxNumber(worker.requiredContextTokens) ??
     ctxNumber(worker.scheduling?.requiredContextTokens) ??
     ctxNumber(worker.fleet?.context?.requestedTokens) ??
-    ctxNumber(worker.fleet?.context?.requirement?.requiredTokens) ??
-    ctxNumber(worker.fleet?.context?.budgetTokens) ??
-    ctxNumber(worker.fleet?.context?.allocatedTokens);
-  const requiredCtx =
-    reportedRequiredCtx === undefined
-      ? undefined
-      : Math.max(MIN_WORKER_CONTEXT_TOKENS, reportedRequiredCtx);
+    ctxNumber(worker.fleet?.context?.requirement?.requiredTokens);
+  const requiredCtx = reportedRequiredCtx;
   const queueState =
     worker.fleet?.queueState ??
     worker.queueState ??
@@ -453,21 +495,14 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
     worker.fleet?.autoStart ??
     worker.autoStart ??
     worker.scheduling?.autoStart ??
-    (worker.fleet?.context?.queued ? true : undefined);
-  const waitingGpuCapacity =
-    /capacity|gpu|vram|kv cache|full|excess|slot/i.test(queuedReason) ||
-    Boolean(worker.scheduling) ||
-    queueState === "waiting-gpu-capacity";
+    undefined;
+  const waitingGpuCapacity = isGpuCapacityQueued(worker);
   const autoStartLabel =
     autoStart === true
-      ? `auto-start: on${queueState ? ` (${queueState})` : ""}, starts when GPU capacity frees`
+      ? `auto-start: on${queueState ? ` (${queueState})` : ""}${waitingGpuCapacity ? ", starts when GPU capacity frees" : ""}`
       : autoStart === false
         ? `auto-start: off${queueState ? ` (${queueState})` : ""}, manual start required`
-        : queueState
-          ? `auto-start: ${queueState}`
-          : waitingGpuCapacity
-            ? "auto-start: waiting, starts when GPU capacity frees"
-            : "auto-start state not reported by backend";
+        : "auto-start state not reported by backend";
   return (
     <>
       {parts.length > 0 && (
@@ -493,6 +528,16 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
             ? `required ctx ${fmtTokens(requiredCtx)}`
             : "required ctx not reported by backend"}{" "}
           · {autoStartLabel}
+        </div>
+      )}
+      {worker.status === "blocked" && (
+        <div
+          className="mt-0.5 text-[11px] text-yellow-500"
+          data-testid={`worker-blocked-${worker.workerId}`}
+        >
+          Blocked evidence:{" "}
+          {blockedEvidence(worker).join("; ") ||
+            "blocker not reported by backend"}
         </div>
       )}
       <WorkerContext worker={worker} />
@@ -869,8 +914,8 @@ function WorkerRow({
             <div>
               Context:{" "}
               {worker.fleet?.context?.allocatedTokens != null
-                ? `${fmtTokens(worker.fleet.context.usedTokens ?? 0)} / ${fmtTokens(worker.fleet.context.allocatedTokens)} tokens (worker.fleet.context)`
-                : "ctx unknown (worker.fleet.context not reported; main session ctx not reused)"}
+                ? `${fmtTokens(worker.fleet.context.usedTokens ?? 0)} / ${fmtTokens(worker.fleet.context.allocatedTokens)} tokens, source ${worker.fleet.context.source ?? "not reported by backend"} (worker.fleet.context)`
+                : "ctx unknown, source not reported by backend (worker.fleet.context not reported; main session ctx not reused)"}
             </div>
           ) : (
             <div>Context: {worker.contextTokens} tokens</div>
@@ -1069,17 +1114,12 @@ export function WorkerRows({
 
   const showFleet =
     snapshot.workers.length > 1 || snapshot.workers.some(hasFleetIdentity);
-  const queuedGpuCount = snapshot.workers.filter(
-    (worker) =>
-      worker.status === "queued" &&
-      (/capacity|gpu|vram|kv cache|full|excess|slot/i.test(
-        worker.waitingReason ?? worker.fleet?.blocker ?? "",
-      ) ||
-        Boolean(worker.scheduling) ||
-        worker.fleet?.queueState === "waiting-gpu-capacity" ||
-        worker.queueState === "waiting-gpu-capacity" ||
-        worker.scheduling?.queueState === "waiting-gpu-capacity" ||
-        worker.fleet?.context?.queued === true),
+  const queuedCount = snapshot.workers.filter(
+    (worker) => worker.status === "queued",
+  ).length;
+  const queuedGpuCount = snapshot.workers.filter(isGpuCapacityQueued).length;
+  const blockedCount = snapshot.workers.filter(
+    (worker) => worker.status === "blocked",
   ).length;
   const placementCounts = snapshot.workers.reduce<Record<string, number>>(
     (counts, worker) => {
@@ -1121,9 +1161,10 @@ export function WorkerRows({
             .filter((label) => originCounts[label])
             .map((label) => `${label}: ${originCounts[label]}`)
             .join(" · ")}
-          {queuedGpuCount > 0
-            ? ` · Queued: ${queuedGpuCount} waiting for GPU capacity`
+          {queuedCount > 0
+            ? ` · Queued: ${queuedCount}${queuedGpuCount > 0 ? ` (${queuedGpuCount} waiting for GPU capacity)` : ""}`
             : ""}
+          {blockedCount > 0 ? ` · Blocked: ${blockedCount}` : ""}
           {" · Placement: "}
           {Object.entries(placementCounts)
             .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))

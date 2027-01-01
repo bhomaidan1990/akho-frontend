@@ -1185,6 +1185,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
             outputTokens: 1096,
             modelContextTokens: 131072,
             effectiveContextTokens: 8192,
+            requiredContextTokens: 32768,
             source: "gpu-vram-fit",
             isolation: "per-worker",
             fallbackReason: "VRAM fit capped allocation below configured ctx",
@@ -1291,6 +1292,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
         context: {
           allocatedTokens: 32768,
           budgetTokens: 32768,
+          requiredContextTokens: 32768,
           usedTokens: 1000,
           inputTokens: 900,
           outputTokens: 100,
@@ -1334,6 +1336,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
                 context: {
                   allocatedTokens: 4096,
                   budgetTokens: 32768,
+                  requiredContextTokens: 32768,
                   usedTokens: 4000,
                   fallbackReason: "local VRAM fit",
                 },
@@ -1353,10 +1356,10 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       "required ctx 32,768",
     );
     expect(screen.getByTestId("worker-queued-r3")).toHaveTextContent(
-      "auto-start: waiting, starts when GPU capacity frees",
+      "auto-start state not reported by backend",
     );
     expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
-      "Queued: 1 waiting for GPU capacity",
+      "Queued: 1 (1 waiting for GPU capacity)",
     );
     expect(screen.getByTestId("worker-capacity-r1")).toHaveTextContent(
       "endpoint ssh:gpu-box:ollama · device gpu-0 · model Model A (model-a)",
@@ -1449,7 +1452,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     );
   });
 
-  it("parses backend fleet context shape and derives queued auto-start", () => {
+  it("parses backend fleet context shape without deriving auto-start", () => {
     const workers = [
       {
         ...baseWorker,
@@ -1524,7 +1527,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(queued).toHaveTextContent("Waiting for GPU capacity");
     expect(queued).toHaveTextContent("required ctx 49,152");
     expect(queued).toHaveTextContent(
-      "auto-start: on (waiting-gpu-capacity), starts when GPU capacity frees",
+      "auto-start state not reported by backend",
     );
     expect(screen.getByTestId("worker-ctx-q-backend")).toHaveTextContent(
       "measured slots 2",
@@ -1640,5 +1643,42 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       </IdeMessengerContext.Provider>,
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps queue metric, blocked evidence, and context source truthful", () => {
+    const fleet = (id: string, status: string, context: object) => ({
+      agentId: `agent-${id}`, machine: "gpu-box", origin: "ssh",
+      modelId: "model-a", modelTitle: "Model A", task: "Inspect", status, context,
+    });
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot([
+          { ...baseWorker, workerId: "q-dep", status: "queued",
+            waitingReason: "Waiting for dependency task-1.",
+            scheduling: { parallelEnabled: true, origin: "ssh", resourceLimit: 2,
+              poolKey: "model-host:ssh:gpu-box", capacityStatus: "trusted",
+              usage: { contextTokens: 900, toolCalls: 1, tokens: 120 } },
+            fleet: fleet("q-dep", "queued", { allocatedTokens: 32768, usedTokens: 10,
+              source: "unknown", isolation: "worker",
+              evidence: { provider: "llamarack", activeSlots: 0 } }) },
+          { ...baseWorker, workerId: "b1", status: "blocked",
+            fleet: { ...fleet("b1", "blocked", { allocatedTokens: 32768, usedTokens: 20 }),
+              blocker: "typed result failed evidence check" },
+            result: { schemaVersion: 1, status: "blocked", summary: "Done but blocked.",
+              findings: [], filesRead: [], blockers: ["completed result also reports blockers"] } },
+        ])} />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("Queued: 1");
+    expect(screen.getByTestId("fleet-coordinator")).not.toHaveTextContent("waiting for GPU capacity");
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("Blocked: 1");
+    expect(screen.getByTestId("worker-queued-q-dep")).not.toHaveTextContent("Waiting for GPU capacity");
+    expect(screen.getByTestId("worker-queued-q-dep")).toHaveTextContent("auto-start state not reported by backend");
+    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent("typed result failed evidence check");
+    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent("completed result also reports blockers");
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("source unknown");
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("provider llamarack");
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("active 0 slots");
+    expect(screen.getByTestId("worker-ctx-b1")).toHaveTextContent("source not reported by backend");
   });
 });
