@@ -666,6 +666,10 @@ describe("Plan research dispatch", () => {
       JSON.stringify(wrapper),
       `Fleet settled.\n${JSON.stringify(wrapper)}`,
       JSON.stringify({ contextText: `Fleet settled. ${JSON.stringify(snapshot)}`, workersStarted: 1 }),
+      // Backend before 89017aa: synthesis object, no top-level status.
+      JSON.stringify({ ...snapshot, synthesis: { status: "completed", objective: "Settings", totals: { contextTokens: 32768, toolCalls: 2, tokens: 120, wallMs: 12, repairTurns: 0 }, subtasks: [{ id: "task-1", status: "completed", attempt: 1, repairTurns: 0 }] }, notice: "Fleet settled.", workersStarted: 1 }),
+      // Backend 89017aa: top-level status, string synthesis, synthesisState.
+      JSON.stringify({ ...snapshot, status: "completed", synthesis: "Settings reader verified.", synthesisState: { status: "completed", objective: "Settings", totals: { contextTokens: 32768, toolCalls: 2, tokens: 120, wallMs: 12, repairTurns: 0 }, subtasks: [{ id: "task-1", status: "completed", attempt: 1, repairTurns: 0 }] }, notice: "Fleet settled.", workersStarted: 1 }),
     ];
     for (const content of variants) {
       const parsed = researchWorkerSnapshots({
@@ -1199,7 +1203,7 @@ describe("startPlanImplementation", () => {
       dispatches++;
       const content =
         dispatches === 1
-          ? JSON.stringify({ workersStarted: 1, notice: "Fleet settled." })
+          ? JSON.stringify({ notice: "Model prose without a typed snapshot." })
           : JSON.stringify({
               snapshot: {
                 runId: "run-repair",
@@ -1230,7 +1234,7 @@ describe("startPlanImplementation", () => {
     expect(tabs[0].sessionId).toBe(session().id);
   });
 
-  it("stops honestly blocked after two auto repairs of an invalid snapshot", async () => {
+  it("fails closed once with a precise reason when a settled snapshot is invalid", async () => {
     const { config, messenger, session, start, store } = setup(
       undefined,
       false,
@@ -1255,9 +1259,11 @@ describe("startPlanImplementation", () => {
 
     await start();
 
-    expect(dispatches).toBe(3);
+    expect(dispatches).toBe(1);
     expect(session().plan?.tasks[0].status).toBe("blocked");
     expect(session().plan?.tasks[0].result).toContain("valid typed worker snapshot");
+    expect(session().plan?.tasks[0].result).toContain("runId");
+    expect(session().plan?.tasks[0].result).toContain("workers");
     expect(session().isStreaming).toBe(false);
     expect(session().userNotice?.kind).toBe("plan-failure");
   });
@@ -1475,7 +1481,7 @@ describe("startPlanImplementation", () => {
 
 
   it("accepts exact partial snapshot and continues synthesis from verified evidence plus blocker without Resume or redispatch", async () => {
-    const { config, messenger, request, session, start, store } = setup(
+    const { config, files, messenger, request, session, start, store } = setup(
       undefined,
       false,
     );
@@ -1498,8 +1504,17 @@ describe("startPlanImplementation", () => {
       return undefined;
     };
     let dispatches = 0;
-    messenger.responseHandlers["tools/call"] = async () => {
+    const dispatchedBatches: string[][] = [];
+    const dispatchedArgs: any[] = [];
+    messenger.responseHandlers["tools/call"] = async (data: any) => {
       dispatches++;
+      const args = JSON.parse(data.toolCall.function.arguments);
+      dispatchedArgs.push(args);
+      dispatchedBatches.push(
+        args.plan
+          ? args.plan.subtasks.map((task: any) => task.id)
+          : args.tasks.map((task: any) => task.workerId),
+      );
       const completed = (id: string, replica: string) => ({
         ...researchWorker(id),
         modelTitle: "LFM2.5 1.2B Instruct Q4_K_M",
@@ -1509,30 +1524,59 @@ describe("startPlanImplementation", () => {
       return {
         contextItems: [{
           name: "Delegate Research",
-          description: "Partial worker snapshot",
+          description: "Typed worker snapshot.",
           content: JSON.stringify({
-            status: "partial",
-            notice: "dependency-aware read-only decomposition: partial, 2 of 3 workers completed",
-            workersStarted: 3,
-            snapshot: {
-              runId: "run-partial-exact",
-              status: "partial",
-              createdAt: 1,
-              verificationOutcome: "PARTIAL",
-              workers: [
-                completed("task-1", "r1"),
-                completed("task-2", "r2"),
-                {
-                  workerId: "task-3",
-                  subtaskId: "task-3",
-                  title: "Review docs",
-                  status: "partial",
-                  error: "Qwen VRAM allocation failed with 503",
-                  fleet: { agentId: "task-3", machine: "ai-pc", origin: "ssh", modelId: "qwen3-coder", modelTitle: "Qwen3 Coder", task: "Review docs", status: "partial", blocker: "Qwen VRAM allocation failed with 503" },
-                  result: { schemaVersion: 1, status: "partial", summary: "Docs worker did not settle.", findings: [], filesRead: [], blockers: ["Qwen VRAM allocation failed with 503"] },
-                },
+            runId: "plan-auto-delegation-exact-partial",
+            sessionId: "task-session",
+            toolCallId: "tool-exact-partial",
+            createdAt: 1,
+            workers: dispatches === 1 ? [
+              completed("task-1", "r1"),
+              completed("task-2", "r2"),
+              {
+                workerId: "task-3",
+                subtaskId: "task-3",
+                attempt: 1,
+                runId: "plan-auto-delegation-exact-partial",
+                title: "Review docs with file evidence",
+                status: "failed",
+                modelTitle: "Qwen3-Coder 30B",
+                modelLocation: "SSH ai-pc",
+                elapsedMs: 12,
+                tokensUsed: 0,
+                contextTokens: 0,
+                toolsAllowed: [],
+                toolsCalled: [],
+                validationFailures: 0,
+                error: "Qwen VRAM allocation failed with 503: insufficient usable VRAM",
+                fleet: { agentId: "task-3", machine: "ai-pc", origin: "ssh", modelId: "qwen3-coder-30b-ctx32768", modelTitle: "Qwen3-Coder 30B", task: "Review docs with file evidence", status: "failed", blocker: "Qwen VRAM allocation failed with 503: insufficient usable VRAM", context: { allocatedTokens: 32768 } },
+                result: { schemaVersion: 1, status: "blocked", summary: "Docs worker did not settle.", findings: [], filesRead: [], blockers: ["Qwen VRAM allocation failed with 503: insufficient usable VRAM"] },
+                mode: "read",
+              },
+            ] : [completed("task-3", "r3")],
+            persistence: { durable: true, degraded: false },
+            verificationOutcome: dispatches === 1 ? "FAIL" : "PASS",
+            repairReplan: { schemaVersion: 1, repairAttempts: 0, replanCount: 0, planVersion: 1, history: [] },
+            blockers: [],
+            status: dispatches === 1 ? "partial" : "completed",
+            synthesis: dispatches === 1
+              ? "Partial synthesis: frontend and backend verified, docs blocked by VRAM 503."
+              : "Completed synthesis after Resume retried only docs.",
+            synthesisState: {
+              status: dispatches === 1 ? "partial" : "completed",
+              objective: "Review frontend, backend, docs separately and consolidate",
+              totals: { contextTokens: 98304, toolCalls: 6, tokens: 360, wallMs: 36, repairTurns: 0 },
+              subtasks: [
+                { id: "task-1", status: "completed", attempt: 1, repairTurns: 0 },
+                { id: "task-2", status: "completed", attempt: 1, repairTurns: 0 },
+                { id: "task-3", status: dispatches === 1 ? "blocked" : "completed", attempt: 1, repairTurns: 0, blockers: dispatches === 1 ? ["Qwen VRAM allocation failed with 503"] : [] },
               ],
             },
+            verification: { outcome: dispatches === 1 ? "FAIL" : "PASS", checks: [] },
+            notice: dispatches === 1
+              ? "dependency-aware read-only decomposition: partial, 2 of 3 workers completed"
+              : "dependency-aware read-only decomposition: completed, 1 of 1 workers completed",
+            workersStarted: dispatches === 1 ? 3 : 1,
           }),
         }],
       } as any;
@@ -1563,6 +1607,28 @@ describe("startPlanImplementation", () => {
     expect(packet).toContain("Verified task-1");
     expect(packet).toContain("Blocked dependency results");
     expect(packet).toContain("Qwen VRAM allocation failed with 503");
+    expect(session().plan?.tasks[0].dispatchId).toBe("plan-auto-delegation-exact-partial");
+    expect(session().plan?.tasks[2].dispatchId).toBe("plan-auto-delegation-exact-partial");
+    const markdown = [...files.values()].at(-1) ?? "";
+    expect(markdown).toContain("- [x] Review frontend");
+    expect(markdown).toContain("- [ ] Review docs");
+    expect(markdown).toContain("- [x] Cross-review");
+    // Resume retries only the blocked docs task. Completed research and
+    // completed synthesis are never redispatched.
+    await start();
+    expect(dispatches).toBe(2);
+    expect(dispatchedBatches).toEqual([
+      ["task-1", "task-2", "task-3"],
+      ["task-3"],
+    ]);
+    expect(dispatchedArgs[0]).not.toHaveProperty("resume");
+    expect(dispatchedArgs[1].resume).toBe(true);
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual([
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+    ]);
   });
 
   it("blocks a backend single-agent fallback result instead of claiming workers completed", async () => {

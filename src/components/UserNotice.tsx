@@ -120,9 +120,9 @@ function NoticeCard({ notice }: { notice: Notice }) {
       role={notice.level === "action" ? "alertdialog" : "status"}
       aria-live={notice.level === "action" ? "assertive" : "polite"}
       aria-label={notice.title ?? notice.message}
-      className="bg-vsc-input-background/95 pointer-events-auto w-full max-w-full rounded-xl border border-solid border-border p-3 text-foreground shadow-lg"
+      className="bg-vsc-input-background/95 pointer-events-auto max-h-[min(40dvh,calc(100dvh-24px))] min-h-0 w-full max-w-full overflow-y-auto rounded-xl border border-solid border-border p-3 text-foreground shadow-lg"
     >
-      <div className="flex items-start gap-2.5">
+      <div className="sticky top-0 flex items-start gap-2.5">
         <span
           aria-hidden="true"
           className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-bold ${ICON_CLASSES[notice.level]}`}
@@ -188,7 +188,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
       )}
 
       {hasFooter && (
-      <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
+      <div className="sticky bottom-0 mt-2.5 flex shrink-0 flex-wrap items-center justify-end gap-2">
         {canExpand && (
           <button
             type="button"
@@ -306,6 +306,8 @@ function SingularUserNotice() {
   const stackedNotices = useAppSelector((state) => state.session.userNotices);
   const planPath = useAppSelector((state) => state.session.plan?.markdownPath);
   const [hovered, setHovered] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const [resuming, setResuming] = useState(false);
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
@@ -366,7 +368,7 @@ function SingularUserNotice() {
         role="status"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        className={`relative m-2 flex flex-col gap-1.5 rounded-xl border border-solid p-3.5 ${
+        className={`relative m-2 flex max-h-[min(40dvh,calc(100dvh-24px))] min-h-0 flex-col gap-1.5 overflow-hidden rounded-xl border border-solid p-3.5 ${
           success
             ? "border-green-500/40 bg-green-500/10"
             : "border-warning/50 bg-warning/10"
@@ -381,7 +383,7 @@ function SingularUserNotice() {
         >
           {"\u00d7"}
         </button>
-        <div className="flex items-center gap-2 pr-5">
+        <div className="flex shrink-0 items-center gap-2 pr-5">
           <span
             aria-hidden
             className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white ${
@@ -392,18 +394,42 @@ function SingularUserNotice() {
           </span>
           <p className="m-0 text-sm font-semibold">{notice.title}</p>
         </div>
-        <p className="m-0 text-xs opacity-80 [overflow-wrap:anywhere]">
-          {notice.message}
-          {notice.details ? ` ${notice.details}` : ""}
-        </p>
-        <div className="h-[3px] w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+        <div
+          data-testid="plan-notice-body"
+          className="min-h-0 flex-1 overflow-y-auto"
+        >
+          <p className="m-0 text-xs opacity-80 [overflow-wrap:anywhere]">
+            {notice.message}
+          </p>
+          {showDetails && notice.details && (
+            <p className="m-0 mt-1 text-xs opacity-70 [overflow-wrap:anywhere]">
+              {notice.details}
+            </p>
+          )}
+        </div>
+        <div className="h-[3px] w-full shrink-0 overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
           <div
             data-testid="plan-notice-progress"
             className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-green-500"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="flex flex-row items-center gap-4">
+        <div
+          data-testid="plan-notice-actions"
+          className="sticky bottom-0 flex shrink-0 flex-row flex-wrap items-center gap-4"
+        >
+          {notice.details && (
+            <button
+              type="button"
+              aria-label={showDetails ? "Collapse notification" : "Expand notification"}
+              aria-expanded={showDetails}
+              title={showDetails ? "Collapse" : "Expand"}
+              className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
+              onClick={() => setShowDetails((value) => !value)}
+            >
+              {showDetails ? "\u25be" : "\u25b8"}
+            </button>
+          )}
           {planPath && (
             <button
               type="button"
@@ -418,13 +444,16 @@ function SingularUserNotice() {
           {!success && (
             <button
               type="button"
-              className="h-6 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-2.5 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300"
+              disabled={resuming}
+              className="h-6 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-2.5 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-default disabled:opacity-60"
               onClick={() => {
+                if (resuming) return;
+                setResuming(true);
                 dispatch(setUserNotice(undefined));
                 void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true }));
               }}
             >
-              Resume
+              {resuming ? "Resuming" : "Resume"}
             </button>
           )}
           {(window as { desktopShowLogs?: () => Promise<void> })
@@ -454,7 +483,7 @@ function SingularUserNotice() {
         aria-live="polite"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        className="bg-vsc-input-background/95 pointer-events-auto relative rounded-xl border border-solid border-border p-3 pr-8 text-foreground shadow-lg"
+        className="bg-vsc-input-background/95 pointer-events-auto relative max-h-[min(40dvh,calc(100dvh-24px))] min-h-0 overflow-y-auto rounded-xl border border-solid border-border p-3 pr-8 text-foreground shadow-lg"
       >
         <button
           type="button"
@@ -474,9 +503,23 @@ function SingularUserNotice() {
           {notice.message}
         </p>
         {notice.details && (
-          <p className="m-0 mt-1 text-xs opacity-70 [overflow-wrap:anywhere]">
-            {notice.details}
-          </p>
+          <>
+            <button
+              type="button"
+              aria-label={showDetails ? "Collapse notification" : "Expand notification"}
+              aria-expanded={showDetails}
+              title={showDetails ? "Collapse" : "Expand"}
+              className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
+              onClick={() => setShowDetails((value) => !value)}
+            >
+              {showDetails ? "\u25be" : "\u25b8"}
+            </button>
+            {showDetails && (
+              <p className="m-0 mt-1 text-xs opacity-70 [overflow-wrap:anywhere]">
+                {notice.details}
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>

@@ -27,9 +27,14 @@ const LayoutTopDiv = styled(CustomScrollbarDiv)`
 
 const GridDiv = styled.div`
   display: grid;
-  grid-template-rows: 1fr auto;
-  height: 100vh;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100dvh;
+  min-height: 0;
   overflow-x: visible;
+
+  > * {
+    min-height: 0;
+  }
 `;
 
 const Layout = () => {
@@ -153,7 +158,7 @@ const Layout = () => {
               minHeight: "100%",
               height: desktopConfig ? "100%" : undefined,
               display: "grid",
-              gridTemplateRows: "1fr auto",
+              gridTemplateRows: "minmax(0, 1fr) auto",
             }}
           >
             <TextDialog

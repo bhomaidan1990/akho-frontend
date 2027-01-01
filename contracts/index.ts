@@ -571,6 +571,8 @@ export interface McpUiState {
 
 export interface InternalToolCallOptions {
   waitForCompletion?: boolean;
+  autoFleet?: boolean;
+  retryFailedWorkers?: boolean;
 }
 
 // Will exist only on "assistant" messages with tool calls

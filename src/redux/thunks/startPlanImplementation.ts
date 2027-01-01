@@ -19,6 +19,7 @@ import {
   workerContextBudget,
 } from "@akho/contracts/subagents/decompositionPlan";
 import {
+  explainWorkerRunSnapshotFailure,
   extractJsonObject,
   parseWorkerRunSnapshot,
   type WorkerResult,
@@ -663,7 +664,21 @@ export function buildResearchDispatchArguments(
   plan: PlanDocument,
   tasks: PlanTask[],
   activeToolNames?: Iterable<string>,
+  options?: { resume?: boolean },
 ): Record<string, unknown> {
+  // Backend explicit resume retries only non-completed subtasks and
+  // merges preserved evidence. Never set it for a first dispatch or
+  // a batch containing completed or running work: a plain duplicate
+  // returns the cached partial snapshot for synthesis instead.
+  const resume =
+    options?.resume === true &&
+    tasks.length > 0 &&
+    tasks.every(
+      (task) => task.status !== "completed" && task.status !== "in_progress",
+    ) &&
+    tasks.some(
+      (task) => task.status === "blocked" || (task.attempts ?? 0) > 0,
+    );
   const capabilities = activeReadCapabilities(activeToolNames);
   if (capabilities.length === 0) {
     throw new Error(
@@ -680,8 +695,9 @@ export function buildResearchDispatchArguments(
     };
   });
 
-  if (workerTasks.length > 1) {
+  if (workerTasks.length > 1 || resume) {
     return {
+      ...(resume ? { resume: true } : {}),
       plan: {
         schemaVersion: 1,
         objective: plainPlanText(plan.objective) ?? plan.objective,
@@ -861,6 +877,35 @@ export function researchWorkerSnapshots(
     if (snapshot) return snapshot;
   }
   return undefined;
+}
+
+export function researchWorkerSnapshotFailureReason(
+  toolCallState: ToolCallState | undefined,
+): string | undefined {
+  for (const item of toolCallState?.output ?? []) {
+    if (typeof item.content !== "string") continue;
+    const reason = explainWorkerRunSnapshotFailure(item.content);
+    if (reason) return reason;
+  }
+  return undefined;
+}
+
+// Settled run with unparseable snapshot: no auto redispatch, Resume only.
+export function researchDispatchSettledWithoutSnapshot(
+  toolCallState: ToolCallState | undefined,
+): boolean {
+  return outputRecords(toolCallState).some((record) => {
+    if (typeof record.workersStarted === "number" && record.workersStarted > 0) {
+      return true;
+    }
+    const synthesis = record.synthesisState ?? record.synthesis;
+    return Boolean(
+      synthesis &&
+        typeof synthesis === "object" &&
+        !Array.isArray(synthesis) &&
+        typeof (synthesis as Record<string, unknown>).status === "string",
+    );
+  });
 }
 
 export function researchDispatchNotice(
@@ -2023,12 +2068,30 @@ async function runPlanImplementation(
 
       let streamError: unknown;
       try {
+        const resumeDispatch =
+          tasksToRun.every(
+            (candidate) =>
+              candidate.status !== "completed" &&
+              candidate.status !== "in_progress",
+          ) &&
+          tasksToRun.some(
+            (candidate) =>
+              candidate.status === "blocked" || (candidate.attempts ?? 0) > 0,
+          );
         const directToolCall = {
           name: BuiltInToolNames.DelegateResearch,
           arguments: JSON.stringify(
-            buildResearchDispatchArguments(plan, tasksToRun, registryActiveToolNames(getState())),
+            buildResearchDispatchArguments(
+              plan,
+              tasksToRun,
+              registryActiveToolNames(getState()),
+              { resume: resumeDispatch },
+            ),
           ),
-          internalOptions: { waitForCompletion: true },
+          internalOptions: {
+            waitForCompletion: true,
+            ...(resumeDispatch ? { retryFailedWorkers: true } : {}),
+          },
         };
         await dispatch(
           streamResponseThunk({
@@ -2084,6 +2147,8 @@ async function runPlanImplementation(
         ? `research dispatch error: ${streamError instanceof Error ? streamError.message : String(streamError)}`
         : "";
       const updates = new Map<string, PlanResearchTaskOutcome>();
+      let settledSnapshotRunId: string | undefined;
+      let settledWithoutSnapshot = false;
 
       if (workerToolAvailable && !streamError) {
         const calls = after.history
@@ -2094,6 +2159,11 @@ async function runPlanImplementation(
             call.toolCall.function.name === BuiltInToolNames.DelegateResearch,
         );
         const snapshot = researchWorkerSnapshots(delegateCall);
+        settledSnapshotRunId = snapshot?.runId;
+        settledWithoutSnapshot =
+          delegateCall?.status === "done" &&
+          !snapshot &&
+          researchDispatchSettledWithoutSnapshot(delegateCall);
         if (!delegateCall || delegateCall.status !== "done" || !snapshot) {
           researchFailed = true;
           failureReason = !delegateCall
@@ -2106,11 +2176,12 @@ async function runPlanImplementation(
                 : delegateCall.status !== "done"
                   ? `The research dispatch ended with status "${delegateCall.status}" before workers settled.`
                   : (researchWorkerDispatchFallbackReason(delegateCall) ??
-                    `The research tool did not return a valid typed worker snapshot. No task was marked completed.${researchDispatchNotice(delegateCall) ? ` Notice: ${researchDispatchNotice(delegateCall)}` : ""}`);
+                    `The research tool did not return a valid typed worker snapshot (${researchWorkerSnapshotFailureReason(delegateCall) ?? "unknown contract failure"}). No task was marked completed and the settled batch was not redispatched.${researchDispatchNotice(delegateCall) ? ` Notice: ${researchDispatchNotice(delegateCall)}` : ""}`);
         } else {
           if (
             snapshot.repairReplan?.blocked ||
-            (snapshot.verificationOutcome !== undefined &&
+            (snapshot.status !== "partial" &&
+              snapshot.verificationOutcome !== undefined &&
               snapshot.verificationOutcome !== "PASS")
           ) {
             researchFailed = true;
@@ -2168,6 +2239,9 @@ async function runPlanImplementation(
                 ...candidate,
                 status: update.status,
                 result: update.result,
+                ...(settledSnapshotRunId
+                  ? { dispatchId: settledSnapshotRunId }
+                  : {}),
                 ...(update.judge ? { judge: update.judge } : {}),
                 ...(update.researchResult
                   ? { researchResult: update.researchResult }
@@ -2235,6 +2309,7 @@ async function runPlanImplementation(
           continue;
         }
         const repairAllowed =
+          !settledWithoutSnapshot &&
           /verification|evidence|repair attempt|judge|valid typed worker snapshot|no worker result|duplicate entries|did not settle|ended with status "(failed|timed_out|budget_exhausted|interrupted)"/i.test(
             failureReason,
           ) &&
@@ -3130,7 +3205,7 @@ async function runPlanImplementation(
         ).length,
         progressTotal: plan.tasks.length,
         message:
-          "Synthesis completed from verified evidence and disclosed the blocker. Blocked tasks were not completed and the plan is not claimed complete.",
+          "Completed tasks stay completed. Blocked tasks were not completed and the plan is not claimed complete. Resume retries only blocked or pending work.",
         details: blockedTasks
           .map(
             (candidate) =>

@@ -784,10 +784,33 @@ export interface WorkerSnapshot {
   applyBlockedReason?: string;
 }
 
+export interface WorkerRunSynthesis {
+  status: string;
+  objective?: string;
+  totals?: {
+    contextTokens: number;
+    toolCalls: number;
+    tokens: number;
+    wallMs: number;
+    costUsd?: number;
+    repairTurns: number;
+  };
+  subtasks?: Array<{
+    id: string;
+    status: string;
+    attempt?: number;
+    waitingReason?: string;
+    repairTurns?: number;
+    decisionReason?: string;
+    blockers?: string[];
+  }>;
+}
+
 export interface WorkerRunSnapshot {
   runId: string;
   status?: string;
-  synthesis?: string;
+  synthesis?: string | WorkerRunSynthesis;
+  synthesisState?: WorkerRunSynthesis;
   notice?: string;
   workersStarted?: number;
   sessionId?: string;
@@ -1027,10 +1050,42 @@ export const workerSnapshotSchema = z.object({
   applyBlockedReason: z.string().max(1024).optional(),
 });
 
+const workerRunSynthesisSchema = z.object({
+  status: z.string().min(1).max(64),
+  objective: z.string().max(600).optional(),
+  totals: z
+    .object({
+      contextTokens: z.number().min(0).max(10_000_000),
+      toolCalls: z.number().int().min(0).max(100_000),
+      tokens: z.number().min(0).max(10_000_000),
+      wallMs: z.number().min(0).max(86_400_000),
+      costUsd: z.number().min(0).max(1_000_000).optional(),
+      repairTurns: z.number().int().min(0).max(32),
+    })
+    .optional(),
+  subtasks: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(200),
+        status: z.string().min(1).max(64),
+        attempt: z.number().int().min(0).max(32).optional(),
+        waitingReason: z.string().max(512).optional(),
+        repairTurns: z.number().int().min(0).max(32).optional(),
+        decisionReason: z.string().max(512).optional(),
+        blockers: z.array(z.string().max(400)).max(8).optional(),
+      }),
+    )
+    .max(64)
+    .optional(),
+});
+
 export const workerRunSnapshotSchema = z.object({
   runId: z.string(),
   status: z.string().max(64).optional(),
-  synthesis: z.string().max(20000).optional(),
+  synthesis: z
+    .union([z.string().max(20000), workerRunSynthesisSchema])
+    .optional(),
+  synthesisState: workerRunSynthesisSchema.optional(),
   notice: z.string().max(4000).optional(),
   workersStarted: z.number().int().min(0).max(1000).optional(),
   verification: z
@@ -1103,10 +1158,10 @@ function verificationOutcomeOf(value: unknown): CheckOutcome | undefined {
     : undefined;
 }
 
-function snapshotCandidate(
+function normalizedSnapshotRecord(
   candidate: unknown,
   depth: number,
-): WorkerRunSnapshot | undefined {
+): Record<string, unknown> | undefined {
   if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
     return undefined;
   }
@@ -1115,7 +1170,7 @@ function snapshotCandidate(
     const inner = parseWorkerRunSnapshot(record.contextText, depth + 1);
     if (inner) {
       return {
-        ...inner,
+        ...(inner as unknown as Record<string, unknown>),
         ...(typeof record.notice === "string" ? { notice: record.notice } : {}),
         ...(typeof record.workersStarted === "number"
           ? { workersStarted: record.workersStarted }
@@ -1134,6 +1189,7 @@ function snapshotCandidate(
         ...nested,
         status: record.status ?? nested.status,
         synthesis: record.synthesis ?? nested.synthesis,
+        synthesisState: record.synthesisState ?? nested.synthesisState,
         notice: record.notice ?? nested.notice,
         workersStarted: record.workersStarted ?? nested.workersStarted,
         verification: record.verification ?? nested.verification,
@@ -1167,8 +1223,40 @@ function snapshotCandidate(
     merged.status = "partial";
     merged.verificationOutcome = undefined;
   }
+  const synthesisState =
+    merged.synthesisState &&
+    typeof merged.synthesisState === "object" &&
+    !Array.isArray(merged.synthesisState)
+      ? (merged.synthesisState as Record<string, unknown>)
+      : undefined;
+  if (synthesisState) {
+    synthesisState.status = normalizeStatus(synthesisState.status);
+    if (synthesisState.status === "partial") {
+      merged.status = "partial";
+    } else if (
+      merged.status === undefined &&
+      typeof synthesisState.status === "string"
+    ) {
+      merged.status = synthesisState.status;
+    }
+  }
   if (typeof merged.synthesis === "string") {
     merged.synthesis = merged.synthesis.slice(0, 20000);
+  } else if (
+    merged.synthesis &&
+    typeof merged.synthesis === "object" &&
+    !Array.isArray(merged.synthesis)
+  ) {
+    const synthesis = merged.synthesis as Record<string, unknown>;
+    synthesis.status = normalizeStatus(synthesis.status);
+    if (typeof synthesis.objective === "string") {
+      synthesis.objective = synthesis.objective.slice(0, 600);
+    }
+    if (synthesis.status === "partial") {
+      merged.status = "partial";
+    } else if (merged.status === undefined && typeof synthesis.status === "string") {
+      merged.status = synthesis.status;
+    }
   }
   if (typeof merged.notice === "string") {
     merged.notice = merged.notice.slice(0, 4000);
@@ -1260,6 +1348,15 @@ function snapshotCandidate(
       };
     }
   }
+  return merged;
+}
+
+function snapshotCandidate(
+  candidate: unknown,
+  depth: number,
+): WorkerRunSnapshot | undefined {
+  const merged = normalizedSnapshotRecord(candidate, depth);
+  if (!merged) return undefined;
   const parsed = workerRunSnapshotSchema.safeParse(merged);
   if (!parsed.success) return undefined;
   const { verification: _verification, ...data } = parsed.data;
@@ -1311,6 +1408,51 @@ export function parseWorkerRunSnapshot(
     }
   }
   return undefined;
+}
+
+// Precise bounded contract failure, so invalid snapshots fail closed visibly.
+export function explainWorkerRunSnapshotFailure(
+  text: string,
+): string | undefined {
+  let best: { score: number; reason: string } | undefined;
+  let scanned = 0;
+  for (let index = text.indexOf("{"); index !== -1 && scanned < 64; ) {
+    scanned++;
+    const found = jsonObjectAt(text, index);
+    if (!found) {
+      index = text.indexOf("{", index + 1);
+      continue;
+    }
+    index = text.indexOf("{", found.end);
+    const candidate = found.value;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      continue;
+    }
+    const record = candidate as Record<string, unknown>;
+    const nested =
+      record.snapshot && typeof record.snapshot === "object"
+        ? (record.snapshot as Record<string, unknown>)
+        : undefined;
+    const score = ["runId", "workers", "workersStarted", "synthesis", "notice"]
+      .filter((key) => key in record || (nested ? key in nested : false))
+      .length;
+    if (score === 0) continue;
+    const merged = normalizedSnapshotRecord(candidate, 0);
+    if (!merged) continue;
+    const parsed = workerRunSnapshotSchema.safeParse(merged);
+    if (parsed.success) return undefined;
+    const issues = [
+      ...new Set(
+        parsed.error.issues.map((issue) => {
+          const path = issue.path.length ? issue.path.join(".") : "snapshot";
+          return `${path}: ${issue.message}`;
+        }),
+      ),
+    ].slice(0, 4);
+    const reason = issues.join("; ").slice(0, 512);
+    if (!best || score > best.score) best = { score, reason };
+  }
+  return best?.reason ?? "no JSON worker snapshot object was found";
 }
 
 export const SUBAGENT_PHASE_A_LIMITS = {

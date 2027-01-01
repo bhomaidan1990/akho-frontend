@@ -178,6 +178,56 @@ describe("UserNotice", () => {
     vi.useRealTimers();
   });
 
+  it("plan failure card fits small viewports, scrolls body, keeps Resume and red close visible", () => {
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    store.dispatch(
+      setPlan({
+        id: "plan-1",
+        title: "Review",
+        objective: "Review",
+        summary: "Review",
+        tasks: [],
+        risks: [],
+        testStrategy: [],
+        status: "in_progress",
+        createdAt: 1,
+        updatedAt: 1,
+        markdownPath: "PLAN.md",
+      } as any),
+    );
+    store.dispatch(
+      setUserNotice({
+        kind: "plan-failure",
+        title: "Plan partially completed \u00b7 3 of 4 tasks completed",
+        progressDone: 3,
+        progressTotal: 4,
+        message: "Synthesis completed from verified evidence and disclosed the blocker.",
+        details: "Review docs: Qwen VRAM allocation failed with 503. " + "Long blocker detail. ".repeat(80),
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <UserNotice />
+      </Provider>,
+    );
+    const card = screen.getByTestId("plan-notice-card");
+    expect(card.className).toContain("max-h-[min(40dvh,calc(100dvh-24px))]");
+    expect(card.className).toContain("min-h-0");
+    const body = screen.getByTestId("plan-notice-body");
+    expect(body.className).toContain("overflow-y-auto");
+    expect(body.className).toContain("min-h-0");
+    const actions = screen.getByTestId("plan-notice-actions");
+    expect(actions.className).toContain("shrink-0");
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close notification" }).className).toContain("text-red-500");
+    expect(screen.queryByText(/Long blocker detail/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
+    expect(screen.getByText(/Long blocker detail/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse notification" }));
+    expect(screen.queryByText(/Long blocker detail/)).toBeNull();
+  });
+
   it("plan failure Resume and Open PLAN.md use paired AA colors", () => {
     const store = configureStore({ reducer: { session: sessionReducer } });
     store.dispatch(
