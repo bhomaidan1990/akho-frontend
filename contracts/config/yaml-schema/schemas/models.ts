@@ -198,7 +198,7 @@ const baseModelFields = {
   apiBase: z.string().optional(),
   // Display-only origin marker. The desktop SSH overlay sets this so a
   // loopback tunnel endpoint is not misclassified as a local model.
-  origin: z.enum(["ssh"]).optional(),
+  origin: z.enum(["ssh", "local"]).optional(),
   originName: z.string().max(120).optional(),
   // Listed but not usable (for example a disconnected SSH server).
   // Never probed or autodetected while unavailable.

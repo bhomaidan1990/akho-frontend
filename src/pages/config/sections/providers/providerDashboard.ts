@@ -51,7 +51,7 @@ export interface DashboardModel {
   provider: string;
   model: string;
   apiBase?: string;
-  origin?: "ssh";
+  origin?: "ssh" | "local";
   originName?: string;
   roles: ModelRole[];
   /** True when this model is the selected chat model. */
@@ -75,7 +75,7 @@ export interface ProviderGroup {
   isPreferredLocal: boolean;
   isLegacyOllama: boolean;
   apiBase?: string;
-  origin?: "ssh";
+  origin?: "ssh" | "local";
   originName?: string;
   location: ModelLocation;
   models: DashboardModel[];

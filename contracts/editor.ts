@@ -149,7 +149,7 @@ export interface ChatModel {
   title: string;
   provider: string;
   apiBase?: string;
-  origin?: "ssh";
+  origin?: "ssh" | "local";
   originName?: string;
 }
 

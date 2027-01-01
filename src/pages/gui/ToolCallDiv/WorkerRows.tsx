@@ -621,7 +621,11 @@ function WorkerRow({
                 ? "bg-yellow-500/20 text-yellow-400"
                 : workerOrigin(worker) === "local"
                   ? "bg-green-500/20 text-green-400"
-                  : "bg-gray-500/20 text-gray-400"
+                  : workerOrigin(worker) === "remote"
+                    ? "bg-amber-500/20 text-amber-400"
+                    : workerOrigin(worker) === "cloud"
+                      ? "bg-sky-500/20 text-sky-400"
+                      : "bg-gray-500/20 text-gray-400"
             }`}
           >
             {workerMachine(worker)}
