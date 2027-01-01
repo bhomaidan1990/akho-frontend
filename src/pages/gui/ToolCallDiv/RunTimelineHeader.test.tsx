@@ -60,7 +60,7 @@ function storeWith(history: ChatHistoryItem[], isStreaming = false) {
 
 describe("ToolCallDiv desktop run timeline", () => {
   it("collapses finished exploration into a summary on the turn's first tool item only", async () => {
-    (window as any).isDesktopShell = true;
+    (window as any).isEmbeddedHost = true;
     const round1 = [
       call(BuiltInToolNames.GrepSearch, { query: "foo" }),
       call(BuiltInToolNames.FileGlobSearch, { pattern: "*.ts" }),
@@ -98,7 +98,7 @@ describe("ToolCallDiv desktop run timeline", () => {
   });
 
   it("expands to normalized per-call lines", async () => {
-    (window as any).isDesktopShell = true;
+    (window as any).isEmbeddedHost = true;
     const round1 = [
       call(BuiltInToolNames.GrepSearch, { query: "foo", filepath: "/repo" }),
       call(BuiltInToolNames.ReadFileRange, {
@@ -122,7 +122,7 @@ describe("ToolCallDiv desktop run timeline", () => {
   });
 
   it("shows the derived phase label while the run is live", async () => {
-    (window as any).isDesktopShell = true;
+    (window as any).isEmbeddedHost = true;
     const round1 = [call(BuiltInToolNames.GrepSearch, { query: "foo" })];
     const history = [
       item("user", "go", undefined),
@@ -137,7 +137,7 @@ describe("ToolCallDiv desktop run timeline", () => {
   });
 
   it("keeps approval, error, and terminal rows visible while collapsing exploration", async () => {
-    (window as any).isDesktopShell = true;
+    (window as any).isEmbeddedHost = true;
     const errored = call(
       BuiltInToolNames.GrepSearch,
       { query: "boom" },
@@ -182,7 +182,7 @@ describe("ToolCallDiv desktop run timeline", () => {
   });
 
   it("leaves the non-desktop path untouched", async () => {
-    (window as any).isDesktopShell = false;
+    (window as any).isEmbeddedHost = false;
     const round1 = [
       call(BuiltInToolNames.GrepSearch, { query: "foo" }),
       call(BuiltInToolNames.ReadFile, { filepath: "/repo/a.ts" }),

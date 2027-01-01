@@ -1,6 +1,6 @@
 import { Editor } from "@tiptap/react";
 import { KeyboardEvent, useRef } from "react";
-import { isDesktopShell, isMetaEquivalentKeyPressed } from "../../../../util";
+import { isEmbeddedHost, isMetaEquivalentKeyPressed } from "../../../../util";
 import { handleVSCMetaKeyIssues } from "../../util/handleMetaKeyIssues";
 
 /**
@@ -11,7 +11,7 @@ import { handleVSCMetaKeyIssues } from "../../util/handleMetaKeyIssues";
  * manual workarounds below.
  */
 export function shouldInterceptMetaKeys(): boolean {
-  return !isDesktopShell();
+  return !isEmbeddedHost();
 }
 
 export function useEditorEventHandlers(options: {

@@ -6,7 +6,7 @@ import {
 } from "../../../components/mainInput/belowMainInput/ContextItemsPeek";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { CheckIcon } from "@heroicons/react/24/outline";
-import { isDesktopShell } from "../../../util";
+import { isEmbeddedHost } from "../../../util";
 import Spinner from "../../../components/gui/Spinner";
 import { ToggleWithIcon } from "./ToggleWithIcon";
 import { ToolCallMeta } from "./ToolCallMeta";
@@ -44,7 +44,7 @@ export function SimpleToolCallUI({
 
   const [open, setOpen] = useState<boolean>();
   const [lightbox, setLightbox] = useState<string>();
-  const desktop = isDesktopShell();
+  const desktop = isEmbeddedHost();
   const error = getToolCallError(toolCallState);
 
   const hasImages = shownContextItems.some((item) => item.imageUrl);

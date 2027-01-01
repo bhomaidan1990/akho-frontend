@@ -8,7 +8,7 @@ import { useDispatch } from "react-redux";
 import { useAppSelector } from "../../redux/hooks";
 import { selectUIConfig } from "../../redux/slices/configSlice";
 import { deleteMessage } from "../../redux/slices/sessionSlice";
-import { isDesktopShell } from "../../util";
+import { isEmbeddedHost } from "../../util";
 import ThinkingBlockPeek from "../mainInput/belowMainInput/ThinkingBlockPeek";
 import { UsedMemories } from "../memory/UsedMemories";
 import StyledMarkdownPreview from "../StyledMarkdownPreview";
@@ -119,7 +119,7 @@ export default function StepContainer(props: StepContainerProps) {
 
             <StyledMarkdownPreview
               isRenderingInStepContainer
-              useParentBackgroundColor={isDesktopShell()}
+              useParentBackgroundColor={isEmbeddedHost()}
               source={renderChatMessage(props.item.message)}
               itemIndex={props.index}
             />

@@ -112,7 +112,7 @@ describe("handleApplyStateUpdate", () => {
     });
 
     it("opens the review when an inline edit is done", async () => {
-      (window as { isDesktopShell?: boolean }).isDesktopShell = true;
+      (window as { isEmbeddedHost?: boolean }).isEmbeddedHost = true;
       await handleApplyStateUpdate({
         streamId: EDIT_MODE_STREAM_ID,
         status: "done",
@@ -125,7 +125,7 @@ describe("handleApplyStateUpdate", () => {
         filepath: "test.txt",
         txId: "tx-1",
       });
-      (window as { isDesktopShell?: boolean }).isDesktopShell = false;
+      (window as { isEmbeddedHost?: boolean }).isEmbeddedHost = false;
     });
 
     it("should exit edit mode when status is closed", async () => {

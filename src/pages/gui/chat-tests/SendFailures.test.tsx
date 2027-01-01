@@ -50,7 +50,7 @@ test("drops a waiting prompt when the chat changes", async () => {
 });
 
 test("says why pending file changes block sending", async () => {
-  vi.stubGlobal("isDesktopShell", true);
+  vi.stubGlobal("isEmbeddedHost", true);
   const { store, ideMessenger } = await renderWithProviders(<Chat />);
   act(() => addAndSelectMockLlm(store, ideMessenger));
   const post = vi.spyOn(ideMessenger, "post");
@@ -86,7 +86,7 @@ test("does not queue a prompt behind an open dialog", async () => {
 });
 
 test("reports a failed save once and keeps the chat on New", async () => {
-  vi.stubGlobal("isDesktopShell", true);
+  vi.stubGlobal("isEmbeddedHost", true);
   const { store, ideMessenger } = await renderWithProviders(<Chat />);
   ideMessenger.responseHandlers["history/save"] = async () => {
     throw new Error("disk full");

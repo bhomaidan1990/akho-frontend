@@ -54,8 +54,8 @@ export function fontSize(n: number): string {
   return `${getFontSize() + n}px`;
 }
 
-export function isDesktopShell() {
-  if ((window as { isDesktopShell?: boolean }).isDesktopShell === true) {
+export function isEmbeddedHost() {
+  if ((window as { isEmbeddedHost?: boolean }).isEmbeddedHost === true) {
     return true;
   }
   try {

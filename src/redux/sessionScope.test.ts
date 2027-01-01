@@ -376,7 +376,7 @@ function setupEdits() {
 
 describe("edits of runs that are not on screen", () => {
   beforeEach(() => {
-    vi.stubGlobal("isDesktopShell", true);
+    vi.stubGlobal("isEmbeddedHost", true);
   });
   afterEach(() => {
     vi.unstubAllGlobals();

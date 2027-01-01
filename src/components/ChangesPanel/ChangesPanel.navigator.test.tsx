@@ -35,7 +35,7 @@ async function setup() {
 
 describe("ChangesPanel navigator", () => {
   beforeEach(() => {
-    vi.stubGlobal("isDesktopShell", true);
+    vi.stubGlobal("isEmbeddedHost", true);
     vi.mocked(diffStatsWorker.request).mockReset();
     vi.mocked(diffStatsWorker.request).mockResolvedValue(null);
   });
