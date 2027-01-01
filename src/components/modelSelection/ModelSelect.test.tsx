@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { TailscaleApprovalModal } from "../TailscaleApprovalModal";
-import { approvalUrlFrom, DeviceRow, SshMachineRows } from "./ModelSelect";
+import {
+  approvalUrlFrom,
+  createHttpSshMachineBridge,
+  DeviceRow,
+  SshMachineRows,
+} from "./ModelSelect";
 
 describe("SshMachineRows", () => {
   it("renders disconnected machine as Connect action, not a model", () => {
@@ -159,5 +164,89 @@ describe("TailscaleApprovalModal (issue #28)", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("Connect click propagation", () => {
+  it("does not propagate mousedown, mouseup, or click to composer ancestors", () => {
+    const onToggle = vi.fn();
+    const ancestor = vi.fn();
+    render(
+      <div onMouseDown={ancestor} onMouseUp={ancestor} onClick={ancestor}>
+        <SshMachineRows
+          machines={[{ id: "m1", label: "Machine A", state: "disconnected" }]}
+          onToggle={onToggle}
+        />
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Connect Machine A" });
+    fireEvent.mouseDown(button);
+    fireEvent.mouseUp(button);
+    fireEvent.click(button);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(ancestor).not.toHaveBeenCalled();
+  });
+});
+
+describe("HTTP SSH machine bridge fallback", () => {
+  it("lists saved machines and Connect posts to the backend then refreshes status", async () => {
+    const hosts: any[] = [
+      {
+        host: "machine-a",
+        user: "user-a",
+        sshPort: 22,
+        remotePort: 8888,
+        provider: "llamarack",
+        source: "saved",
+        connected: false,
+        models: [],
+      },
+      {
+        host: "192.0.2.10",
+        source: "ssh-config",
+        connected: false,
+        models: [],
+      },
+    ];
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/ssh/status")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ hosts }),
+        } as Response;
+      }
+      expect(url).toBe("/api/ssh/connect");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        host: "machine-a",
+        disconnect: false,
+        user: "user-a",
+        sshPort: 22,
+        provider: "llamarack",
+        remotePort: 8888,
+        save: true,
+      });
+      hosts[0] = { ...hosts[0], connected: true, models: ["model-a"] };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ connected: true }),
+      } as Response;
+    });
+    const bridge = createHttpSshMachineBridge(fetchFn as never, "");
+    await expect(bridge.list()).resolves.toEqual([
+      expect.objectContaining({
+        id: "machine-a",
+        label: "machine-a",
+        state: "disconnected",
+      }),
+    ]);
+    await expect(bridge.setConnected("machine-a", true)).resolves.toEqual([
+      expect.objectContaining({ id: "machine-a", state: "connected" }),
+    ]);
+    expect(fetchFn).toHaveBeenCalledWith(
+      "/api/ssh/connect",
+      expect.objectContaining({ method: "POST" }),
+    );
   });
 });

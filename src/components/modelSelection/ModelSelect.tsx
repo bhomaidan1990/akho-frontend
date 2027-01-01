@@ -9,6 +9,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { loadRuntimeConfig } from "../../config";
 import { useAuth } from "../../context/Auth";
 import { AddModelForm } from "../../forms/AddModelForm";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
@@ -31,6 +32,8 @@ import { ModelLocationBadge } from "./ModelLocationBadge";
 import { classifyModelLocation } from "./modelLocation";
 import {
   blockedLegacySelection,
+  dedupeLocalModelDuplicates,
+  preferredLocalTwin,
   isLegacyOllamaProvider,
   isPreferredLocalProvider,
   nextCycleModel,
@@ -64,9 +67,153 @@ interface SshMachineBridge {
   setConnected(id: string, connected: boolean): Promise<SshMachineRow[]>;
 }
 
-function sshMachineBridge(): SshMachineBridge | undefined {
-  return (window as unknown as { desktopSshMachines?: SshMachineBridge })
-    .desktopSshMachines;
+interface SshHostStatus {
+  host?: string;
+  user?: string;
+  sshPort?: number;
+  remotePort?: number;
+  provider?: string;
+  connected?: boolean;
+  source?: string;
+  state?: string;
+  detail?: string;
+  error?: string;
+  approvalUrl?: string;
+  displayName?: string;
+  label?: string;
+  models?: unknown[];
+}
+
+function sshRowsFromHosts(hosts: SshHostStatus[]): SshMachineRow[] {
+  return hosts
+    .filter((host) => host.source === "saved" && host.host?.trim())
+    .map((host) => {
+      const id = String(host.host).trim();
+      const connected = Boolean(host.connected);
+      const reported = [
+        "connecting",
+        "connected",
+        "offline",
+        "failed",
+        "disconnected",
+      ].includes(host.state ?? "")
+        ? (host.state as SshMachineRow["state"])
+        : undefined;
+      const state: SshMachineRow["state"] = connected
+        ? "connected"
+        : reported && reported !== "connected"
+          ? reported
+          : host.error
+            ? "failed"
+            : "disconnected";
+      return {
+        id,
+        label: host.displayName?.trim() || host.label?.trim() || id,
+        state,
+        detail:
+          host.detail ||
+          host.error ||
+          (connected
+            ? `Connected, ${host.models?.length ?? 0} models`
+            : "Disconnected, 0 models"),
+        approvalUrl: host.approvalUrl,
+      };
+    });
+}
+
+export function createHttpSshMachineBridge(
+  fetchFn: typeof fetch = fetch,
+  baseUrl?: string,
+): SshMachineBridge {
+  const base = async () =>
+    (baseUrl ?? (await loadRuntimeConfig()).backendUrl ?? "").replace(
+      /\/$/,
+      "",
+    );
+  const hosts = async (): Promise<SshHostStatus[]> => {
+    const res = await fetchFn(`${await base()}/api/ssh/status`);
+    if (!res.ok) throw new Error(`SSH status failed (${res.status})`);
+    const body = await res.json().catch(() => ({}));
+    return Array.isArray(body?.hosts) ? body.hosts : [];
+  };
+  return {
+    async list() {
+      return sshRowsFromHosts(await hosts());
+    },
+    async setConnected(id, connected) {
+      const host = (await hosts()).find((entry) => entry.host === id);
+      if (!host) throw new Error(`unknown SSH device ${id}`);
+      const res = await fetchFn(`${await base()}/api/ssh/connect`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          host: id,
+          disconnect: !connected,
+          user: host.user,
+          sshPort: host.sshPort,
+          provider: host.provider,
+          remotePort: host.remotePort,
+          ...(connected ? { save: true } : {}),
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (connected && body?.connected !== true) {
+        const approval = body?.approvalUrl
+          ? ` Tailscale approval needed: ${body.approvalUrl}`
+          : "";
+        throw new Error(
+          `${body?.error ?? body?.message ?? `SSH connect failed (${res.status})`}${approval}`,
+        );
+      }
+      if (!res.ok && !body?.approvalUrl && !body?.state) {
+        throw new Error(body?.error ?? `SSH connect failed (${res.status})`);
+      }
+      return sshRowsFromHosts(await hosts());
+    },
+  };
+}
+
+function sshMachineBridge(): SshMachineBridge {
+  const injected = (
+    window as unknown as { desktopSshMachines?: SshMachineBridge }
+  ).desktopSshMachines;
+  return injected ?? createHttpSshMachineBridge();
+}
+
+function SshConnectButton({
+  machine,
+  connecting,
+  onToggle,
+}: {
+  machine: SshMachineRow;
+  connecting: boolean;
+  onToggle: (machine: SshMachineRow) => void;
+}) {
+  const connected = machine.state === "connected";
+  const label = `${connected ? "Disconnect" : "Connect"} ${machine.label}`;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={connecting}
+      className="shrink-0 text-inherit"
+      aria-label={label}
+      title={label}
+      onMouseDown={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onMouseUp={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onToggle(machine);
+      }}
+    >
+      {connecting ? "Connecting" : connected ? "Disconnect" : "Connect"}
+    </Button>
+  );
 }
 
 export type DeviceTone = "local" | "connected" | "disconnected" | "offline" | "cloud";
@@ -155,22 +302,7 @@ export function SshMachineRows({
             tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"}
             testId={`ssh-machine-${machine.id}`}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={connecting}
-              className="shrink-0 text-inherit"
-              aria-label={`${connected ? "Disconnect" : "Connect"} ${machine.label}`}
-              title={`${connected ? "Disconnect" : "Connect"} ${machine.label}`}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onToggle(machine);
-              }}
-            >
-              {connecting ? "Connecting" : connected ? "Disconnect" : "Connect"}
-            </Button>
+            <SshConnectButton machine={machine} connecting={connecting} onToggle={onToggle} />
           </DeviceRow>
         );
       })}
@@ -311,6 +443,8 @@ function ModelSelect() {
   const [sortedOptions, setSortedOptions] = useState<Option[]>([]);
   const [legacyEnabled] = useLegacyOllamaEnabled();
   const autoSelectRef = useRef<string | undefined>(undefined);
+  const migratedSelectionRef = useRef<string | undefined>(undefined);
+  const machinesKeyRef = useRef<string>("");
   const [legacyBlockedNotice, setLegacyBlockedNotice] = useState(false);
   const { selectedProfile } = useAuth();
   const tinyFont = useFontSize(-4);
@@ -339,12 +473,14 @@ function ModelSelect() {
   useEffect(() => {
     let alive = true;
     const refresh = () => {
-      const bridge = sshMachineBridge();
-      if (!bridge) return;
-      bridge
+      sshMachineBridge()
         .list()
         .then((rows) => {
-          if (alive) setMachines(rows);
+          const key = JSON.stringify(rows);
+          if (alive && key !== machinesKeyRef.current) {
+            machinesKeyRef.current = key;
+            setMachines(rows);
+          }
         })
         .catch(() => undefined);
     };
@@ -357,14 +493,23 @@ function ModelSelect() {
   }, []);
 
   async function onToggleMachine(machine: SshMachineRow) {
+    if (machineBusyId) return;
     const bridge = sshMachineBridge();
-    if (!bridge) return;
+    setOpen(true);
     setMachineBusyId(machine.id);
+    if (machine.state !== "connected") {
+      setMachines((rows) =>
+        rows.map((row) =>
+          row.id === machine.id ? { ...row, state: "connecting" } : row,
+        ),
+      );
+    }
     setMachineError(undefined);
     setDismissedApproval(undefined);
     try {
       const wasConnected = machine.state === "connected";
       const rows = await bridge.setConnected(machine.id, !wasConnected);
+      machinesKeyRef.current = JSON.stringify(rows);
       setMachines(rows);
       if (
         wasConnected &&
@@ -395,22 +540,27 @@ function ModelSelect() {
       );
     } finally {
       setMachineBusyId(undefined);
+      setOpen(true);
     }
   }
 
   async function onRetryMachine(machine: SshMachineRow) {
+    if (machineBusyId) return;
     const bridge = sshMachineBridge();
-    if (!bridge) return;
+    setOpen(true);
     setMachineBusyId(machine.id);
     setMachineError(undefined);
     try {
-      setMachines(await bridge.setConnected(machine.id, true));
+      const rows = await bridge.setConnected(machine.id, true);
+      machinesKeyRef.current = JSON.stringify(rows);
+      setMachines(rows);
     } catch (e) {
       setMachineError(
         `Could not connect ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
       );
     } finally {
       setMachineBusyId(undefined);
+      setOpen(true);
     }
   }
 
@@ -435,15 +585,45 @@ function ModelSelect() {
       .filter((machine) => machine.state === "connected")
       .map((machine) => machine.label),
   );
-  const visibleModels = (allModels ?? []).filter(
-    (model: any) =>
-      model.origin !== "ssh" || connectedSsh.has(model.originName),
+  const visibleModels = dedupeLocalModelDuplicates(
+    (allModels ?? []).filter(
+      (model: any) =>
+        model.origin !== "ssh" || connectedSsh.has(model.originName),
+    ),
   );
+  const selectedTwin = preferredLocalTwin(selectedModel, visibleModels);
   const visibleSelectedModel =
-    selectedModel?.origin === "ssh" &&
+    selectedTwin ??
+    (selectedModel?.origin === "ssh" &&
     !connectedSsh.has(selectedModel.originName)
       ? null
-      : selectedModel;
+      : selectedModel);
+
+  useEffect(() => {
+    if (!selectedTwin || !selectedProfile || isConfigLoading) return;
+    const key = modelSelectionKey(selectedTwin);
+    if (
+      migratedSelectionRef.current === key ||
+      (selectedModel && key === modelSelectionKey(selectedModel))
+    ) {
+      return;
+    }
+    migratedSelectionRef.current = key;
+    void dispatch(
+      updateSelectedModelByRole({
+        selectedProfile,
+        role: isInEdit ? "edit" : "chat",
+        modelTitle: key,
+      }),
+    );
+  }, [
+    dispatch,
+    isConfigLoading,
+    isInEdit,
+    selectedModel,
+    selectedProfile,
+    selectedTwin,
+  ]);
 
   // A legacy Ollama selection is not a default. When legacy is off,
   // move to the preferred LlamaRack / llama.cpp model (or the next
@@ -717,7 +897,7 @@ function ModelSelect() {
           </span>
         )}
         {open && (
-        <div data-testid="model-select-popover" className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
+        <div data-testid="model-select-popover" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
           <div className="flex items-center justify-between px-1.5 py-1" onMouseDown={(e) => e.preventDefault()}>
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
@@ -807,9 +987,7 @@ function ModelSelect() {
                       return (
                         <li role="presentation" key={machine.id} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
                           <DeviceRow label={machine.label} status={status} tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"} testId={`ssh-machine-${machine.id}`}>
-                            <Button type="button" variant="ghost" size="sm" disabled={connecting} className="shrink-0 text-inherit" aria-label={`${connected ? "Disconnect" : "Connect"} ${machine.label}`} title={`${connected ? "Disconnect" : "Connect"} ${machine.label}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); void onToggleMachine(machine); }}>
-                              {connecting ? "Connecting" : connected ? "Disconnect" : "Connect"}
-                            </Button>
+                            <SshConnectButton machine={machine} connecting={connecting} onToggle={(row) => void onToggleMachine(row)} />
                           </DeviceRow>
                           {approval && (
                             <div role="alert" className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">

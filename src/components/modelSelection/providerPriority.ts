@@ -8,6 +8,7 @@ export interface ProviderModelLike {
   provider?: string | null;
   underlyingProviderName?: string | null;
   model?: string;
+  apiBase?: string | null;
   origin?: string | null;
   unavailable?: boolean;
   hasKey?: boolean;
@@ -58,6 +59,81 @@ export function providerDisplayLabel(
   if (isPreferredLocalProvider(value)) return "LlamaRack / llama.cpp";
   if (isLegacyOllamaProvider(value)) return "Ollama (legacy, deprecated)";
   return undefined;
+}
+
+const GENERIC_MODEL_TITLES = new Set([
+  "llamarackllamacpp",
+  "llamarack",
+  "llamacpp",
+  "openai",
+  "localopenai",
+  "ollama",
+  "localollama",
+  "localmodel",
+  "model",
+]);
+
+function normalizedIdentity(value?: string | null): string {
+  return (value ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function isGenericModelTitle(model: ProviderModelLike): boolean {
+  const title = normalizedIdentity(model.title);
+  if (!title) return true;
+  if (GENERIC_MODEL_TITLES.has(title)) return true;
+  return (
+    title === normalizedIdentity(providerDisplayLabel(model)) ||
+    title === normalizedIdentity(model.provider) ||
+    title === normalizedIdentity(model.underlyingProviderName)
+  );
+}
+
+function isLocalModel(model: ProviderModelLike): boolean {
+  if (model.origin === "local") return true;
+  if (model.origin === "ssh" || model.origin === "cloud") return false;
+  const apiBase = (model.apiBase ?? "").trim();
+  if (!apiBase) return isPreferredLocalProvider(model);
+  try {
+    const host = new URL(
+      /^[a-z][a-z0-9+.-]*:\/\//i.test(apiBase) ? apiBase : "http://" + apiBase,
+    ).hostname.toLowerCase();
+    return (
+      host === "localhost" ||
+      host.endsWith(".localhost") ||
+      host === "host.docker.internal" ||
+      host === "host.containers.internal" ||
+      host === "::1" ||
+      host === "0.0.0.0" ||
+      /^127\./.test(host)
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function preferredLocalTwin<T extends ProviderModelLike>(
+  model: T | null | undefined,
+  models: readonly T[],
+): T | undefined {
+  if (!model?.model || !isGenericModelTitle(model) || !isLocalModel(model)) {
+    return undefined;
+  }
+  const modelId = normalizedIdentity(model.model);
+  return models.find(
+    (candidate) =>
+      candidate !== model &&
+      normalizedIdentity(candidate.model) === modelId &&
+      isPreferredLocalProvider(candidate) &&
+      isLocalModel(candidate) &&
+      !isGenericModelTitle(candidate) &&
+      !candidate.unavailable,
+  );
+}
+
+export function dedupeLocalModelDuplicates<T extends ProviderModelLike>(
+  models: readonly T[],
+): T[] {
+  return models.filter((model) => !preferredLocalTwin(model, models));
 }
 
 export function sortModelsByProviderPriority<T extends ProviderModelLike>(
