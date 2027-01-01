@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/Auth";
 import { AddModelForm } from "../../forms/AddModelForm";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { updateConfig } from "../../redux/slices/configSlice";
 import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
 import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { updateSelectedModelByRole } from "../../redux/thunks/updateSelectedModelByRole";
@@ -26,8 +27,10 @@ import { LegacyOllamaToggle } from "./LegacyOllamaToggle";
 import { ModelLocationBadge } from "./ModelLocationBadge";
 import { classifyModelLocation } from "./modelLocation";
 import {
+  blockedLegacySelection,
   isLegacyOllamaProvider,
   isPreferredLocalProvider,
+  nextCycleModel,
   partitionLegacyModels,
   pickDefaultModel,
   providerDisplayLabel,
@@ -310,6 +313,7 @@ function ModelSelect() {
   const [sortedOptions, setSortedOptions] = useState<Option[]>([]);
   const [legacyEnabled] = useLegacyOllamaEnabled();
   const autoSelectRef = useRef<string | undefined>(undefined);
+  const [legacyBlockedNotice, setLegacyBlockedNotice] = useState(false);
   const { selectedProfile } = useAuth();
   const tinyFont = useFontSize(-4);
 
@@ -459,7 +463,28 @@ function ModelSelect() {
       return;
     }
     const candidate = pickDefaultModel(visibleModels, { legacyEnabled });
-    if (!candidate) return;
+    if (!candidate) {
+      if (
+        blockedLegacySelection(visibleSelectedModel, visibleModels, legacyEnabled)
+      ) {
+        const key = `blocked:${modelSelectionKey(visibleSelectedModel)}`;
+        if (autoSelectRef.current !== key) {
+          autoSelectRef.current = key;
+          setLegacyBlockedNotice(true);
+          dispatch(
+            updateConfig({
+              ...config,
+              selectedModelByRole: {
+                ...config.selectedModelByRole,
+                [isInEdit ? "edit" : "chat"]: null,
+              },
+            }),
+          );
+        }
+      }
+      return;
+    }
+    setLegacyBlockedNotice(false);
     const key = `${visibleSelectedModel ? modelSelectionKey(visibleSelectedModel) : "none"}->${modelSelectionKey(candidate)}:${legacyEnabled}`;
     if (autoSelectRef.current === key) return;
     autoSelectRef.current = key;
@@ -471,6 +496,7 @@ function ModelSelect() {
       }),
     );
   }, [
+    config,
     dispatch,
     isConfigLoading,
     isInEdit,
@@ -511,16 +537,13 @@ function ModelSelect() {
         if (!selectedProfile || !options.length) {
           return;
         }
-
-        const direction = event.shiftKey ? -1 : 1;
-        const currentIndex = options.findIndex(
-          (option) =>
-            option.value ===
-            (selectedModel ? modelSelectionKey(selectedModel) : undefined),
+        const next = nextCycleModel(
+          options,
+          selectedModel ? modelSelectionKey(selectedModel) : undefined,
+          legacyEnabled,
         );
-        let nextIndex = (currentIndex + 1 * direction) % options.length;
-        if (nextIndex < 0) nextIndex = options.length - 1;
-        const newModelTitle = options[nextIndex].value;
+        if (!next) return;
+        const newModelTitle = next.value;
 
         void dispatch(
           updateSelectedModelByRole({
@@ -536,7 +559,7 @@ function ModelSelect() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [options, selectedModel]);
+  }, [dispatch, legacyEnabled, options, selectedModel, selectedProfile]);
 
   function onClickAddModel(e: MouseEvent) {
     e.stopPropagation();
@@ -595,6 +618,11 @@ function ModelSelect() {
 
   const selectModel = (val: string) => {
     setOpen(false);
+    const option = options.find((entry) => entry.value === val);
+    if (!legacyEnabled && option && isLegacyOllamaProvider(option.provider)) {
+      setLegacyBlockedNotice(true);
+      return;
+    }
     if (selectedModel && val === modelSelectionKey(selectedModel)) return;
     void dispatch(
       updateSelectedModelByRole({
@@ -683,6 +711,12 @@ function ModelSelect() {
             aria-hidden="true"
           />
         </button>
+        {legacyBlockedNotice && !legacyEnabled && (
+          <span role="alert" className="absolute left-0 top-full z-[200001] mt-1 w-64 rounded border border-solid border-yellow-400/60 bg-vsc-input-background px-2 py-1 text-[11px] text-foreground shadow-md">
+            Legacy Ollama model selection blocked. Enable legacy Ollama or
+            connect LlamaRack / llama.cpp.
+          </span>
+        )}
         {open && (
         <div data-testid="model-select-popover" className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
           <div className="flex items-center justify-between px-1.5 py-1" onMouseDown={(e) => e.preventDefault()}>
@@ -705,6 +739,12 @@ function ModelSelect() {
           </div>
           {machineError && (
             <SshMachineRows machines={[]} error={machineError} onToggle={onToggleMachine} />
+          )}
+          {legacyBlockedNotice && !legacyEnabled && (
+            <div role="alert" className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">
+              Legacy Ollama selection was cleared. Connect LlamaRack /
+              llama.cpp or enable legacy Ollama below.
+            </div>
           )}
           {isConfigLoading ? (
             <div className="flex items-center gap-2 px-2 pb-2 pt-1 text-xs text-description">

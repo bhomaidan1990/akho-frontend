@@ -49,6 +49,12 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
   const [isFetchingModels, setIsFetchingModels] = useState(false);
 
   useEffect(() => {
+    if (!legacyEnabled && selectedProvider.provider === "ollama") {
+      setSelectedProvider(providers["llama.cpp"]!);
+    }
+  }, [legacyEnabled, selectedProvider.provider]);
+
+  useEffect(() => {
     void initializeDynamicModels(ideMessenger, {
       legacyOllamaEnabled: legacyEnabled,
     });
@@ -156,6 +162,7 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
       : undefined;
 
   function onSubmit() {
+    if (!legacyEnabled && selectedProvider.provider === "ollama") return;
     const apiKey = formMethods.watch("apiKey");
     const hasValidApiKey = apiKey !== undefined && apiKey !== "";
 

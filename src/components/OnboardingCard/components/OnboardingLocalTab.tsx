@@ -1,4 +1,7 @@
-import { LOCAL_ONBOARDING_PROVIDER_TITLE } from "@akho/contracts/config/onboarding";
+import {
+  LEGACY_OLLAMA_ONBOARDING_PROVIDER_TITLE,
+  LOCAL_ONBOARDING_PROVIDER_TITLE,
+} from "@akho/contracts/config/onboarding";
 import { OnboardingModes } from "@akho/contracts/protocol/core";
 import { useContext, useEffect, useState } from "react";
 import { Button } from "../..";
@@ -12,7 +15,7 @@ import { LegacyOllamaToggle } from "../../modelSelection/LegacyOllamaToggle";
 import { useLegacyOllamaEnabled } from "../../modelSelection/providerPriority";
 import { OllamaStatus } from "./OllamaStatus";
 
-const OLLAMA_CHECK_INTERVAL_MS = 3000;
+const LOCAL_CHECK_INTERVAL_MS = 3000;
 
 interface OnboardingLocalTabProps {
   isDialog?: boolean;
@@ -30,7 +33,8 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
     OnboardingModes.LOCAL,
     isDialog,
   );
-  const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
+  const [preferredModels, setPreferredModels] = useState<string[]>([]);
+  const [legacyModels, setLegacyModels] = useState<string[]>([]);
   const [chatModel, setChatModel] = useState("");
   const [autocompleteModel, setAutocompleteModel] = useState("");
   const [embedModel, setEmbedModel] = useState("");
@@ -38,44 +42,57 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
   const [isOllamaConnected, setIsOllamaConnected] = useState(false);
   const [legacyEnabled] = useLegacyOllamaEnabled();
 
+  const provider =
+    preferredModels.length > 0 || !legacyEnabled ? "llamarack" : "ollama";
+  const discoveredModels =
+    provider === "llamarack" ? preferredModels : legacyModels;
+
   useEffect(() => {
-    if (!legacyEnabled) {
-      setDiscoveredModels([]);
-      setChatModel("");
-      setIsOllamaConnected(false);
-      return;
-    }
+    const fetchModels = async (title: string) => {
+      const result = await ideMessenger.request("llm/listModels", { title });
+      return result.status === "success" ? (result.content ?? []) : [];
+    };
     const fetchDiscoveredModels = async () => {
       try {
-        const result = await ideMessenger.request("llm/listModels", {
-          title: LOCAL_ONBOARDING_PROVIDER_TITLE,
-        });
-        if (result.status === "success") {
-          const models = result.content ?? [];
-          setDiscoveredModels(models);
-          setIsOllamaConnected(!!result.content);
+        const preferred = await fetchModels(LOCAL_ONBOARDING_PROVIDER_TITLE);
+        setPreferredModels(preferred);
+        if (preferred.length > 0) {
           setChatModel((current) =>
-            models.includes(current) ? current : (models[0] ?? ""),
+            preferred.includes(current) ? current : preferred[0],
           );
-        } else {
-          throw new Error("Failed to fetch models");
+          return;
         }
+        if (!legacyEnabled) {
+          setLegacyModels([]);
+          setIsOllamaConnected(false);
+          setChatModel("");
+          return;
+        }
+        const legacy = await fetchModels(
+          LEGACY_OLLAMA_ONBOARDING_PROVIDER_TITLE,
+        );
+        setLegacyModels(legacy);
+        setIsOllamaConnected(legacy.length > 0);
+        setChatModel((current) =>
+          legacy.includes(current) ? current : (legacy[0] ?? ""),
+        );
       } catch (error) {
         console.error("Error fetching models:", error);
         setIsOllamaConnected(false);
       }
     };
-
     const intervalId = setInterval(
       fetchDiscoveredModels,
-      OLLAMA_CHECK_INTERVAL_MS,
+      LOCAL_CHECK_INTERVAL_MS,
     );
     void fetchDiscoveredModels();
     return () => clearInterval(intervalId);
-  }, [legacyEnabled]);
+  }, [ideMessenger, legacyEnabled]);
 
   const onClickSubmitOnboarding = () => {
     submitOnboarding(undefined, undefined, {
+      provider,
+      legacyOllamaEnabled: provider === "ollama",
       chat: chatModel || undefined,
       autocomplete: autocompleteModel || undefined,
       embed: embedModel || undefined,
@@ -154,10 +171,11 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
             )}
           </div>
 
-          {!legacyEnabled ? (
+          {discoveredModels.length === 0 && !legacyEnabled ? (
             <p className="text-sm text-description-muted">
-              No LlamaRack / llama.cpp models discovered in onboarding yet.
-              Skip and configure manually, or enable legacy Ollama above.
+              No LlamaRack / llama.cpp models discovered yet. Connect
+              LlamaRack, skip and configure manually, or enable legacy
+              Ollama above.
             </p>
           ) : discoveredModels.length === 0 ? (
             <p className="text-sm text-description-muted">
@@ -187,7 +205,7 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
             <Button
               onClick={onClickSubmitOnboarding}
               className="w-full cursor-pointer hover:opacity-90"
-              disabled={!legacyEnabled || !chatModel}
+              disabled={!chatModel}
             >
               Connect
             </Button>

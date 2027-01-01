@@ -157,3 +157,35 @@ export function useLegacyOllamaEnabled(): [
   }, []);
   return [enabled, update];
 }
+
+export function cycleModels<T extends ProviderModelLike>(
+  models: readonly T[],
+  legacyEnabled: boolean,
+): T[] {
+  const { visible, legacy } = partitionLegacyModels(models, legacyEnabled);
+  return legacyEnabled ? [...visible.filter((m) => !isLegacyOllamaProvider(m)), ...legacy] : visible;
+}
+
+export function nextCycleModel<T extends ProviderModelLike & { value?: string }>(
+  models: readonly T[],
+  currentValue: string | undefined,
+  legacyEnabled: boolean,
+): T | undefined {
+  const cycle = cycleModels(models, legacyEnabled);
+  if (!cycle.length) return undefined;
+  const index = cycle.findIndex((model) => model.value === currentValue);
+  return cycle[(index + 1) % cycle.length];
+}
+
+export function blockedLegacySelection<T extends ProviderModelLike>(
+  selected: T | null | undefined,
+  models: readonly T[],
+  legacyEnabled: boolean,
+): boolean {
+  return (
+    !legacyEnabled &&
+    !!selected &&
+    isLegacyOllamaProvider(selected) &&
+    !pickDefaultModel(models, { legacyEnabled })
+  );
+}

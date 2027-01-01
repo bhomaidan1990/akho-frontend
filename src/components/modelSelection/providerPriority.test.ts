@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  blockedLegacySelection,
+  cycleModels,
   isLegacyOllamaProvider,
+  nextCycleModel,
   isPreferredLocalProvider,
   partitionLegacyModels,
   pickDefaultModel,
@@ -55,5 +58,35 @@ describe("provider priority", () => {
         { legacyEnabled: false },
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("keyboard cycle and persisted legacy selection", () => {
+  const cycle = [
+    { title: "rack", provider: "llamarack", model: "a", value: "rack" },
+    { title: "cloud", provider: "openai", model: "b", value: "cloud" },
+    { title: "legacy", provider: "ollama", model: "c", value: "legacy" },
+  ];
+
+  it("cycles visible non-legacy models only unless legacy is enabled", () => {
+    expect(cycleModels(cycle, false).map((m) => m.value)).toEqual([
+      "rack",
+      "cloud",
+    ]);
+    expect(nextCycleModel(cycle, "cloud", false)?.value).toBe("rack");
+    expect(nextCycleModel(cycle, "legacy", false)?.value).toBe("rack");
+    expect(cycleModels(cycle, true).map((m) => m.value)).toEqual([
+      "rack",
+      "cloud",
+      "legacy",
+    ]);
+    expect(nextCycleModel(cycle, "cloud", true)?.value).toBe("legacy");
+  });
+
+  it("blocks a persisted legacy selection with no candidate when legacy is off", () => {
+    expect(blockedLegacySelection(cycle[2], [cycle[2]], false)).toBe(true);
+    expect(blockedLegacySelection(cycle[2], cycle, false)).toBe(false);
+    expect(blockedLegacySelection(cycle[2], [cycle[2]], true)).toBe(false);
+    expect(blockedLegacySelection(cycle[0], [cycle[0]], false)).toBe(false);
   });
 });

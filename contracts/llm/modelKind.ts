@@ -62,6 +62,7 @@ const LOCAL_PROVIDERS = new Set([
   "ollama",
   "lmstudio",
   "llama.cpp",
+  "llamarack",
   "llamafile",
   "vllm",
   "text-gen-webui",
@@ -150,6 +151,7 @@ function normalizeProvider(provider?: string | null): string {
     .replace(/[\s_]+/g, "-")
     .replace(/^lm-studio$/, "lmstudio")
     .replace(/^llamacpp$/, "llama.cpp")
+    .replace(/^llama-rack$/, "llamarack")
     .replace(/^google-gemini$/, "gemini")
     .replace(/^vertex-ai$/, "vertexai")
     .replace(/^x-ai$/, "xai");
