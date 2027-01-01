@@ -26,7 +26,11 @@ describe("managed PLAN.md lifecycle", () => {
     const files = new Map<string, string>();
     messenger.responseHandlers["fileExists"] = async ({ filepath }) =>
       files.has(filepath);
-    messenger.responseHandlers["writeFile"] = async ({ path, contents }) => {
+    const genericWrites: string[] = [];
+    messenger.responseHandlers["writeFile"] = async ({ path }) => {
+      genericWrites.push(path);
+    };
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
       files.set(path, contents);
     };
     const workspace = "/workspace-gitignore-test";
@@ -36,6 +40,31 @@ describe("managed PLAN.md lifecycle", () => {
     files.set(`${workspace}/.continue/plans/.gitignore`, "!plan-1/\n");
     await writePlanMarkdown(messenger, plan, workspace);
     expect(files.get(`${workspace}/.continue/plans/.gitignore`)).toBe("!plan-1/\n");
+    expect(genericWrites).toEqual([]);
+  });
+
+  it("never falls back to generic writeFile when the managed write is denied", async () => {
+    const messenger = new MockIdeMessenger();
+    const genericWrites: string[] = [];
+    messenger.responseHandlers["fileExists"] = async () => true;
+    messenger.responseHandlers["writeFile"] = async ({ path }) => {
+      genericWrites.push(path);
+    };
+    messenger.responseHandlers["writeManagedPlanFile"] = async () => {
+      throw new Error("managed plan write denied");
+    };
+    await expect(writePlanMarkdown(messenger, plan, "/workspace")).rejects.toThrow(
+      "managed plan write denied",
+    );
+    expect(genericWrites).toEqual([]);
+    await expect(
+      writePlanMarkdown(
+        messenger,
+        { ...plan, markdownPath: "/workspace/.continue/plans/other/PLAN.md" },
+        "/workspace",
+      ),
+    ).rejects.toThrow("managed");
+    expect(genericWrites).toEqual([]);
   });
 
   it("does not create a gitignore for a non-managed plan path", async () => {
@@ -57,7 +86,11 @@ describe("managed PLAN.md lifecycle", () => {
   it("deletes only the managed PLAN.md for the same plan id", async () => {
     const messenger = new MockIdeMessenger();
     const removed: string[] = [];
+    const genericRemovals: string[] = [];
     messenger.responseHandlers["removeFile"] = async ({ path }) => {
+      genericRemovals.push(path);
+    };
+    messenger.responseHandlers["deleteManagedPlanFile"] = async ({ path }) => {
       removed.push(path);
     };
     await expect(
@@ -79,6 +112,7 @@ describe("managed PLAN.md lifecycle", () => {
       ),
     ).rejects.toThrow("managed");
     expect(removed).toHaveLength(1);
+    expect(genericRemovals).toEqual([]);
     expect(isManagedPlanMarkdownPath("/w/.continue/plans/p/PLAN.md", "p")).toBe(true);
     expect(isManagedPlanMarkdownPath("/w/.continue/plans/p/PLAN.md", "q")).toBe(false);
   });

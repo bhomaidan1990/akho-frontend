@@ -44,7 +44,7 @@ async function ensureManagedPlansGitignore(
       filepath: gitignorePath,
     });
     if (exists.status === "success" && !exists.content) {
-      const written = await ideMessenger.request("writeFile", {
+      const written = await ideMessenger.request("writeManagedPlanFile", {
         path: gitignorePath,
         contents:
           "# Managed plan artifacts stay out of git by default. Edit or delete this file to track plans.\n*\n",
@@ -68,7 +68,7 @@ export async function deletePlanMarkdown(
       "Only a managed .continue/plans/<plan-id>/PLAN.md file can be deleted here.",
     );
   }
-  const result = await ideMessenger.request("removeFile", { path });
+  const result = await ideMessenger.request("deleteManagedPlanFile", { path });
   if (result.status === "error") {
     throw new Error(`Could not delete PLAN.md at ${path}: ${result.error}`);
   }
@@ -82,11 +82,16 @@ export async function writePlanMarkdown(
 ): Promise<string | undefined> {
   const path = resolvePlanMarkdownPath(plan, workspaceDirectory);
   if (!path) return undefined;
+  if (isManagedPlanMarkdownPath(path) && !isManagedPlanMarkdownPath(path, plan.id)) {
+    throw new Error(
+      `Refusing to write managed PLAN.md for another plan at ${path}.`,
+    );
+  }
   await ensureManagedPlansGitignore(ideMessenger, path);
-  const result = await ideMessenger.request("writeFile", {
-    path,
-    contents: renderPlanMarkdown(plan),
-  });
+  const contents = renderPlanMarkdown(plan);
+  const result = isManagedPlanMarkdownPath(path, plan.id)
+    ? await ideMessenger.request("writeManagedPlanFile", { path, contents })
+    : await ideMessenger.request("writeFile", { path, contents });
   if (result.status === "error") {
     throw new Error(`Could not write PLAN.md at ${path}: ${result.error}`);
   }

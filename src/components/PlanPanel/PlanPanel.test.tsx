@@ -329,7 +329,7 @@ it("builds bottom panel state scoped to the session", () => {
 it("deletes a terminal managed plan only after confirmation and clears session plan", async () => {
   const messenger = new MockIdeMessenger();
   const removed: string[] = [];
-  messenger.responseHandlers["removeFile"] = async ({ path }) => {
+  messenger.responseHandlers["deleteManagedPlanFile"] = async ({ path }) => {
     removed.push(path);
   };
   messenger.responseHandlers["history/save"] = async () => undefined;

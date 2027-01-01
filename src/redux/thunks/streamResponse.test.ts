@@ -284,7 +284,7 @@ describe("streamResponseThunk", () => {
     expect(tasks.length).toBeGreaterThanOrEqual(3);
     expect(tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
     expect(tasks.at(-1)?.dependencies).toEqual([...new Set(tasks.slice(0, -1).map((task) => task.id))]);
-    const write = request.mock.calls.find(([name]) => name === "writeFile");
+    const write = request.mock.calls.find(([name]) => name === "writeManagedPlanFile");
     expect(write?.[1]).toMatchObject({ path: expect.stringContaining("PLAN.md") });
     expect((write?.[1] as any).contents).toContain(tasks[0].title);
     const notices = store.getActions().filter((action: any) => action.type === "session/setUserNotice" && action.payload).map((action: any) => action.payload.message);
@@ -317,7 +317,7 @@ describe("streamResponseThunk", () => {
     expect(session.plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
     expect(session.plan?.tasks.at(-1)?.execution).toBe("agent");
     expect(session.plan?.tasks.at(-1)?.description).toContain("Do not edit files");
-    const write = request.mock.calls.find(([name]) => name === "writeFile");
+    const write = request.mock.calls.find(([name]) => name === "writeManagedPlanFile");
     expect((write?.[1] as any).contents).toContain("Review frontend with file evidence");
     expect((write?.[1] as any).contents).not.toContain("contextBudget");
   });
