@@ -259,6 +259,7 @@ it("continues a changed approved plan only after the strip action", async () => 
 
 it("builds bottom panel state scoped to the session", () => {
   const state = buildPlanPanelState("session-a", plan(), true);
+  expect(state.canDeletePlan).toBe(false);
   expect(state).toMatchObject({
     sessionId: "session-a",
     completed: 1,
@@ -323,4 +324,58 @@ it("builds bottom panel state scoped to the session", () => {
     total: 0,
     tasks: [],
   });
+});
+
+it("deletes a terminal managed plan only after confirmation and clears session plan", async () => {
+  const messenger = new MockIdeMessenger();
+  const removed: string[] = [];
+  messenger.responseHandlers["removeFile"] = async ({ path }) => {
+    removed.push(path);
+  };
+  messenger.responseHandlers["history/save"] = async () => undefined;
+  const { store, user } = await renderWithProviders(<PlanPanel />, {
+    mockIdeMessenger: messenger,
+  });
+  await act(async () => {
+    store.dispatch(
+      setPlan(
+        plan({
+          status: "partial",
+          markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md",
+          tasks: [
+            { id: "task-1", title: "Rename", description: "Rename it", files: [], status: "completed" },
+            { id: "task-2", title: "Document", description: "Document it", files: [], status: "blocked" },
+          ],
+        }),
+      ),
+    );
+  });
+  const deleteButton = screen.getByRole("button", { name: "Delete plan Rename port" });
+  expect(deleteButton).toBeEnabled();
+  expect(buildPlanPanelState("s", store.getState().session.plan, false).canDeletePlan).toBe(true);
+  await user.click(deleteButton);
+  expect(removed).toEqual([]);
+  expect(store.getState().ui.showDialog).toBe(true);
+  const dialog = store.getState().ui.dialogMessage;
+  expect(dialog).toBeTruthy();
+  await renderWithProviders(dialog as React.ReactElement, {
+    store,
+    mockIdeMessenger: messenger,
+  });
+  await user.click(screen.getByRole("button", { name: "Delete plan" }));
+  await waitFor(() => expect(store.getState().session.plan).toBeUndefined());
+  expect(removed).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
+  expect(store.getState().session.userNotice?.message).toContain("Plan deleted");
+});
+
+it("disables delete while a plan task is running", async () => {
+  const { store } = await renderWithProviders(<PlanPanel />);
+  await act(async () => {
+    store.dispatch(
+      setPlan(plan({ markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md" })),
+    );
+  });
+  expect(
+    screen.getByRole("button", { name: "Delete plan Rename port" }),
+  ).toBeDisabled();
 });

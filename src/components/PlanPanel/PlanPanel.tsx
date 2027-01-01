@@ -4,12 +4,16 @@ import { useContext, useState } from "react";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { setPlan, setUserNotice } from "../../redux/slices/sessionSlice";
+import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
 import {
   approveChangedPlan,
+  deleteCurrentPlan,
   isStaleSynthesisTask,
   startPlanImplementation,
 } from "../../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../../util/clientTools/planCheck";
+import { isManagedPlanMarkdownPath } from "../../util/planMarkdownFile";
+import ConfirmationDialog from "../dialogs/ConfirmationDialog";
 
 /**
  * Compact plan card. On desktop it lives in the bottom panel Plan tab
@@ -111,6 +115,10 @@ export function buildPlanPanelState(
         : {}),
     })),
     markdownPath: plan.markdownPath,
+    canDeletePlan:
+      isManagedPlanMarkdownPath(plan.markdownPath, plan.id) &&
+      !isStreaming &&
+      !plan.tasks.some((task) => task.status === "in_progress"),
     showAction,
     running:
       isStreaming || plan.tasks.some((task) => task.status === "in_progress"),
@@ -221,6 +229,26 @@ export function PlanPanel() {
     }
   };
 
+  const canDeletePlan =
+    isManagedPlanMarkdownPath(plan.markdownPath, plan.id) &&
+    !isStreaming &&
+    !plan.tasks.some((task) => task.status === "in_progress");
+  const confirmDeletePlan = () => {
+    dispatch(
+      setDialogMessage(
+        <ConfirmationDialog
+          title="Delete plan?"
+          text={`Permanently delete ${plan.markdownPath}? The plan is cleared from this session. Other plans are not touched. This cannot be undone.`}
+          confirmText="Delete plan"
+          onConfirm={() => {
+            void dispatch(deleteCurrentPlan());
+          }}
+        />,
+      ),
+    );
+    dispatch(setShowDialog(true));
+  };
+
   const openPlanMarkdown = () => {
     if (plan.markdownPath) {
       ideMessenger.post("showFile", { filepath: plan.markdownPath });
@@ -241,15 +269,33 @@ export function PlanPanel() {
         <span className="text-xs font-semibold text-foreground">
           Plan {completedTasks} of {plan.tasks.length} done
         </span>
-        {plan.markdownPath && (
-          <button
-            type="button"
-            className="cursor-pointer rounded-md border-none bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-800 [font-family:inherit] hover:bg-indigo-200"
-            onClick={openPlanMarkdown}
-          >
-            Open PLAN.md
-          </button>
-        )}
+        <span className="flex shrink-0 items-center gap-2">
+          {plan.markdownPath && (
+            <button
+              type="button"
+              className="cursor-pointer rounded-md border-none bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-800 [font-family:inherit] hover:bg-indigo-200"
+              onClick={openPlanMarkdown}
+            >
+              Open PLAN.md
+            </button>
+          )}
+          {isManagedPlanMarkdownPath(plan.markdownPath, plan.id) && (
+            <button
+              type="button"
+              aria-label={`Delete plan ${plan.title}`}
+              title={
+                canDeletePlan
+                  ? "Delete this managed plan"
+                  : "Stop the active run before deleting this plan"
+              }
+              disabled={!canDeletePlan}
+              className="cursor-pointer rounded-md border-none bg-transparent px-2 py-1 text-xs font-medium text-error [font-family:inherit] hover:bg-red-100 disabled:cursor-default disabled:opacity-50"
+              onClick={confirmDeletePlan}
+            >
+              Delete plan
+            </button>
+          )}
+        </span>
       </div>
       <div
         className="mt-3 h-1.5 w-full overflow-hidden rounded-[3px] bg-border"
@@ -326,7 +372,7 @@ export function PlanPanel() {
             void run(() =>
               waitsForApproval
                 ? dispatch(approveChangedPlan())
-                : dispatch(startPlanImplementation({ explicitRetry: true })).unwrap(),
+                : dispatch(startPlanImplementation({ explicitRetry: true, source: "human" })).unwrap(),
             )
           }
           disabled={

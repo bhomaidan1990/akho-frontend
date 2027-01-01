@@ -66,6 +66,7 @@ import {
 } from "../components/PlanPanel/PlanPanel";
 import {
   approveChangedPlan,
+  deleteCurrentPlan,
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
@@ -519,7 +520,7 @@ function ParallelListeners() {
     autoStartedPlanRef.current = key;
     if (sessionMode === "plan") dispatch(setMode("agent"));
     void dispatch(
-      startPlanImplementation({ explicitRetry: true, silentDuplicate: true }),
+      startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" }),
     );
   }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
@@ -541,7 +542,7 @@ function ParallelListeners() {
         plan.tasks.some((task) => task.status !== "completed") &&
         !state.session.isStreaming
       ) {
-        void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true }));
+        void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" }));
         return;
       }
       dispatch(setMode("agent"));
@@ -558,13 +559,27 @@ function ParallelListeners() {
       const currentPlan = state.session.plan;
       if (!currentPlan) return;
       try {
-        if (action === "acceptReview" && taskId) {
+        if (action === "delete") {
+          dispatch(
+            setDialogMessage(
+              <ConfirmationDialog
+                title="Delete plan?"
+                text={`Permanently delete ${currentPlan.markdownPath ?? "this managed PLAN.md"}? The plan is cleared from this session. Other plans are not touched. This cannot be undone.`}
+                confirmText="Delete plan"
+                onConfirm={() => {
+                  void dispatch(deleteCurrentPlan());
+                }}
+              />,
+            ),
+          );
+          dispatch(setShowDialog(true));
+        } else if (action === "acceptReview" && taskId) {
           dispatch(setPlan(acceptPlanReview(currentPlan, taskId, snapshot)));
         } else if (action === "start") {
           if (needsPlanApproval(currentPlan, state.session.id)) {
             await dispatch(approveChangedPlan());
           } else {
-            await dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true })).unwrap();
+            await dispatch(startPlanImplementation({ explicitRetry: true, source: "host" })).unwrap();
           }
         }
       } catch (error) {

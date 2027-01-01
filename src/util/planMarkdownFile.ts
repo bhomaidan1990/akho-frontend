@@ -21,6 +21,60 @@ export function resolvePlanMarkdownPath(
   return planMarkdownPath(workspaceDirectory, plan.id);
 }
 
+export function isManagedPlanMarkdownPath(
+  path: string | undefined,
+  planId?: string,
+): boolean {
+  if (!path) return false;
+  const match = path.match(/(?:^|\/)\.continue\/plans\/([^/]+)\/PLAN\.md$/);
+  return !!match && (!planId || match[1] === planId);
+}
+
+const ensuredPlansGitignores = new Set<string>();
+
+async function ensureManagedPlansGitignore(
+  ideMessenger: IIdeMessenger,
+  planPath: string,
+): Promise<void> {
+  if (!isManagedPlanMarkdownPath(planPath)) return;
+  const gitignorePath = planPath.replace(/\/[^/]+\/PLAN\.md$/, "/.gitignore");
+  if (ensuredPlansGitignores.has(gitignorePath)) return;
+  try {
+    const exists = await ideMessenger.request("fileExists", {
+      filepath: gitignorePath,
+    });
+    if (exists.status === "success" && !exists.content) {
+      const written = await ideMessenger.request("writeFile", {
+        path: gitignorePath,
+        contents:
+          "# Managed plan artifacts stay out of git by default. Edit or delete this file to track plans.\n*\n",
+      });
+      if (written.status === "error") throw new Error(written.error);
+    }
+    ensuredPlansGitignores.add(gitignorePath);
+  } catch (error) {
+    console.warn("Could not ensure managed plans .gitignore", error);
+  }
+}
+
+export async function deletePlanMarkdown(
+  ideMessenger: IIdeMessenger,
+  plan: PlanDocument,
+  workspaceDirectory: string,
+): Promise<string> {
+  const path = resolvePlanMarkdownPath(plan, workspaceDirectory);
+  if (!path || !isManagedPlanMarkdownPath(path, plan.id)) {
+    throw new Error(
+      "Only a managed .continue/plans/<plan-id>/PLAN.md file can be deleted here.",
+    );
+  }
+  const result = await ideMessenger.request("removeFile", { path });
+  if (result.status === "error") {
+    throw new Error(`Could not delete PLAN.md at ${path}: ${result.error}`);
+  }
+  return path;
+}
+
 export async function writePlanMarkdown(
   ideMessenger: IIdeMessenger,
   plan: PlanDocument,
@@ -28,6 +82,7 @@ export async function writePlanMarkdown(
 ): Promise<string | undefined> {
   const path = resolvePlanMarkdownPath(plan, workspaceDirectory);
   if (!path) return undefined;
+  await ensureManagedPlansGitignore(ideMessenger, path);
   const result = await ideMessenger.request("writeFile", {
     path,
     contents: renderPlanMarkdown(plan),

@@ -451,7 +451,7 @@ function SingularUserNotice() {
                 setResuming(true);
                 try {
                   await dispatch(
-                    startPlanImplementation({ explicitRetry: true }),
+                    startPlanImplementation({ explicitRetry: true, source: "human" }),
                   ).unwrap();
                 } catch {
                   // The thunk replaces this notice with the failure cause.
