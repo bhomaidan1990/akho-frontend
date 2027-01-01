@@ -280,6 +280,16 @@ function blockedEvidence(worker: WorkerSnapshot): string[] {
 }
 
 export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
+  if (worker.status === "completed") {
+    const hasEvidence = Boolean(
+      worker.result?.summary?.trim() ||
+        (worker.result as { evidence?: unknown[] } | undefined)?.evidence?.length ||
+        worker.result?.findings?.length ||
+        worker.fleet?.resultSummary?.trim() ||
+        worker.diff,
+    );
+    if (!hasEvidence) return "blocked";
+  }
   return worker.status;
 }
 
