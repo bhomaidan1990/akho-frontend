@@ -315,7 +315,7 @@ function ParallelListeners() {
   );
   // MCP cards render in the shell center editor, under Start
   // working, outside the chat section. Same BroadcastChannel
-  // mechanism as settings. Without a desktop window id (VS Code)
+  // mechanism as settings. Without a host window id
   // cards stay in chat as before.
   const mcpNoticeChannel = useRef<BroadcastChannel | undefined>(undefined);
   if (!mcpNoticeChannel.current && window.windowId) {
