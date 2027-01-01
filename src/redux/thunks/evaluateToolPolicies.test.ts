@@ -5,6 +5,7 @@ import {
   grepSearchTool,
   runTerminalCommandTool,
 } from "@akho/contracts/tools/definitions";
+import { repairDecompositionPlan } from "@akho/contracts/subagents/decompositionPlan";
 import { describe, expect, it } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import {
@@ -457,4 +458,134 @@ describe("repairDelegateToolCall", () => {
       expect(task.requiredReadCapabilities).not.toContain("file_glob_search");
     }
   });
+  it("splits a single generic read subtask into investigation plus independent evidence verification, preserving its fields", () => {
+    const repaired = repairDecompositionPlan(
+      {
+        schemaVersion: 1,
+        objective: "Investigate the thing",
+        subtasks: [
+          {
+            id: "only-task",
+            objective: "Trace the thing end to end",
+            context: "Original context packet",
+            files: ["src/a.ts"],
+            acceptanceCriteria: ["Cite exact evidence"],
+            dependencies: [],
+            requiredReadCapabilities: ["read_file", "grep_search"],
+            requiresVision: true,
+            kind: "read",
+            writeCapabilities: [],
+            risk: "high",
+            budget: { contextTokens: 40000, toolCalls: 9, timeSeconds: 240, costUsd: 1.5 },
+            status: "pending",
+            mode: "read-only",
+          },
+        ],
+      },
+      ["ls", "grep_search", "read_file"],
+    );
+    expect(repaired.errors).toEqual([]);
+    expect(repaired.repairs.join(" ")).toContain("investigation plus independent evidence verification");
+    const subtasks = repaired.plan!.subtasks;
+    expect(subtasks).toHaveLength(2);
+    expect(subtasks[0]).toMatchObject({
+      id: "only-task",
+      objective: "Trace the thing end to end",
+      context: "Original context packet",
+      files: ["src/a.ts"],
+      acceptanceCriteria: ["Cite exact evidence"],
+      requiredReadCapabilities: ["read_file", "grep_search"],
+      requiresVision: true,
+      kind: "read",
+      writeCapabilities: [],
+      risk: "high",
+      budget: { contextTokens: 40000, toolCalls: 9, timeSeconds: 240, costUsd: 1.5 },
+      mode: "read-only",
+    });
+    expect(subtasks[1].id).toBe("only-task-verify");
+    expect(subtasks[1].objective).toContain("Independently verify evidence");
+    expect(subtasks[1].objective).toContain("Trace the thing end to end");
+    expect(subtasks[1].context).toContain("Original context packet");
+    expect(subtasks[1].files).toEqual(["src/a.ts"]);
+    expect(subtasks[1].acceptanceCriteria).toEqual(["Cite exact evidence"]);
+    expect(subtasks[1].requiredReadCapabilities).toEqual(["read_file", "grep_search"]);
+    expect(subtasks[1].budget).toEqual(subtasks[0].budget);
+    expect(subtasks[1].kind).toBe("read");
+    expect(subtasks[1].writeCapabilities).toEqual([]);
+    expect(subtasks[1].mode).toBe("read-only");
+  });
+
+  it("splits a zero-subtask generic read plan and never splits or escalates a write subtask", () => {
+    const empty = repairDecompositionPlan(
+      { schemaVersion: 1, objective: "Review the codebase", subtasks: [] },
+      ["read_file", "grep_search"],
+    );
+    expect(empty.errors).toEqual([]);
+    expect(empty.plan!.subtasks.map((task) => task.id)).toEqual([
+      "investigation",
+      "investigation-verify",
+    ]);
+    expect(empty.plan!.subtasks[0].objective).toBe("Review the codebase");
+    expect(empty.plan!.subtasks[1].objective).toContain("Independently verify evidence");
+    for (const task of empty.plan!.subtasks) {
+      expect(task.kind).toBe("read");
+      expect(task.writeCapabilities).toEqual([]);
+      expect(task.requiredReadCapabilities).toEqual(["grep_search", "read_file"]);
+    }
+
+    const escalated = repairDecompositionPlan(
+      {
+        schemaVersion: 1,
+        objective: "Check one thing",
+        subtasks: [
+          {
+            id: "only",
+            objective: "Check one thing",
+            acceptanceCriteria: ["Evidence cited"],
+            dependencies: [],
+            requiredReadCapabilities: ["read_file", "run_terminal_command"],
+            kind: "read",
+            writeCapabilities: ["edit_file"],
+            risk: "normal",
+            budget: { contextTokens: 32768, toolCalls: 12, timeSeconds: 300 },
+            status: "pending",
+            mode: "read-only",
+          },
+        ],
+      },
+      ["read_file", "grep_search"],
+    );
+    expect(escalated.plan!.subtasks).toHaveLength(2);
+    for (const task of escalated.plan!.subtasks) {
+      expect(task.requiredReadCapabilities).toEqual(["read_file"]);
+      expect(task.writeCapabilities).toEqual([]);
+      expect(task.kind).toBe("read");
+    }
+
+    const write = repairDecompositionPlan(
+      {
+        schemaVersion: 1,
+        objective: "Edit one file",
+        subtasks: [
+          {
+            id: "edit-only",
+            objective: "Edit one file",
+            acceptanceCriteria: ["Diff reviewed"],
+            dependencies: [],
+            requiredReadCapabilities: ["read_file"],
+            kind: "write",
+            writeCapabilities: [],
+            risk: "normal",
+            budget: { contextTokens: 32768, toolCalls: 12, timeSeconds: 300 },
+            status: "pending",
+            mode: "write",
+          },
+        ],
+      },
+      ["read_file"],
+    );
+    expect(write.plan).toBeUndefined();
+    expect(write.errors.join(" ")).toContain("writeCapabilities");
+  });
+
 });

@@ -761,21 +761,29 @@ export function buildResearchDispatchArguments(
   plan: PlanDocument,
   tasks: PlanTask[],
   activeToolNames?: Iterable<string>,
-  options?: { resume?: boolean },
+  options?: { resume?: boolean; explicitRetry?: boolean },
 ): Record<string, unknown> {
   // Backend explicit resume retries only non-completed subtasks and
-  // merges preserved evidence. Never set it for a first dispatch or
-  // a batch containing completed or running work: a plain duplicate
-  // returns the cached partial snapshot for synthesis instead.
+  // merges preserved evidence. An explicit Resume of one pending,
+  // blocked, or stale in-progress research task always uses the plan
+  // shape with resume true (repair then splits it into investigation
+  // plus verification workers); completed work never resumes. Without
+  // an explicit retry, resume stays limited to blocked or attempted
+  // work that is not running, so a plain duplicate returns the cached
+  // partial snapshot for synthesis instead.
+  const explicitResume =
+    options?.explicitRetry === true &&
+    tasks.length === 1 &&
+    tasks[0].status !== "completed";
   const resume =
-    options?.resume === true &&
     tasks.length > 0 &&
-    tasks.every(
-      (task) => task.status !== "completed" && task.status !== "in_progress",
-    ) &&
-    tasks.some(
-      (task) => task.status === "blocked" || (task.attempts ?? 0) > 0,
-    );
+    tasks.every((task) => task.status !== "completed") &&
+    (explicitResume ||
+      (options?.resume === true &&
+        tasks.every((task) => task.status !== "in_progress") &&
+        tasks.some(
+          (task) => task.status === "blocked" || (task.attempts ?? 0) > 0,
+        )));
   const capabilities = activeReadCapabilities(activeToolNames);
   if (capabilities.length === 0) {
     throw new Error(
@@ -2176,15 +2184,18 @@ async function runPlanImplementation(
       let streamError: unknown;
       try {
         const resumeDispatch =
-          tasksToRun.every(
+          (explicitRetry &&
+            tasksToRun.length === 1 &&
+            tasksToRun[0].status !== "completed") ||
+          (tasksToRun.every(
             (candidate) =>
               candidate.status !== "completed" &&
               candidate.status !== "in_progress",
           ) &&
-          tasksToRun.some(
-            (candidate) =>
-              candidate.status === "blocked" || (candidate.attempts ?? 0) > 0,
-          );
+            tasksToRun.some(
+              (candidate) =>
+                candidate.status === "blocked" || (candidate.attempts ?? 0) > 0,
+            ));
         const directToolCall = {
           name: BuiltInToolNames.DelegateResearch,
           arguments: JSON.stringify(
@@ -2192,7 +2203,7 @@ async function runPlanImplementation(
               plan,
               tasksToRun,
               registryActiveToolNames(getState()),
-              { resume: resumeDispatch },
+              { resume: resumeDispatch, explicitRetry },
             ),
           ),
           internalOptions: {

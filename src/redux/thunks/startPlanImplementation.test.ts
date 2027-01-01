@@ -152,7 +152,7 @@ function setup(
     files.has(filepath);
   messenger.responseHandlers["readFile"] = async ({ filepath }) =>
     files.get(filepath) ?? "";
-  messenger.responseHandlers["writeFile"] = async ({ path, contents }) => {
+  messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
     files.set(path, contents);
   };
   const saved = new Map<string, Session>();
@@ -503,6 +503,39 @@ describe("Plan research dispatch", () => {
       "writes, and nested delegation are unavailable",
     );
     expect(args.tasks[0].prompt).toContain("nested delegation");
+  });
+
+  it("explicit Resume uses plan shape with resume true for one pending, blocked, or stale in-progress research task, never completed", () => {
+    for (const status of ["pending", "blocked", "in_progress"] as const) {
+      const task: PlanTask = { ...researchPlan.tasks[0], status, attempts: 0 };
+      const args = buildResearchDispatchArguments(
+        { ...researchPlan, tasks: [task] },
+        [task],
+        undefined,
+        { resume: true, explicitRetry: true },
+      ) as any;
+      expect(args.resume).toBe(true);
+      expect(args.tasks).toBeUndefined();
+      expect(args.plan.subtasks).toHaveLength(1);
+      expect(args.plan.subtasks[0].id).toBe("task-1");
+    }
+    const pending: PlanTask = { ...researchPlan.tasks[0], status: "pending", attempts: 0 };
+    const notExplicit = buildResearchDispatchArguments(
+      { ...researchPlan, tasks: [pending] },
+      [pending],
+      undefined,
+      { resume: true },
+    ) as any;
+    expect(notExplicit.resume).toBeUndefined();
+    expect(notExplicit.tasks).toHaveLength(1);
+    const completed: PlanTask = { ...researchPlan.tasks[0], status: "completed", attempts: 1 };
+    const completedArgs = buildResearchDispatchArguments(
+      { ...researchPlan, tasks: [completed] },
+      [completed],
+      undefined,
+      { resume: true, explicitRetry: true },
+    ) as any;
+    expect(completedArgs.resume).toBeUndefined();
   });
 
   it("explains serial, capacity-limited, parallel, and queued Plan research dispatch", () => {
@@ -1874,7 +1907,7 @@ describe("startPlanImplementation", () => {
         ],
       } as any;
     };
-    messenger.responseHandlers["writeFile"] = async ({ path, contents }) => {
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
       if (workerSettled) {
         throw new Error("PLAN.md disk full");
       }
@@ -1954,13 +1987,18 @@ describe("startPlanImplementation", () => {
     await start();
 
     expect(dispatches).toHaveLength(1);
-    expect(dispatches[0].internalOptions).toEqual({ waitForCompletion: true });
+    expect(dispatches[0].internalOptions).toEqual({
+      waitForCompletion: true,
+      retryFailedWorkers: true,
+    });
     const args = JSON.parse(dispatches[0].toolCall.function.arguments);
-    expect(args.tasks).toHaveLength(1);
-    expect(args.tasks[0].workerId).toBe("task-2");
-    expect(args.tasks.some((task: any) => task.workerId === "task-1")).toBe(
-      false,
-    );
+    expect(args.resume).toBe(true);
+    expect(args.tasks).toBeUndefined();
+    expect(args.plan.subtasks).toHaveLength(1);
+    expect(args.plan.subtasks[0].id).toBe("task-2");
+    expect(
+      args.plan.subtasks.some((task: any) => task.id === "task-1"),
+    ).toBe(false);
     expect(session().plan?.tasks.map((task) => task.status)).toEqual([
       "completed",
       "completed",
@@ -2561,7 +2599,7 @@ describe("startPlanImplementation", () => {
       }),
     );
     let writes = 0;
-    messenger.responseHandlers["writeFile"] = async ({ path, contents }) => {
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
       writes++;
       if (writes >= 3) throw new Error("disk full");
       files.set(path, contents);
@@ -2926,9 +2964,9 @@ describe("Plan to Act review regressions", () => {
           return result;
         };
       } else if (phase === "write") {
-        const write = messenger.responseHandlers["writeFile"];
+        const write = messenger.responseHandlers["writeManagedPlanFile"];
         let switched = false;
-        messenger.responseHandlers["writeFile"] = async (args: any) => {
+        messenger.responseHandlers["writeManagedPlanFile"] = async (args: any) => {
           await write!(args);
           if (!switched) {
             switched = true;
@@ -2993,8 +3031,8 @@ describe("Plan to Act review regressions", () => {
     store.dispatch(
       setPlan({ ...plan, status: "draft", planningSessionId: "planning" }),
     );
-    const write = messenger.responseHandlers["writeFile"];
-    messenger.responseHandlers["writeFile"] = async (args: any) => {
+    const write = messenger.responseHandlers["writeManagedPlanFile"];
+    messenger.responseHandlers["writeManagedPlanFile"] = async (args: any) => {
       await write!(args);
       store.dispatch(
         newSession({
