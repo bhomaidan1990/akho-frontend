@@ -1606,6 +1606,33 @@ describe("startPlanImplementation", () => {
     expect(session().plan?.status).toBe("completed");
   });
 
+  it("falls back to normal Agent when isolated write dispatch starts no child", async () => {
+    const { config, messenger, session, start, store } = setup(undefined, true);
+    const writeTask: PlanTask = {
+      ...plan.tasks[0],
+      execution: "write",
+      writeCapabilities: ["edit_file"],
+      risk: "normal",
+      writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
+    };
+    store.dispatch(updateConfig({
+      ...config,
+      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
+      tools: [delegateWriteTool],
+    }));
+    store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
+    store.dispatch(addPermissionRule({ id: "allow-delegate-write-fallback", toolName: BuiltInToolNames.DelegateWrite, decision: "allow", createdAt: 1 }));
+    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
+    messenger.responseHandlers["tools/call"] = async () => ({
+      contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice: "Isolated write workers are unavailable, no child started." }) }],
+    }) as any;
+    await start();
+    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
+    expect(session().plan?.tasks[0].writeDispatchId).toBeUndefined();
+    expect(session().plan?.status).toBe("completed");
+  });
+
   it("Resume retries a blocked review write task through normal Agent without manual dispatch edit", async () => {
     const { session, start, store, messenger } = setup();
     const dispatchId = "plan-write-plan-1-task-1-1";

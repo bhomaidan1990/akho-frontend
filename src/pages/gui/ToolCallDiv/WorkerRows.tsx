@@ -659,11 +659,14 @@ function WorkerRow({
           </button>
         )}
       </div>
-      {fleet && workerName(worker) !== shortText(worker.title, 72) && (
-        <div className="mt-0.5 truncate text-[12px] text-description">
-          {shortText(worker.fleet?.task ?? worker.title, 96)}
-        </div>
-      )}
+      {fleet &&
+        shortText(worker.fleet?.task ?? worker.title, 96) &&
+        shortText(worker.fleet?.task ?? worker.title, 96) !==
+          workerName(worker) && (
+          <div className="mt-0.5 truncate text-[12px] text-description">
+            {shortText(worker.fleet?.task ?? worker.title, 96)}
+          </div>
+        )}
       {workerResultLine(worker, active) && (
         <div
           className={`mt-0.5 line-clamp-2 text-[12px] ${worker.error ? "text-red-500" : "text-description"}`}

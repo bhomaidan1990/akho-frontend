@@ -176,6 +176,29 @@ export function parseComplexityAssessment(
 }
 
 
+export function shouldAutoStartPlan(
+  plan:
+    | {
+        status: string;
+        currentTaskId?: string;
+        originalRequest?: string;
+        tasks: Array<{ status: string }>;
+      }
+    | undefined,
+  mode: string,
+  isStreaming: boolean,
+  needsApproval: boolean,
+): boolean {
+  if (!plan || isStreaming || needsApproval || plan.currentTaskId) return false;
+  if (plan.status !== "draft" && plan.status !== "approved") return false;
+  if (!plan.tasks.length || plan.tasks.every((task) => task.status === "completed")) return false;
+  return (
+    mode === "agent" ||
+    plan.status === "approved" ||
+    (mode === "plan" && shouldAutoExecutePlanRequest(plan.originalRequest))
+  );
+}
+
 export function shouldAutoExecutePlanRequest(text: string | undefined): boolean {
   if (!text) return false;
   return /\b(execute|run|implement)\s+(it|the plan|this plan)\b/i.test(text) ||

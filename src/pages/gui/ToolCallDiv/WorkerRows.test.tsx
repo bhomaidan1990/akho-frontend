@@ -1011,12 +1011,13 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(local).toHaveTextContent("model Local Fleet Model (model-local)");
     expect(local).toHaveTextContent("instance inst-local");
     expect(local).toHaveTextContent("Completed");
+    expect(local).toHaveTextContent("Inspect local fleet task");
     expect(local).toHaveTextContent("Local fleet result done");
     const ssh = screen.getByTestId("fleet-card-w-ssh");
     expect(ssh).not.toHaveTextContent("agent-ssh");
     expect(ssh).toHaveTextContent("SSH gpu-box");
     expect(ssh).toHaveTextContent("SSH Fleet Model");
-    expect(ssh).not.toHaveTextContent("Inspect SSH fleet task");
+    expect(ssh).toHaveTextContent("Inspect SSH fleet task");
     expect(ssh).toHaveTextContent("Blocked");
     expect(ssh).toHaveTextContent("Tailscale approval pending for gpu-box");
   });

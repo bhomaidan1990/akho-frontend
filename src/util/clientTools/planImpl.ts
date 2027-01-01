@@ -65,8 +65,11 @@ function names(value: unknown): string[] | undefined {
 
 function flattenTasks(tasks: any[]): any[] {
   return tasks.flatMap((task) => {
+    if (typeof task === "string" && task.trim()) {
+      return [{ title: task.trim(), description: task.trim() }];
+    }
     if (!task || typeof task !== "object" || Array.isArray(task)) return [task];
-    const nested = taskList(task.tasks);
+    const nested = [...taskList(task.tasks), ...taskList(task.steps)];
     const { tasks: _nested, steps: _steps, ...rest } = task;
     return [rest, ...nested];
   });
@@ -87,8 +90,13 @@ function repairTruncatedJson(value: string): string {
     else if (char === "{" || char === "[") stack.push(char);
     else if (char === "}" || char === "]") stack.pop();
   }
-  if (inString) return value;
-  return value + stack.reverse().map((char) => (char === "{" ? "}" : "]")).join("");
+  let text = value.trim();
+  if (escaped) text = text.slice(0, -1);
+  if (inString) text += '"';
+  text = text.replace(/,\s*$/, "");
+  if (text.endsWith(":")) text += "null";
+  text = text.replace(/,\s*([}\]])/g, "$1");
+  return text + stack.reverse().map((char) => (char === "{" ? "}" : "]")).join("");
 }
 
 function taskList(value: unknown): any[] {
@@ -272,15 +280,20 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
       typeof task?.execution === "string"
         ? task.execution.trim().toLowerCase()
         : task?.execution;
-    const aliasedExecution =
+    const normalizedExecution =
       typeof rawExecution === "string"
-        ? (["agent", "research", "write"].find(
-            (kind) =>
-              rawExecution === kind ||
-              rawExecution.startsWith(`${kind}_`) ||
-              rawExecution.startsWith(`${kind}-`),
-          ) ?? rawExecution)
+        ? rawExecution.replace(/[\s-]+/g, "_")
         : rawExecution;
+    const aliasedExecution =
+      typeof normalizedExecution === "string"
+        ? /(^|_)(research|reviewer|review|read_only|readonly|inspect|audit)(_|$)/.test(normalizedExecution)
+          ? "research"
+          : /(^|_)(write|writer|isolated)(_|$)/.test(normalizedExecution)
+            ? "write"
+            : /(^|_)agent(_|$)/.test(normalizedExecution)
+              ? "agent"
+              : normalizedExecution
+        : normalizedExecution;
     const taskText = [task?.title, task?.name, task?.objective, task?.description]
       .filter((value: unknown) => typeof value === "string")
       .join(" ");
@@ -289,8 +302,7 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
       !/\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate)\b/i.test(taskText);
     const hasWriteMetadata =
       task?.write_capabilities !== undefined ||
-      task?.write_budget !== undefined ||
-      (task?.risk !== undefined && aliasedExecution === undefined);
+      task?.write_budget !== undefined;
     const execution = readOnlyReview
       ? "research"
       : hasWriteMetadata
@@ -348,27 +360,45 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         typeof task?.risk === "string"
           ? task.risk.trim().toLowerCase()
           : task?.risk;
-      risk = (rawRisk === "medium" ? "normal" : rawRisk) ?? "normal";
+      risk = (["medium", "moderate", "med"].includes(rawRisk) ? "normal" : rawRisk) ?? "normal";
       if (risk !== "low" && risk !== "normal" && risk !== "high") {
         throw new Error(
           `The plan field "tasks[${index}].risk" must be low, normal, or high.`,
         );
       }
     }
-    const dependencyNumbers = Array.isArray(task?.dependencies)
-      ? task.dependencies.filter((value: unknown) => Number.isInteger(value))
-      : [];
-    const dependencies: string[] = dependencyNumbers.map((value: unknown) => {
-      if (
-        !Number.isInteger(value) ||
-        (value as number) < 1 ||
-        (value as number) > index
-      ) {
-        throw new Error(
-          `The plan field "tasks[${index}].dependencies" must list earlier task numbers only.`,
-        );
+    const dependencyValues =
+      task?.dependencies === undefined || task?.dependencies === null
+        ? []
+        : Array.isArray(task.dependencies)
+          ? task.dependencies
+          : [task.dependencies];
+    const dependencies: string[] = dependencyValues.flatMap((value: unknown) => {
+      const number =
+        typeof value === "number"
+          ? value
+          : typeof value === "string" && /^\d+$/.test(value.trim())
+            ? Number(value.trim())
+            : undefined;
+      if (number !== undefined) {
+        if (!Number.isInteger(number) || number < 1 || number > index) {
+          throw new Error(
+            `The plan field "tasks[${index}].dependencies" must list earlier task numbers only.`,
+          );
+        }
+        return [taskIds[number - 1] as string];
       }
-      return taskIds[(value as number) - 1] as string;
+      if (typeof value === "string") {
+        const earlier = tasksInput
+          .slice(0, index)
+          .findIndex(
+            (candidate: any) =>
+              titleCandidate(candidate?.title) === titleCandidate(value) ||
+              candidate?.id === value,
+          );
+        if (earlier >= 0) return [taskIds[earlier] as string];
+      }
+      return [];
     });
     return {
       id: taskIds[index],
@@ -391,8 +421,16 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
       ...(dependencies.length
         ? { dependencies: [...new Set(dependencies)] }
         : {}),
-      ...(stringArray(task?.acceptance_criteria).length
-        ? { acceptanceCriteria: stringArray(task.acceptance_criteria) }
+      ...(stringArray(
+        task?.acceptance_criteria ?? task?.acceptanceCriteria ?? task?.acceptance,
+      ).length
+        ? {
+            acceptanceCriteria: stringArray(
+              task?.acceptance_criteria ??
+                task?.acceptanceCriteria ??
+                task?.acceptance,
+            ),
+          }
         : {}),
       check: taskCheck(task?.check, `tasks[${index}].check`),
     };
@@ -401,8 +439,8 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
   return {
     id: uuidv4(),
     title,
-    objective: stringValue(args.objective, "objective"),
-    summary: stringValue(args.summary, "summary"),
+    objective: plainPlanText(args.objective) ?? title,
+    summary: plainPlanText(args.summary) ?? plainPlanText(args.objective) ?? title,
     tasks,
     risks: stringArray(args.risks),
     ...(stringArray(args.decisions).length

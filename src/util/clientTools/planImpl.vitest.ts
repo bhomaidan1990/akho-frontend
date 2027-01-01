@@ -443,6 +443,50 @@ describe("buildPlanDocument", () => {
     ]);
   });
 
+  it("repairs truncated tasks cut inside a string or after a colon", () => {
+    const cut = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks: '[{"title":"Frontend review","description":"Review the front',
+    });
+    expect(cut.tasks[0]).toMatchObject({ title: "Frontend review" });
+    expect(cut.tasks[0].description).toContain("Review the front");
+    const colon = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks: '[{"title":"Backend review","description":"Review backend","check":',
+    });
+    expect(colon.tasks[0].title).toBe("Backend review");
+  });
+
+  it("repairs string tasks, nested steps, aliases, risk, acceptance and dependencies", () => {
+    const plan = buildPlanDocument({
+      tasks: [
+        "Review the frontend cards",
+        {
+          description: "Review backend plan handling",
+          execution: "backend_agent",
+          risk: "Low",
+          acceptance: "Backend findings listed",
+          dependencies: ["1"],
+          steps: [{ title: "Consolidate findings", description: "Merge both reviews", execution: "reviewer", dependencies: ["Review the frontend cards"] }],
+        },
+        { title: "Fix the defect", description: "Implement the repair", risk: "LOW" },
+        { title: "Inspect logs", description: "Read the logs", execution: "read-only" },
+      ],
+    } as any);
+    expect(plan.title).toBeTruthy();
+    expect(plan.objective).toBeTruthy();
+    expect(plan.summary).toBeTruthy();
+    expect(plan.tasks.map((task) => task.execution)).toEqual(["research", "research", "research", "agent", "research"]);
+    expect(plan.tasks[1].acceptanceCriteria).toEqual(["Backend findings listed"]);
+    expect(plan.tasks[1].dependencies).toEqual([plan.tasks[0].id]);
+    expect(plan.tasks[2].dependencies).toEqual([plan.tasks[0].id]);
+    expect(plan.tasks[3].writeCapabilities).toBeUndefined();
+  });
+
   it("rejects incomplete task entries", () => {
     expect(() =>
       buildPlanDocument({

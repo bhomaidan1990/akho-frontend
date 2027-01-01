@@ -63,7 +63,7 @@ import {
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
-import { shouldAutoExecutePlanRequest } from "../util/planAssessment";
+import { shouldAutoExecutePlanRequest, shouldAutoStartPlan } from "../util/planAssessment";
 
 const desktopRoles = [
   "chat",
@@ -493,22 +493,17 @@ function ParallelListeners() {
   }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
     if (
-      (sessionMode !== "agent" &&
-        !(
-          sessionMode === "plan" &&
-          shouldAutoExecutePlanRequest(plan?.originalRequest)
-        )) ||
-      isStreaming ||
-      !plan ||
-      plan.status !== "draft" ||
-      plan.currentTaskId ||
-      !plan.tasks.length ||
-      plan.tasks.every((task) => task.status === "completed") ||
-      needsPlanApproval(plan, sessionId)
+      !shouldAutoStartPlan(
+        plan,
+        sessionMode,
+        isStreaming,
+        needsPlanApproval(plan, sessionId),
+      )
     ) {
       return;
     }
-    const key = sessionId + ":" + plan.id + ":" + plan.createdAt;
+    const key =
+      sessionId + ":" + plan!.id + ":" + plan!.createdAt + ":" + plan!.status;
     if (autoStartedPlanRef.current === key) return;
     autoStartedPlanRef.current = key;
     if (sessionMode === "plan") dispatch(setMode("agent"));

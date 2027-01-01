@@ -2430,6 +2430,33 @@ async function runPlanImplementation(
             (dispatchError instanceof Error
               ? dispatchError.message
               : "delegate_write did not return a child worker or recovered worktree.");
+          if (/unavailable|disabled|not available|did not start|no child/i.test(reason)) {
+            const fallbackExecution = isReadOnlyPlanTask(task) ? "research" : "agent";
+            plan = {
+              ...plan,
+              status: "in_progress",
+              currentTaskId: undefined,
+              tasks: plan.tasks.map((candidate) =>
+                candidate.id === task.id
+                  ? {
+                      ...candidate,
+                      execution: fallbackExecution as "agent" | "research",
+                      status: "pending" as const,
+                      writeDispatchId: undefined,
+                      writeWorkerRunId: undefined,
+                      writeApplyState: undefined,
+                      result: undefined,
+                      context: [candidate.context, `Execution fallback: isolated write worker did not start (${reason}), so the normal Agent path executes it and may use fleet capability when available.`].filter(Boolean).join("\n"),
+                    }
+                  : candidate,
+              ),
+            };
+            await writePlanMarkdown(extra.ideMessenger, plan, planning.workspaceDirectory);
+            if (!owns(taskSessionId)) return;
+            dispatch(setPlan(plan));
+            index -= 1;
+            continue;
+          }
           await updateWriteTask({
             status: "blocked",
             result: `No Phase B child worktree was started. ${reason} No normal Agent fallback was used.`,

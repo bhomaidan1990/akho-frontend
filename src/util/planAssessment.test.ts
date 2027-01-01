@@ -7,6 +7,7 @@ import {
   explainAgentRoute,
   fallbackComplexityAssessment,
   shouldAutoExecutePlanRequest,
+  shouldAutoStartPlan,
   isPlanOnlyRequest,
   autoPlanOutline,
   applyDeterministicComplexityOverride,
@@ -223,5 +224,25 @@ describe("plan assessment policy eval", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     await expect(timed).resolves.toBe("plan");
     vi.useRealTimers();
+  });
+});
+
+describe("shouldAutoStartPlan", () => {
+  const plan = (status: string, extra = {}) => ({
+    id: "p1",
+    status,
+    tasks: [{ id: "t1", status: "pending" }],
+    ...extra,
+  }) as any;
+  it("auto starts Agent draft and approved plans, not streaming or completed", () => {
+    expect(shouldAutoStartPlan(plan("draft"), "agent", false, false)).toBe(true);
+    expect(shouldAutoStartPlan(plan("approved"), "agent", false, false)).toBe(true);
+    expect(shouldAutoStartPlan(plan("approved"), "plan", false, false)).toBe(true);
+    expect(shouldAutoStartPlan(plan("draft"), "plan", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("draft", { originalRequest: "Create a plan first and execute it" }), "plan", false, false)).toBe(true);
+    expect(shouldAutoStartPlan(plan("draft"), "agent", true, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("draft"), "agent", false, true)).toBe(false);
+    expect(shouldAutoStartPlan(plan("completed"), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("in_progress"), "agent", false, false)).toBe(false);
   });
 });
