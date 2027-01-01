@@ -7,14 +7,11 @@ type LocalStorageTypes = {
   onboardingStatus?: OnboardingStatus;
   hasDismissedOnboardingCard: boolean;
   mainTextEntryCounter: number;
-  vsCodeUriScheme: string;
   fontSize: number;
   [key: `inputHistory_${string}`]: JSONContent[];
-  extensionVersion: string;
   showTutorialCard: boolean;
   shownProfilesIntroduction: boolean;
   disableIndexing: boolean;
-  hasDismissedDeprecationBanner: boolean;
 };
 
 export enum LocalStorageKey {
