@@ -446,11 +446,18 @@ function SingularUserNotice() {
               type="button"
               disabled={resuming}
               className="h-6 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-2.5 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-default disabled:opacity-60"
-              onClick={() => {
+              onClick={async () => {
                 if (resuming) return;
                 setResuming(true);
-                dispatch(setUserNotice(undefined));
-                void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true }));
+                try {
+                  await dispatch(
+                    startPlanImplementation({ explicitRetry: true }),
+                  ).unwrap();
+                } catch {
+                  // The thunk replaces this notice with the failure cause.
+                } finally {
+                  setResuming(false);
+                }
               }}
             >
               {resuming ? "Resuming" : "Resume"}

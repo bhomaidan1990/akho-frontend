@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
 import sessionReducer, {
+  newSession,
   pushUserNotice,
   setPlan,
   setUserNotice,
@@ -226,6 +227,63 @@ describe("UserNotice", () => {
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Collapse notification" }));
     expect(screen.queryByText(/Long blocker detail/)).toBeNull();
+  });
+
+  it("restored partial Resume disables on click and cannot double dispatch", () => {
+    const request = vi.fn(() => new Promise(() => {}));
+    const ideMessenger = { request, post: vi.fn() };
+    const store = configureStore({
+      reducer: { session: sessionReducer },
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware({
+          serializableCheck: false,
+          thunk: { extraArgument: { ideMessenger } },
+        }),
+    });
+    const tasks = [
+      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend." },
+      { id: "task-2", title: "Review backend with file evidence", description: "Review backend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend." },
+      { id: "task-3", title: "Review docs with file evidence", description: "Review docs.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "No evidence located" },
+      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized with docs blocker." },
+    ];
+    store.dispatch(
+      newSession({
+        sessionId: "reloaded-session",
+        title: "Coordinator fleet plan",
+        workspaceDirectory: "/workspace",
+        history: [],
+        plan: {
+          id: "30913c1c",
+          title: "Coordinator fleet plan",
+          objective: "Review frontend, backend, docs separately, do not edit.",
+          summary: "Collective decomposition.",
+          originalRequest: "Review frontend, backend, docs separately, do not edit.",
+          status: "in_progress",
+          createdAt: 1,
+          updatedAt: 1,
+          risks: [],
+          testStrategy: [],
+          markdownPath: "/workspace/.continue/plans/30913c1c/PLAN.md",
+          tasks,
+        },
+      } as any),
+    );
+    render(
+      <Provider store={store}>
+        <IdeMessengerContext.Provider value={ideMessenger as any}>
+          <UserNotice />
+        </IdeMessengerContext.Provider>
+      </Provider>,
+    );
+    expect(screen.getByText(/Plan partially completed/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    const resuming = screen.getByRole("button", { name: "Resuming" });
+    expect((resuming as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("plan-notice-card")).toBeTruthy();
+    const callsAfterFirstClick = request.mock.calls.length;
+    expect(callsAfterFirstClick).toBeGreaterThan(0);
+    fireEvent.click(resuming);
+    expect(request.mock.calls.length).toBe(callsAfterFirstClick);
   });
 
   it("plan failure Resume and Open PLAN.md use paired AA colors", () => {

@@ -10,6 +10,7 @@ import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { DECOMPOSITION_CAPS } from "@akho/contracts/subagents/decompositionPlan";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { phaseBWriteWorkerRunId } from "@akho/contracts/subagents/writeRunIdentity";
+import { renderPlanMarkdown } from "@akho/contracts/plan/planMarkdown";
 import { fetchUrlContentTool } from "@akho/contracts/tools/definitions/fetchUrlContent";
 import { loadToolsTool } from "@akho/contracts/tools/definitions/loadTools";
 import { readSkillTool } from "@akho/contracts/tools/definitions/readSkill";
@@ -1625,6 +1626,68 @@ describe("startPlanImplementation", () => {
     ]);
     expect(dispatchedArgs[0]).not.toHaveProperty("resume");
     expect(dispatchedArgs[1].resume).toBe(true);
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual([
+      "completed",
+      "completed",
+      "completed",
+      "completed",
+    ]);
+  });
+
+  it("restored partial notice Resume retries only blocked docs, not completed or synthesis", async () => {
+    const { config, files, messenger, session, store } = setup(undefined, false);
+    const tasks: PlanTask[] = [
+      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend evidence." },
+      { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend evidence." },
+      { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "No evidence located" },
+      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized verified frontend and backend evidence; docs blocked." },
+    ];
+    const restoredPlan = {
+      ...plan,
+      id: "30913c1c",
+      title: "Coordinator fleet plan",
+      objective: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+      summary: "Collective decomposition.",
+      originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+      status: "in_progress" as const,
+      markdownPath: "/workspace/.continue/plans/30913c1c/PLAN.md",
+      tasks,
+    };
+    files.set(
+      restoredPlan.markdownPath,
+      renderPlanMarkdown(restoredPlan)
+        .replace('"status":"partial"', '"status":"in_progress"')
+        .replace("Status: partial", "Status: in_progress"),
+    );
+    enableResearchWorkers(config, store);
+    store.dispatch(
+      newSession({
+        sessionId: "reloaded-session",
+        title: "Coordinator fleet plan",
+        workspaceDirectory: "/workspace",
+        history: [],
+        plan: restoredPlan,
+      } as any),
+    );
+    expect(session().plan?.status).toBe("partial");
+    expect(session().userNotice?.title).toContain("3 of 4");
+    messenger.llmStreamChat = async function* () {
+      yield [{ role: "assistant", content: "Docs dispatch done." }] as any;
+      return undefined;
+    };
+    const batches: string[][] = [];
+    const dispatchedArgs: any[] = [];
+    messenger.responseHandlers["tools/call"] = async (data: any) => {
+      const args = JSON.parse(data.toolCall.function.arguments);
+      dispatchedArgs.push(args);
+      batches.push(args.plan ? args.plan.subtasks.map((task: any) => task.id) : args.tasks.map((task: any) => task.workerId));
+      return { contextItems: [{ name: "Delegate Research", description: "Typed worker snapshot.", content: JSON.stringify({ runId: "run-resume-docs", createdAt: 1, status: "completed", synthesis: "Docs verified.", synthesisState: { status: "completed", objective: "Review docs", totals: { contextTokens: 32768, toolCalls: 1, tokens: 10, wallMs: 1, repairTurns: 0 }, subtasks: [{ id: "task-3", status: "completed", attempt: 2, repairTurns: 0 }] }, workers: [researchWorker("task-3")], verificationOutcome: "PASS", notice: "completed, 1 of 1 workers completed", workersStarted: 1 }) }] } as any;
+    };
+    await store
+      .dispatch(startPlanImplementation({ explicitRetry: true }))
+      .unwrap();
+    expect(batches).toEqual([["task-3"]]);
+    expect(dispatchedArgs[0].resume).toBe(true);
     expect(session().plan?.tasks.map((task) => task.status)).toEqual([
       "completed",
       "completed",
