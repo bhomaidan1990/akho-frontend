@@ -12,6 +12,7 @@ import {
   validatedTailscaleApprovalUrl,
 } from "../../../components/TailscaleApprovalModal";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
+import { MIN_WORKER_CONTEXT_TOKENS } from "@akho/contracts/subagents/decompositionPlan";
 import { ReactReduxContext } from "react-redux";
 import { selectSelectedChatModel } from "../../../redux/slices/configSlice";
 
@@ -238,7 +239,14 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
   const vramTotal = ctxNumber(context.vramTotalBytes);
   const kvBytes = ctxNumber(context.kvCacheBytes);
   const kvTokens = ctxNumber(context.kvCacheTokens);
+  const required = Math.max(
+    MIN_WORKER_CONTEXT_TOKENS,
+    ctxNumber(context.requiredContextTokens) ?? 0,
+    ctxNumber(worker.fleet?.requiredContextTokens) ?? 0,
+    budget ?? 0,
+  );
   const evidence = [
+    `required ctx ${fmtTokens(required)} (min ${fmtTokens(MIN_WORKER_CONTEXT_TOKENS)})`,
     budget !== undefined ? `configured ctx ${fmtTokens(budget)}` : undefined,
     modelContext !== undefined
       ? `model ctx ${fmtTokens(modelContext)}`
@@ -287,8 +295,7 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
   ].filter(Boolean);
   const limited =
     allocated !== undefined &&
-    ((budget !== undefined && allocated < budget) ||
-      Boolean(context.fallbackReason));
+    (allocated < required || Boolean(context.fallbackReason));
   const percent =
     allocated && used !== undefined
       ? Math.min(100, Math.max(0, (used / allocated) * 100))
@@ -338,11 +345,9 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
           </span>
         ) : null}
       </div>
-      {allocated !== undefined &&
-      budget !== undefined &&
-      allocated < budget ? (
+      {allocated !== undefined && allocated < required ? (
         <div className="text-yellow-500">
-          Below configured ctx {fmtTokens(budget)}: allocated{" "}
+          Below required ctx {fmtTokens(required)}: allocated{" "}
           {fmtTokens(allocated)}; capacity limited, not full ctx success;
           fallback: {context.fallbackReason ?? "reason not reported by backend"}
         </div>
@@ -426,7 +431,7 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
     (worker.scheduling
       ? `excess worker waiting for capacity, limit ${worker.scheduling.resourceLimit}, capacity ${worker.scheduling.capacityStatus}`
       : "excess reason not reported by backend");
-  const requiredCtx =
+  const reportedRequiredCtx =
     ctxNumber(worker.fleet?.context?.requiredContextTokens) ??
     ctxNumber(worker.fleet?.requiredContextTokens) ??
     ctxNumber(worker.requiredContextTokens) ??
@@ -435,6 +440,10 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
     ctxNumber(worker.fleet?.context?.requirement?.requiredTokens) ??
     ctxNumber(worker.fleet?.context?.budgetTokens) ??
     ctxNumber(worker.fleet?.context?.allocatedTokens);
+  const requiredCtx =
+    reportedRequiredCtx === undefined
+      ? undefined
+      : Math.max(MIN_WORKER_CONTEXT_TOKENS, reportedRequiredCtx);
   const queueState =
     worker.fleet?.queueState ??
     worker.queueState ??

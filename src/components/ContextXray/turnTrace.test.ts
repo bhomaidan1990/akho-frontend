@@ -490,3 +490,44 @@ describe("approxTokens / truncateText", () => {
     });
   });
 });
+
+
+describe("session history debug log", () => {
+  it("populates log entries from history when no prompt log was recorded", () => {
+    const trace = buildTurnTrace({
+      history: [
+        {
+          message: { role: "user", content: "Review frontend backend docs" },
+          contextItems: [],
+        },
+        {
+          message: { role: "assistant", content: "" },
+          contextItems: [],
+          toolCallStates: [
+            {
+              toolCallId: "t1",
+              toolCall: {
+                id: "t1",
+                type: "function",
+                function: { name: "delegate_research", arguments: "{}" },
+              },
+              status: "done",
+              output: [
+                {
+                  name: "Delegate",
+                  description: "workers",
+                  content: JSON.stringify({ workersStarted: 0, notice: "validation failed" }),
+                },
+              ],
+            },
+          ],
+        },
+      ] as ChatHistoryItem[],
+      mode: "agent",
+    });
+    expect(trace?.logEntries.join("\n")).toContain("Review frontend backend docs");
+    expect(trace?.logEntries.join("\n")).toContain("tool delegate_research done");
+    expect(trace?.logEntries.join("\n")).toContain("No prompt log was recorded");
+    expect(turnTraceToMarkdown(trace!)).toContain("Session history log");
+  });
+});

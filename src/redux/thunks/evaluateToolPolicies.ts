@@ -5,7 +5,10 @@ import {
 } from "../../util/toolOutputBudget";
 import { MCPServerStatus, Tool, ToolCallState } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
-import { WRITE_CAPABILITIES } from "@akho/contracts/subagents/decompositionPlan";
+import {
+  repairDelegateResearchArguments,
+  WRITE_CAPABILITIES,
+} from "@akho/contracts/subagents/decompositionPlan";
 import {
   isToolAvailableInMode,
   type ToolModeAccessOverrides,
@@ -369,6 +372,47 @@ export function repairDirectMcpToolCall(
         ...toolCallState.toolCall.function,
         name: BuiltInToolNames.CallMcpTool,
         arguments: JSON.stringify(repairedArgs),
+      },
+    },
+  };
+}
+
+
+/** Repair a model supplied delegate plan into the exact backend
+ * contract before policy or execution: context budget floor, active
+ * registry capabilities only, deterministic read-only fallback when
+ * the supplied plan cannot validate. Repair never widens permission:
+ * read subtasks stay read-only and write subtasks keep their kind. */
+export function repairDelegateToolCall(
+  toolCallState: ToolCallState,
+  activeTools: Tool[],
+): ToolCallState | undefined {
+  const name = toolCallState.toolCall.function.name;
+  if (
+    name !== BuiltInToolNames.DelegateResearch &&
+    name !== BuiltInToolNames.DelegateWrite
+  ) {
+    return undefined;
+  }
+  const parsedArgs = parseInnerArguments(toolCallState.parsedArgs);
+  if (!parsedArgs || !("plan" in parsedArgs)) return undefined;
+  const repaired = repairDelegateResearchArguments(
+    parsedArgs,
+    activeTools.map((tool) => tool.function.name),
+  );
+  if (repaired.errors.length || !repaired.repairs.length) return undefined;
+  return {
+    ...toolCallState,
+    repairNote:
+      toolCallState.repairNote ??
+      `Repaired ${name} decomposition plan: ${repaired.repairs.join("; ")}.`,
+    parsedArgs: repaired.args,
+    processedArgs: repaired.args,
+    toolCall: {
+      ...toolCallState.toolCall,
+      function: {
+        ...toolCallState.toolCall.function,
+        arguments: JSON.stringify(repaired.args),
       },
     },
   };

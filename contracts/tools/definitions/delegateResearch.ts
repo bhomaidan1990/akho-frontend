@@ -26,7 +26,7 @@ export const delegateResearchTool: Tool = {
         plan: {
           type: "object",
           description:
-            "Optional validated decomposition plan (schemaVersion 1, objective, subtasks with dependencies and budgets). Runs sequentially read-only when decomposition planning is enabled. Use instead of tasks.",
+            "Optional decomposition plan, exact shape {schemaVersion:1, objective, subtasks:[{id, objective, context, acceptanceCriteria, dependencies:[], requiredReadCapabilities, kind:'read', writeCapabilities:[], risk:'normal', budget:{contextTokens:32768 or more, toolCalls:12, timeSeconds:300}, status:'pending', mode:'read-only'}]}. requiredReadCapabilities must list only read tools active in the central registry for this session; never require an inactive tool. Context budget below 32768 is invalid. Prefer tasks for simple parallel research; use plan only for 2 or more independent subtasks. Use instead of tasks.",
         },
         replan: {
           type: "object",

@@ -1250,7 +1250,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     const small = screen.getByTestId("worker-ctx-ctx-small");
     expect(small).toHaveTextContent("ctx 4,096 / 8,192");
     expect(small).not.toHaveTextContent("min32K");
-    expect(small).toHaveTextContent("Below configured ctx 32,768");
+    expect(small).toHaveTextContent("Below required ctx 32,768");
     expect(small).toHaveTextContent("capacity limited, not full ctx success");
     expect(small).toHaveTextContent(
       "fallback: VRAM fit capped allocation below configured ctx",
@@ -1365,7 +1365,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       "local limit 1 · capacity serial-default",
     );
     expect(screen.getByTestId("worker-ctx-l1")).toHaveTextContent(
-      "Below configured ctx 32,768",
+      "Below required ctx 32,768",
     );
     expect(document.body.textContent).not.toContain("model-host:local");
   });

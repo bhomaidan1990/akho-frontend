@@ -30,7 +30,7 @@ import {
   getPlanCheckAttempts,
   getPlanToolNames,
 } from "../../util/clientTools/planCheck";
-import { isEditTool } from "../../util/toolCallState";
+
 import { toolsForRequest } from "@akho/contracts/tools/definitions/loadTools";
 import { selectActiveTools } from "../selectors/selectActiveTools";
 import {
@@ -92,6 +92,7 @@ import {
 import { getBaseSystemMessage } from "../util/getBaseSystemMessage";
 import {
   evaluateToolPolicies,
+  repairDelegateToolCall,
   repairDirectMcpToolCall,
 } from "./evaluateToolPolicies";
 import { preprocessToolCalls } from "./preprocessToolCallArgs";
@@ -105,6 +106,11 @@ import {
 } from "./readmeUpdate";
 import { streamResponseAfterToolCall } from "./streamResponseAfterToolCall";
 import { executeAutoApprovedToolCalls } from "./executeAutoApprovedToolCalls";
+import {
+  countIdenticalToolFailures,
+  isEditTool,
+  toolFailureSignature,
+} from "../../util/toolCallState";
 import { planCorrection, planHaltedAfterTools } from "../../util/planRetry";
 
 /**
@@ -1074,10 +1080,9 @@ export const streamNormalInput = createAsyncThunk<
       return;
     }
     for (const call of selectPendingToolCalls(state2)) {
-      const repaired = repairDirectMcpToolCall(
-        call,
-        state2.config.config.tools,
-      );
+      const repaired =
+        repairDelegateToolCall(call, activeTools) ??
+        repairDirectMcpToolCall(call, state2.config.config.tools);
       if (repaired) {
         dispatch(repairToolCall({ toolCallState: repaired }));
       }
@@ -1187,6 +1192,42 @@ export const streamNormalInput = createAsyncThunk<
       );
       dispatch(setInactive());
       return;
+    }
+
+    const disabledPolicies = policies.filter(
+      ({ policy }) => policy === "disabled",
+    );
+    if (
+      disabledPolicies.length > 0 &&
+      disabledPolicies.length === policies.length
+    ) {
+      const historyNow = getState().session.history;
+      const repeated = disabledPolicies.find(({ toolCallState }) => {
+        const current = historyNow
+          .flatMap((item) => item.toolCallStates ?? [])
+          .find((call) => call.toolCallId === toolCallState.toolCallId);
+        const signature = current
+          ? toolFailureSignature({ ...current, status: "errored" })
+          : undefined;
+        return (
+          signature &&
+          countIdenticalToolFailures(
+            historyNow,
+            signature,
+            toolCallState.toolCallId,
+          ) >= 1
+        );
+      });
+      if (repeated) {
+        dispatch(
+          setUserNotice({
+            message: `Stopped repeating ${repeated.toolCallState.toolCall.function.name}: it is not active or the same failure already happened in this turn. Enable it in the current tool settings or choose an available tool, then send a new message.`,
+            level: "error",
+          }),
+        );
+        dispatch(setInactive());
+        return;
+      }
     }
     const autoApprovedPolicies = policies.filter(
       ({ policy }) => policy === "allowedWithoutPermission",

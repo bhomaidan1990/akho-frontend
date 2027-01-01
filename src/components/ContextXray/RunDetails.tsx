@@ -592,6 +592,19 @@ function RunPanel({
                 <RawText label="Thinking" text={trace.thinking} />
               </Section>
 
+              <Section title="Session history log">
+                <ol
+                  className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 font-mono text-[11px] leading-snug"
+                  data-testid="run-details-log"
+                >
+                  {trace.logEntries.map((entry, entryIndex) => (
+                    <li key={entryIndex} className="[overflow-wrap:anywhere]">
+                      {entry}
+                    </li>
+                  ))}
+                </ol>
+              </Section>
+
               {hasPayload && (
                 <Section title="Raw payload">
                   <button
@@ -676,7 +689,7 @@ export default function RunDetails() {
       start,
       end: (starts[i + 1] ?? history.length) - 1,
     }))
-    .filter(({ start, end }) => end > start);
+    .filter(({ start, end }) => end >= start);
   if (list.length === 0) {
     return null;
   }

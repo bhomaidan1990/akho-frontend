@@ -24,7 +24,9 @@ import {
   canonicalToolCallKey,
   countUnchangedRepeats,
   duplicateRepeatOutput,
+  countIdenticalToolFailures,
   findUnchangedRepeat,
+  toolFailureSignature,
   isParallelSafeReadonlyCall,
   isProvenReadonlyCall,
   REPEATED_CALL_LIMIT,
@@ -130,6 +132,46 @@ describe("countUnchangedRepeats", () => {
       assistant(next),
     ];
     expect(countUnchangedRepeats(history, next, readonly)).toBe(3);
+  });
+
+  it("identifies identical inactive and delegate validation failures for retry cap", () => {
+    const inactive = withOutput(
+      call("a", "file_glob_search", { pattern: "src/**" }, "errored"),
+      'Tool "file_glob_search" is unavailable. Use only these tools: ls, read_file.',
+    );
+    const inactiveAgain = withOutput(
+      call("b", "file_glob_search", { pattern: "docs/**" }, "errored"),
+      'Tool "file_glob_search" is not active in this session.',
+    );
+    expect(toolFailureSignature(inactive)).toBe("file_glob_search:inactive");
+    expect(toolFailureSignature(inactiveAgain)).toBe(
+      "file_glob_search:inactive",
+    );
+    const delegate = withOutput(
+      call("c", "delegate_research", {}, "done"),
+      JSON.stringify({
+        workersStarted: 0,
+        notice: "Validation failed for subtask 1 budget 1106",
+      }),
+    );
+    const delegateAgain = withOutput(
+      call("d", "delegate_research", {}, "done"),
+      JSON.stringify({
+        workersStarted: 0,
+        notice: "Validation failed for subtask 2 budget 1106",
+      }),
+    );
+    expect(toolFailureSignature(delegate)).toBe(
+      toolFailureSignature(delegateAgain),
+    );
+    const history = [
+      user("review frontend backend docs"),
+      assistant(inactive),
+      assistant(delegate),
+    ];
+    expect(
+      countIdenticalToolFailures(history, "file_glob_search:inactive", "b"),
+    ).toBe(1);
   });
 
   it("starts over after a call that can change files", () => {

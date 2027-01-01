@@ -7,11 +7,16 @@ import {
   PlanTaskWriteApplyState,
   ToolCallState,
 } from "@akho/contracts";
-import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
+import {
+  BUILT_IN_GROUP_NAME,
+  BuiltInToolNames,
+} from "@akho/contracts/tools/builtIn";
 import { phaseBWriteWorkerRunId } from "@akho/contracts/subagents/writeRunIdentity";
 import {
-  DECOMPOSITION_CAPS,
+  activeReadCapabilities,
   READ_CAPABILITIES,
+  DECOMPOSITION_CAPS,
+  workerContextBudget,
 } from "@akho/contracts/subagents/decompositionPlan";
 import {
   parseWorkerRunSnapshot,
@@ -49,6 +54,18 @@ import { streamResponseThunk } from "./streamResponse";
 import { selectActiveTools } from "../selectors/selectActiveTools";
 
 export { findPlanRequest } from "../../util/planRequest";
+
+/** Central registry read capabilities: active by default, removed only
+ * when the user disabled the tool or excluded its group in Settings.
+ * The coordinator definition list alone is not the registry. */
+export function registryActiveToolNames(state: RootState): string[] {
+  const groupExcluded =
+    state.ui.toolGroupSettings?.[BUILT_IN_GROUP_NAME] === "exclude";
+  if (groupExcluded) return [];
+  return READ_CAPABILITIES.filter(
+    (capability) => state.ui.toolSettings?.[capability] !== "disabled",
+  );
+}
 
 export const PLAN_INSTRUCTION =
   "Implement the request above by following this user-reviewed plan. Treat it as the approved scope.";
@@ -307,6 +324,7 @@ function buildResearchTaskPacket(
   plan: PlanDocument,
   task: PlanTask,
   index: number,
+  activeToolNames?: Iterable<string>,
 ): ResearchTaskPacket {
   if (
     !plan.objective.trim() ||
@@ -398,7 +416,7 @@ function buildResearchTaskPacket(
     relevantFiles: task.files.slice(0, 6),
     context,
     acceptanceCriteria,
-    requiredReadCapabilities: [...READ_CAPABILITIES],
+    requiredReadCapabilities: activeReadCapabilities(activeToolNames),
     maxChars: DECOMPOSITION_CAPS.maxTaskContextChars,
   });
   if (!built.ok) {
@@ -417,22 +435,30 @@ export function formatResearchTaskForWorker(
   plan: PlanDocument,
   task: PlanTask,
   index: number,
+  activeToolNames?: Iterable<string>,
 ): string {
-  return buildResearchTaskPacket(plan, task, index).prompt;
+  return buildResearchTaskPacket(plan, task, index, activeToolNames).prompt;
 }
 
 /** Build the existing Phase A contract from ready PlanDocument tasks. */
 export function buildResearchDispatchArguments(
   plan: PlanDocument,
   tasks: PlanTask[],
+  activeToolNames?: Iterable<string>,
 ): Record<string, unknown> {
+  const capabilities = activeReadCapabilities(activeToolNames);
+  if (capabilities.length === 0) {
+    throw new Error(
+      "No active read capability in the central tool registry; no research worker was started. Enable a read tool in Settings, then retry.",
+    );
+  }
   const workerTasks = tasks.map((task) => {
     const planIndex = plan.tasks.findIndex(
       (candidate) => candidate.id === task.id,
     );
     return {
       task,
-      packet: buildResearchTaskPacket(plan, task, Math.max(0, planIndex)),
+      packet: buildResearchTaskPacket(plan, task, Math.max(0, planIndex), activeToolNames),
     };
   });
 
@@ -448,17 +474,16 @@ export function buildResearchDispatchArguments(
           files: task.files.slice(0, 6),
           acceptanceCriteria: packet.acceptanceCriteria,
           dependencies: [],
-          requiredReadCapabilities: [...READ_CAPABILITIES],
+          requiredReadCapabilities: capabilities,
           kind: "read",
           writeCapabilities: [],
           risk: "normal",
           budget: {
-            contextTokens: Math.min(
-              12000,
-              Math.max(1, Math.ceil(packet.prompt.length / 4) + 600),
+            contextTokens: workerContextBudget(
+              Math.ceil(packet.prompt.length / 4) + 600,
             ),
-            toolCalls: 8,
-            timeSeconds: 180,
+            toolCalls: 12,
+            timeSeconds: 300,
           },
           status: "pending",
           mode: "read-only",
@@ -808,6 +833,7 @@ export function buildPlanWriteDispatchArguments(
   index: number,
   dispatchId: string,
   attempt: number,
+  activeToolNames?: Iterable<string>,
 ): Record<string, unknown> {
   const objective = task.title.trim();
   if (!objective || objective.length > 600) {
@@ -850,12 +876,12 @@ export function buildPlanWriteDispatchArguments(
           context,
           acceptanceCriteria: criteria,
           dependencies: [],
-          requiredReadCapabilities: [...READ_CAPABILITIES],
+          requiredReadCapabilities: activeReadCapabilities(activeToolNames),
           kind: "write",
           writeCapabilities: [...task.writeCapabilities],
           risk: task.risk ?? "normal",
           budget: {
-            contextTokens: task.writeBudget.contextTokens,
+            contextTokens: workerContextBudget(task.writeBudget.contextTokens),
             toolCalls: task.writeBudget.toolCalls,
             timeSeconds: task.writeBudget.timeSeconds,
             ...(task.writeBudget.costUsd !== undefined
@@ -1634,6 +1660,7 @@ async function runPlanImplementation(
           plan,
           candidate,
           Math.max(0, candidateIndex),
+          registryActiveToolNames(getState()),
         );
         return {
           candidate,
@@ -1705,7 +1732,7 @@ async function runPlanImplementation(
         const directToolCall = {
           name: BuiltInToolNames.DelegateResearch,
           arguments: JSON.stringify(
-            buildResearchDispatchArguments(plan, tasksToRun),
+            buildResearchDispatchArguments(plan, tasksToRun, registryActiveToolNames(getState())),
           ),
           internalOptions: { waitForCompletion: true },
         };
@@ -2338,6 +2365,7 @@ async function runPlanImplementation(
                     index,
                     dispatchId,
                     attempt,
+                    registryActiveToolNames(getState()),
                   ),
                 ),
               },

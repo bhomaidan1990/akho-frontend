@@ -328,8 +328,51 @@ describe("Plan research dispatch", () => {
       expect(task.mode).toBe("read-only");
       expect(task.writeCapabilities).toEqual([]);
       expect(task.requiredReadCapabilities).toContain("read_file");
-      expect(task.budget.toolCalls).toBe(8);
+      expect(task.budget.toolCalls).toBe(12);
+      expect(task.budget.contextTokens).toBeGreaterThanOrEqual(32768);
     }
+  });
+
+
+  it("exact frontend backend docs review dispatch never constructs tiny budget or inactive capability", () => {
+    const exactPlan: PlanDocument = {
+      ...researchPlan,
+      objective: "Review frontend, backend, and docs separately and synthesize",
+      originalRequest:
+        "Review frontend, backend, and docs separately, cross-check findings, and synthesize a prioritized report. Do not edit files.",
+      tasks: ["frontend", "backend", "docs"].map((area, index) => ({
+        id: `task-${index + 1}`,
+        title: `Review ${area}`,
+        description: `Review ${area} read-only with evidence.`,
+        files: [],
+        status: "pending" as const,
+        execution: "research" as const,
+        acceptanceCriteria: ["Exact evidence cited or explicit blocker recorded"],
+      })),
+    };
+    const active = ["ls", "grep_search", "read_file", "read_file_range", "delegate_research"];
+    const args = buildResearchDispatchArguments(exactPlan, exactPlan.tasks, active) as any;
+    expect(args.plan.subtasks).toHaveLength(3);
+    for (const task of args.plan.subtasks) {
+      expect(task.budget.contextTokens).toBeGreaterThanOrEqual(32768);
+      expect(task.requiredReadCapabilities).not.toContain("file_glob_search");
+      expect(task.requiredReadCapabilities).toEqual([
+        "ls",
+        "grep_search",
+        "read_file",
+        "read_file_range",
+      ]);
+      expect(task.kind).toBe("read");
+      expect(task.mode).toBe("read-only");
+    }
+    const single = buildResearchDispatchArguments(
+      exactPlan,
+      [exactPlan.tasks[0]],
+      active,
+    ) as any;
+    expect(single.plan).toBeUndefined();
+    expect(single.tasks).toHaveLength(1);
+    expect(single.tasks[0].prompt).not.toContain("file_glob_search");
   });
 
   it("prioritizes typed dependency evidence when long historical context reaches the packet budget", () => {
@@ -2218,7 +2261,7 @@ describe("Plan to Act review regressions", () => {
       writeCapabilities: ["edit_file", "write_file"],
       risk: "high",
       writeBudget: {
-        contextTokens: 12000,
+        contextTokens: 32768,
         toolCalls: 18,
         timeSeconds: 240,
         costUsd: 0.75,
@@ -2259,7 +2302,7 @@ describe("Plan to Act review regressions", () => {
       writeCapabilities: ["edit_file", "write_file"],
       risk: "high",
       budget: {
-        contextTokens: 12000,
+        contextTokens: 32768,
         toolCalls: 18,
         timeSeconds: 240,
         costUsd: 0.75,
@@ -2460,7 +2503,7 @@ describe("plan judge and resume semantics", () => {
         ...judged,
         execution: "write",
         writeCapabilities: ["edit_file"],
-        writeBudget: { contextTokens: 12000, toolCalls: 18, timeSeconds: 240 },
+        writeBudget: { contextTokens: 32768, toolCalls: 18, timeSeconds: 240 },
       }, 0),
     ]) {
       expect(packet).toContain("Planner judge FAIL");

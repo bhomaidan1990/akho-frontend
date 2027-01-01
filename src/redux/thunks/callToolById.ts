@@ -34,7 +34,13 @@ export {
   CLIENT_TOOL_RESULT_CHAR_CAP,
 };
 import { reportDiagnostic } from "../../util/diagnostics";
-import { getTerminalCommand, isEditTool } from "../../util/toolCallState";
+import {
+  countIdenticalToolFailures,
+  getTerminalCommand,
+  isEditTool,
+  toolFailureSignature,
+} from "../../util/toolCallState";
+export { countIdenticalToolFailures, toolFailureSignature };
 import {
   selectApplyStateByToolCallId,
   selectCurrentToolCalls,
@@ -235,12 +241,7 @@ export function findUnchangedRepeat(
 ): UnchangedRepeat {
   const key = canonicalToolCallKey(call);
   const errorSignature = (state: ToolCallState) =>
-    state.status === "errored"
-      ? state.output
-          ?.map((item) => item.modelContent ?? item.content)
-          .join("\n")
-          .match(/failed with the message: ([^\n]+)/)?.[1]
-      : undefined;
+    state.status === "errored" ? toolFailureSignature(state) : undefined;
   const turn = history.slice(
     history.findLastIndex((item) => item.message.role === "user") + 1,
   );
@@ -273,7 +274,7 @@ export function findUnchangedRepeat(
                 state.toolCall.function.name ===
                   call.toolCall.function.name &&
                 errorSignature(state) === errorSignature(earlier),
-            ).length >= 2))
+            ).length >= 1))
     ) {
       repeats++;
       if (earlier.output?.length) {
@@ -283,6 +284,7 @@ export function findUnchangedRepeat(
   }
   return { repeats, previous };
 }
+
 
 export function countUnchangedRepeats(
   history: ChatHistoryItem[],
@@ -678,6 +680,39 @@ export const callToolById = pinnedThunk(
       );
     }
 
+    const failureSignature = toolFailureSignature({
+      ...toolCallState,
+      status: error ? "errored" : toolCallState.status,
+      output:
+        output ??
+        (error
+          ? [
+              {
+                name: "Tool Call Error",
+                description: "Tool Call Failed",
+                content: error.message,
+              },
+            ]
+          : toolCallState.output),
+    } as ToolCallState);
+    if (
+      streamResponse &&
+      failureSignature &&
+      countIdenticalToolFailures(
+        getState().session.history,
+        failureSignature,
+        toolCallId,
+      ) >= 1
+    ) {
+      streamResponse = false;
+      dispatch(
+        setUserNotice({
+          message: `Stopped repeating ${name}: the same failure already happened in this turn and no worker or tool result changed. Enable the tool or fix the reported cause, then send a new message.`,
+          level: "error",
+        }),
+      );
+    }
+
     if (streamResponse) {
       if (error) {
         logToolUsage(toolCallState, false, false, extra.ideMessenger, output);
@@ -710,7 +745,8 @@ export const callToolById = pinnedThunk(
       if (
         name === BuiltInToolNames.UpdatePlan ||
         repeats >= REPEATED_CALL_LIMIT ||
-        mcpLoopStopSummary
+        mcpLoopStopSummary ||
+        (error && failureSignature)
       ) {
         if (error) {
           logToolUsage(toolCallState, false, false, extra.ideMessenger, output);

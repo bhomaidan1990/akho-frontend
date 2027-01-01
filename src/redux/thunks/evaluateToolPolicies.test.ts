@@ -7,7 +7,11 @@ import {
 } from "@akho/contracts/tools/definitions";
 import { describe, expect, it } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
-import { evaluateToolPolicy, PermissionSettings } from "./evaluateToolPolicies";
+import {
+  evaluateToolPolicy,
+  PermissionSettings,
+  repairDelegateToolCall,
+} from "./evaluateToolPolicies";
 
 const grepTool = serializeTool(grepSearchTool) as Tool;
 const terminalTool = serializeTool(runTerminalCommandTool) as Tool;
@@ -400,5 +404,57 @@ describe("evaluateToolPolicy durable audit gate (slice 3D)", () => {
     );
     expect(chatWrite.policy).toBe("disabled");
     expect(chatWrite.auditEntry?.reason).toBe("tool-mode-deny");
+  });
+});
+
+
+describe("repairDelegateToolCall", () => {
+  it("repairs tiny budget and inactive capability, and falls back deterministically on invalid plan", () => {
+    const active = [
+      { function: { name: "ls" } },
+      { function: { name: "grep_search" } },
+      { function: { name: "read_file" } },
+      { function: { name: "delegate_research" } },
+    ] as Tool[];
+    const tiny = toolCall("delegate_research", {
+      plan: {
+        schemaVersion: 1,
+        objective: "Review frontend, backend, and docs",
+        subtasks: ["frontend", "backend", "docs"].map((area, index) => ({
+          id: `s${index + 1}`,
+          objective: `Review ${area}`,
+          acceptanceCriteria: ["Evidence cited"],
+          dependencies: [],
+          requiredReadCapabilities: ["file_glob_search", "read_file"],
+          kind: "read",
+          writeCapabilities: [],
+          risk: "normal",
+          budget: { contextTokens: 1106, toolCalls: 8, timeSeconds: 180 },
+          status: "pending",
+          mode: "read-only",
+        })),
+      },
+    });
+    const repaired = repairDelegateToolCall(tiny, active);
+    expect(repaired?.repairNote).toContain("context budget raised to 32768");
+    expect(repaired?.repairNote).toContain("file_glob_search");
+    for (const task of (repaired?.parsedArgs as any).plan.subtasks) {
+      expect(task.budget.contextTokens).toBe(32768);
+      expect(task.requiredReadCapabilities).toEqual(["read_file"]);
+    }
+    const invalid = toolCall("delegate_research", {
+      plan: {
+        schemaVersion: 1,
+        objective: "Review frontend, backend, and docs separately",
+        subtasks: [{ id: "bad id!", objective: "x" }],
+      },
+    });
+    const fallback = repairDelegateToolCall(invalid, active);
+    expect(fallback?.repairNote).toContain("deterministic read-only fallback");
+    expect((fallback?.parsedArgs as any).plan.subtasks).toHaveLength(3);
+    for (const task of (fallback?.parsedArgs as any).plan.subtasks) {
+      expect(task.budget.contextTokens).toBeGreaterThanOrEqual(32768);
+      expect(task.requiredReadCapabilities).not.toContain("file_glob_search");
+    }
   });
 });

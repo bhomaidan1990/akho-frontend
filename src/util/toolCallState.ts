@@ -92,3 +92,53 @@ export function getTerminalCommand(call: ToolCallState): string | undefined {
       return undefined;
   }
 }
+
+/** Normalized failure identity for loop stopping. Inactive or disabled
+ * tools fail the same way regardless of arguments, and a delegate
+ * validation notice is the same failure even when ids or budgets in
+ * the text differ, so those normalize to name plus failure kind. */
+export function toolFailureSignature(state: ToolCallState): string | undefined {
+  const text = (state.output ?? [])
+    .map((item) => item.modelContent ?? item.content)
+    .join("\n")
+    .trim();
+  if (!text) return undefined;
+  const name = state.toolCall.function.name;
+  try {
+    const parsed = JSON.parse(text);
+    if (parsed && typeof parsed === "object" && parsed.workersStarted === 0) {
+      const notice = String(parsed.notice ?? parsed.message ?? parsed.error ?? "")
+        .toLowerCase()
+        .replace(/\d+/g, "#")
+        .slice(0, 240);
+      return `${name}:workersStarted0:${notice}`;
+    }
+  } catch {}
+  if (/not active|unavailable|disabled by|is disabled/i.test(text)) {
+    return `${name}:inactive`;
+  }
+  const first = text
+    .replace(/^.*?failed with the message:\s*/s, "")
+    .split("\n")[0]
+    .toLowerCase()
+    .replace(/\d+/g, "#")
+    .slice(0, 240);
+  return state.status === "errored" ? `${name}:${first}` : undefined;
+}
+
+export function countIdenticalToolFailures(
+  history: ChatHistoryItem[],
+  signature: string,
+  excludeToolCallId?: string,
+): number {
+  const turn = history.slice(
+    history.findLastIndex((item) => item.message.role === "user") + 1,
+  );
+  return turn
+    .flatMap((item) => item.toolCallStates ?? [])
+    .filter(
+      (call) =>
+        call.toolCallId !== excludeToolCallId &&
+        toolFailureSignature(call) === signature,
+    ).length;
+}

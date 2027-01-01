@@ -96,7 +96,7 @@ describe("buildPlanDocument", () => {
       writeCapabilities: ["edit_file", "write_file"],
       risk: "high",
       writeBudget: {
-        contextTokens: 12000,
+        contextTokens: 32768,
         toolCalls: 20,
         timeSeconds: 300,
         costUsd: 0.5,
@@ -115,7 +115,7 @@ describe("buildPlanDocument", () => {
     expect(build({ execution: "write" })).toMatchObject({
       writeCapabilities: ["edit_file"],
       risk: "normal",
-      writeBudget: { contextTokens: 12000, toolCalls: 20, timeSeconds: 300 },
+      writeBudget: { contextTokens: 32768, toolCalls: 20, timeSeconds: 300 },
     });
     expect(
       build({
@@ -125,7 +125,7 @@ describe("buildPlanDocument", () => {
       }),
     ).toMatchObject({
       writeCapabilities: ["edit_file", "write_file"],
-      writeBudget: { contextTokens: 12000, toolCalls: 5, timeSeconds: 300 },
+      writeBudget: { contextTokens: 32768, toolCalls: 5, timeSeconds: 300 },
     });
     expect(build({ write_capabilities: "edit_existing_file" })).toMatchObject({
       execution: "write",

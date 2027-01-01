@@ -7,6 +7,7 @@ import {
 } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
+  workerContextBudget,
   DEFAULT_WRITE_BUDGET,
   DEFAULT_WRITE_CAPABILITIES,
   WRITE_CAPABILITIES,
@@ -251,7 +252,7 @@ function taskWriteBudget(value: any, field: string) {
     );
   }
   return {
-    contextTokens,
+    contextTokens: workerContextBudget(contextTokens),
     toolCalls,
     timeSeconds,
     ...(costUsd !== undefined ? { costUsd } : {}),

@@ -115,6 +115,7 @@ export interface TurnTrace {
     };
   };
   warnings: TraceWarning[];
+  logEntries: string[];
   skills: TraceSkill[];
   tools: TraceToolCall[];
   response: string;
@@ -492,6 +493,35 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
     });
   }
 
+
+  const logEntries: string[] = [];
+  for (const [offset, item] of turn.entries()) {
+    const index = turnStartIndex + offset;
+    const text = messageText(item).trim();
+    logEntries.push(
+      `#${index} ${item.message.role}${text ? `: ${truncateText(clean(text), 240).text}` : ""}`,
+    );
+    for (const log of item.promptLogs ?? []) {
+      logEntries.push(
+        `#${index} prompt log: ${log.modelTitle} via ${log.modelProvider}${log.usage ? `, ${log.usage.promptTokens} in / ${log.usage.completionTokens} out` : ""}`,
+      );
+    }
+    for (const state of item.toolCallStates ?? []) {
+      const output = (state.output ?? [])
+        .map((part) => part.content)
+        .join(" ")
+        .trim();
+      logEntries.push(
+        `#${index} tool ${state.toolCall?.function?.name ?? state.tool?.function?.name ?? "unknown"} ${state.status}${state.repairNote ? `, repaired: ${truncateText(clean(state.repairNote), 240).text}` : ""}${output ? `: ${truncateText(clean(output), 240).text}` : ""}`,
+      );
+    }
+  }
+  if (!turn.some((item) => item.promptLogs?.length)) {
+    logEntries.push(
+      "No prompt log was recorded for this turn; entries above are derived from session history so debugging is not empty.",
+    );
+  }
+
   return {
     turnStartIndex,
     mode,
@@ -536,6 +566,7 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
           }
         : undefined,
     warnings,
+    logEntries,
     skills: [...skills.values()],
     tools,
     response: capText(clean(responseParts.join("\n\n"))),
@@ -649,6 +680,9 @@ export function turnTraceToMarkdown(trace: TurnTrace): string {
     lines.push("");
   }
 
+  lines.push("## Session history log", "");
+  for (const entry of trace.logEntries) lines.push(`- ${entry}`);
+  lines.push("");
   lines.push("## 5. Response");
   lines.push("");
   lines.push(trace.response || "(no assistant response yet)");
