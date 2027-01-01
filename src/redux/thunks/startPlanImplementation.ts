@@ -1171,6 +1171,14 @@ export interface PlanWriteDispatchState {
   snapshotNeeded: boolean;
 }
 
+export async function inspectBackendPlanExecution(
+  ideMessenger: IIdeMessenger,
+  runId: string,
+) {
+  const response = await ideMessenger.request("subagents/planExecution", { runId });
+  return response.status === "success" ? response.content : undefined;
+}
+
 export async function inspectPlanWriteDispatch(
   ideMessenger: IIdeMessenger,
   dispatchId: string,

@@ -27,6 +27,8 @@ export const workerStatusSchema = z.enum([
   "blocked",
   "interrupted",
   "partial",
+  "verifying",
+  "unknown",
 ]);
 export type WorkerStatus = z.infer<typeof workerStatusSchema>;
 
@@ -47,7 +49,7 @@ export const TERMINAL_WORKER_STATUSES: ReadonlySet<WorkerStatus> = new Set([
  * a late result can never overwrite a cancelled or timed out worker.
  */
 const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
-  queued: ["running", "cancelling", "cancelled", "interrupted", "blocked"],
+  queued: ["running", "cancelling", "cancelled", "interrupted", "blocked", "unknown"],
   running: [
     "cancelling",
     "completed",
@@ -58,7 +60,11 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
     "blocked",
     "interrupted",
     "partial",
+    "verifying",
+    "unknown",
   ],
+  verifying: ["completed", "failed", "blocked", "interrupted", "unknown", "cancelling"],
+  unknown: ["completed", "failed", "blocked", "interrupted", "cancelled"],
   cancelling: ["cancelled", "timed_out", "failed", "interrupted"],
   completed: [],
   failed: [],

@@ -537,6 +537,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
         seq: number;
         runId: string;
         workerId?: string;
+        attemptId?: string;
         attempt: number;
         type: string;
         ts: number;
@@ -553,6 +554,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
           createdAt: number;
           workers: {
             workerId: string;
+            attemptId?: string;
             title: string;
             status: string;
             applyState?: string;
@@ -605,6 +607,18 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       found: boolean;
       settled?: boolean;
       snapshot?: import("../subagents/workerResult").WorkerRunSnapshot;
+    },
+  ];
+  "subagents/planExecution": [
+    { runId: string },
+    {
+      found: boolean;
+      runId?: string;
+      planVersion?: number;
+      settled?: boolean;
+      repairTurns?: number;
+      records?: { id: string; objective: string; status: string; attempt: number; repairTurns: number; waitingReason?: string; decisionReason?: string }[];
+      timeline?: { seq: number; type: string; workerId?: string; attemptId?: string; ts: number }[];
     },
   ];
   "subagents/recoveredWriteRuns": [
