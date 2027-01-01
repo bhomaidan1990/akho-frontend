@@ -19,6 +19,7 @@ import { selectActiveTools } from "../../redux/selectors/selectActiveTools";
 import { setPlan } from "../../redux/slices/sessionSlice";
 import { writePlanMarkdown } from "../planMarkdownFile";
 import { originalRequestFromHistory, plainPlanText } from "../planRequest";
+import { deterministicReadOnlyPlanTasks } from "../planAssessment";
 import type {
   ClientToolExtras,
   ClientToolImpl,
@@ -525,15 +526,35 @@ export const createPlanImpl: ClientToolImpl = async (
 ): Promise<ClientToolOutput> => {
   assertToolAvailable(BuiltInToolNames.CreatePlan, extras);
   const session = extras.getState().session;
+  if (session.plan?.currentTaskId) {
+    throw new Error(
+      "create_plan cannot replace the executing plan during the current plan task. Finish only the current task with update_plan, using its completed dependency results as evidence. Do not edit files or start deployment work from a read-only synthesis task.",
+    );
+  }
+  const originalRequest =
+    session.plan?.originalRequest ??
+    originalRequestFromHistory(session.history, true);
+  const deterministicTasks = deterministicReadOnlyPlanTasks(originalRequest);
+  const planArgs = deterministicTasks
+    ? {
+        ...args,
+        title: "Coordinator fleet plan",
+        objective: originalRequest,
+        summary:
+          "Collective decomposition: independent workers gather evidence in parallel, then the coordinator synthesizes and verifies. Do not edit files.",
+        tasks: deterministicTasks,
+        risks: [
+          "Worker tool failures are recorded as explicit blockers and synthesis continues with verified evidence.",
+        ],
+        test_strategy: [
+          "Verify each worker result and the synthesis against its acceptance criteria.",
+        ],
+      }
+    : args;
   const plan: PlanDocument = {
-    ...buildPlanDocument(args),
+    ...buildPlanDocument(planArgs),
     planningSessionId: session.id,
-    // Capture the verbatim request now, while the planning history is
-    // present, so every fresh task packet carries its constraints.
-    originalRequest: originalRequestFromHistory(
-      session.history,
-      true,
-    ),
+    originalRequest,
   };
   const { id } = session;
   await rejectUnknownNames(plan, toolCallId, extras);

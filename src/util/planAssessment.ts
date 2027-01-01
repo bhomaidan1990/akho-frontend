@@ -447,6 +447,53 @@ export function autoPlanSynthesisExecution(
   return "agent";
 }
 
+export interface DeterministicPlanTaskInput {
+  title: string;
+  description: string;
+  execution: "research" | "agent";
+  dependencies?: number[];
+  acceptance_criteria: string[];
+}
+
+export function deterministicReadOnlyPlanTasks(
+  promptText: string | undefined,
+): DeterministicPlanTaskInput[] | undefined {
+  if (!promptText || !hasDoNotEditInstruction(promptText)) return undefined;
+  const assessment = fallbackComplexityAssessment(promptText);
+  if (!assessment) return undefined;
+  const outline = autoPlanOutline(assessment, promptText);
+  if (outline.length < 2) return undefined;
+  return [
+    ...outline.map((title) => ({
+      title,
+      description: `${title}. Investigate only this slice in parallel with the other workers. Cite exact evidence, severity, and a prioritized recommendation. Do not edit files. If a tool fails, do not retry it unchanged and do not stop the whole task: use a narrower read, list the workspace root instead of an invented path, or record this slice as an explicit blocker with the evidence already gathered.`,
+      execution: "research" as const,
+      acceptance_criteria: ["Exact evidence cited or explicit blocker recorded"],
+    })),
+    {
+      title: "Cross-review, challenge, and synthesize findings",
+      description:
+        "Cross-review all worker findings: challenge weak claims, surface disagreements and gaps, credit each agent contribution, then synthesize a prioritized final report from the completed dependency results. Do not edit files and do not delegate this synthesis to a research worker. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged. Do not invent evidence.",
+      execution: "agent" as const,
+      dependencies: outline.map((_, index) => index + 1),
+      acceptance_criteria: ["Prioritized report with file evidence"],
+    },
+  ];
+}
+
+export function hasEditOrDeployPlanTask(
+  tasks: Array<{ title: string; execution?: string; status?: string }>,
+): boolean {
+  return tasks.some(
+    (task) =>
+      task.status !== "completed" &&
+      (task.execution === "write" ||
+        /^\s*(address|fix|implement|edit|modify|deploy|release|publish|merge|proceed[^.]*(deploy|deployment|release))/i.test(
+          task.title,
+        )),
+  );
+}
+
 export function assessmentPrompt(promptText: string): string {
   return [
     "Assess this user request before any tool runs. Reply with one JSON object only, no markdown.",

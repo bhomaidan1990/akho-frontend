@@ -49,6 +49,7 @@ import {
   planTaskResumeAction,
   readyResearchBatch,
   reconcilePlanSynthesisTasks,
+  reconcileReadOnlySalvagePlan,
   isStaleSynthesisTask,
   startPlanImplementation,
 } from "./startPlanImplementation";
@@ -2945,6 +2946,69 @@ describe("plan synthesis coordinator", () => {
       attempts: 2,
     });
     expect(session().userNotice?.message).toContain("not silently redispatched");
+  });
+
+  it("auto repairs a no-tool-call synthesis twice, uses worker evidence, and stops the timer", async () => {
+    const { messenger, request, session, start, store } = setup();
+    const pending = synthesisPlan();
+    pending.tasks[3] = { ...pending.tasks[3], status: "pending", execution: "agent" };
+    store.dispatch(setPlan(pending));
+    let taskTurns = 0;
+    const packets: string[] = [];
+    messenger.llmStreamChat = async function* (data: any) {
+      packets.push(JSON.stringify(data));
+      const current = session();
+      if (current.plan?.currentTaskId) {
+        taskTurns += 1;
+        if (taskTurns >= 3) {
+          store.dispatch(setPlan({
+            ...current.plan,
+            tasks: current.plan.tasks.map((task) => task.id === current.plan!.currentTaskId ? { ...task, status: "completed" as const, result: "Synthesized frontend, backend, and tests evidence." } : task),
+          }));
+        }
+      } else if (current.plan?.tasks.every((task) => task.status === "completed")) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: taskTurns < 3 ? "Planning next moves without a tool call." : "Synthesis done." }] as any;
+      return undefined;
+    };
+    await start();
+    expect(taskTurns).toBe(3);
+    expect(session().plan?.status).toBe("completed");
+    expect(session().plan?.tasks[3].status).toBe("completed");
+    expect(session().isStreaming).toBe(false);
+    const joined = packets.join(" ") + JSON.stringify(session().history) + JSON.stringify(request.mock.calls);
+    expect(joined).toContain("Frontend claim.");
+    expect(joined).toContain("src/frontend.ts:7");
+    expect(joined).toContain("Automatic repair 2 of 2");
+    expect(joined).toContain("Do not call create_plan");
+    expect(joined).not.toContain("Proceed deployment");
+  });
+
+  it("replaces persisted read-only salvage tasks instead of executing edit or deployment", async () => {
+    const { session, start, store } = setup();
+    store.dispatch(setPlan({
+      ...plan,
+      status: "in_progress",
+      originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+      tasks: [
+        { id: "salvage-1", title: "Address flagged issues", description: "Fix every flagged issue.", files: [], status: "blocked", execution: "agent", attempts: 1, result: "model made no tool call" },
+        { id: "salvage-2", title: "Review consolidated findings", description: "Review consolidated findings.", files: [], status: "pending", execution: "agent", dependencies: ["salvage-1"] },
+        { id: "salvage-3", title: "Proceed deployment", description: "Deploy the changes.", files: [], status: "pending", execution: "agent", dependencies: ["salvage-2"] },
+      ],
+    }));
+    const reconciled = reconcileReadOnlySalvagePlan(session().plan!);
+    expect(reconciled.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(reconciled.tasks.at(-1)?.dependencies).toEqual(reconciled.tasks.slice(0, -1).map((task) => task.id));
+    await start();
+    expect(session().plan?.tasks.map((task) => task.title)).toEqual([
+      "Review frontend with file evidence",
+      "Review backend with file evidence",
+      "Review docs with file evidence",
+      "Cross-review, challenge, and synthesize findings",
+    ]);
+    expect(JSON.stringify(session().plan?.tasks)).not.toMatch(/Address flagged|Proceed deployment/);
+    expect(session().isStreaming).toBe(false);
   });
 
   it("Resume reruns only synthesis as read-only agent reusing dependency results", async () => {

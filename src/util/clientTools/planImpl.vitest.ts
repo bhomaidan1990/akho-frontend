@@ -758,3 +758,80 @@ describe("createPlanImpl center tool settings gate", () => {
     ).toBe("Plan");
   });
 });
+
+describe("createPlanImpl read-only salvage guard", () => {
+  const prompt = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+  const salvage = {
+    title: "Salvage",
+    objective: prompt,
+    summary: "Small model salvage.",
+    tasks: [
+      { title: "Address flagged issues", description: "Fix every flagged issue." },
+      { title: "Review consolidated findings", description: "Review the consolidated findings.", dependencies: [1] },
+      { title: "Proceed deployment", description: "Deploy the changes.", dependencies: [2] },
+    ],
+  };
+  const extrasFor = (state: any, store: any, ideMessenger: any) => ({
+    getState: () => store.getState() as typeof state,
+    dispatch: store.dispatch,
+    ideMessenger,
+  });
+
+  it("deterministically replaces edit and deployment salvage for the exact read-only prompt", async () => {
+    const state = getEmptyRootState();
+    state.session.mode = "plan";
+    state.session.workspaceDirectory = "/workspace";
+    state.session.history = [{
+      message: { role: "user", content: prompt },
+      contextItems: [],
+      editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: prompt }] }] },
+      mode: "plan",
+    }] as any;
+    const ideMessenger = new MockIdeMessenger();
+    ideMessenger.responseHandlers["writeFile"] = async () => undefined;
+    const store = createMockStore(state, ideMessenger);
+    await createPlanImpl(salvage, "call-salvage", extrasFor(state, store, ideMessenger));
+    const plan = (store.getState() as typeof state).session.plan;
+    expect(plan?.originalRequest).toBe(prompt);
+    expect(plan?.tasks.map((task) => task.title)).toEqual([
+      "Review frontend with file evidence",
+      "Review backend with file evidence",
+      "Review docs with file evidence",
+      "Cross-review, challenge, and synthesize findings",
+    ]);
+    expect(plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(plan?.tasks.at(-1)?.execution).toBe("agent");
+    expect(plan?.tasks.at(-1)?.dependencies).toEqual(plan?.tasks.slice(0, -1).map((task) => task.id));
+    expect(JSON.stringify(plan?.tasks)).not.toMatch(/Address flagged|Proceed deployment|Deploy the changes/);
+  });
+
+  it("never replaces the executing plan from a synthesis task session", async () => {
+    const state = getEmptyRootState();
+    state.session.mode = "agent";
+    state.session.workspaceDirectory = "/workspace";
+    state.session.plan = {
+      id: "executing-plan",
+      title: "Coordinator fleet plan",
+      objective: prompt,
+      summary: "Research then synthesis.",
+      originalRequest: prompt,
+      status: "in_progress",
+      currentTaskId: "task-4",
+      createdAt: 1,
+      updatedAt: 1,
+      risks: [],
+      testStrategy: [],
+      tasks: [
+        { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", result: "Frontend evidence." },
+        { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize dependency results. Do not edit files.", files: [], status: "in_progress", execution: "agent", dependencies: ["task-1"] },
+      ],
+    } as any;
+    const ideMessenger = new MockIdeMessenger();
+    const store = createMockStore(state, ideMessenger);
+    await expect(createPlanImpl(salvage, "call-synthesis", extrasFor(state, store, ideMessenger))).rejects.toThrow(/current plan task/);
+    const plan = (store.getState() as typeof state).session.plan;
+    expect(plan?.id).toBe("executing-plan");
+    expect(plan?.tasks.map((task) => task.id)).toEqual(["task-1", "task-4"]);
+    expect(plan?.tasks[0].result).toBe("Frontend evidence.");
+  });
+});

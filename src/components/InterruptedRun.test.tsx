@@ -320,9 +320,7 @@ describe("resuming a changed plan", () => {
     await act(async () => {
       await store.dispatch(approveChangedPlan() as any);
     });
-    // Task turn plus one bounded continuation: the mock model never
-    // marks the task completed, so the runner retries once in-session.
-    expect(replies()).toBe(2);
+    expect(replies()).toBe(3);
     expect(get().interrupted).not.toBe(true);
     expect(JSON.stringify(get().history)).toContain(
       "Fresh context for plan task 4 of 4",

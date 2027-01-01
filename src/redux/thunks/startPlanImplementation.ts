@@ -38,7 +38,11 @@ import {
   originalRequestFromHistory,
   plainPlanText,
 } from "../../util/planRequest";
-import { hasDoNotEditInstruction } from "../../util/planAssessment";
+import {
+  deterministicReadOnlyPlanTasks,
+  hasDoNotEditInstruction,
+  hasEditOrDeployPlanTask,
+} from "../../util/planAssessment";
 import {
   errorToolCall,
   newSession,
@@ -195,6 +199,55 @@ export function reconcilePlanSynthesisTasks(
   return {
     plan: changed ? { ...plan, tasks } : plan,
     staleSynthesisIds,
+  };
+}
+
+export function reconcileReadOnlySalvagePlan(plan: PlanDocument): PlanDocument {
+  const deterministic = deterministicReadOnlyPlanTasks(plan.originalRequest);
+  if (!deterministic) return plan;
+  const completed = plan.tasks.filter((task) => task.status === "completed");
+  if (completed.length) {
+    if (!hasEditOrDeployPlanTask(plan.tasks)) return plan;
+    const kept = plan.tasks.filter(
+      (task) =>
+        task.status === "completed" ||
+        !hasEditOrDeployPlanTask([task]),
+    );
+    const keptIds = new Set(kept.map((task) => task.id));
+    return {
+      ...plan,
+      tasks: kept.map((task) => ({
+        ...task,
+        ...(task.dependencies
+          ? { dependencies: task.dependencies.filter((id) => keptIds.has(id)) }
+          : {}),
+      })),
+    };
+  }
+  const titlesMatch =
+    plan.tasks.length === deterministic.length &&
+    plan.tasks.every((task, index) => task.title === deterministic[index].title);
+  if (titlesMatch && !hasEditOrDeployPlanTask(plan.tasks)) return plan;
+  const ids = deterministic.map(() => uuidv4());
+  return {
+    ...plan,
+    title: "Coordinator fleet plan",
+    objective: plan.originalRequest ?? plan.objective,
+    summary:
+      "Collective decomposition: independent workers gather evidence in parallel, then the coordinator synthesizes and verifies. Do not edit files.",
+    currentTaskId: undefined,
+    tasks: deterministic.map((task, index) => ({
+      id: ids[index],
+      title: task.title,
+      description: task.description,
+      files: [],
+      status: "pending" as const,
+      execution: task.execution,
+      acceptanceCriteria: task.acceptance_criteria,
+      ...(task.dependencies
+        ? { dependencies: task.dependencies.map((number) => ids[number - 1]) }
+        : {}),
+    })),
   };
 }
 
@@ -1491,6 +1544,7 @@ async function runPlanImplementation(
   // start and on Resume alike, before anything is dispatched. Stale
   // in-progress synthesis reconciles to blocked/resumable; only an
   // explicit Resume reruns it, reusing completed dependency results.
+  plan = reconcileReadOnlySalvagePlan(plan);
   const reconciledSynthesis = reconcilePlanSynthesisTasks(
     plan,
     explicitRetry,
@@ -2863,21 +2917,49 @@ async function runPlanImplementation(
     };
     await runTaskTurn(packet);
     if (!owns(taskSessionId)) return;
-    const firstOutcome = getState().session.plan?.tasks.find(
-      (candidate) => candidate.id === task.id,
-    );
-    if (
-      !streamError &&
-      firstOutcome?.status !== "completed" &&
-      firstOutcome?.status !== "blocked"
-    ) {
+    for (let repair = 1; repair <= 2; repair++) {
+      const outcomeSoFar = getState().session.plan?.tasks.find(
+        (candidate) => candidate.id === task.id,
+      );
+      if (
+        streamError ||
+        outcomeSoFar?.status === "completed" ||
+        outcomeSoFar?.status === "blocked"
+      ) {
+        break;
+      }
       const cause = taskStopCause(
         getState().session.history,
-        firstOutcome,
+        outcomeSoFar,
         streamError,
       );
+      if (/denied|canceled|cancelled|approval/i.test(cause)) break;
+      const currentPlan = getState().session.plan ?? plan;
+      const dependencyEvidence = (task.dependencies ?? [])
+        .map((id) => currentPlan.tasks.find((candidate) => candidate.id === id))
+        .filter(
+          (candidate): candidate is PlanTask =>
+            !!candidate && candidate.status === "completed",
+        )
+        .map((candidate) =>
+          candidate.researchResult
+            ? formatResearchDependencyResult(candidate)
+            : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
+        )
+        .join("\n");
+      const readOnlySynthesis = isReadOnlySynthesisTask(currentPlan, task);
       await runTaskTurn(
-        `Continue this same task now. It is not completed yet: ${cause}. Do not call create_plan. Use tools to finish exactly this task, verify the result, then mark only task_id ${task.id} completed with update_plan and a concise result. If truly impossible, mark it blocked with the exact reason.`,
+        [
+          `Automatic repair ${repair} of 2. Continue this same task now. It is not completed yet: ${cause}.`,
+          "Do not call create_plan. Do not replace this plan and do not start later tasks.",
+          readOnlySynthesis
+            ? "You are the synthesis coordinator. Synthesize only from the completed dependency results below, challenge weak claims, credit each worker, and do not edit files, deploy, or delegate this synthesis to a research worker."
+            : "Use tools to finish exactly this task and verify the result.",
+          ...(dependencyEvidence
+            ? ["Completed dependency results (reuse these, do not repeat or redispatch them):", dependencyEvidence]
+            : []),
+          `Then mark only task_id ${task.id} completed with update_plan and a concise result. If truly impossible, mark it blocked with the exact reason.`,
+        ].join("\n"),
       );
       if (!owns(taskSessionId)) return;
     }
@@ -3108,6 +3190,7 @@ export const startPlanImplementation = createAsyncThunk<
       throw new Error("Plan implementation is already running for this plan.");
     }
     for (const key of keys) runningPlans.add(key);
+    const startSession = getState().session;
     try {
       await runPlanImplementation(dispatch, getState, extra, arg?.explicitRetry === true);
     } catch (error) {
@@ -3122,10 +3205,15 @@ export const startPlanImplementation = createAsyncThunk<
     } finally {
       for (const key of keys) runningPlans.delete(key);
       const current = getState().session;
-      if (
-        runningPlanKeys(current).some((key) => keys.includes(key)) &&
-        pendingToolCalls(current.history).length === 0
-      ) {
+      const terminalSession =
+        runningPlanKeys(current).some((key) => keys.includes(key)) ||
+        current.id === startSession.id ||
+        current.plan?.planningSessionId === startSession.id ||
+        current.plan?.implementationSessionId === current.id ||
+        (current.workspaceDirectory === startSession.workspaceDirectory &&
+          current.plan?.originalRequest !== undefined &&
+          current.plan.originalRequest === startSession.plan?.originalRequest);
+      if (terminalSession && pendingToolCalls(current.history).length === 0) {
         dispatch(setInactive());
       }
     }

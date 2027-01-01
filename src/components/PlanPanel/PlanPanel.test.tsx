@@ -247,11 +247,10 @@ it("continues a changed approved plan only after the strip action", async () => 
   expect(screen.queryByText("Approve changes")).toBeNull();
   expect(prompts).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  // Task turn plus one bounded continuation: the mock model never
-  // marks the task completed, so the runner retries once in-session.
-  await waitFor(() => expect(prompts).toHaveLength(2));
+  await waitFor(() => expect(prompts).toHaveLength(3));
   expect(prompts[0]).toContain("Fresh context for plan task 2 of 2");
-  expect(prompts[1]).toContain("Continue this same task now");
+  expect(prompts[1]).toContain("Automatic repair 1 of 2");
+  expect(prompts[2]).toContain("Automatic repair 2 of 2");
   expect(prompts[0]).not.toContain("- [x] Task one");
   expect(store.getState().session.plan?.status).toBe("in_progress");
   expect(store.getState().session.plan?.approvedAt).toBeGreaterThan(1);
