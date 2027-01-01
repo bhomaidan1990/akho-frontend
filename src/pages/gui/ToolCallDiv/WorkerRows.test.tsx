@@ -1021,6 +1021,60 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(ssh).toHaveTextContent("Tailscale approval pending for gpu-box");
   });
 
+  it("renders exact machine local as green Local and remote distinct from unknown", () => {
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "w-exact-local",
+        status: "running",
+        modelLocation: "Local",
+        fleet: {
+          agentId: "agent-exact-local",
+          machine: "local",
+          origin: "local",
+          modelId: "model-local",
+          modelTitle: "Local Model",
+          task: "Inspect",
+          status: "running",
+        },
+      },
+      {
+        ...baseWorker,
+        workerId: "w-remote",
+        status: "running",
+        modelLocation: "Remote gpu-box",
+        fleet: {
+          agentId: "agent-remote",
+          machine: "gpu-box",
+          origin: "remote",
+          modelId: "model-remote",
+          modelTitle: "Remote Model",
+          task: "Inspect",
+          status: "running",
+        },
+      },
+      {
+        ...baseWorker,
+        workerId: "w-unknown",
+        status: "running",
+        modelLocation: "Unknown",
+      },
+    ];
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    const local = screen.getByTestId("worker-origin-w-exact-local");
+    expect(local).toHaveTextContent(/^Local$/);
+    expect(local).toHaveClass("bg-green-500/20", "text-green-400");
+    const remote = screen.getByTestId("worker-origin-w-remote");
+    const unknown = screen.getByTestId("worker-origin-w-unknown");
+    expect(remote).toHaveTextContent("Remote gpu-box");
+    expect(remote).toHaveClass("bg-amber-500/20", "text-amber-400");
+    expect(remote.className).not.toBe(unknown.className);
+  });
+
   it("opens one deduped modal from exact snapshot.blockers with machine, expiry, dismiss and retry", async () => {
     const now = Date.now();
     const blocker = {

@@ -9,4 +9,15 @@ describe("modelKind local providers", () => {
       );
     }
   });
+
+  it("explicit local origin wins over a private apiBase", () => {
+    expect(
+      deriveModelKindClass({
+        provider: "llamarack",
+        apiBase: "http://llamarack:8080/v1",
+        origin: "local",
+        nativeTools: true,
+      }),
+    ).toBe("local/native-tool");
+  });
 });

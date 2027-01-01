@@ -31,4 +31,19 @@ describe("ModelLocationBadge", () => {
     expect(badges[0].className).not.toContain("bg-amber-400");
     expect(badges[0].className).not.toContain("w-8");
   });
+
+  it("renders explicit local origin over a private apiBase as green Local", () => {
+    render(
+      <ModelLocationBadge
+        provider="llamarack"
+        apiBase="http://llamarack:8080/v1"
+        origin="local"
+      />,
+    );
+    const badge = screen.getByTestId("model-location-badge");
+    expect(badge).toHaveTextContent("Local·LlamaRack / llama.cpp");
+    expect(badge).toHaveAttribute("data-model-location", "local");
+    expect(badge).toHaveClass("border-green-400/40", "text-green-300");
+    expect(badge.getAttribute("title")).toContain("Explicit local origin");
+  });
 });

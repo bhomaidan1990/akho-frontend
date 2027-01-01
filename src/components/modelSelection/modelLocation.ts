@@ -304,9 +304,20 @@ export function classifyModelLocation(
   const hasUnparseableApiBase = Boolean((apiBase ?? "").trim()) && !endpoint;
 
   const sshTitle = modelTitle?.match(/ \(SSH: (.+)\)$/);
-  // Explicit origin from core model metadata (SSH overlay) is
-  // authoritative: it wins even if apiBase is missing or not loopback.
+  // Explicit origin from core model metadata is authoritative: it wins
+  // even if apiBase is missing or points at a private Docker host.
   // The title suffix is only a legacy fallback for old configs.
+  if (origin === "local") {
+    return {
+      kind: "local",
+      badgeLabel: `Local·${providerLabel}`,
+      providerLabel,
+      host: endpoint?.host,
+      port: endpoint?.port,
+      isTunnelCandidate: false,
+      tooltip: `Explicit local origin: ${providerLabel} runs on this machine${endpoint ? `, endpoint ${endpointLabel(endpoint)}` : ""}.`,
+    };
+  }
   if (
     origin === "ssh" ||
     (endpoint &&

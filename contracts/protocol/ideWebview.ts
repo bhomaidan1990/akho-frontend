@@ -56,7 +56,7 @@ export type ToIdeFromWebviewProtocol = ToIdeFromWebviewOrCoreProtocol & {
             title: string;
             provider: string;
             apiBase?: string;
-            origin?: "ssh";
+            origin?: "ssh" | "local";
             originName?: string;
           }[];
           selected: string | null;

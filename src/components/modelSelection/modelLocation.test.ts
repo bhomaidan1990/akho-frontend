@@ -234,6 +234,36 @@ describe("classifyModelLocation", () => {
       ).toBe("local");
     });
 
+    it("explicit local origin wins over a private apiBase", () => {
+      const location = classifyModelLocation(
+        "llamarack",
+        "http://llamarack:8080/v1",
+        "local-model",
+        "local",
+      );
+      expect(location.kind).toBe("local");
+      expect(location.badgeLabel).toBe("Local·LlamaRack / llama.cpp");
+      expect(location.tooltip).toContain("Explicit local origin");
+      expect(location.host).toBe("llamarack");
+      expect(
+        classifyModelLocation(
+          "llamarack",
+          "http://llamarack:8080/v1",
+          "local-model",
+        ).kind,
+      ).toBe("remote");
+      expect(
+        classifyModelLocation(
+          "ollama",
+          "http://gpu-box:11434",
+          "m",
+          "ssh",
+          "gpu-box",
+        ).kind,
+      ).toBe("ssh");
+      expect(classifyModelLocation("gemini", undefined).kind).toBe("cloud");
+    });
+
     it("raw IP origin name falls back to SSH badge", () => {
       const location = classifyModelLocation(
         "ollama",
