@@ -357,11 +357,20 @@ function buildResearchTaskPacket(
       `Research task "${task.title}" has more than 40 relevant paths or a path longer than 300 characters. Narrow its file scope in PLAN.md; no worker was started.`,
     );
   }
-  const acceptanceCriteria = task.acceptanceCriteria?.length
+  const baseCriteria = task.acceptanceCriteria?.length
     ? task.acceptanceCriteria
     : [
         "Return verified findings with file and line evidence, or explicit blockers.",
       ];
+  const acceptanceCriteria =
+    /\bevidence\b/i.test(`${task.title} ${task.description} ${baseCriteria.join(" ")}`) &&
+    !baseCriteria.some((criterion) => /exact file evidence/i.test(criterion)) &&
+    baseCriteria.length < DECOMPOSITION_CAPS.maxAcceptanceCriteria
+      ? [
+          ...baseCriteria,
+          "Return exact file evidence from files actually inspected, or explicit blockers.",
+        ]
+      : baseCriteria;
   if (
     acceptanceCriteria.length > DECOMPOSITION_CAPS.maxAcceptanceCriteria ||
     acceptanceCriteria.some(
@@ -383,6 +392,11 @@ function buildResearchTaskPacket(
   const context = [
     `Plan task ${index + 1} of ${plan.tasks.length}.`,
     ...(previousJudgeSteering(task) ? [previousJudgeSteering(task)] : []),
+    ...(task.status === "blocked" && task.result
+      ? [
+          `Automatic repair attempt ${(task.attempts ?? 0) + 1} of 3. Previous attempt failed verification: ${task.result.slice(0, 1200)} Gather exact file evidence with read or search tools before submitting; do not repeat the unverified claim.`,
+        ]
+      : []),
     ...(task.context?.trim()
       ? ["Task-specific context:", task.context.trim()]
       : []),
@@ -1928,6 +1942,29 @@ async function runPlanImplementation(
       }));
 
       if (researchFailed) {
+        const repairAllowed =
+          /verification|evidence|repair attempt|judge/i.test(failureReason) &&
+          !/denied|cancelled|policy/i.test(failureReason) &&
+          tasksToRun.some(
+            (candidate) =>
+              plan.tasks.find((entry) => entry.id === candidate.id)?.status !==
+                "completed" &&
+              (plan.tasks.find((entry) => entry.id === candidate.id)
+                ?.attempts ?? 0) < 3,
+          );
+        if (repairAllowed) {
+          // Verification repair runs automatically in this same plan run:
+          // initial dispatch plus at most two repairs, never a manual
+          // Resume click between attempts. Reload cannot restart this
+          // because auto start refuses already dispatched tasks.
+          const earliestUnfinished = plan.tasks.findIndex(
+            (entry) => entry.status !== "completed",
+          );
+          if (earliestUnfinished >= 0 && earliestUnfinished <= index) {
+            index = earliestUnfinished - 1;
+          }
+          continue;
+        }
         dispatch(
           setUserNotice({
             kind: "plan-failure",

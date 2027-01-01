@@ -182,7 +182,7 @@ export function shouldAutoStartPlan(
         status: string;
         currentTaskId?: string;
         originalRequest?: string;
-        tasks: Array<{ status: string }>;
+        tasks: Array<{ status: string; attempts?: number; dispatchId?: string }>;
       }
     | undefined,
   mode: string,
@@ -192,6 +192,10 @@ export function shouldAutoStartPlan(
   if (!plan || isStreaming || needsApproval || plan.currentTaskId) return false;
   if (plan.status !== "draft" && plan.status !== "approved") return false;
   if (!plan.tasks.length || plan.tasks.every((task) => task.status === "completed")) return false;
+  // A restored planning session can still say approved while its tasks
+  // already dispatched. Auto start is only for a fresh plan; repair and
+  // explicit Resume own every later dispatch, reload included.
+  if (plan.tasks.some((task) => task.dispatchId || (task.attempts ?? 0) > 0 || task.status === "in_progress" || task.status === "blocked")) return false;
   return (
     mode === "agent" ||
     plan.status === "approved" ||

@@ -245,4 +245,12 @@ describe("shouldAutoStartPlan", () => {
     expect(shouldAutoStartPlan(plan("completed"), "agent", false, false)).toBe(false);
     expect(shouldAutoStartPlan(plan("in_progress"), "agent", false, false)).toBe(false);
   });
+  it("never auto starts a plan whose tasks were already dispatched, reload included", () => {
+    const dispatched = (task: Record<string, unknown>) =>
+      plan("approved", { tasks: [{ id: "t1", status: "pending", ...task }] });
+    expect(shouldAutoStartPlan(dispatched({ status: "in_progress", attempts: 2, dispatchId: "d2" }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(dispatched({ status: "blocked", attempts: 3, dispatchId: "d3" }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(dispatched({ attempts: 1 }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(dispatched({ dispatchId: "d1" }), "agent", false, false)).toBe(false);
+  });
 });

@@ -227,6 +227,30 @@ describe("Plan research dispatch", () => {
     ],
   };
 
+  it("normalizes GUI Plan evidence wording to exact file evidence in the worker packet", () => {
+    const task: PlanTask = {
+      ...researchPlan.tasks[0],
+      title: "Review frontend with file evidence",
+      description: "Cite exact evidence and severity.",
+      acceptanceCriteria: ["Exact evidence cited or explicit blocker recorded"],
+    };
+    const packet = formatResearchTaskForWorker(
+      { ...researchPlan, tasks: [task] },
+      task,
+      0,
+    );
+    expect(packet).toContain(
+      "Return exact file evidence from files actually inspected",
+    );
+    const repairPacket = formatResearchTaskForWorker(
+      { ...researchPlan, tasks: [task] },
+      { ...task, status: "blocked", attempts: 1, result: "Verification failed (completion-claim). Repair attempt 1 of 2 is allowed." },
+      0,
+    );
+    expect(repairPacket).toContain("Automatic repair attempt 2 of 3");
+    expect(repairPacket).toContain("Gather exact file evidence");
+  });
+
   it("caps a grouped Plan research dispatch at three, independently of the generic decomposition cap", () => {
     const tasks = Array.from({ length: 6 }, (_, index) => ({
       ...researchPlan.tasks[0],
