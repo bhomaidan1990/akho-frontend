@@ -37,13 +37,16 @@ export interface ProviderInfo {
 
 const completionParamsInputsConfigs = Object.values(completionParamsInputs);
 
-const openSourceModels = Object.values(models).filter(
-  ({ isOpenSource }) => isOpenSource,
-);
-
 export const ollamaStaticModels = Object.values(models).filter(
   ({ providerOptions }) => providerOptions?.includes("ollama"),
 );
+
+export function autodetectPackage(title: string): ModelPackage {
+  return {
+    ...models.AUTODETECT,
+    params: { ...models.AUTODETECT.params, title },
+  };
+}
 
 export const apiBaseInput: InputDescriptor = {
   inputType: "text",
@@ -467,24 +470,15 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
     apiKeyUrl: "https://platform.xiaomimimo.com/",
   },
   ollama: {
-    title: "Ollama",
+    title: "Ollama (legacy, deprecated)",
     provider: "ollama",
     description:
-      "One of the fastest ways to get started with local models on Mac, Linux, or Windows",
+      "Legacy local provider, deprecated in favor of LlamaRack / llama.cpp. Use only when explicitly enabled.",
     longDescription:
       'To get started with Ollama, follow these steps:\n1. Download from [ollama.ai](https://ollama.ai/download) and open the application\n2. Open a terminal and run `ollama run <MODEL_NAME>`. Example model names are `codellama:7b-instruct` or `llama2:7b-text`. You can find the full list [here](https://ollama.ai/library).\n3. Make sure that the model name used in step 2 is the same as the one in config.json (e.g. `model="codellama:7b-instruct"`)\n4. Once the model has finished downloading, you can start asking questions through Continue.',
     icon: "ollama.png",
     tags: [ModelProviderTags.Local, ModelProviderTags.OpenSource],
-    packages: [
-      {
-        ...models.AUTODETECT,
-        params: {
-          ...models.AUTODETECT.params,
-          title: "Ollama",
-        },
-      },
-      ...ollamaStaticModels,
-    ],
+    packages: [autodetectPackage("Ollama (legacy, deprecated)")],
     collectInputFor: [
       ...completionParamsInputsConfigs,
       { ...apiBaseInput, defaultValue: "http://localhost:11434" },
@@ -807,16 +801,7 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
     params: {
       apiBase: "http://localhost:8000/api/v1/",
     },
-    packages: [
-      {
-        ...models.AUTODETECT,
-        params: {
-          ...models.AUTODETECT.params,
-          title: "Lemonade",
-        },
-      },
-      ...openSourceModels,
-    ],
+    packages: [autodetectPackage("Lemonade")],
     collectInputFor: [
       ...completionParamsInputsConfigs,
       {
@@ -839,16 +824,7 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
     params: {
       apiBase: "http://localhost:1234/v1/",
     },
-    packages: [
-      {
-        ...models.AUTODETECT,
-        params: {
-          ...models.AUTODETECT.params,
-          title: "LM Studio",
-        },
-      },
-      ...openSourceModels,
-    ],
+    packages: [autodetectPackage("LM Studio")],
     collectInputFor: [...completionParamsInputsConfigs],
     downloadUrl: "https://lmstudio.ai/",
   },
@@ -860,7 +836,7 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
       "llamafiles are a self-contained binary to run an open-source LLM",
     longDescription: `To get started with llamafiles, find and download a binary on their [GitHub repo](https://github.com/Mozilla-Ocho/llamafile?tab=readme-ov-file#quickstart). Then run it with the following command:\n\n\`\`\`shell\nchmod +x ./llamafile\n./llamafile\n\`\`\``,
     tags: [ModelProviderTags.Local, ModelProviderTags.OpenSource],
-    packages: openSourceModels,
+    packages: [autodetectPackage("llamafile")],
     collectInputFor: [...completionParamsInputsConfigs],
     downloadUrl:
       "https://github.com/Mozilla-Ocho/llamafile?tab=readme-ov-file#quickstart",
@@ -896,10 +872,11 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
     apiKeyUrl: "https://replicate.com/account/api-tokens",
   },
   "llama.cpp": {
-    title: "llama.cpp",
+    title: "LlamaRack / llama.cpp",
     provider: "llama.cpp",
     refPage: "llamacpp",
-    description: "If you are running the llama.cpp server from source",
+    description:
+      "Preferred local provider through LlamaRack or a llama.cpp server",
     longDescription: `llama.cpp comes with a [built-in server](https://github.com/ggerganov/llama.cpp/tree/master/examples/server#llamacppexampleserver) that can be run from source. To do this:
 
 1. Clone the repository with \`git clone https://github.com/ggerganov/llama.cpp\`.
@@ -915,8 +892,11 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
 After it's up and running, you can start using Continue.`,
     icon: "llamacpp.png",
     tags: [ModelProviderTags.Local, ModelProviderTags.OpenSource],
-    packages: openSourceModels,
-    collectInputFor: [...completionParamsInputsConfigs],
+    packages: [autodetectPackage("LlamaRack / llama.cpp")],
+    collectInputFor: [
+      { ...apiBaseInput, defaultValue: "http://localhost:8080/v1" },
+      ...completionParamsInputsConfigs,
+    ],
     downloadUrl: "https://github.com/ggerganov/llama.cpp",
   },
   "openai-aiohttp": {
@@ -942,16 +922,7 @@ After it's up and running, you can start using Continue.`,
     ],
     icon: "openai.png",
     tags: [ModelProviderTags.Local, ModelProviderTags.OpenSource],
-    packages: [
-      {
-        ...models.AUTODETECT,
-        params: {
-          ...models.AUTODETECT.params,
-          title: "OpenAI",
-        },
-      },
-      ...openSourceModels,
-    ],
+    packages: [autodetectPackage("OpenAI-compatible")],
   },
   watsonx: {
     title: "IBM watsonx",
@@ -1337,17 +1308,11 @@ Fund your wallet with USDC on Solana or Base. ClawRouter uses x402 micropayments
     icon: "clawrouter.png",
     tags: [ModelProviderTags.Local, ModelProviderTags.OpenSource],
     packages: [
+      autodetectPackage("ClawRouter"),
       models.clawrouterAuto,
       models.clawrouterFree,
       models.clawrouterEco,
       models.clawrouterPremium,
-      {
-        ...models.AUTODETECT,
-        params: {
-          ...models.AUTODETECT.params,
-          title: "ClawRouter",
-        },
-      },
     ],
     collectInputFor: [
       {

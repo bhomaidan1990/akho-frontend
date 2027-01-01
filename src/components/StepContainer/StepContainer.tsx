@@ -3,12 +3,6 @@ import {
   renderChatMessage,
   sanitizeAssistantText,
 } from "@akho/contracts/util/messageContent";
-import {
-  ArrowDownIcon,
-  ArrowUpIcon,
-  BoltIcon,
-  ClockIcon,
-} from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useAppSelector } from "../../redux/hooks";
@@ -64,13 +58,6 @@ export default function StepContainer(props: StepContainerProps) {
   const showResponseActions =
     (props.isLast || roleAfterThis === "user") &&
     !(props.isLast && (isStreaming || props.item.toolCallStates));
-  const responseMetrics =
-    (props.item.message.role === "assistant"
-      ? props.item.message.metrics
-      : undefined) ?? props.item.promptLogs?.at(-1)?.metrics;
-  const responseMetricsText = responseMetrics
-    ? describeResponseMetrics(responseMetrics)
-    : "";
 
   useEffect(() => {
     if (!isStreaming) {
@@ -111,7 +98,7 @@ export default function StepContainer(props: StepContainerProps) {
   return (
     <div>
       <div
-        className={`bg-background p-1 px-1.5 ${isBeforeLatestSummary ? "opacity-35" : ""}`}
+        className={`${props.item.message.role === "assistant" ? "agent-step-card" : ""} bg-background p-1 px-1.5 ${isBeforeLatestSummary ? "opacity-35" : ""}`}
       >
         {uiConfig?.displayRawMarkdown ? (
           <pre className="max-w-full overflow-x-auto whitespace-pre-wrap break-words p-4 text-2xs">
@@ -137,59 +124,6 @@ export default function StepContainer(props: StepContainerProps) {
               itemIndex={props.index}
             />
           </>
-        )}
-        {responseMetrics && responseMetricsText && (
-          <div
-            className="mt-1 flex flex-wrap items-center gap-2 text-[11px] tabular-nums text-description"
-            data-testid="response-metrics"
-            aria-label={responseMetricsText}
-          >
-            {responseMetrics.throughputTokensPerSecond !== undefined && (
-              <span
-                data-testid="throughput-chip"
-                title={`Final response throughput, ${responseMetrics.throughputBasis ?? "total"} basis${
-                  responseMetrics.outputTokens !== undefined
-                    ? `, ${responseMetrics.outputTokens} output tokens`
-                    : ""
-                }, ${(responseMetrics.durationMs / 1000).toFixed(1)}s total`}
-                className="inline-flex h-6 items-center rounded-md border border-solid border-primary/50 bg-success-tint px-2 text-[11px] font-semibold tabular-nums text-foreground"
-                aria-label={`${responseMetrics.throughputTokensPerSecond.toFixed(1)} tokens per second, ${responseMetrics.throughputBasis ?? "total"} basis`}
-              >
-                <BoltIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#e8b34b]" />
-                {responseMetrics.throughputTokensPerSecond.toFixed(1)} tok/s
-              </span>
-            )}
-            {responseMetrics.inputTokens !== undefined && (
-              <span
-                title={`${responseMetrics.inputTokens} input tokens`}
-                aria-label={`${responseMetrics.inputTokens} input tokens`}
-                className="inline-flex items-center gap-0.5"
-              >
-                <ArrowDownIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#38bdf8]" />
-                {responseMetrics.inputTokens}
-              </span>
-            )}
-            {responseMetrics.outputTokens !== undefined && (
-              <span
-                title={`${responseMetrics.outputTokens} output tokens`}
-                aria-label={`${responseMetrics.outputTokens} output tokens`}
-                className="inline-flex items-center gap-0.5"
-              >
-                <ArrowUpIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#2fbf8f]" />
-                {responseMetrics.outputTokens}
-              </span>
-            )}
-            {responseMetrics.durationMs > 0 && (
-              <span
-                title={`${(responseMetrics.durationMs / 1000).toFixed(1)} seconds duration`}
-                aria-label={`${(responseMetrics.durationMs / 1000).toFixed(1)} seconds duration`}
-                className="inline-flex items-center gap-1"
-              >
-                <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />
-                {(responseMetrics.durationMs / 1000).toFixed(1)}s
-              </span>
-            )}
-          </div>
         )}
         {props.isLast && <ThinkingIndicator historyItem={props.item} />}
       </div>

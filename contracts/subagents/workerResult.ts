@@ -145,6 +145,18 @@ export const workerResultSchema = z.object({
     .array(cappedString(RESULT_CAPS.blockerChars))
     .max(RESULT_CAPS.maxBlockers),
   truncated: z.boolean().optional(),
+  provenance: z
+    .object({
+      source: z.literal("local-swarm-mcp"),
+      externalTaskId: z.string().min(1).max(200).optional(),
+      kind: z.string().min(1).max(80),
+      endpointId: z.string().min(1).max(300).optional(),
+      deviceId: z.string().min(1).max(200).optional(),
+      instanceId: z.string().min(1).max(200).optional(),
+      modelId: z.string().min(1).max(200).optional(),
+    })
+    .strict()
+    .optional(),
 });
 export type WorkerResult = z.infer<typeof workerResultSchema>;
 
@@ -496,6 +508,9 @@ export interface WorkerSchedulingState {
   resourceLimit: number;
   poolKey: string;
   capacityStatus: string;
+  requiredContextTokens?: number | null;
+  autoStart?: boolean | null;
+  queueState?: string | null;
   /** Bounded usage. Undefined cost means unknown, never zero. */
   usage: {
     contextTokens: number;
@@ -521,8 +536,195 @@ export interface WorkerRoutingTrace {
   }>;
 }
 
+export interface WorkerFleetContextEvidence {
+  provider?: string | null;
+  loadedContextTokens?: number | null;
+  configuredContextTokens?: number | null;
+  contextPerSlot?: number | null;
+  parallelSlots?: number | null;
+  activeSlots?: number | null;
+  vramFreeMiB?: number | null;
+  vramTotalMiB?: number | null;
+  vramPerSlotMiB?: number | null;
+  modelWeightsMiB?: number | null;
+  kvCacheBytesPerToken?: number | null;
+  kvCacheMiBPerSlot?: number | null;
+  requiredVramMiBPerSlot?: number | null;
+  measuredSlots?: number | null;
+  capacityScore?: number | null;
+  observedAt?: number | null;
+}
+
+export interface WorkerContextRequirement {
+  systemTokens: number;
+  toolTokens: number;
+  taskTokens: number;
+  evidenceTokens: number;
+  outputReserveTokens: number;
+  safetyTokens: number;
+  requiredTokens: number;
+}
+
+export interface WorkerFleetContext {
+  allocationKey?: string | null;
+  sessionId?: string | null;
+  requestedTokens?: number | null;
+  requirement?: WorkerContextRequirement | null;
+  queued?: boolean | null;
+  queueReason?: string | null;
+  requiredContextTokens?: number | null;
+  allocatedTokens?: number | null;
+  budgetTokens?: number | null;
+  usedTokens?: number | null;
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  modelContextTokens?: number | null;
+  effectiveContextTokens?: number | null;
+  source?: string | null;
+  isolation?: string | null;
+  fallbackReason?: string | null;
+  vramUsedBytes?: number | null;
+  vramTotalBytes?: number | null;
+  kvCacheBytes?: number | null;
+  kvCacheTokens?: number | null;
+  evidence?: string | WorkerFleetContextEvidence | null;
+  vramEvidence?: string | null;
+  kvEvidence?: string | null;
+}
+
+export interface WorkerFleetProvenance {
+  agentId: string;
+  machine: string;
+  origin: "local" | "ssh" | "remote" | "cloud" | "unknown";
+  endpointId?: string;
+  deviceId?: string;
+  instanceId?: string;
+  modelId: string;
+  modelTitle: string;
+  task: string;
+  status: WorkerStatus;
+  resultSummary?: string;
+  blocker?: string;
+  requiredContextTokens?: number | null;
+  autoStart?: boolean | null;
+  queueState?: string | null;
+  context?: WorkerFleetContext;
+}
+
+export interface FleetBlocker {
+  kind: "tailscale-approval";
+  machine: string;
+  user?: string;
+  sshPort: number;
+  remotePort: number;
+  approvalUrl: string;
+  recordedAt: number;
+  expiresAt: number;
+}
+
+export function validateTailscaleApprovalUrl(
+  value: unknown,
+): string | undefined {
+  if (typeof value !== "string" || value.length > 512) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value.trim());
+  } catch {
+    return undefined;
+  }
+  if (
+    url.protocol !== "https:" ||
+    url.hostname !== "login.tailscale.com" ||
+    url.port !== "" ||
+    url.username !== "" ||
+    url.password !== "" ||
+    url.search !== "" ||
+    url.hash !== "" ||
+    !/^\/a\/[A-Za-z0-9_-]{1,256}$/.test(url.pathname)
+  ) {
+    return undefined;
+  }
+  return url.toString();
+}
+
+export function normalizeFleetBlocker(
+  value: unknown,
+): FleetBlocker | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return undefined;
+  }
+  const record = value as Record<string, unknown>;
+  const approvalUrl = validateTailscaleApprovalUrl(record.approvalUrl);
+  const machine =
+    typeof record.machine === "string" ? record.machine.trim() : "";
+  const user =
+    typeof record.user === "string" && record.user.trim()
+      ? record.user.trim()
+      : undefined;
+  const sshPort = record.sshPort;
+  const remotePort = record.remotePort;
+  const recordedAt = record.recordedAt;
+  const expiresAt = record.expiresAt;
+  if (
+    record.kind !== "tailscale-approval" ||
+    !approvalUrl ||
+    !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(machine) ||
+    machine.includes("..") ||
+    (user !== undefined &&
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(user)) ||
+    !Number.isInteger(sshPort) ||
+    (sshPort as number) < 1 ||
+    (sshPort as number) > 65535 ||
+    !Number.isInteger(remotePort) ||
+    (remotePort as number) < 1 ||
+    (remotePort as number) > 65535 ||
+    typeof recordedAt !== "number" ||
+    !Number.isFinite(recordedAt) ||
+    recordedAt <= 0 ||
+    typeof expiresAt !== "number" ||
+    !Number.isFinite(expiresAt) ||
+    expiresAt <= recordedAt
+  ) {
+    return undefined;
+  }
+  return {
+    kind: "tailscale-approval",
+    machine,
+    ...(user ? { user } : {}),
+    sshPort: sshPort as number,
+    remotePort: remotePort as number,
+    approvalUrl,
+    recordedAt,
+    expiresAt,
+  };
+}
+
+export function fleetBlockerKey(blocker: FleetBlocker): string {
+  return [
+    blocker.machine,
+    blocker.user ?? "",
+    blocker.sshPort,
+    blocker.remotePort,
+    blocker.approvalUrl,
+    blocker.expiresAt,
+  ].join("|");
+}
+
 export interface WorkerSnapshot {
   workerId: string;
+  agentId?: string;
+  agentTitle?: string;
+  machineId?: string;
+  machineLabel?: string;
+  endpointId?: string;
+  deviceId?: string;
+  instanceId?: string;
+  objective?: string;
+  tailscaleApproval?: {
+    machineId?: string;
+    machineLabel?: string;
+    approvalUrl: string;
+  };
   /** Execution attempt, 1-based. Retry creates a new attempt (442). */
   attempt?: number;
   /** Owning run for this worker when a snapshot merges parallel runs. */
@@ -531,8 +733,12 @@ export interface WorkerSnapshot {
   subtaskId?: string;
   /** Explicit dependency or budget waiting reason, issue #17. */
   waitingReason?: string;
+  requiredContextTokens?: number | null;
+  autoStart?: boolean | null;
+  queueState?: string | null;
   scheduling?: WorkerSchedulingState;
   routing?: WorkerRoutingTrace;
+  fleet?: WorkerFleetProvenance;
   repairAttempts?: number;
   decisionReason?: string;
   title: string;
@@ -584,14 +790,34 @@ export interface WorkerRunSnapshot {
   repairReplan?: RepairReplanState;
   /** Bounded capacity snapshot behind scheduling, issue #21. */
   capacity?: CapacitySnapshot;
+  blockers?: FleetBlocker[];
 }
 
 export const workerSnapshotSchema = z.object({
   workerId: z.string(),
+  agentId: z.string().min(1).max(200).optional(),
+  agentTitle: z.string().min(1).max(200).optional(),
+  machineId: z.string().min(1).max(200).optional(),
+  machineLabel: z.string().min(1).max(200).optional(),
+  endpointId: z.string().min(1).max(300).optional(),
+  deviceId: z.string().min(1).max(200).optional(),
+  instanceId: z.string().min(1).max(200).optional(),
+  objective: z.string().min(1).max(2000).optional(),
+  tailscaleApproval: z
+    .object({
+      machineId: z.string().min(1).max(200).optional(),
+      machineLabel: z.string().min(1).max(200).optional(),
+      approvalUrl: z.string().min(1).max(2048),
+    })
+    .strict()
+    .optional(),
   attempt: z.number().int().min(1).optional(),
   runId: z.string().optional(),
   subtaskId: z.string().optional(),
   waitingReason: z.string().max(512).optional(),
+  requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
+  autoStart: z.boolean().nullish(),
+  queueState: z.string().max(128).nullish(),
   scheduling: z
     .object({
       parallelEnabled: z.boolean(),
@@ -599,6 +825,9 @@ export const workerSnapshotSchema = z.object({
       resourceLimit: z.number().int().min(1).max(64),
       poolKey: z.string().max(256),
       capacityStatus: z.string().max(64),
+      requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
+      autoStart: z.boolean().nullish(),
+      queueState: z.string().max(128).nullish(),
       usage: z.object({
         contextTokens: z.number().min(0).max(10_000_000),
         toolCalls: z.number().int().min(0).max(100_000),
@@ -627,6 +856,94 @@ export const workerSnapshotSchema = z.object({
         )
         .max(2),
     })
+    .optional(),
+  fleet: z
+    .object({
+      agentId: z.string().min(1).max(128),
+      machine: z.string().min(1).max(128),
+      origin: z.enum(["local", "ssh", "remote", "cloud", "unknown"]),
+      endpointId: z.string().min(1).max(512).optional(),
+      deviceId: z.string().min(1).max(200).optional(),
+      instanceId: z.string().min(1).max(200).optional(),
+      modelId: z.string().min(1).max(300),
+      modelTitle: z.string().min(1).max(300),
+      task: z.string().min(1).max(600),
+      status: workerStatusSchema,
+      resultSummary: z.string().max(1200).optional(),
+      blocker: z.string().max(1024).optional(),
+      requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
+      autoStart: z.boolean().nullish(),
+      queueState: z.string().max(128).nullish(),
+      context: z
+        .object({
+          allocationKey: z.string().max(1024).nullish(),
+          sessionId: z.string().max(512).nullish(),
+          requestedTokens: z.number().min(0).max(10_000_000).nullish(),
+          requirement: z
+            .object({
+              systemTokens: z.number().min(0),
+              toolTokens: z.number().min(0),
+              taskTokens: z.number().min(0),
+              evidenceTokens: z.number().min(0),
+              outputReserveTokens: z.number().min(0),
+              safetyTokens: z.number().min(0),
+              requiredTokens: z.number().min(0),
+            })
+            .strict()
+            .nullish(),
+          queued: z.boolean().nullish(),
+          queueReason: z.string().max(1024).nullish(),
+          requiredContextTokens: z.number().min(0).max(10_000_000).nullish(),
+          allocatedTokens: z.number().min(0).max(10_000_000).nullish(),
+          budgetTokens: z.number().min(0).max(10_000_000).nullish(),
+          usedTokens: z.number().min(0).max(10_000_000).nullish(),
+          inputTokens: z.number().min(0).max(10_000_000).nullish(),
+          outputTokens: z.number().min(0).max(10_000_000).nullish(),
+          modelContextTokens: z.number().min(0).max(10_000_000).nullish(),
+          effectiveContextTokens: z
+            .number()
+            .min(0)
+            .max(10_000_000)
+            .nullish(),
+          source: z.string().max(128).nullish(),
+          isolation: z.string().max(128).nullish(),
+          fallbackReason: z.string().max(1024).nullish(),
+          vramUsedBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
+          vramTotalBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
+          kvCacheBytes: z.number().min(0).max(1_000_000_000_000).nullish(),
+          kvCacheTokens: z.number().min(0).max(10_000_000).nullish(),
+          evidence: z
+            .union([
+              z.string().max(1024),
+              z
+                .object({
+                  provider: z.string().max(128).nullish(),
+                  loadedContextTokens: z.number().min(0).nullish(),
+                  configuredContextTokens: z.number().min(0).nullish(),
+                  contextPerSlot: z.number().min(0).nullish(),
+                  parallelSlots: z.number().min(0).nullish(),
+                  activeSlots: z.number().min(0).nullish(),
+                  vramFreeMiB: z.number().min(0).nullish(),
+                  vramTotalMiB: z.number().min(0).nullish(),
+                  vramPerSlotMiB: z.number().min(0).nullish(),
+                  modelWeightsMiB: z.number().min(0).nullish(),
+                  kvCacheBytesPerToken: z.number().min(0).nullish(),
+                  kvCacheMiBPerSlot: z.number().min(0).nullish(),
+                  requiredVramMiBPerSlot: z.number().min(0).nullish(),
+                  measuredSlots: z.number().min(0).nullish(),
+                  capacityScore: z.number().min(0).nullish(),
+                  observedAt: z.number().min(0).nullish(),
+                })
+                .strict(),
+            ])
+            .nullish(),
+          vramEvidence: z.string().max(1024).nullish(),
+          kvEvidence: z.string().max(1024).nullish(),
+        })
+        .strict()
+        .optional(),
+    })
+    .strict()
     .optional(),
   repairAttempts: z.number().int().min(0).max(32).optional(),
   decisionReason: z.string().max(512).optional(),
@@ -700,13 +1017,34 @@ export const workerRunSnapshotSchema = z.object({
     .optional(),
   repairReplan: z.record(z.string(), z.unknown()).optional(),
   capacity: z.record(z.string(), z.unknown()).optional(),
+  blockers: z.array(z.record(z.string(), z.unknown())).max(32).optional(),
 });
 
 /** Parse a run snapshot from tool output text, for the chat UI. */
 export function parseWorkerRunSnapshot(
   text: string,
 ): WorkerRunSnapshot | undefined {
-  const candidate = extractJsonObject(text);
+  const candidate = extractJsonObject(text) as
+    | { workers?: Array<Record<string, unknown>> }
+    | undefined;
+  for (const worker of candidate?.workers ?? []) {
+    const text = (...values: unknown[]) =>
+      values.find((value) => typeof value === "string" && value);
+    worker.agentTitle ??= text(worker.agentName, worker.agent);
+    worker.machineLabel ??= text(worker.machineName, worker.machine);
+    worker.endpointId ??= text(worker.endpoint);
+    worker.deviceId ??= text(worker.device);
+    worker.objective ??= text(worker.task);
+    if (!worker.tailscaleApproval && typeof worker.approvalUrl === "string") {
+      worker.tailscaleApproval = {
+        machineLabel:
+          typeof worker.machineLabel === "string"
+            ? worker.machineLabel
+            : undefined,
+        approvalUrl: worker.approvalUrl,
+      };
+    }
+  }
   const parsed = workerRunSnapshotSchema.safeParse(candidate);
   if (!parsed.success) {
     return undefined;
@@ -727,6 +1065,18 @@ export function parseWorkerRunSnapshot(
       : undefined,
     capacity: parsed.data.capacity
       ? parseCapacitySnapshot(parsed.data.capacity)
+      : undefined,
+    blockers: parsed.data.blockers
+      ? [
+          ...new Map(
+            parsed.data.blockers
+              .map((blocker) => normalizeFleetBlocker(blocker))
+              .filter(
+                (blocker): blocker is FleetBlocker => blocker !== undefined,
+              )
+              .map((blocker) => [fleetBlockerKey(blocker), blocker]),
+          ).values(),
+        ]
       : undefined,
   };
 }

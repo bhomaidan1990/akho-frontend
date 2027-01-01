@@ -1,14 +1,39 @@
 const KEY = "continue.acknowledgedNoticeIds";
+const SESSION_KEY = "continue.dismissedNoticeKeys";
 const MAX = 100;
 
-export function acknowledgedNoticeIds(): string[] {
+function readKeys(storage: Storage, key: string): string[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const parsed = JSON.parse(storage.getItem(key) ?? "[]");
     return Array.isArray(parsed)
       ? parsed.filter((id): id is string => typeof id === "string")
       : [];
   } catch {
     return [];
+  }
+}
+
+export function acknowledgedNoticeIds(): string[] {
+  return readKeys(localStorage, KEY);
+}
+
+export function isNoticeDismissedForSession(
+  key: string | undefined,
+): boolean {
+  return !!key && readKeys(sessionStorage, SESSION_KEY).includes(key);
+}
+
+export function dismissNoticeForSession(key: string | undefined): void {
+  if (!key || isNoticeDismissedForSession(key)) return;
+  try {
+    sessionStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify(
+        [...readKeys(sessionStorage, SESSION_KEY), key].slice(-MAX),
+      ),
+    );
+  } catch {
+    // Storage unavailable: the notice still dismisses now.
   }
 }
 

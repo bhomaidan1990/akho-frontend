@@ -92,9 +92,7 @@ export default function CompactionNotice() {
     return (
       <div role="status" className="compaction-notice" data-tone={result.tone}>
         <span>{result.message}</span>
-        <button type="button" onClick={() => setResult(undefined)}>
-          Dismiss
-        </button>
+<button type="button" aria-label="Close notification" title="Close" onClick={() => setResult(undefined)}>×</button>
       </div>
     );
   }
@@ -126,9 +124,7 @@ export default function CompactionNotice() {
           Compact now
         </button>
       )}
-      <button type="button" onClick={() => setDismissed(key)}>
-        Dismiss
-      </button>
+<button type="button" aria-label="Close notification" title="Close" onClick={() => setDismissed(key)}>×</button>
     </div>
   );
 }

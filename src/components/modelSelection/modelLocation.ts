@@ -60,6 +60,9 @@ const DEFAULT_PORT_OVERRIDES: Record<string, number> = {
 
 /** Short badge labels where the registry title is too long for a pill. */
 const LABEL_OVERRIDES: Record<string, string> = {
+  ollama: "Ollama (legacy)",
+  "llama.cpp": "LlamaRack / llama.cpp",
+  llamarack: "LlamaRack / llama.cpp",
   gemini: "Gemini",
   google: "Gemini",
   nebius: "Nebius",
@@ -73,6 +76,7 @@ const LABEL_OVERRIDES: Record<string, string> = {
  */
 const FALLBACK_PROVIDERS: Record<string, ProviderMeta> = {
   // Local servers
+  llamarack: { label: "LlamaRack / llama.cpp", defaultKind: "local" },
   vllm: { label: "vLLM", defaultKind: "local", defaultPort: 8000 },
   "text-gen-webui": {
     label: "text-gen-webui",
@@ -139,6 +143,8 @@ function normalizeProvider(provider?: string | null): string {
     .replace(/[\s_]+/g, "-")
     .replace(/^lm-studio$/, "lmstudio")
     .replace(/^llamacpp$/, "llama.cpp")
+    .replace(/^llama-cpp$/, "llama.cpp")
+    .replace(/^llama-rack$/, "llamarack")
     .replace(/^google-gemini$/, "gemini")
     .replace(/^vertex-ai$/, "vertexai");
 }
@@ -324,8 +330,8 @@ export function classifyModelLocation(
         port: endpoint?.port,
         isTunnelCandidate: true,
         tooltip: where
-          ? `Ollama via SSH connection ${where}${endpoint ? `, forwarded to ${endpointLabel(endpoint)}` : ""}`
-          : `Ollama via SSH${endpoint ? `, forwarded to ${endpointLabel(endpoint)}` : ""}`,
+          ? `Ollama (legacy, deprecated) via SSH connection ${where}${endpoint ? `, forwarded to ${endpointLabel(endpoint)}` : ""}`
+          : `Ollama (legacy, deprecated) via SSH${endpoint ? `, forwarded to ${endpointLabel(endpoint)}` : ""}`,
       };
     }
   }

@@ -12,6 +12,7 @@ import UserNotice from "./UserNotice";
 describe("UserNotice", () => {
   it("shows a calm visible notice with collapsed details and View logs action", () => {
     const store = configureStore({ reducer: { session: sessionReducer } });
+    (window as unknown as Record<string, unknown>).desktopShowLogs = vi.fn();
     store.dispatch(
       setUserNotice({
         level: "error",
@@ -31,9 +32,9 @@ describe("UserNotice", () => {
     expect(screen.getByRole("button", { name: "View logs" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy details" })).toBeTruthy();
     expect(screen.queryByText(/done_reason: length/)).toBeNull();
-    fireEvent.click(screen.getByText("Details"));
+    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
     expect(screen.getByText(/done_reason: length/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close notification" }));
     expect(screen.queryByTestId("user-notice")).toBeNull();
   });
 
@@ -52,6 +53,39 @@ describe("UserNotice", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Copy details" }));
     expect(writeText).toHaveBeenCalledWith("It broke");
+  });
+
+  it("shows no empty or no-op buttons and a red close", () => {
+    delete (window as unknown as Record<string, unknown>).desktopShowLogs;
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    store.dispatch(
+      pushUserNotice({
+        id: "empty-actions",
+        level: "action",
+        title: "Choose",
+        message: "Pick one.",
+        actions: [
+          { id: "blank", label: "  " },
+          { id: "ok", label: "OK" },
+        ],
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <UserNotice />
+      </Provider>,
+    );
+    expect(screen.queryByRole("button", { name: "Expand notification" })).toBeNull();
+    expect(screen.getByRole("button", { name: "OK" })).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("button")
+        .every((button) => (button.textContent ?? "").trim().length > 0),
+    ).toBe(true);
+    expect(screen.getByRole("button", { name: "Close notification" }).className).toContain(
+      "text-red-500",
+    );
+    expect(screen.queryByRole("button", { name: "View logs" })).toBeNull();
   });
 
   it("offers no copy button for an info notice", () => {
@@ -86,6 +120,7 @@ describe("UserNotice", () => {
   });
 
   it("renders gentle plan success card and auto-dismisses, hover pauses", () => {
+    (window as unknown as Record<string, unknown>).desktopShowLogs = vi.fn();
     vi.useFakeTimers();
     const store = configureStore({ reducer: { session: sessionReducer } });
     store.dispatch(
@@ -137,9 +172,55 @@ describe("UserNotice", () => {
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
     act(() => vi.advanceTimersByTime(20000));
     expect(screen.getByTestId("plan-notice-card")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("Dismiss plan notice"));
+    fireEvent.click(screen.getByLabelText("Close notification"));
     expect(screen.queryByTestId("plan-notice-card")).toBeNull();
     vi.useRealTimers();
+  });
+});
+
+describe("UserNotice layout and focus", () => {
+  it("reserves layout, preserves input focus, and dismiss persists for the session", () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    render(
+      <Provider store={store}>
+        <div>
+          <input aria-label="Chat input" />
+          <UserNotice />
+        </div>
+      </Provider>,
+    );
+    const input = screen.getByLabelText("Chat input");
+    input.focus();
+    expect(document.activeElement).toBe(input);
+    act(() => {
+      store.dispatch(
+        setUserNotice({
+          level: "warning",
+          message: "Complexity assessment invalid example.",
+        }),
+      );
+    });
+    const center = screen.getByTestId("notification-center");
+    expect(center.className).not.toContain("fixed");
+    expect(center.className).not.toContain("bottom-24");
+    expect(document.activeElement).toBe(input);
+    const close = screen.getByRole("button", { name: "Close notification" });
+    expect(fireEvent.mouseDown(close)).toBe(false);
+    fireEvent.click(close);
+    expect(screen.queryByTestId("user-notice")).toBeNull();
+    expect(document.activeElement).toBe(input);
+    act(() => {
+      store.dispatch(
+        setUserNotice({
+          level: "warning",
+          message: "Complexity assessment invalid example.",
+        }),
+      );
+    });
+    expect(screen.queryByTestId("user-notice")).toBeNull();
+    expect(document.activeElement).toBe(input);
   });
 });
 
@@ -232,6 +313,7 @@ describe("UserNotice acknowledgement lifecycle", () => {
     );
     expect(screen.getAllByTestId("user-notice")).toHaveLength(3);
     expect(screen.getByText("Start GitHub MCP?")).toBeTruthy();
+    screen.getAllByRole("button", { name: "Expand notification" }).forEach((b) => fireEvent.click(b));
     expect(screen.getByText(/156 tools/)).toBeTruthy();
     expect(screen.getByRole("progressbar")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Trust and start" }));

@@ -566,7 +566,9 @@ export const sessionSlice = createSlice({
         const lastMsg = state.history[lastUserOrToolIdx];
         const lastRole = lastMsg.message.role as "user" | "tool";
         if (lastRole === "user") {
-          state.mainEditorContentTrigger = lastMsg.editorState;
+          if (!lastMsg.hiddenFromDisplay) {
+            state.mainEditorContentTrigger = lastMsg.editorState;
+          }
           state.history = state.history.slice(0, lastUserOrToolIdx);
         } else {
           state.history = state.history.slice(0, lastUserOrToolIdx + 1);

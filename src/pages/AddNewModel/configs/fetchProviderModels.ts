@@ -2,7 +2,7 @@ import { ModelProviderTags } from "../../../components/modelSelection/utils";
 import { IIdeMessenger } from "../../../context/IdeMessenger";
 import { ModelPackage } from "./models";
 import { models } from "./models";
-import { ollamaStaticModels, providers } from "./providers";
+import { autodetectPackage, providers } from "./providers";
 
 interface FetchedModel {
   name: string;
@@ -103,17 +103,16 @@ export async function fetchProviderModels(
   return models.map((m) => toGenericPackage(m, provider));
 }
 
-export async function initializeDynamicModels(ideMessenger: IIdeMessenger) {
-  const ollamaAutodetect = {
-    ...models.AUTODETECT,
-    params: { ...models.AUTODETECT.params, title: "Ollama" },
-  };
+export async function initializeDynamicModels(
+  ideMessenger: IIdeMessenger,
+  options: { legacyOllamaEnabled?: boolean } = {},
+) {
+  const ollamaAutodetect = autodetectPackage(
+    "Ollama (legacy, deprecated)",
+  );
 
-  if (providers.ollama) {
-    providers.ollama.popularPackages = [
-      ollamaAutodetect,
-      ...ollamaStaticModels,
-    ];
+  if (options.legacyOllamaEnabled && providers.ollama) {
+    providers.ollama.popularPackages = [ollamaAutodetect];
 
     try {
       const fetched = await fetchModels(ideMessenger, "ollama");

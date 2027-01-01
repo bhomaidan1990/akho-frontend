@@ -96,7 +96,7 @@ describe("buildPlanDocument", () => {
       writeCapabilities: ["edit_file", "write_file"],
       risk: "high",
       writeBudget: {
-        contextTokens: 12000,
+        contextTokens: 32768,
         toolCalls: 20,
         timeSeconds: 300,
         costUsd: 0.5,
@@ -115,7 +115,7 @@ describe("buildPlanDocument", () => {
     expect(build({ execution: "write" })).toMatchObject({
       writeCapabilities: ["edit_file"],
       risk: "normal",
-      writeBudget: { contextTokens: 12000, toolCalls: 20, timeSeconds: 300 },
+      writeBudget: { contextTokens: 32768, toolCalls: 20, timeSeconds: 300 },
     });
     expect(
       build({
@@ -125,7 +125,7 @@ describe("buildPlanDocument", () => {
       }),
     ).toMatchObject({
       writeCapabilities: ["edit_file", "write_file"],
-      writeBudget: { contextTokens: 12000, toolCalls: 5, timeSeconds: 300 },
+      writeBudget: { contextTokens: 32768, toolCalls: 5, timeSeconds: 300 },
     });
     expect(build({ write_capabilities: "edit_existing_file" })).toMatchObject({
       execution: "write",
@@ -281,7 +281,7 @@ describe("buildPlanDocument", () => {
       exitCode: 0,
     });
     expect(build({ command: "grep old src", exit_code: 1 })?.exitCode).toBe(1);
-    expect(() => build("npm test")).toThrow("tasks[0].check");
+    expect(build("npm test")).toEqual({ command: "npm test", exitCode: 0 });
     expect(() => build({ command: 42 })).toThrow("tasks[0].check.command");
     expect(() => build({ command: "npm test", exit_code: "0" })).toThrow(
       "tasks[0].check.exit_code",
@@ -310,6 +310,24 @@ describe("buildPlanDocument", () => {
       tasks: [{ title: "Add types", description: "Define data" }],
     });
     expect(plan.title).toBe("Add structured plan support");
+  });
+
+  it("cleans JSON array objective, summary, and task text to plain text", () => {
+    const plan = buildPlanDocument({
+      title: "Review areas",
+      objective: '["Review frontend", "Review backend"]',
+      summary: ["Inspect independently", "Consolidate findings"],
+      tasks: [
+        {
+          title: "Frontend",
+          description: '["Check cards", "Check plan text"]',
+        },
+      ],
+    } as never);
+    expect(plan.objective).toBe("Review frontend Review backend");
+    expect(plan.summary).toBe("Inspect independently Consolidate findings");
+    expect(plan.tasks[0].description).toBe("Check cards Check plan text");
+    expect(plan.objective).not.toContain("[");
   });
 
   it("preserves an explicit title unchanged", () => {
@@ -353,6 +371,76 @@ describe("buildPlanDocument", () => {
         tasks: [],
       }),
     ).toThrow("at least one task");
+  });
+
+  it("repairs small-model task shapes from the exact failed call", () => {
+    const plan = buildPlanDocument({
+      title: "Parallel Code Review Plan",
+      objective: "Review frontend and backend independently.",
+      summary: "Two independent tracks.",
+      tasks: [
+        {
+          acceptance_criteria: "Frontend findings are listed.",
+          check: "Run oxlint and manually scan for common issues.",
+          dependencies: [],
+          description: "Frontend agent will read the frontend directory.",
+          execution: "agent_frontend",
+          files: ["frontend/src/"],
+          risk: "Low",
+        },
+        {
+          acceptance_criteria: ["Backend findings are listed."],
+          check: "npm test",
+          dependencies: ["frontend agent"],
+          description: "Backend agent will read the backend directory.",
+          execution: "agent_backend",
+          risk: "medium",
+        },
+      ],
+    });
+    expect(plan.tasks).toMatchObject([
+      {
+        title: "Frontend agent will read the frontend directory",
+        execution: "agent",
+        acceptanceCriteria: ["Frontend findings are listed."],
+      },
+      {
+        title: "Backend agent will read the backend directory",
+        execution: "agent",
+        check: { command: "npm test", exitCode: 0 },
+      },
+    ]);
+    expect(plan.tasks[0].check).toBeUndefined();
+  });
+
+  it("normalizes write-labelled review tasks to research workers", () => {
+    const plan = buildPlanDocument({
+      title: "Review",
+      objective: "Review areas",
+      summary: "Review",
+      tasks: [
+        { title: "Frontend Code Review", description: "Review frontend standards", execution: "write", write_capabilities: ["edit_file"], risk: "normal" },
+        { title: "Create Final Report", description: "Create report file", execution: "write", write_capabilities: ["write_file"], risk: "high" },
+      ],
+    });
+    expect(plan.tasks[0].execution).toBe("research");
+    expect(plan.tasks[0].writeCapabilities).toBeUndefined();
+    expect(plan.tasks[1].execution).toBe("write");
+  });
+
+  it("repairs truncated nested tasks JSON text", () => {
+    const tasks =
+      '[{"title":"Frontend","description":"Review frontend","tasks":[{"title":"Backend","description":"Review backend"}]}';
+    const plan = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks,
+    });
+    expect(plan.tasks.map((task) => task.title)).toEqual([
+      "Frontend",
+      "Backend",
+    ]);
   });
 
   it("rejects incomplete task entries", () => {

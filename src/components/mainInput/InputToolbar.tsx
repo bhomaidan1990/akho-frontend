@@ -22,7 +22,6 @@ import {
   visionNotice,
 } from "./visionSupport";
 import HoverItem from "./InputToolbar/HoverItem";
-import { ManualDelegationControl } from "./ManualDelegationPanel";
 import { inputToolbarPropsEqual } from "./inputToolbarPropsEqual";
 
 export interface ToolbarOptions {
@@ -133,7 +132,6 @@ function InputToolbar(props: InputToolbarProps) {
               <span className="min-[430px]:hidden">Auto ON</span>
             </span>
           )}
-          {props.isMainInput && !isInEdit && <ManualDelegationControl />}
           <div className="-mb-1 hidden shrink-0 items-center text-description transition-colors duration-200 min-[430px]:flex">
             {!props.toolbarOptions?.hideImageUpload && (
               <ImageAttachControl

@@ -47,7 +47,7 @@ describe("classifyModelLocation", () => {
     });
 
     it("labels provider names in the badge", () => {
-      expect(classifyModelLocation("ollama").badgeLabel).toBe("Local·Ollama");
+      expect(classifyModelLocation("ollama").badgeLabel).toBe("Local·Ollama (legacy)");
       expect(
         classifyModelLocation("lmstudio", "http://localhost:1234/v1")
           .badgeLabel,
@@ -63,7 +63,7 @@ describe("classifyModelLocation", () => {
       );
       expect(location.kind).toBe("local");
       expect(location.isTunnelCandidate).toBe(true);
-      expect(location.badgeLabel).toBe("Local·Ollama");
+      expect(location.badgeLabel).toBe("Local·Ollama (legacy)");
       expect(location.tooltip).toContain("SSH tunnel");
     });
 
@@ -186,7 +186,7 @@ describe("classifyModelLocation", () => {
         "http://host.docker.internal:11434",
       );
       expect(location.kind).toBe("local");
-      expect(location.badgeLabel).toBe("Local·Ollama");
+      expect(location.badgeLabel).toBe("Local·Ollama (legacy)");
     });
 
     it("treats a public plain-http self-hosted endpoint as remote", () => {

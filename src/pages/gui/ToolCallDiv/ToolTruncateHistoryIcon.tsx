@@ -20,10 +20,7 @@ export function ToolTruncateHistoryIcon({
   const dispatch = useAppDispatch();
   const { mainEditor } = useMainEditor();
 
-  if (historyIndex === lastMessageIndex) {
-    // filler so doesn't jump in
-    return <div className="h-3 w-3" />;
-  }
+  if (historyIndex === lastMessageIndex) return null;
 
   return (
     <ToolbarButtonWithTooltip

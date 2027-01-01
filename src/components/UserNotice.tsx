@@ -4,7 +4,12 @@ import { IdeMessengerContext } from "../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { dismissUserNotice, setUserNotice } from "../redux/slices/sessionSlice";
 import { startPlanImplementation } from "../redux/thunks/startPlanImplementation";
-import { acknowledgeNotice, isNoticeAcknowledged } from "../util/noticeAck";
+import {
+  acknowledgeNotice,
+  dismissNoticeForSession,
+  isNoticeAcknowledged,
+  isNoticeDismissedForSession,
+} from "../util/noticeAck";
 
 type Notice = DesktopNotice & { id: string; repeatCount?: number };
 
@@ -26,6 +31,7 @@ const ICON_CLASSES: Record<Notice["level"], string> = {
 
 function NoticeCard({ notice }: { notice: Notice }) {
   const dispatch = useAppDispatch();
+  const singularNotice = useAppSelector((state) => state.session.userNotice);
   const ideMessenger = useContext(IdeMessengerContext);
   const [showDetails, setShowDetails] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -37,6 +43,14 @@ function NoticeCard({ notice }: { notice: Notice }) {
       actionId,
     });
     dispatch(dismissUserNotice(notice.id));
+    if (
+      singularNotice &&
+      !singularNotice.kind &&
+      (singularNotice.id === notice.id ||
+        singularNotice.message === notice.message)
+    ) {
+      dispatch(setUserNotice(undefined));
+    }
   };
 
   useEffect(() => {
@@ -69,6 +83,13 @@ function NoticeCard({ notice }: { notice: Notice }) {
     notice.level,
   ]);
 
+  const close = () => {
+    dismissNoticeForSession(
+      notice.dedupeKey ?? `user-notice:${notice.message}`,
+    );
+    reply("dismiss");
+  };
+
   const onAction = (actionId: string) => {
     if (actionId.startsWith("mcp-retry:")) {
       const id = actionId.slice("mcp-retry:".length);
@@ -79,11 +100,19 @@ function NoticeCard({ notice }: { notice: Notice }) {
     reply(actionId);
   };
 
+  const openLogs = (window as { desktopShowLogs?: () => Promise<void> })
+    .desktopShowLogs;
   const showLogs = () => {
-    const open = (window as { desktopShowLogs?: () => Promise<void> })
-      .desktopShowLogs;
-    if (open) void open();
+    if (openLogs) void openLogs();
   };
+  const actions = (notice.actions ?? []).filter((action) =>
+    action.label.trim(),
+  );
+  const canExpand = Boolean(
+    notice.details ||
+      (notice.title && notice.message && !actions.length),
+  );
+  const hasFooter = canExpand || notice.level === "error" || actions.length > 0;
 
   return (
     <div
@@ -109,9 +138,11 @@ function NoticeCard({ notice }: { notice: Notice }) {
                 : ""}
             </p>
           )}
-          <p className="m-0 mt-0.5 text-xs leading-snug opacity-80 [overflow-wrap:anywhere]">
-            {notice.message}
-          </p>
+          {(showDetails || !notice.title || actions.length > 0) && (
+            <p className="m-0 mt-0.5 text-xs leading-snug opacity-80 [overflow-wrap:anywhere]">
+              {notice.message}
+            </p>
+          )}
           {notice.meta && (
             <p className="m-0 mt-1.5 truncate text-[11px] opacity-60">
               {notice.meta}
@@ -120,9 +151,10 @@ function NoticeCard({ notice }: { notice: Notice }) {
         </div>
         <button
           type="button"
-          aria-label="Dismiss"
-          className="cursor-pointer border-0 bg-transparent text-base leading-none opacity-60 hover:opacity-100"
-          onClick={() => reply("dismiss")}
+          aria-label="Close notification" title="Close"
+          className="cursor-pointer border-0 bg-transparent text-base font-bold leading-none text-red-500 hover:text-red-400"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={close}
         >
           ×
         </button>
@@ -155,14 +187,17 @@ function NoticeCard({ notice }: { notice: Notice }) {
         </code>
       )}
 
+      {hasFooter && (
       <div className="mt-2.5 flex flex-wrap items-center justify-end gap-2">
-        {notice.details && (
+        {canExpand && (
           <button
             type="button"
+            aria-label={showDetails ? "Collapse notification" : "Expand notification"}
+            aria-expanded={showDetails}
             className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
             onClick={() => setShowDetails((value) => !value)}
           >
-            {showDetails ? "Hide details" : "Details"}
+            {showDetails ? "▾" : "▸"}
           </button>
         )}
         {notice.level === "error" && (
@@ -188,16 +223,18 @@ function NoticeCard({ notice }: { notice: Notice }) {
             >
               {copyFailed ? "Copy failed" : "Copy details"}
             </button>
-            <button
-              type="button"
-              className="hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-2 py-1 text-xs"
-              onClick={showLogs}
-            >
-              View logs
-            </button>
+            {openLogs && (
+              <button
+                type="button"
+                className="hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-2 py-1 text-xs"
+                onClick={showLogs}
+              >
+                View logs
+              </button>
+            )}
           </>
         )}
-        {notice.actions?.map((action) => (
+        {actions.map((action) => (
           <button
             key={action.id}
             type="button"
@@ -213,29 +250,21 @@ function NoticeCard({ notice }: { notice: Notice }) {
             {action.label}
           </button>
         ))}
-        {!notice.actions?.length && notice.level !== "error" && (
-          <button
-            type="button"
-            className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
-            onClick={() => reply("dismiss")}
-          >
-            Dismiss
-          </button>
-        )}
       </div>
+      )}
     </div>
   );
 }
 
-/**
- * Gentle in-app notifications: inside Continue only, centered above the composer,
- * stacked, non-modal, chat stays usable. Warning, error, and success
- * are distinct by icon, color, wording, and actions.
- */
+// Gentle notifications in reserved layout below the composer, never overlay.
 export default function UserNotice() {
   const allNotices = useAppSelector((state) => state.session.userNotices);
   const notices = allNotices?.filter(
-    (notice) => !isNoticeAcknowledged(notice.id),
+    (notice) =>
+      !isNoticeAcknowledged(notice.id) &&
+      !isNoticeDismissedForSession(
+        notice.dedupeKey ?? `user-notice:${notice.message}`,
+      ),
   );
   if (!notices?.length) return <SingularUserNotice />;
   const rank = (level: Notice["level"]) =>
@@ -252,10 +281,11 @@ export default function UserNotice() {
   return (
     <>
       <SingularUserNotice />
-      <div className="pointer-events-none fixed right-3 top-14 z-[1000] flex w-[min(360px,calc(100vw-24px))] flex-col items-stretch gap-2.5">
+      <div data-testid="notification-center" role="region" aria-label="Notifications" className="mx-auto flex max-h-[40vh] w-[min(380px,calc(100vw-24px))] flex-col items-stretch gap-2 overflow-y-auto px-3 py-2">
         <style>
           {`@keyframes notice-progress { from { margin-left: 0; } to { margin-left: 55%; } }`}
         </style>
+        {notices.length > visible.length && (<div role="status" className="pointer-events-auto rounded-full bg-black/60 px-2 py-0.5 text-center text-[11px] text-white">+{notices.length - visible.length} queued</div>)}
         {visible.map((notice) => (
           <NoticeCard key={notice.id} notice={notice} />
         ))}
@@ -273,6 +303,7 @@ function SingularUserNotice() {
   const dispatch = useAppDispatch();
   const ideMessenger = useContext(IdeMessengerContext);
   const notice = useAppSelector((state) => state.session.userNotice);
+  const stackedNotices = useAppSelector((state) => state.session.userNotices);
   const planPath = useAppSelector((state) => state.session.plan?.markdownPath);
   const [hovered, setHovered] = useState(false);
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -282,10 +313,18 @@ function SingularUserNotice() {
   const autoDismiss = isPlanSuccess || notice?.level === "info";
   const dismiss = () => {
     acknowledgeNotice(notice?.id);
+    if (notice && !notice.kind) {
+      dismissNoticeForSession(`user-notice:${notice.message}`);
+    }
     dispatch(setUserNotice(undefined));
   };
   useEffect(() => {
-    if (notice?.id && isNoticeAcknowledged(notice.id)) {
+    if (
+      (notice?.id && isNoticeAcknowledged(notice.id)) ||
+      (notice &&
+        !notice.kind &&
+        isNoticeDismissedForSession(`user-notice:${notice.message}`))
+    ) {
       dispatch(setUserNotice(undefined));
       return;
     }
@@ -296,7 +335,24 @@ function SingularUserNotice() {
     }, 6000);
     return () => clearTimeout(dismissTimer.current);
   }, [autoDismiss, hovered, dispatch, notice]);
-  if (!notice?.kind) {
+  if (!notice) {
+    return null;
+  }
+  if (
+    !notice.kind &&
+    isNoticeDismissedForSession(`user-notice:${notice.message}`)
+  ) {
+    return null;
+  }
+  if (
+    !notice.kind &&
+    stackedNotices?.some(
+      (stacked) =>
+        (notice.id && stacked.id === notice.id) ||
+        stacked.dedupeKey === `user-notice:${notice.message}` ||
+        stacked.message === notice.message,
+    )
+  ) {
     return null;
   }
   if (notice.kind === "plan-success" || notice.kind === "plan-failure") {
@@ -318,8 +374,9 @@ function SingularUserNotice() {
       >
         <button
           type="button"
-          aria-label="Dismiss plan notice"
-          className="absolute right-2 top-2 cursor-pointer text-xs opacity-60 hover:opacity-100"
+          aria-label="Close notification" title="Close"
+          className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
+          onMouseDown={(event) => event.preventDefault()}
           onClick={dismiss}
         >
           {"\u00d7"}
@@ -370,21 +427,58 @@ function SingularUserNotice() {
               Resume
             </button>
           )}
-          <button
-            type="button"
-            className="cursor-pointer border-0 bg-transparent p-0 text-xs shadow-none hover:underline focus:outline-none focus:ring-1 focus:ring-indigo-400"
-            onClick={() => {
-              const showLogs = (
-                window as { desktopShowLogs?: () => Promise<void> }
-              ).desktopShowLogs;
-              if (showLogs) void showLogs();
-            }}
-          >
-            View logs
-          </button>
+          {(window as { desktopShowLogs?: () => Promise<void> })
+            .desktopShowLogs && (
+            <button
+              type="button"
+              className="cursor-pointer border-0 bg-transparent p-0 text-xs shadow-none hover:underline focus:outline-none focus:ring-1 focus:ring-indigo-400"
+              onClick={() => {
+                const showLogs = (
+                  window as { desktopShowLogs?: () => Promise<void> }
+                ).desktopShowLogs;
+                if (showLogs) void showLogs();
+              }}
+            >
+              View logs
+            </button>
+          )}
         </div>
       </div>
     );
   }
-  return null;
+  return (
+    <div data-testid="notification-center" role="region" aria-label="Notifications" className="mx-auto max-h-[40vh] w-[min(380px,calc(100vw-24px))] overflow-y-auto px-3 py-2">
+      <div
+        data-testid="user-notice"
+        role="status"
+        aria-live="polite"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        className="bg-vsc-input-background/95 pointer-events-auto relative rounded-xl border border-solid border-border p-3 pr-8 text-foreground shadow-lg"
+      >
+        <button
+          type="button"
+          aria-label="Close notification" title="Close"
+          className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={dismiss}
+        >
+          {"\u00d7"}
+        </button>
+        {notice.title && (
+          <p className="m-0 text-[13px] font-semibold leading-tight">
+            {notice.title}
+          </p>
+        )}
+        <p className="m-0 mt-0.5 text-xs leading-snug opacity-80 [overflow-wrap:anywhere]">
+          {notice.message}
+        </p>
+        {notice.details && (
+          <p className="m-0 mt-1 text-xs opacity-70 [overflow-wrap:anywhere]">
+            {notice.details}
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }

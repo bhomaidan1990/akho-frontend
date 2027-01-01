@@ -1,12 +1,19 @@
 import { ToolCallState } from "@akho/contracts";
 import {
+  fleetBlockerKey,
   parseWorkerRunSnapshot,
   WorkerSnapshot,
   WorkerStatus,
 } from "@akho/contracts/subagents/workerResult";
 import { useContext, useEffect, useMemo, useState } from "react";
 
+import {
+  TailscaleApprovalModal,
+  validatedTailscaleApprovalUrl,
+} from "../../../components/TailscaleApprovalModal";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
+import { ReactReduxContext } from "react-redux";
+import { selectSelectedChatModel } from "../../../redux/slices/configSlice";
 
 /**
  * Inline Phase A worker rows (issue #418). Rendered inside the
@@ -47,6 +54,79 @@ function statusColor(status: WorkerStatus): string {
   }
 }
 
+function workerEndpoints(worker: WorkerSnapshot): string[] {
+  return [
+    worker.fleet?.endpointId,
+    worker.endpointId,
+    worker.result?.provenance?.endpointId,
+  ].filter((value): value is string => Boolean(value));
+}
+
+function endpointParts(endpoint: string): {
+  origin?: string;
+  machine?: string;
+} {
+  const text = endpoint.trim();
+  try {
+    const url = new URL(text);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return { machine: cleanLabel(url.hostname) };
+    }
+  } catch {
+    // Endpoint ids are usually colon scoped, not URLs.
+  }
+  const parts = text.split(":").filter(Boolean);
+  if (parts[0] === "model-host" && parts.length >= 3) {
+    return { origin: parts[1], machine: cleanLabel(parts[2]) };
+  }
+  if (parts[0] === "ssh" && parts.length >= 2) {
+    return { origin: "ssh", machine: cleanLabel(parts[1]) };
+  }
+  if (parts[0] === "local") {
+    return { origin: "local", machine: cleanLabel(parts[1]) };
+  }
+  if (parts[0] === "remote" || parts[0] === "cloud") {
+    return { origin: parts[0], machine: cleanLabel(parts[1]) };
+  }
+  return { machine: cleanLabel(parts[0]) };
+}
+
+function workerOrigin(worker: WorkerSnapshot): string {
+  const origin = [
+    worker.fleet?.origin,
+    worker.scheduling?.origin,
+    worker.routing?.origin,
+  ].find((value) => value && value !== "unknown");
+  if (origin) {
+    return origin;
+  }
+  const location = worker.modelLocation.trim().toLowerCase();
+  for (const candidate of ["local", "ssh", "remote", "cloud"]) {
+    if (location === candidate || location.startsWith(`${candidate} `)) {
+      return candidate;
+    }
+  }
+  for (const endpoint of workerEndpoints(worker)) {
+    const endpointOrigin = endpointParts(endpoint).origin;
+    if (endpointOrigin && endpointOrigin !== "unknown") {
+      return endpointOrigin;
+    }
+  }
+  return "unknown";
+}
+
+function hasFleetIdentity(worker: WorkerSnapshot): boolean {
+  return Boolean(
+    worker.fleet ??
+      worker.agentTitle ??
+      worker.machineLabel ??
+      worker.endpointId ??
+      worker.deviceId ??
+      worker.result?.provenance?.endpointId ??
+      worker.result?.provenance?.deviceId,
+  );
+}
+
 function formatElapsed(ms: number): string {
   const seconds = Math.round(ms / 1000);
   if (seconds < 60) {
@@ -55,13 +135,425 @@ function formatElapsed(ms: number): string {
   return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function shortText(value: string | undefined, max: number): string {
+  const text = (value ?? "").replace(/\s+/g, " ").trim();
+  return text.length <= max ? text : `${text.slice(0, max - 1).trim()}…`;
+}
+
+function cleanLabel(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  let text = value.trim();
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // Keep the raw label when it is not encoded text.
+  }
+  if (
+    !text ||
+    UUID_RE.test(text) ||
+    /https?:\/\//i.test(text) ||
+    /^unknown(?:$|[-_ ])/i.test(text)
+  ) {
+    return undefined;
+  }
+  text = text.replace(/^model-host:[^:]+:/, "").replace(/^ssh:[^:]+:/, "");
+  return shortText(text, 48) || undefined;
+}
+
+function workerMachine(worker: WorkerSnapshot): string {
+  const origin = workerOrigin(worker);
+  const locationMachine = cleanLabel(
+    worker.modelLocation.replace(/^(local|ssh|remote|cloud)\s+/i, ""),
+  );
+  const endpointMachine = workerEndpoints(worker)
+    .map((endpoint) => endpointParts(endpoint).machine)
+    .find((value) => value && value !== "local" && value !== "swarm");
+  const device =
+    cleanLabel(worker.fleet?.deviceId) ??
+    cleanLabel(worker.deviceId) ??
+    cleanLabel(worker.result?.provenance?.deviceId);
+  const machine =
+    cleanLabel(worker.fleet?.machine) ??
+    cleanLabel(worker.machineLabel) ??
+    cleanLabel(worker.tailscaleApproval?.machineLabel) ??
+    (locationMachine &&
+    !["local", "ssh", "remote", "cloud"].includes(
+      locationMachine.toLowerCase(),
+    )
+      ? locationMachine
+      : undefined) ??
+    endpointMachine;
+  const fallback = machine ?? (device ? `Device ${device}` : undefined);
+  if (origin === "ssh") return fallback ? `SSH ${fallback}` : "SSH";
+  if (origin === "local") {
+    return fallback && fallback !== "local" ? `Local ${fallback}` : "Local";
+  }
+  if (origin === "remote" || origin === "cloud") {
+    const label = origin === "remote" ? "Remote" : "Cloud";
+    return fallback ? `${label} ${fallback}` : label;
+  }
+  return fallback ?? "Unknown";
+}
+
+function fmtTokens(value: number): string {
+  return value.toLocaleString("en");
+}
+
+function ctxNumber(value: number | null | undefined): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : undefined;
+}
+
+function queueReasonText(worker: WorkerSnapshot): string | undefined {
+  return (
+    worker.waitingReason ??
+    worker.fleet?.blocker ??
+    worker.fleet?.context?.queueReason ??
+    undefined
+  );
+}
+
+function isGpuCapacityQueued(worker: WorkerSnapshot): boolean {
+  if (worker.status !== "queued") return false;
+  const state =
+    worker.fleet?.queueState ??
+    worker.queueState ??
+    worker.scheduling?.queueState;
+  if (state === "waiting-gpu-capacity" || worker.fleet?.context?.queued) {
+    return true;
+  }
+  const reason = queueReasonText(worker) ?? "";
+  return (
+    !/dependency|depends/i.test(reason) &&
+    /capacity|gpu|vram|kv cache|full|excess|slot/i.test(reason)
+  );
+}
+
+function blockedEvidence(worker: WorkerSnapshot): string[] {
+  const values = [
+    worker.fleet?.blocker,
+    ...(worker.result?.blockers ?? []),
+    worker.error,
+    worker.waitingReason,
+    worker.decisionReason,
+    worker.fleet?.context?.fallbackReason ?? undefined,
+  ];
+  return [...new Set(values.filter((v): v is string => Boolean(v?.trim())))]
+    .map((v) =>
+      v
+        .replace(/pool model-host:\S+/g, "machine pool")
+        .replace(/model-host:\S+/g, "machine"),
+    );
+}
+
+function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
+  const context = worker.fleet?.context;
+  if (!context) {
+    return (
+      <div
+        className="mt-1 text-[11px] text-description"
+        data-testid={`worker-ctx-${worker.workerId}`}
+      >
+        ctx unknown: backend did not report worker.fleet.context for this
+        worker; source not reported by backend; main session ctx not reused
+      </div>
+    );
+  }
+  const allocated = ctxNumber(context.allocatedTokens);
+  const budget = ctxNumber(context.budgetTokens);
+  const input = ctxNumber(context.inputTokens);
+  const output = ctxNumber(context.outputTokens);
+  const used =
+    ctxNumber(context.usedTokens) ??
+    (input !== undefined && output !== undefined ? input + output : undefined);
+  const modelContext = ctxNumber(context.modelContextTokens);
+  const effective = ctxNumber(context.effectiveContextTokens);
+  const fmtBytes = (value: number) =>
+    value >= 1024 ** 3
+      ? `${(value / 1024 ** 3).toFixed(1)} GiB`
+      : `${(value / 1024 ** 2).toFixed(0)} MiB`;
+  const vramUsed = ctxNumber(context.vramUsedBytes);
+  const vramTotal = ctxNumber(context.vramTotalBytes);
+  const kvBytes = ctxNumber(context.kvCacheBytes);
+  const kvTokens = ctxNumber(context.kvCacheTokens);
+  const reportedRequired = [
+    ctxNumber(context.requiredContextTokens),
+    ctxNumber(worker.fleet?.requiredContextTokens),
+    ctxNumber(context.requestedTokens),
+    ctxNumber(context.requirement?.requiredTokens),
+  ].filter((v): v is number => v !== undefined);
+  const required = reportedRequired.length
+    ? Math.max(...reportedRequired)
+    : undefined;
+  const evidence = [
+    required !== undefined
+      ? `required ctx ${fmtTokens(required)}`
+      : "required ctx not reported by backend",
+    budget !== undefined ? `configured ctx ${fmtTokens(budget)}` : undefined,
+    modelContext !== undefined
+      ? `model ctx ${fmtTokens(modelContext)}`
+      : undefined,
+    effective !== undefined ? `effective ${fmtTokens(effective)}` : undefined,
+    context.source
+      ? `source ${context.source}`
+      : "source not reported by backend",
+    context.isolation ? `isolation ${context.isolation}` : undefined,
+    vramUsed !== undefined
+      ? `VRAM ${fmtBytes(vramUsed)}${vramTotal !== undefined ? ` / ${fmtBytes(vramTotal)}` : ""}`
+      : undefined,
+    kvBytes !== undefined ? `KV cache ${fmtBytes(kvBytes)}` : undefined,
+    kvTokens !== undefined ? `KV ${fmtTokens(kvTokens)} tokens` : undefined,
+    context.vramEvidence ? `VRAM evidence: ${context.vramEvidence}` : undefined,
+    context.kvEvidence ? `KV evidence: ${context.kvEvidence}` : undefined,
+    typeof context.evidence === "string" && context.evidence
+      ? `evidence: ${context.evidence}`
+      : context.evidence && typeof context.evidence === "object"
+        ? `evidence: ${[
+            context.evidence.provider
+              ? `provider ${context.evidence.provider}`
+              : undefined,
+            context.evidence.measuredSlots != null
+              ? `measured slots ${context.evidence.measuredSlots}`
+              : undefined,
+            context.evidence.activeSlots != null
+              ? context.evidence.parallelSlots != null
+                ? `active ${context.evidence.activeSlots}/${context.evidence.parallelSlots} slots`
+                : `active ${context.evidence.activeSlots} slots`
+              : undefined,
+            context.evidence.modelWeightsMiB != null
+              ? `weights ${fmtTokens(context.evidence.modelWeightsMiB)} MiB`
+              : undefined,
+            context.evidence.kvCacheBytesPerToken != null
+              ? `KV ${fmtTokens(context.evidence.kvCacheBytesPerToken)} bytes/token`
+              : undefined,
+            context.evidence.kvCacheMiBPerSlot != null
+              ? `KV/slot ${fmtTokens(context.evidence.kvCacheMiBPerSlot)} MiB`
+              : undefined,
+            context.evidence.vramFreeMiB != null ||
+            context.evidence.vramTotalMiB != null
+              ? `VRAM free ${context.evidence.vramFreeMiB ?? "unknown"}/${context.evidence.vramTotalMiB ?? "unknown"} MiB`
+              : undefined,
+          ]
+            .filter(Boolean)
+            .join(", ")}`
+        : undefined,
+  ].filter(Boolean);
+  const limited =
+    allocated !== undefined &&
+    ((required !== undefined && allocated < required) ||
+      Boolean(context.fallbackReason));
+  const percent =
+    allocated && used !== undefined
+      ? Math.min(100, Math.max(0, (used / allocated) * 100))
+      : undefined;
+  return (
+    <div
+      className="mt-1 text-[11px] text-description"
+      data-testid={`worker-ctx-${worker.workerId}`}
+      title={evidence.join(" · ")}
+    >
+      <div className="flex min-w-0 flex-row items-center gap-2">
+        <span className="shrink-0">
+          {allocated !== undefined && used !== undefined
+            ? `ctx ${fmtTokens(used)} / ${fmtTokens(allocated)}`
+            : allocated !== undefined
+              ? `ctx unknown used / ${fmtTokens(allocated)}`
+              : "ctx unknown allocated"}
+        </span>
+        {allocated !== undefined && used !== undefined && percent !== undefined ? (
+          <span
+            className="h-1.5 min-w-12 flex-1 overflow-hidden rounded bg-gray-500/25"
+            role="progressbar"
+            aria-label={`Worker context ${fmtTokens(used)} of ${fmtTokens(allocated)} tokens`}
+            aria-valuemin={0}
+            aria-valuemax={allocated}
+            aria-valuenow={Math.min(used, allocated)}
+            data-testid={`worker-ctx-meter-${worker.workerId}`}
+          >
+            <span
+              className={`block h-full ${limited ? "bg-yellow-500" : "bg-green-500"}`}
+              style={{ width: `${percent}%` }}
+            />
+          </span>
+        ) : null}
+        {input !== undefined || output !== undefined ? (
+          <span className="shrink-0">
+            {input !== undefined && (
+              <span title="input tokens" aria-label="input tokens">
+                ↓ {fmtTokens(input)}{" "}
+              </span>
+            )}
+            {output !== undefined && (
+              <span title="output tokens" aria-label="output tokens">
+                ↑ {fmtTokens(output)}
+              </span>
+            )}
+          </span>
+        ) : null}
+      </div>
+      {allocated !== undefined &&
+      required !== undefined &&
+      allocated < required ? (
+        <div className="text-yellow-500">
+          Below required ctx {fmtTokens(required)}: allocated{" "}
+          {fmtTokens(allocated)}; capacity limited, not full ctx success;
+          fallback: {context.fallbackReason ?? "reason not reported by backend"}
+        </div>
+      ) : allocated !== undefined && context.fallbackReason ? (
+        <div className="text-yellow-500">
+          Capacity limited: allocated {fmtTokens(allocated)}; fallback:{" "}
+          {context.fallbackReason}
+        </div>
+      ) : allocated === undefined ? (
+        <div className="text-yellow-500">
+          ctx evidence: worker.fleet.context without allocatedTokens;
+          fallback: {context.fallbackReason ?? "reason not reported by backend"}
+          ; main session ctx not reused
+        </div>
+      ) : null}
+      {evidence.length > 0 && <div>{evidence.join(" · ")}</div>}
+    </div>
+  );
+}
+
+function workerModel(worker: WorkerSnapshot): string {
+  return (
+    cleanLabel(worker.fleet?.modelTitle) ??
+    cleanLabel(worker.modelTitle) ??
+    cleanLabel(worker.fleet?.modelId) ??
+    "Model"
+  );
+}
+
+function workerName(worker: WorkerSnapshot): string {
+  const agent = cleanLabel(worker.agentTitle);
+  return shortText(agent ?? worker.title, 72);
+}
+
+function workerResultLine(worker: WorkerSnapshot, active: boolean): string {
+  const raw =
+    worker.fleet?.resultSummary ??
+    worker.fleet?.blocker ??
+    worker.error ??
+    worker.result?.summary ??
+    (worker.result?.blockers.length
+      ? worker.result.blockers.join("; ")
+      : undefined) ??
+    worker.waitingReason ??
+    (active ? "Waiting for result" : "No result reported");
+  const cleaned = (raw ?? "")
+    .replace(/pool model-host:\S+/g, "machine pool")
+    .replace(/model-host:\S+/g, "machine");
+  const withBlockers =
+    worker.result?.summary && worker.result.blockers.length
+      ? `${worker.result.summary} Blockers: ${worker.result.blockers.join("; ")}`
+      : cleaned;
+  const text = shortText(withBlockers, 180);
+  return text === shortText(worker.title, 180) ? "" : text;
+}
+
+function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
+  const endpoint = workerEndpoints(worker)[0];
+  const device =
+    worker.fleet?.deviceId ??
+    worker.deviceId ??
+    worker.result?.provenance?.deviceId;
+  const modelId = worker.fleet?.modelId ?? worker.result?.provenance?.modelId;
+  const instance =
+    worker.fleet?.instanceId ??
+    worker.instanceId ??
+    worker.result?.provenance?.instanceId;
+  const parts = [
+    endpoint ? `endpoint ${endpoint}` : undefined,
+    device ? `device ${device}` : undefined,
+    modelId ? `model ${workerModel(worker)} (${modelId})` : undefined,
+    instance ? `instance ${instance}` : undefined,
+    worker.scheduling
+      ? `${workerOrigin(worker) === "local" ? "local limit" : "limit"} ${worker.scheduling.resourceLimit} · capacity ${worker.scheduling.capacityStatus}`
+      : undefined,
+  ].filter(Boolean);
+  const queuedReason =
+    queueReasonText(worker) ?? "queue reason not reported by backend";
+  const reportedRequiredCtx =
+    ctxNumber(worker.fleet?.context?.requiredContextTokens) ??
+    ctxNumber(worker.fleet?.requiredContextTokens) ??
+    ctxNumber(worker.requiredContextTokens) ??
+    ctxNumber(worker.scheduling?.requiredContextTokens) ??
+    ctxNumber(worker.fleet?.context?.requestedTokens) ??
+    ctxNumber(worker.fleet?.context?.requirement?.requiredTokens);
+  const requiredCtx = reportedRequiredCtx;
+  const queueState =
+    worker.fleet?.queueState ??
+    worker.queueState ??
+    worker.scheduling?.queueState ??
+    (worker.fleet?.context?.queued ? "waiting-gpu-capacity" : undefined);
+  const autoStart =
+    worker.fleet?.autoStart ??
+    worker.autoStart ??
+    worker.scheduling?.autoStart ??
+    undefined;
+  const waitingGpuCapacity = isGpuCapacityQueued(worker);
+  const autoStartLabel =
+    autoStart === true
+      ? `auto-start: on${queueState ? ` (${queueState})` : ""}${waitingGpuCapacity ? ", starts when GPU capacity frees" : ""}`
+      : autoStart === false
+        ? `auto-start: off${queueState ? ` (${queueState})` : ""}, manual start required`
+        : "auto-start state not reported by backend";
+  return (
+    <>
+      {parts.length > 0 && (
+        <div
+          className="mt-0.5 truncate text-[11px] text-description"
+          data-testid={`worker-capacity-${worker.workerId}`}
+          title={parts.join(" · ")}
+        >
+          {parts.join(" · ")}
+        </div>
+      )}
+      {worker.status === "queued" && (
+        <div
+          className="mt-0.5 text-[11px] text-yellow-500"
+          data-testid={`worker-queued-${worker.workerId}`}
+        >
+          {waitingGpuCapacity ? "Waiting for GPU capacity: " : "Queued: "}
+          {queuedReason
+            .replace(/pool model-host:\S+/g, "machine pool")
+            .replace(/model-host:\S+/g, "machine")}{" "}
+          ·{" "}
+          {requiredCtx !== undefined
+            ? `required ctx ${fmtTokens(requiredCtx)}`
+            : "required ctx not reported by backend"}{" "}
+          · {autoStartLabel}
+        </div>
+      )}
+      {worker.status === "blocked" && (
+        <div
+          className="mt-0.5 text-[11px] text-yellow-500"
+          data-testid={`worker-blocked-${worker.workerId}`}
+        >
+          Blocked evidence:{" "}
+          {blockedEvidence(worker).join("; ") ||
+            "blocker not reported by backend"}
+        </div>
+      )}
+      <WorkerContext worker={worker} />
+    </>
+  );
+}
+
 function WorkerRow({
-  objective,
+  fleet,
+  objective: _objective,
   persistence,
   recovered,
   runId,
   worker,
 }: {
+  fleet?: boolean;
   objective?: string;
   persistence?: { durable: boolean; degraded: boolean; error?: string };
   recovered?: boolean;
@@ -97,10 +589,18 @@ function WorkerRow({
 
   return (
     <div
-      className="rounded-md border border-border px-3 py-2"
+      className="rounded-[10px] border border-border px-2.5 py-1.5 shadow-sm"
       data-testid={`worker-row-${worker.workerId}`}
       data-status={worker.status}
     >
+      <div
+        data-testid={fleet ? `fleet-card-${worker.workerId}` : undefined}
+        aria-label={
+          fleet
+            ? `Fleet agent ${workerName(worker)}, ${workerMachine(worker)}, ${workerModel(worker)}, ${STATUS_LABEL[worker.status]}`
+            : undefined
+        }
+      >
       <div className="flex min-w-0 flex-row items-center gap-2 text-[13px]">
         <span
           className={`h-2 w-2 shrink-0 rounded-full bg-current ${statusColor(worker.status)}`}
@@ -112,13 +612,26 @@ function WorkerRow({
           onClick={() => setOpen(!open)}
           aria-expanded={open}
         >
-          <span className="font-medium">{worker.title}</span>{" "}
+          <span aria-hidden title="Agent">◉</span>{" "}
+          <span className="font-medium">{workerName(worker)}</span>{" "}
+          <span
+            data-testid={`worker-origin-${worker.workerId}`}
+            className={`rounded px-1 text-[10px] font-semibold ${
+              workerOrigin(worker) === "ssh"
+                ? "bg-yellow-500/20 text-yellow-400"
+                : workerOrigin(worker) === "local"
+                  ? "bg-green-500/20 text-green-400"
+                  : "bg-gray-500/20 text-gray-400"
+            }`}
+          >
+            {workerMachine(worker)}
+          </span>{" "}
           <span className={statusColor(worker.status)}>
             {STATUS_LABEL[worker.status]}
           </span>{" "}
-          <span className="text-description">
-            {worker.modelTitle} ({worker.modelLocation}) ·{" "}
-            {formatElapsed(worker.elapsedMs)} · {worker.tokensUsed} tokens
+          <span className="text-[11px] text-description">
+            {workerModel(worker)} · {formatElapsed(worker.elapsedMs)} ·{" "}
+            {worker.tokensUsed} tokens
           </span>
         </button>
         {active && (
@@ -142,111 +655,44 @@ function WorkerRow({
           </button>
         )}
       </div>
-      <div
-        className="mt-1 text-[12px] text-description"
-        data-testid={`worker-lifecycle-${worker.workerId}`}
-      >
-        Origin{" "}
-        {worker.scheduling?.origin ??
-          worker.routing?.origin ??
-          worker.modelLocation}{" "}
-        · {worker.mode ?? "read"} worker · attempt {worker.attempt ?? 1} ·
-        progress {worker.toolsCalled.length} tool call(s),{" "}
-        {formatElapsed(worker.elapsedMs)}
-        {objective && objective !== worker.title
-          ? ` · Objective: ${objective}`
-          : ""}
-      </div>
-      {(worker.error || worker.result?.summary) && (
+      {fleet && workerName(worker) !== shortText(worker.title, 72) && (
+        <div className="mt-0.5 truncate text-[12px] text-description">
+          {shortText(worker.fleet?.task ?? worker.title, 96)}
+        </div>
+      )}
+      {workerResultLine(worker, active) && (
         <div
-          className={`mt-1 text-[12px] ${worker.error ? "text-red-500" : "text-foreground"}`}
+          className={`mt-0.5 line-clamp-2 text-[12px] ${worker.error ? "text-red-500" : "text-description"}`}
           data-testid={`worker-outcome-${worker.workerId}`}
         >
-          {worker.error ?? worker.result?.summary}
-          {worker.result?.blockers.length
-            ? ` Blockers: ${worker.result.blockers.join("; ")}`
-            : ""}
+          {workerResultLine(worker, active)}
         </div>
       )}
       {(recovered ||
         worker.status === "interrupted" ||
         persistence?.degraded) && (
         <div
-          className="mt-1 text-[12px] text-yellow-500"
+          className="mt-0.5 text-[12px] text-yellow-500"
           data-testid={`worker-recovery-${worker.workerId}`}
         >
           {recovered || worker.status === "interrupted"
-            ? "Recovered for inspection. It was not auto-restarted; apply, reject, or abandon the diff, or rerun explicitly."
-            : "Run persistence is degraded, so this run is session-only and may not survive a restart."}
-          {persistence?.error ? ` ${persistence.error}` : ""}
+            ? "Recovered for inspection. Not auto-restarted."
+            : "Run persistence is degraded, so this run is session-only."}
         </div>
       )}
-      {(worker.repairAttempts ?? 0) > 0 || worker.decisionReason ? (
+      {(worker.repairAttempts ?? 0) > 0 && (
         <div
-          className="mt-1 text-[12px] text-description"
+          className="mt-0.5 text-[12px] text-description"
           data-testid={`worker-repair-${worker.workerId}`}
         >
-          Repairs: {worker.repairAttempts ?? 0} of 2
-          {worker.decisionReason ? `. ${worker.decisionReason}` : ""}
-        </div>
-      ) : null}
-      {worker.scheduling && (
-        <div
-          className="mt-1 text-[12px] text-description"
-          data-testid={`worker-scheduling-${worker.workerId}`}
-        >
-          {worker.scheduling.parallelEnabled
-            ? "Parallel read-only"
-            : "Serial (parallel read-only off)"}{" "}
-          · origin {worker.scheduling.origin} · resource limit{" "}
-          {worker.scheduling.resourceLimit} ({worker.scheduling.poolKey},{" "}
-          {worker.scheduling.capacityStatus}) · context{" "}
-          {worker.scheduling.usage.contextTokens} tokens ·{" "}
-          {worker.scheduling.usage.toolCalls} tool calls ·{" "}
-          {worker.scheduling.usage.tokens} tokens · cost{" "}
-          {worker.scheduling.usage.costUsd === undefined
-            ? "unknown"
-            : `$${worker.scheduling.usage.costUsd.toFixed(4)}`}
+          Repairs: {worker.repairAttempts} of 2
+          {worker.decisionReason
+            ? `. ${shortText(worker.decisionReason, 120)}`
+            : ""}
         </div>
       )}
-      {worker.routing && (
-        <details
-          className="mt-1 text-[12px] text-description"
-          data-testid={`worker-routing-${worker.workerId}`}
-        >
-          <summary className="cursor-pointer">
-            Model selection: {worker.routing.source} · {worker.routing.origin}
-            {worker.routing.tier ? ` · ${worker.routing.tier}` : ""}
-            {worker.routing.estimatedCost !== undefined
-              ? ` · estimated ${worker.routing.estimatedCost.toFixed(4)}`
-              : ""}
-          </summary>
-          <div className="bg-list-active-background mt-1 rounded px-2 py-1.5">
-            <div className="font-medium text-foreground">
-              {worker.routing.modelId}
-            </div>
-            <div>{worker.routing.reason}</div>
-            {worker.routing.excluded.length > 0 && (
-              <div className="mt-1">
-                Excluded candidates:
-                {worker.routing.excluded.map((entry) => (
-                  <div key={entry.modelId}>
-                    {entry.modelId}: {entry.reasons.join("; ")}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </details>
-      )}
-      {worker.waitingReason && (
-        <div
-          className="mt-1 text-[12px] text-description"
-          data-testid={`worker-waiting-${worker.workerId}`}
-        >
-          {worker.waitingReason}
-        </div>
-      )}
+      {fleet && <WorkerCapacity worker={worker} />}
+      </div>
       {showWriteSection && (
         <div
           className="mt-2 flex flex-col gap-1 text-[12px]"
@@ -464,7 +910,16 @@ function WorkerRow({
       )}
       {open && (
         <div className="mt-2 flex flex-col gap-1 text-[12px] text-description">
-          <div>Context: {worker.contextTokens} tokens</div>
+          {fleet ? (
+            <div>
+              Context:{" "}
+              {worker.fleet?.context?.allocatedTokens != null
+                ? `${fmtTokens(worker.fleet.context.usedTokens ?? 0)} / ${fmtTokens(worker.fleet.context.allocatedTokens)} tokens, source ${worker.fleet.context.source ?? "not reported by backend"} (worker.fleet.context)`
+                : "ctx unknown, source not reported by backend (worker.fleet.context not reported; main session ctx not reused)"}
+            </div>
+          ) : (
+            <div>Context: {worker.contextTokens} tokens</div>
+          )}
           <div>Tools allowed: {worker.toolsAllowed.join(", ")}</div>
           <div>
             Tools called:{" "}
@@ -541,6 +996,12 @@ export function WorkerRows({
       }));
 
   const ideMessenger = useContext(IdeMessengerContext);
+  const redux = useContext(ReactReduxContext);
+  const coordinator = redux?.store
+    ? selectSelectedChatModel(redux.store.getState() as never)
+    : undefined;
+  const [dismissedApprovals, setDismissedApprovals] = useState<string[]>([]);
+  const [retryingApproval, setRetryingApproval] = useState(false);
   const [recovered, setRecovered] = useState<WorkerSnapshot[]>();
   const isWrite = toolCallState.toolCall.function?.name === "delegate_write";
   const terminalWithoutSnapshot =
@@ -643,7 +1104,6 @@ export function WorkerRows({
                 : toolCallState.status === "canceled"
                   ? "Canceled"
                   : "Queued"}
-              {task.objective ? ` · Objective: ${task.objective}` : ""}
               {task.waitingReason ? ` · ${task.waitingReason}` : ""}
             </div>
           ),
@@ -652,8 +1112,66 @@ export function WorkerRows({
     );
   }
 
+  const showFleet =
+    snapshot.workers.length > 1 || snapshot.workers.some(hasFleetIdentity);
+  const queuedCount = snapshot.workers.filter(
+    (worker) => worker.status === "queued",
+  ).length;
+  const queuedGpuCount = snapshot.workers.filter(isGpuCapacityQueued).length;
+  const blockedCount = snapshot.workers.filter(
+    (worker) => worker.status === "blocked",
+  ).length;
+  const placementCounts = snapshot.workers.reduce<Record<string, number>>(
+    (counts, worker) => {
+      const label = workerMachine(worker);
+      counts[label] = (counts[label] ?? 0) + 1;
+      return counts;
+    },
+    {},
+  );
+  const originCounts = snapshot.workers.reduce<Record<string, number>>(
+    (counts, worker) => {
+      const origin = workerOrigin(worker);
+      const label =
+        origin === "local" ? "Local" : origin === "ssh" ? "SSH" : "Other";
+      counts[label] = (counts[label] ?? 0) + 1;
+      return counts;
+    },
+    {},
+  );
+
   return (
     <div className="flex flex-col gap-2" data-testid="worker-rows">
+      {showFleet && (
+        <div
+          className="truncate px-1 text-[12px] text-description"
+          data-testid="fleet-coordinator"
+        >
+          <span aria-hidden>◉</span> Coordinator:{" "}
+          {cleanLabel(coordinator?.title) ??
+            cleanLabel(coordinator?.model) ??
+            "selected chat model"}
+          {coordinator?.originName
+            ? ` · SSH ${coordinator.originName}`
+            : coordinator?.origin
+              ? ` · ${coordinator.origin}`
+              : ""}
+          {" · "}
+          {["Local", "SSH", "Other"]
+            .filter((label) => originCounts[label])
+            .map((label) => `${label}: ${originCounts[label]}`)
+            .join(" · ")}
+          {queuedCount > 0
+            ? ` · Queued: ${queuedCount}${queuedGpuCount > 0 ? ` (${queuedGpuCount} waiting for GPU capacity)` : ""}`
+            : ""}
+          {blockedCount > 0 ? ` · Blocked: ${blockedCount}` : ""}
+          {" · Placement: "}
+          {Object.entries(placementCounts)
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .map(([label, count]) => `${label} ${count}`)
+            .join(", ")}
+        </div>
+      )}
       {snapshot.repairReplan && (
         <div
           className="rounded-md border border-border px-3 py-2 text-[12px]"
@@ -739,25 +1257,10 @@ export function WorkerRows({
           ))}
         </div>
       )}
-      {snapshot.capacity && (
-        <div
-          className="rounded-md border border-border px-3 py-2 text-[12px]"
-          data-testid="worker-capacity-reason"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="font-medium text-foreground">
-            Run capacity: {snapshot.capacity.capacity} effective lane(s) ·{" "}
-            {snapshot.capacity.status}
-          </div>
-          <div className="text-description">
-            {snapshot.capacity.explanation}
-          </div>
-        </div>
-      )}
       {snapshot.workers.map((worker) => (
         <WorkerRow
           key={worker.workerId}
+          fleet={showFleet}
           objective={
             planSubtasks.find(
               (subtask) =>
@@ -770,6 +1273,128 @@ export function WorkerRows({
           worker={worker}
         />
       ))}
+      {(() => {
+        const now = Date.now();
+        const snapshotBlocker = (snapshot.blockers ?? []).find(
+          (blocker) =>
+            blocker.expiresAt > now &&
+            validatedTailscaleApprovalUrl(blocker.approvalUrl) &&
+            !dismissedApprovals.includes(fleetBlockerKey(blocker)),
+        );
+        if (snapshotBlocker) {
+          const url = validatedTailscaleApprovalUrl(
+            snapshotBlocker.approvalUrl,
+          )!;
+          const bridge = (
+            window as unknown as {
+              desktopSshMachines?: {
+                list(): Promise<Array<{ id: string; label: string }>>;
+                setConnected(id: string, connected: boolean): Promise<unknown>;
+              };
+            }
+          ).desktopSshMachines;
+          return (
+            <TailscaleApprovalModal
+              machineLabel={snapshotBlocker.machine}
+              approvalUrl={url}
+              detail={`${snapshotBlocker.user ? `${snapshotBlocker.user}@` : ""}${snapshotBlocker.machine} SSH port ${snapshotBlocker.sshPort}, remote port ${snapshotBlocker.remotePort}`}
+              expiresAt={snapshotBlocker.expiresAt}
+              retrying={retryingApproval}
+              onDismiss={() =>
+                setDismissedApprovals((keys) => [
+                  ...keys,
+                  fleetBlockerKey(snapshotBlocker),
+                ])
+              }
+              onRetry={
+                bridge
+                  ? () => {
+                      setRetryingApproval(true);
+                      void bridge
+                        .list()
+                        .then((rows) => {
+                          const machine = rows.find(
+                            (row) =>
+                              row.label === snapshotBlocker.machine ||
+                              row.id === snapshotBlocker.machine,
+                          );
+                          return machine
+                            ? bridge.setConnected(machine.id, true)
+                            : undefined;
+                        })
+                        .catch(() => undefined)
+                        .finally(() => setRetryingApproval(false));
+                    }
+                  : undefined
+              }
+            />
+          );
+        }
+        const blocked = snapshot.workers.find((worker) =>
+          validatedTailscaleApprovalUrl(
+            worker.tailscaleApproval?.approvalUrl ??
+              worker.error ??
+              worker.result?.blockers.join(" "),
+          ),
+        );
+        const url = blocked
+          ? validatedTailscaleApprovalUrl(
+              blocked.tailscaleApproval?.approvalUrl ??
+                blocked.error ??
+                blocked.result?.blockers.join(" "),
+            )
+          : undefined;
+        if (!blocked || !url || dismissedApprovals.includes(url)) {
+          return null;
+        }
+        const machineLabel =
+          blocked.fleet?.machine ??
+          blocked.tailscaleApproval?.machineLabel ??
+          blocked.machineLabel ??
+          blocked.endpointId ??
+          blocked.modelLocation;
+        const bridge = (
+          window as unknown as {
+            desktopSshMachines?: {
+              list(): Promise<Array<{ id: string; label: string }>>;
+              setConnected(id: string, connected: boolean): Promise<unknown>;
+            };
+          }
+        ).desktopSshMachines;
+        return (
+          <TailscaleApprovalModal
+            machineLabel={machineLabel}
+            approvalUrl={url}
+            retrying={retryingApproval}
+            onDismiss={() =>
+              setDismissedApprovals((keys) => [...keys, url])
+            }
+            onRetry={
+              bridge
+                ? () => {
+                    setRetryingApproval(true);
+                    void bridge
+                      .list()
+                      .then((rows) => {
+                        const machine = rows.find(
+                          (row) =>
+                            row.label === machineLabel ||
+                            row.id ===
+                              (blocked.tailscaleApproval?.machineId ??
+                                blocked.machineId),
+                        );
+                        return machine
+                          ? bridge.setConnected(machine.id, true)
+                          : undefined;
+                      })
+                      .catch(() => undefined)
+                      .finally(() => setRetryingApproval(false));
+                  }
+                : undefined
+            }
+          />
+        );
+      })()}
     </div>
   );
 }

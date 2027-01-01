@@ -306,7 +306,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
     : 0;
   const sourceName =
     breakdown?.contextLengthSource === "loaded"
-      ? "Ollama loaded ctx"
+      ? "loaded ctx"
       : breakdown?.contextLengthSource === "configured"
         ? "configured ctx"
         : breakdown?.contextLengthSource === "approved-growth"
@@ -314,8 +314,10 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
           : breakdown?.contextLengthSource === "model-default"
             ? "model default ctx"
             : provider === "ollama"
-              ? "Ollama ctx"
-              : "model ctx";
+              ? "Ollama (legacy) ctx"
+              : provider === "llama.cpp" || provider === "llamarack"
+                ? "LlamaRack / llama.cpp ctx"
+                : "model ctx";
   const trained = breakdown?.trainedContextLength;
   const capacity = windowTokens
     ? `Current session only: required ctx ${requiredTokens.toLocaleString("en")} / ${sourceName} ${windowTokens.toLocaleString("en")}` +

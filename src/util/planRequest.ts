@@ -1,6 +1,28 @@
 import { ChatHistoryItem } from "@akho/contracts";
 import { renderChatMessage } from "@akho/contracts/util/messageContent";
 
+
+export function plainPlanText(value: unknown): string | undefined {
+  if (Array.isArray(value)) {
+    const parts = value
+      .map((item) => plainPlanText(item))
+      .filter((item): item is string => Boolean(item));
+    return parts.length ? parts.join(" ") : undefined;
+  }
+  if (typeof value !== "string") return undefined;
+  const text = value.trim();
+  if (!text) return undefined;
+  if (text.startsWith("[") && text.endsWith("]")) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (Array.isArray(parsed)) return plainPlanText(parsed);
+    } catch {
+      // Ordinary bracketed prose stays verbatim.
+    }
+  }
+  return text;
+}
+
 /**
  * The user message that started the latest Plan mode stretch. Falls back
  * to the first user message for chats that predate per-message modes.
@@ -36,7 +58,7 @@ export function originalRequestFromHistory(
   }
   const request = findPlanRequest(history);
   if (!request) return undefined;
-  const text = renderChatMessage(request.message).trim();
+  const text = plainPlanText(renderChatMessage(request.message)) ?? "";
   if (
     !text ||
     text.startsWith("Fresh context for plan task") ||

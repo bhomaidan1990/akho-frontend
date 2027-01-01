@@ -54,11 +54,13 @@ const mockModifiers: InputModifiers = {};
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockResolveEditorContent.mockResolvedValue({
+  mockResolveEditorContent.mockImplementation(async ({ editorState }: any) => ({
     selectedContextItems: [],
     selectedCode: [],
-    content: "Hello, please help me with this code",
-  });
+    content:
+      editorState?.content?.[0]?.content?.[0]?.text ??
+      "Hello, please help me with this code",
+  }));
 
   // Mock getBaseSystemMessage to return simple system message for readable tests
   mockGetBaseSystemMessage.mockReturnValue("You are a helpful assistant.");

@@ -7,6 +7,7 @@ import {
 } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
+  workerContextBudget,
   DEFAULT_WRITE_BUDGET,
   DEFAULT_WRITE_CAPABILITIES,
   WRITE_CAPABILITIES,
@@ -17,7 +18,7 @@ import { v4 as uuidv4 } from "uuid";
 import { selectActiveTools } from "../../redux/selectors/selectActiveTools";
 import { setPlan } from "../../redux/slices/sessionSlice";
 import { writePlanMarkdown } from "../planMarkdownFile";
-import { originalRequestFromHistory } from "../planRequest";
+import { originalRequestFromHistory, plainPlanText } from "../planRequest";
 import type {
   ClientToolExtras,
   ClientToolImpl,
@@ -40,13 +41,15 @@ const TASK_STATUSES = new Set<PlanTaskStatus>([
 ]);
 
 function stringValue(value: unknown, field: string): string {
-  if (typeof value !== "string" || value.trim().length === 0) {
+  const text = plainPlanText(value);
+  if (!text) {
     throw new Error(`The plan field "${field}" must be a non-empty string.`);
   }
-  return value.trim();
+  return text;
 }
 
 function stringArray(value: unknown): string[] {
+  if (typeof value === "string" && value.trim()) return [value.trim()];
   return Array.isArray(value)
     ? value
         .filter((item): item is string => typeof item === "string")
@@ -60,19 +63,59 @@ function names(value: unknown): string[] | undefined {
   return unique.length > 0 ? unique : undefined;
 }
 
+function flattenTasks(tasks: any[]): any[] {
+  return tasks.flatMap((task) => {
+    if (!task || typeof task !== "object" || Array.isArray(task)) return [task];
+    const nested = taskList(task.tasks);
+    const { tasks: _nested, steps: _steps, ...rest } = task;
+    return [rest, ...nested];
+  });
+}
+
+function repairTruncatedJson(value: string): string {
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+  for (const char of value) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{" || char === "[") stack.push(char);
+    else if (char === "}" || char === "]") stack.pop();
+  }
+  if (inString) return value;
+  return value + stack.reverse().map((char) => (char === "{" ? "}" : "]")).join("");
+}
+
 function taskList(value: unknown): any[] {
-  if (typeof value !== "string") return Array.isArray(value) ? value : [];
+  if (typeof value !== "string") {
+    return Array.isArray(value) ? flattenTasks(value) : [];
+  }
   try {
     return taskList(JSON.parse(value));
   } catch {
-    throw new Error(
-      'The plan field "tasks" is not valid JSON. Send an array of objects, not text: [{"title": "...", "description": "..."}]',
-    );
+    try {
+      return taskList(JSON.parse(repairTruncatedJson(value.trim())));
+    } catch {
+      throw new Error(
+        'The plan field "tasks" is not valid JSON. Send an array of objects, not text: [{"title": "...", "description": "..."}]',
+      );
+    }
   }
 }
 
 function taskCheck(value: any, field: string): PlanTaskCheck | undefined {
   if (value === undefined || value === null) return undefined;
+  if (typeof value === "string") {
+    const command = value.trim();
+    return /^(npm|pnpm|yarn|bun|node|python3?|pytest|go|cargo|make|bash|sh|git|grep|rg|ls|test)\b/.test(command)
+      ? { command, exitCode: 0 }
+      : undefined;
+  }
   if (typeof value !== "object" || Array.isArray(value)) {
     throw new Error(
       `The plan field "${field}" must be an object with a command, or omitted entirely when no command can prove the task.`,
@@ -114,8 +157,9 @@ function boundedTitle(text: string): string {
 }
 
 function titleCandidate(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  for (const line of value.split("\n")) {
+  const plain = plainPlanText(value);
+  if (!plain) return undefined;
+  for (const line of plain.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     // First meaningful line: strip markdown heading/list markers and
@@ -132,8 +176,9 @@ function titleCandidate(value: unknown): string | undefined {
 }
 
 function headingCandidate(value: unknown): string | undefined {
-  if (typeof value !== "string") return undefined;
-  for (const line of value.split("\n")) {
+  const plain = plainPlanText(value);
+  if (!plain) return undefined;
+  for (const line of plain.split("\n")) {
     const match = line.trim().match(/^#{1,6}\s+(.+)$/);
     if (match) return boundedTitle(match[1]) || undefined;
   }
@@ -149,8 +194,8 @@ function headingCandidate(value: unknown): string | undefined {
  */
 function planTitle(args: any, tasksInput: any[]): string {
   const value = args?.title;
-  if (typeof value === "string" && value.trim().length > 0) {
-    return value.trim();
+  if (typeof value === "string" && plainPlanText(value)) {
+    return plainPlanText(value)!;
   }
   if (value !== undefined && value !== null && typeof value !== "string") {
     throw new Error(
@@ -207,7 +252,7 @@ function taskWriteBudget(value: any, field: string) {
     );
   }
   return {
-    contextTokens,
+    contextTokens: workerContextBudget(contextTokens),
     toolCalls,
     timeSeconds,
     ...(costUsd !== undefined ? { costUsd } : {}),
@@ -223,13 +268,34 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
 
   const taskIds = tasksInput.map(() => uuidv4());
   const tasks: PlanTask[] = tasksInput.map((task: any, index: number) => {
+    const rawExecution =
+      typeof task?.execution === "string"
+        ? task.execution.trim().toLowerCase()
+        : task?.execution;
+    const aliasedExecution =
+      typeof rawExecution === "string"
+        ? (["agent", "research", "write"].find(
+            (kind) =>
+              rawExecution === kind ||
+              rawExecution.startsWith(`${kind}_`) ||
+              rawExecution.startsWith(`${kind}-`),
+          ) ?? rawExecution)
+        : rawExecution;
+    const taskText = [task?.title, task?.name, task?.objective, task?.description]
+      .filter((value: unknown) => typeof value === "string")
+      .join(" ");
+    const readOnlyReview =
+      /\b(review|audit|inspect|analy[sz]e|research|discover|locate|identify|trace|investigate|standards|consolidate)\b/i.test(taskText) &&
+      !/\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate)\b/i.test(taskText);
     const hasWriteMetadata =
       task?.write_capabilities !== undefined ||
       task?.write_budget !== undefined ||
-      task?.risk !== undefined;
-    const execution = hasWriteMetadata
-      ? "write"
-      : (task?.execution ?? "agent");
+      (task?.risk !== undefined && aliasedExecution === undefined);
+    const execution = readOnlyReview
+      ? "research"
+      : hasWriteMetadata
+        ? "write"
+        : (aliasedExecution ?? "agent");
     if (
       execution !== "agent" &&
       execution !== "research" &&
@@ -278,7 +344,11 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         task?.write_budget,
         `tasks[${index}].write_budget`,
       );
-      risk = task?.risk ?? "normal";
+      const rawRisk =
+        typeof task?.risk === "string"
+          ? task.risk.trim().toLowerCase()
+          : task?.risk;
+      risk = (rawRisk === "medium" ? "normal" : rawRisk) ?? "normal";
       if (risk !== "low" && risk !== "normal" && risk !== "high") {
         throw new Error(
           `The plan field "tasks[${index}].risk" must be low, normal, or high.`,
@@ -286,7 +356,7 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
       }
     }
     const dependencyNumbers = Array.isArray(task?.dependencies)
-      ? task.dependencies
+      ? task.dependencies.filter((value: unknown) => Number.isInteger(value))
       : [];
     const dependencies: string[] = dependencyNumbers.map((value: unknown) => {
       if (
@@ -302,11 +372,16 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
     });
     return {
       id: taskIds[index],
-      title: stringValue(task?.title, `tasks[${index}].title`),
-      description: stringValue(
-        task?.description,
-        `tasks[${index}].description`,
-      ),
+      title:
+        titleCandidate(task?.title) ??
+        titleCandidate(task?.name) ??
+        titleCandidate(task?.objective) ??
+        titleCandidate(task?.description) ??
+        stringValue(task?.title, `tasks[${index}].title`),
+      description:
+        plainPlanText(task?.description) ??
+        plainPlanText(task?.objective) ??
+        stringValue(task?.description, `tasks[${index}].description`),
       files: stringArray(task?.files),
       status: "pending" as const,
       execution,

@@ -622,10 +622,12 @@ test("missing.notices.gentleCards host notice card dismiss", async ({ page }) =>
       }),
     );
   });
-  await expect(page.getByText("A gentle card for conformance")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Design notice")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Expand notification" }).click();
+  await expect(page.getByText("A gentle card for conformance")).toBeVisible();
   await expectInsideViewport(page.getByText("A gentle card for conformance"));
   await expectAxeClean(page, "missing.notices.gentleCards");
-  await page.getByRole("button", { name: /Dismiss/ }).first().click();
+  await page.getByRole("button", { name: "Close notification" }).first().click();
   await expect(page.getByText("A gentle card for conformance")).toHaveCount(0);
 });
 
@@ -785,9 +787,13 @@ test("activity.a01.mainWorkspace throughput web bytes intent autonomous context"
   await expect(webChip).toContainText("⚠↑ 256 B↓ 2.0 KB");
   await expect(webChip).toHaveAttribute("title", /rate limited, 256 B out, 2\.0 KB in/);
   await expect(page.getByTestId("tool-rail-web-engine")).toBeVisible();
-  const throughput = page.getByTestId("throughput-chip");
-  await expect(throughput).toHaveText(/42\.0 tok\/s/);
-  await expect(throughput).toHaveAttribute("title", /decode basis/);
+  await expect(page.getByTestId("throughput-chip")).toHaveCount(0);
+  const throughput = page.getByTestId("session-metrics");
+  await expect(throughput).toContainText("42.0");
+  await expect(throughput).toHaveAttribute(
+    "aria-label",
+    /42\.0 tokens per second/,
+  );
   await expectInsideViewport(throughput);
   await expectInsideViewport(webChip);
   await expect(
@@ -800,6 +806,7 @@ test("activity.a02.genericStates absent throughput web error autonomous on off",
   await sendPrompt(page, "Plain answer please");
   await expect(page.getByText("E2E assistant response")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("throughput-chip")).toHaveCount(0);
+  await expect(page.getByTestId("session-metrics")).toHaveCount(0);
   await expect(page.getByTestId("autonomous-badge")).toHaveCount(0);
   await mockToolTurn(
     page,

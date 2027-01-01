@@ -12,14 +12,30 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/Auth";
 import { AddModelForm } from "../../forms/AddModelForm";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
+import { updateConfig } from "../../redux/slices/configSlice";
 import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
 import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
 import { updateSelectedModelByRole } from "../../redux/thunks/updateSelectedModelByRole";
 import { getMetaKeyLabel, isMetaEquivalentKeyPressed } from "../../util";
 import { CONFIG_ROUTES } from "../../util/navigation";
+import {
+  TailscaleApprovalModal,
+  validatedTailscaleApprovalUrl,
+} from "../TailscaleApprovalModal";
 import { Button, useFontSize } from "../ui";
+import { LegacyOllamaToggle } from "./LegacyOllamaToggle";
 import { ModelLocationBadge } from "./ModelLocationBadge";
 import { classifyModelLocation } from "./modelLocation";
+import {
+  blockedLegacySelection,
+  isLegacyOllamaProvider,
+  isPreferredLocalProvider,
+  nextCycleModel,
+  partitionLegacyModels,
+  pickDefaultModel,
+  providerDisplayLabel,
+  useLegacyOllamaEnabled,
+} from "./providerPriority";
 
 interface ModelOptionProps {
   option: Option;
@@ -37,14 +53,7 @@ export interface SshMachineRow {
 }
 
 export function approvalUrlFrom(text?: string): string | undefined {
-  const match = text?.match(/https:\/\/[^\s"'<>]+/);
-  if (!match) return undefined;
-  const url = match[0].replace(/[.,)]+$/, "");
-  try {
-    return new URL(url).protocol === "https:" ? url : undefined;
-  } catch {
-    return undefined;
-  }
+  return validatedTailscaleApprovalUrl(text);
 }
 
 interface SshMachineBridge {
@@ -164,8 +173,10 @@ export function SshMachineRows({
       })}
       {machines.map((machine) => {
         const url =
-          approvalUrlFrom(machine.approvalUrl) ||
-          approvalUrlFrom(machine.detail);
+          machine.state === "connected"
+            ? undefined
+            : approvalUrlFrom(machine.approvalUrl) ||
+              approvalUrlFrom(machine.detail);
         return url ? (
           <div
             key={`approval-${machine.id}`}
@@ -266,6 +277,11 @@ function ModelOption({
           <CubeIcon className="h-3.5 w-3.5 shrink-0 text-description" aria-hidden="true" />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {option.title}
+            {providerDisplayLabel(option.provider) && (
+              <span className="ml-1.5 text-[10px] text-description">
+                {providerDisplayLabel(option.provider)}
+              </span>
+            )}
             {showMissingApiKeyMsg && (
               <span className="ml-1.5 text-[10px] italic">
                 (Missing API key)
@@ -290,10 +306,14 @@ function ModelSelect() {
   const [machines, setMachines] = useState<SshMachineRow[]>([]);
   const [machineBusyId, setMachineBusyId] = useState<string>();
   const [machineError, setMachineError] = useState<string>();
+  const [dismissedApproval, setDismissedApproval] = useState<string>();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const [sortedOptions, setSortedOptions] = useState<Option[]>([]);
+  const [legacyEnabled] = useLegacyOllamaEnabled();
+  const autoSelectRef = useRef<string | undefined>(undefined);
+  const [legacyBlockedNotice, setLegacyBlockedNotice] = useState(false);
   const { selectedProfile } = useAuth();
   const tinyFont = useFontSize(-4);
 
@@ -310,22 +330,13 @@ function ModelSelect() {
     allModels = config.modelsByRole.chat;
   }
 
-  // Sort so that options without an API key are at the end
+  // LlamaRack / llama.cpp first, other providers next, missing-key
+  // options after usable ones. Legacy Ollama never enters the main
+  // list or keyboard cycle; it renders only in its explicit section.
   useEffect(() => {
-    const alphaSort = [...options].sort((a, b) =>
-      a.title.localeCompare(b.title),
-    );
-    const enabledOptions = alphaSort.filter(
-      (option) => option.hasKey !== false,
-    );
-    const disabledOptions = alphaSort.filter(
-      (option) => option.hasKey === false,
-    );
-
-    const sorted = [...enabledOptions, ...disabledOptions];
-
-    setSortedOptions(sorted);
+    setSortedOptions(partitionLegacyModels(options, false).visible);
   }, [options]);
+  const legacyOptions = partitionLegacyModels(options, false).legacy;
 
   useEffect(() => {
     let alive = true;
@@ -352,6 +363,7 @@ function ModelSelect() {
     if (!bridge) return;
     setMachineBusyId(machine.id);
     setMachineError(undefined);
+    setDismissedApproval(undefined);
     try {
       const wasConnected = machine.state === "connected";
       const rows = await bridge.setConnected(machine.id, !wasConnected);
@@ -361,12 +373,9 @@ function ModelSelect() {
         selectedModel?.origin === "ssh" &&
         selectedModel?.originName === machine.label
       ) {
-        const local = (allModels ?? []).find(
-          (model: any) =>
-            model.origin !== "ssh" &&
-            !model.unavailable &&
-            model.hasKey !== false &&
-            model.model !== "AUTODETECT",
+        const local = pickDefaultModel(
+          (allModels ?? []).filter((model: any) => model.origin !== "ssh"),
+          { legacyEnabled },
         );
         if (local) {
           void dispatch(
@@ -378,13 +387,29 @@ function ModelSelect() {
           );
         } else {
           setMachineError(
-            `Disconnected ${machine.label}. No local model is available, select a model.`,
+            `Disconnected ${machine.label}. No LlamaRack / llama.cpp or other non-legacy local model is available, select a model or enable legacy Ollama.`,
           );
         }
       }
     } catch (e) {
       setMachineError(
         `Could not ${machine.state === "connected" ? "disconnect" : "connect"} ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    } finally {
+      setMachineBusyId(undefined);
+    }
+  }
+
+  async function onRetryMachine(machine: SshMachineRow) {
+    const bridge = sshMachineBridge();
+    if (!bridge) return;
+    setMachineBusyId(machine.id);
+    setMachineError(undefined);
+    try {
+      setMachines(await bridge.setConnected(machine.id, true));
+    } catch (e) {
+      setMachineError(
+        `Could not connect ${machine.label}: ${e instanceof Error ? e.message : String(e)}`,
       );
     } finally {
       setMachineBusyId(undefined);
@@ -422,6 +447,65 @@ function ModelSelect() {
       ? null
       : selectedModel;
 
+  // A legacy Ollama selection is not a default. When legacy is off,
+  // move to the preferred LlamaRack / llama.cpp model (or the next
+  // non-legacy model) once a usable one is discovered. With no
+  // selection at all, the same preferred model becomes the default.
+  useEffect(() => {
+    if (isConfigLoading || !selectedProfile) return;
+    const selectedIsLegacy =
+      !!visibleSelectedModel &&
+      isLegacyOllamaProvider(
+        visibleSelectedModel.provider ??
+          visibleSelectedModel.underlyingProviderName,
+      );
+    if (visibleSelectedModel && !(selectedIsLegacy && !legacyEnabled)) {
+      return;
+    }
+    const candidate = pickDefaultModel(visibleModels, { legacyEnabled });
+    if (!candidate) {
+      if (
+        blockedLegacySelection(visibleSelectedModel, visibleModels, legacyEnabled)
+      ) {
+        const key = `blocked:${modelSelectionKey(visibleSelectedModel)}`;
+        if (autoSelectRef.current !== key) {
+          autoSelectRef.current = key;
+          setLegacyBlockedNotice(true);
+          dispatch(
+            updateConfig({
+              ...config,
+              selectedModelByRole: {
+                ...config.selectedModelByRole,
+                [isInEdit ? "edit" : "chat"]: null,
+              },
+            }),
+          );
+        }
+      }
+      return;
+    }
+    setLegacyBlockedNotice(false);
+    const key = `${visibleSelectedModel ? modelSelectionKey(visibleSelectedModel) : "none"}->${modelSelectionKey(candidate)}:${legacyEnabled}`;
+    if (autoSelectRef.current === key) return;
+    autoSelectRef.current = key;
+    void dispatch(
+      updateSelectedModelByRole({
+        selectedProfile,
+        role: isInEdit ? "edit" : "chat",
+        modelTitle: modelSelectionKey(candidate),
+      }),
+    );
+  }, [
+    config,
+    dispatch,
+    isConfigLoading,
+    isInEdit,
+    legacyEnabled,
+    selectedProfile,
+    visibleModels,
+    visibleSelectedModel,
+  ]);
+
   useEffect(() => {
     setOptions(
       visibleModels
@@ -453,16 +537,13 @@ function ModelSelect() {
         if (!selectedProfile || !options.length) {
           return;
         }
-
-        const direction = event.shiftKey ? -1 : 1;
-        const currentIndex = options.findIndex(
-          (option) =>
-            option.value ===
-            (selectedModel ? modelSelectionKey(selectedModel) : undefined),
+        const next = nextCycleModel(
+          options,
+          selectedModel ? modelSelectionKey(selectedModel) : undefined,
+          legacyEnabled,
         );
-        let nextIndex = (currentIndex + 1 * direction) % options.length;
-        if (nextIndex < 0) nextIndex = options.length - 1;
-        const newModelTitle = options[nextIndex].value;
+        if (!next) return;
+        const newModelTitle = next.value;
 
         void dispatch(
           updateSelectedModelByRole({
@@ -478,7 +559,7 @@ function ModelSelect() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [options, selectedModel]);
+  }, [dispatch, legacyEnabled, options, selectedModel, selectedProfile]);
 
   function onClickAddModel(e: MouseEvent) {
     e.stopPropagation();
@@ -522,10 +603,26 @@ function ModelSelect() {
     ? -Math.max(0, buttonRect.left + popoverWidth - (viewportW - 12))
     : 0;
   const hasNoModels = allModels?.length === 0;
-  const selectedTitle = modelSelectTitle(visibleSelectedModel) || "Select model";
+  const onlyLegacyModels =
+    options.length > 0 && sortedOptions.length === 0 && legacyOptions.length > 0;
+  const selectedTitleBase =
+    modelSelectTitle(visibleSelectedModel) || "Select model";
+  const selectedTitle =
+    visibleSelectedModel &&
+    isLegacyOllamaProvider(
+      visibleSelectedModel.provider ??
+        visibleSelectedModel.underlyingProviderName,
+    )
+      ? `${selectedTitleBase} (legacy, deprecated)`
+      : selectedTitleBase;
 
   const selectModel = (val: string) => {
     setOpen(false);
+    const option = options.find((entry) => entry.value === val);
+    if (!legacyEnabled && option && isLegacyOllamaProvider(option.provider)) {
+      setLegacyBlockedNotice(true);
+      return;
+    }
     if (selectedModel && val === modelSelectionKey(selectedModel)) return;
     void dispatch(
       updateSelectedModelByRole({
@@ -554,8 +651,36 @@ function ModelSelect() {
     }
   };
 
+  const approvalMachine = machines.find(
+    (machine) =>
+      machine.state !== "connected" &&
+      (approvalUrlFrom(machine.approvalUrl) ||
+        approvalUrlFrom(machine.detail)),
+  );
+  const approvalUrl = approvalMachine
+    ? approvalUrlFrom(approvalMachine.approvalUrl) ||
+      approvalUrlFrom(approvalMachine.detail)
+    : approvalUrlFrom(machineError);
+
   return (
       <div ref={rootRef} className="relative flex min-w-0 max-w-full flex-1" title={selectedTitle}>
+        {approvalUrl && dismissedApproval !== approvalUrl && (
+          <TailscaleApprovalModal
+            machineLabel={approvalMachine?.label ?? "SSH machine"}
+            approvalUrl={approvalUrl}
+            retrying={
+              approvalMachine
+                ? machineBusyId === approvalMachine.id
+                : false
+            }
+            onDismiss={() => setDismissedApproval(approvalUrl)}
+            onRetry={
+              approvalMachine
+                ? () => void onRetryMachine(approvalMachine)
+                : undefined
+            }
+          />
+        )}
         <button
           type="button"
           data-testid="model-select-button"
@@ -586,6 +711,12 @@ function ModelSelect() {
             aria-hidden="true"
           />
         </button>
+        {legacyBlockedNotice && !legacyEnabled && (
+          <span role="alert" className="absolute left-0 top-full z-[200001] mt-1 w-64 rounded border border-solid border-yellow-400/60 bg-vsc-input-background px-2 py-1 text-[11px] text-foreground shadow-md">
+            Legacy Ollama model selection blocked. Enable legacy Ollama or
+            connect LlamaRack / llama.cpp.
+          </span>
+        )}
         {open && (
         <div data-testid="model-select-popover" className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
           <div className="flex items-center justify-between px-1.5 py-1" onMouseDown={(e) => e.preventDefault()}>
@@ -609,6 +740,12 @@ function ModelSelect() {
           {machineError && (
             <SshMachineRows machines={[]} error={machineError} onToggle={onToggleMachine} />
           )}
+          {legacyBlockedNotice && !legacyEnabled && (
+            <div role="alert" className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">
+              Legacy Ollama selection was cleared. Connect LlamaRack /
+              llama.cpp or enable legacy Ollama below.
+            </div>
+          )}
           {isConfigLoading ? (
             <div className="flex items-center gap-2 px-2 pb-2 pt-1 text-xs text-description">
               <ArrowPathIcon className="h-3 w-3 animate-spin-slow" />
@@ -616,7 +753,13 @@ function ModelSelect() {
             </div>
           ) : hasNoModels ? (
             <div className="px-2 py-4 text-center text-sm text-description-muted">
-              No models configured
+              No LlamaRack / llama.cpp models discovered yet. Connect a
+              machine or add a server.
+            </div>
+          ) : onlyLegacyModels ? (
+            <div className="px-2 py-4 text-center text-sm text-description-muted">
+              No LlamaRack / llama.cpp models discovered yet. Only legacy
+              Ollama models are available.
             </div>
           ) : null}
           <ul role="listbox" aria-label="Models" aria-activedescendant={`model-option-${activeIndex}`} className="no-scrollbar m-0 list-none overflow-y-auto p-0">
@@ -651,7 +794,7 @@ function ModelSelect() {
                     {local.length > 0 && (
                       <>
                         <li role="presentation" key="local-pc">
-                          <DeviceRow label="This PC" status="Local, connected" tone="local" testId="local-pc" />
+                          <DeviceRow label="This PC" status={local.some(({ option }) => isPreferredLocalProvider(option.provider)) ? "Local, connected, LlamaRack / llama.cpp first" : "Local, connected"} tone="local" testId="local-pc" />
                         </li>
                         {local.map(renderOption)}
                       </>
@@ -661,7 +804,7 @@ function ModelSelect() {
                       const models = connected ? sshModels.filter(({ option }) => (option.originName || "SSH") === machine.label) : [];
                       const connecting = machine.state === "connecting" || machineBusyId === machine.id;
                       const status = connecting ? "SSH connecting" : connected ? "SSH connected" : machine.state === "offline" || machine.state === "failed" ? `SSH offline${machine.detail ? `: ${machine.detail}` : ""}` : "SSH disconnected, no models";
-                      const approval = approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail);
+                      const approval = connected ? undefined : approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail);
                       return (
                         <li role="presentation" key={machine.id} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
                           <DeviceRow label={machine.label} status={status} tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"} testId={`ssh-machine-${machine.id}`}>
@@ -687,6 +830,23 @@ function ModelSelect() {
                         {cloud.map(renderOption)}
                       </>
                     )}
+                    {legacyEnabled && legacyOptions.length > 0 && (
+                      <>
+                        <li role="presentation" key="legacy-ollama" className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-description">
+                          Legacy providers (deprecated)
+                        </li>
+                        {legacyOptions.map((option, legacyIdx) => (
+                          <ModelOption
+                            option={option}
+                            idx={sortedOptions.length + legacyIdx}
+                            key={`legacy-${option.value}`}
+                            showMissingApiKeyMsg={option.hasKey === false}
+                            onSelect={selectModel}
+                            isSelected={!!selectedModel && option.value === modelSelectionKey(selectedModel)}
+                          />
+                        ))}
+                      </>
+                    )}
                   </>
                 );
               })()}
@@ -705,6 +865,11 @@ function ModelSelect() {
               </li>
             )}
           </ul>
+          {!isConfigLoading && legacyOptions.length > 0 && (
+            <div className="border-t border-solid border-border px-2 py-2">
+              <LegacyOllamaToggle legacyCount={legacyOptions.length} />
+            </div>
+          )}
           {!isConfigLoading && (
             <div className="flex items-center justify-start border-t border-solid border-border p-2 text-description" onMouseDown={(e) => e.preventDefault()}>
               <span className="block" style={{ fontSize: tinyFont }}>

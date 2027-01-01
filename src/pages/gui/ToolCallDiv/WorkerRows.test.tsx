@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { ToolCallState } from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 
+import { parseWorkerRunSnapshot } from "@akho/contracts/subagents/workerResult";
+
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { WorkerRows } from "./WorkerRows";
 
@@ -47,7 +49,7 @@ const baseWorker = {
 };
 
 describe("WorkerRows", () => {
-  it("shows the exact run-level capacity reason used by the scheduler", () => {
+  it("hides run-level capacity and pool noise from compact cards", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
         <WorkerRows
@@ -70,11 +72,9 @@ describe("WorkerRows", () => {
       </IdeMessengerContext.Provider>,
     );
 
-    const capacity = screen.getByTestId("worker-capacity-reason");
-    expect(capacity).toHaveTextContent("Run capacity: 2 effective lane(s)");
-    expect(capacity).toHaveTextContent("model-host:ssh:remote-host");
-    expect(capacity).toHaveTextContent(
-      "Capacity from fresh provider or host limits",
+    expect(screen.queryByTestId("worker-capacity-reason")).toBeNull();
+    expect(document.body.textContent).not.toContain(
+      "model-host:ssh:remote-host",
     );
   });
 
@@ -98,7 +98,7 @@ describe("WorkerRows", () => {
     });
   });
 
-  it("shows a per-worker model decision trace and selected host reservation", () => {
+  it("hides per-worker routing and scheduling internals from compact cards", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
         <WorkerRows
@@ -142,27 +142,14 @@ describe("WorkerRows", () => {
       </IdeMessengerContext.Provider>,
     );
 
-    const routing = screen.getByTestId("worker-routing-w1");
-    expect(routing).toHaveTextContent(
-      "Model selection: automatic · ssh · strong",
-    );
-    fireEvent.click(screen.getByText(/Model selection:/));
-    expect(routing).toHaveTextContent("ssh:gpu-host:model-a");
-    expect(routing).toHaveTextContent(
-      "Selected the strongest eligible SSH model",
-    );
-    expect(routing).toHaveTextContent(
-      "text-only: tool-use capability missing or unknown",
-    );
-    expect(screen.getByTestId("worker-scheduling-w1")).toHaveTextContent(
-      "model-host:ssh:gpu-host",
-    );
-    expect(screen.getByTestId("worker-scheduling-w1")).toHaveTextContent(
-      "origin ssh",
-    );
+    expect(screen.queryByTestId("worker-routing-w1")).toBeNull();
+    expect(screen.queryByTestId("worker-scheduling-w1")).toBeNull();
+    expect(document.body.textContent).not.toContain("model-host:ssh:gpu-host");
+    expect(document.body.textContent).not.toContain("ssh:gpu-host:model-a");
+    expect(screen.getByTestId("worker-row-w1")).toHaveTextContent("Running");
   });
 
-  it("shows origin, objective, progress, outcome, and degraded recovery without expanding", () => {
+  it("shows compact origin, outcome, and degraded recovery without internal objective", () => {
     const state = stateWithSnapshot(
       [
         {
@@ -219,16 +206,9 @@ describe("WorkerRows", () => {
       </IdeMessengerContext.Provider>,
     );
 
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
-      "Origin ssh",
-    );
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
-      "attempt 2",
-    );
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
-      "progress 1 tool call(s)",
-    );
-    expect(screen.getByTestId("worker-lifecycle-w1")).toHaveTextContent(
+    expect(screen.queryByTestId("worker-lifecycle-w1")).toBeNull();
+    expect(screen.getByTestId("worker-origin-w1")).toHaveTextContent("SSH");
+    expect(document.body.textContent).not.toContain(
       "Objective: Trace callers: find every dispatch site",
     );
     expect(screen.getByTestId("worker-outcome-w1")).toHaveTextContent(
@@ -240,7 +220,7 @@ describe("WorkerRows", () => {
     expect(screen.getByTestId("worker-recovery-w1")).toHaveTextContent(
       "session-only",
     );
-    expect(screen.getByTestId("worker-recovery-w1")).toHaveTextContent(
+    expect(screen.getByTestId("worker-recovery-w1")).not.toHaveTextContent(
       "Journal write failed.",
     );
   });
@@ -542,7 +522,7 @@ describe("WorkerRows interrupted recovery (second review)", () => {
         />
       </IdeMessengerContext.Provider>,
     );
-    expect(screen.getByTestId("worker-waiting-b")).toBeTruthy();
+    expect(screen.getByTestId("worker-outcome-b")).toBeTruthy();
     expect(screen.getByText(/Blocked: dependency a/)).toBeTruthy();
   });
 });
@@ -687,7 +667,7 @@ describe("WorkerRows scheduling state (issue #23)", () => {
     capacityStatus: "trusted",
     usage: { contextTokens: 900, toolCalls: 2, tokens: 120 },
   };
-  it("distinguishes queued blocked failed cancelled completed with limit and wait reason", () => {
+  it("distinguishes queued blocked failed cancelled completed with compact wait reason", () => {
     const statuses = ["queued", "blocked", "failed", "cancelled", "completed"];
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
@@ -713,17 +693,14 @@ describe("WorkerRows scheduling state (issue #23)", () => {
         screen.getByTestId(`worker-row-w${index}`).getAttribute("data-status"),
       ).toBe(status);
       expect(
-        screen.getByTestId(`worker-scheduling-w${index}`).textContent,
-      ).toContain("resource limit 3");
-      expect(
-        screen.getByTestId(`worker-scheduling-w${index}`).textContent,
-      ).toContain("origin cloud");
-      expect(
-        screen.getByTestId(`worker-scheduling-w${index}`).textContent,
-      ).toContain("cost unknown");
+        screen.queryByTestId(`worker-scheduling-w${index}`),
+      ).toBeNull();
     }
-    expect(screen.getByTestId("worker-waiting-w0").textContent).toContain(
-      "full (3/3)",
+    expect(screen.getByTestId("worker-outcome-w0").textContent).toContain(
+      "Waiting for capacity",
+    );
+    expect(document.body.textContent).not.toContain(
+      "model-host:cloud:provider-a",
     );
   });
 
@@ -787,5 +764,921 @@ describe("WorkerRows verification-gated Apply (issue #26)", () => {
     expect(
       (screen.getByTestId("worker-diff-reject") as HTMLButtonElement).disabled,
     ).toBe(false);
+  });
+});
+
+describe("WorkerRows fleet cards (issue #28)", () => {
+  it("shows compact local and SSH fleet cards with status and result", () => {
+    const { rerender } = render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "local-1",
+              agentTitle: "Agent Local",
+              machineLabel: "This PC",
+              endpointId: "local:swarm",
+              deviceId: "gpu-0",
+              title: "Inspect local code",
+              status: "running",
+            },
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              agentTitle: "Agent SSH",
+              machineLabel: "gpu-host",
+              endpointId: "gpu-host:swarm",
+              modelTitle: "Remote Model",
+              modelLocation: "SSH gpu-host",
+              title: "Inspect remote code",
+              status: "blocked",
+              error: "Waiting on machine approval",
+            },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    const local = screen.getByTestId("fleet-card-local-1");
+    expect(local).toHaveTextContent("Agent Local");
+    expect(local).toHaveTextContent("Local This PC");
+    expect(local).toHaveTextContent("device gpu-0");
+    expect(local).toHaveTextContent("endpoint local:swarm");
+    expect(local).toHaveTextContent("LFM3 Coder");
+    expect(local).toHaveTextContent("Inspect local code");
+    expect(local).toHaveTextContent("Running");
+    expect(local).toHaveTextContent("Waiting for result");
+    const ssh = screen.getByTestId("fleet-card-ssh-1");
+    expect(ssh).toHaveTextContent("gpu-host");
+    expect(ssh).toHaveTextContent("Remote Model");
+    expect(ssh).toHaveTextContent("Blocked");
+    expect(ssh).toHaveTextContent("Waiting on machine approval");
+
+    rerender(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "local-1",
+              agentTitle: "Agent Local",
+              machineLabel: "This PC",
+              title: "Inspect local code",
+              status: "completed",
+              result: {
+                schemaVersion: 1,
+                status: "completed",
+                summary: "Local inspection done",
+                findings: [],
+                filesRead: [],
+                blockers: [],
+                provenance: {
+                  source: "local-swarm-mcp",
+                  kind: "research",
+                  endpointId: "local:swarm",
+                  deviceId: "gpu-0",
+                  instanceId: "model-a",
+                  modelId: "model-a",
+                },
+              },
+            },
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              agentTitle: "Agent SSH",
+              machineLabel: "gpu-host",
+              title: "Inspect remote code",
+              status: "failed",
+              result: {
+                schemaVersion: 1,
+                status: "failed",
+                summary: "",
+                findings: [],
+                filesRead: [],
+                blockers: ["Remote endpoint unavailable"],
+              },
+            },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("fleet-card-local-1")).toHaveTextContent(
+      "Completed",
+    );
+    expect(screen.getByTestId("fleet-card-local-1")).toHaveTextContent(
+      "Local inspection done",
+    );
+    expect(screen.getByTestId("fleet-card-ssh-1")).toHaveTextContent(
+      "Failed",
+    );
+  });
+
+  it("shows no fleet card for a simple single worker", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            { ...baseWorker, status: "running" },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.queryByTestId("fleet-card-w1")).toBeNull();
+    expect(screen.queryByTestId("fleet-coordinator")).toBeNull();
+    expect(screen.getByTestId("worker-row-w1")).toBeTruthy();
+  });
+
+  it("opens a Tailscale modal for a validated blocker and dismisses it", () => {
+    const url = "https://login.tailscale.com/a/fleet123";
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              machineLabel: "gpu-host",
+              status: "blocked",
+              tailscaleApproval: {
+                machineLabel: "gpu-host",
+                approvalUrl: url,
+              },
+            },
+            { ...baseWorker, workerId: "local-1", status: "running" },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("gpu-host");
+    const link = screen.getByRole("link", {
+      name: "Open Tailscale approval",
+    });
+    expect(link).toHaveAttribute("href", url);
+    expect(link).toHaveAttribute("target", "_blank");
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not open a modal for an unvalidated approval link", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "ssh-1",
+              machineLabel: "gpu-host",
+              status: "blocked",
+              error:
+                "Approve at https://login.tailscale.com.evil.example/a/x",
+            },
+            { ...baseWorker, workerId: "local-1", status: "running" },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("renders exact backend worker.fleet local and SSH cards and preserves them in the parser", () => {
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "w-local",
+        title: "Local title",
+        status: "completed",
+        modelTitle: "Worker Model",
+        modelLocation: "Local",
+        fleet: {
+          agentId: "agent-local",
+          machine: "alienware",
+          origin: "local",
+          endpointId: "local:swarm",
+          deviceId: "gpu-0",
+          instanceId: "inst-local",
+          modelId: "model-local",
+          modelTitle: "Local Fleet Model",
+          task: "Inspect local fleet task",
+          status: "completed",
+          resultSummary: "Local fleet result done",
+        },
+      },
+      {
+        ...baseWorker,
+        workerId: "w-ssh",
+        title: "SSH title",
+        status: "blocked",
+        modelTitle: "Worker Model",
+        modelLocation: "SSH",
+        fleet: {
+          agentId: "agent-ssh",
+          machine: "gpu-box",
+          origin: "ssh",
+          endpointId: "ssh:gpu-box:ollama",
+          deviceId: "gpu1",
+          instanceId: "inst-ssh",
+          modelId: "model-ssh",
+          modelTitle: "SSH Fleet Model",
+          task: "Inspect SSH fleet task",
+          status: "blocked",
+          blocker: "Tailscale approval pending for gpu-box",
+        },
+      },
+    ];
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({ runId: "run-1", createdAt: 1, workers }),
+    );
+    expect(parsed?.workers[0].fleet).toEqual(workers[0].fleet);
+    expect(parsed?.workers[1].fleet).toEqual(workers[1].fleet);
+
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Local: 1",
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "SSH: 1",
+    );
+    const local = screen.getByTestId("fleet-card-w-local");
+    expect(local).not.toHaveTextContent("agent-local");
+    expect(local).toHaveTextContent("Local alienware");
+    expect(local).toHaveTextContent("device gpu-0");
+    expect(local).toHaveTextContent("endpoint local:swarm");
+    expect(local).toHaveTextContent("Local Fleet Model");
+    expect(local).toHaveTextContent("model Local Fleet Model (model-local)");
+    expect(local).toHaveTextContent("instance inst-local");
+    expect(local).toHaveTextContent("Completed");
+    expect(local).toHaveTextContent("Local fleet result done");
+    const ssh = screen.getByTestId("fleet-card-w-ssh");
+    expect(ssh).not.toHaveTextContent("agent-ssh");
+    expect(ssh).toHaveTextContent("SSH gpu-box");
+    expect(ssh).toHaveTextContent("SSH Fleet Model");
+    expect(ssh).not.toHaveTextContent("Inspect SSH fleet task");
+    expect(ssh).toHaveTextContent("Blocked");
+    expect(ssh).toHaveTextContent("Tailscale approval pending for gpu-box");
+  });
+
+  it("opens one deduped modal from exact snapshot.blockers with machine, expiry, dismiss and retry", async () => {
+    const now = Date.now();
+    const blocker = {
+      kind: "tailscale-approval",
+      machine: "gpu-box",
+      user: "belal",
+      sshPort: 22,
+      remotePort: 18100,
+      approvalUrl: "https://login.tailscale.com/a/exact123",
+      recordedAt: now - 1000,
+      expiresAt: now + 10 * 60 * 1000,
+    };
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({
+        runId: "run-1",
+        createdAt: 1,
+        workers: [{ ...baseWorker, status: "blocked" }],
+        blockers: [
+          blocker,
+          { ...blocker },
+          { ...blocker, approvalUrl: "https://login.tailscale.com.evil.example/a/x" },
+          { ...blocker, machine: "bad..machine", approvalUrl: "https://login.tailscale.com/a/other1" },
+        ],
+      }),
+    );
+    expect(parsed?.blockers).toEqual([blocker]);
+
+    const setConnected = vi.fn().mockResolvedValue([]);
+    const list = vi
+      .fn()
+      .mockResolvedValue([{ id: "gpu-box", label: "gpu-box" }]);
+    (window as unknown as Record<string, unknown>).desktopSshMachines = {
+      list,
+      setConnected,
+    };
+    try {
+      render(
+        <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+          <WorkerRows
+            toolCallState={stateWithSnapshot(
+              [{ ...baseWorker, status: "blocked" }],
+              { blockers: [blocker, { ...blocker }] },
+            )}
+          />
+        </IdeMessengerContext.Provider>,
+      );
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      const dialog = screen.getByRole("dialog");
+      expect(dialog).toHaveTextContent("gpu-box");
+      expect(dialog).toHaveTextContent("belal@gpu-box");
+      expect(dialog).toHaveTextContent("SSH port 22");
+      expect(dialog).toHaveTextContent("remote port 18100");
+      expect(dialog).toHaveTextContent("Approval expires");
+      expect(
+        screen.getByRole("link", { name: "Open Tailscale approval" }),
+      ).toHaveAttribute("href", blocker.approvalUrl);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Retry connection" }),
+      );
+      await vi.waitFor(() =>
+        expect(setConnected).toHaveBeenCalledWith("gpu-box", true),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      delete (window as unknown as Record<string, unknown>)
+        .desktopSshMachines;
+    }
+  });
+
+  it("labels unknown origin honestly and hides capacity noise", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot(
+            [
+              {
+                ...baseWorker,
+                status: "running",
+                modelLocation: "Unknown",
+                fleet: {
+                  agentId: "agent-unknown",
+                  machine: "unknown-host",
+                  origin: "unknown",
+                  modelId: "model-a",
+                  modelTitle: "Model A",
+                  task: "Inspect",
+                  status: "running",
+                },
+              },
+            ],
+            {
+              capacity: {
+                schemaVersion: 1,
+                kind: "model-host",
+                poolKey: "model-host:unknown:unknown-host",
+                origin: "unknown",
+                capacity: 1,
+                status: "unknown",
+                reasons: ["Model origin is unknown, capacity stays one."],
+                source: "none",
+                explanation:
+                  "Capacity 1 for model-host:unknown:unknown-host (unknown, source none): Model origin is unknown, capacity stays one.",
+              },
+            },
+          )}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("worker-origin-w1")).toHaveTextContent(
+      "Unknown",
+    );
+    expect(screen.getByTestId("worker-origin-w1")).not.toHaveTextContent(
+      "Local",
+    );
+    expect(screen.queryByTestId("worker-capacity-reason")).toBeNull();
+  });
+
+
+  it("shows a separate ctx meter per worker from worker.fleet.context", () => {
+    const fleet = (context: Record<string, unknown>) => ({
+      agentId: "agent-a",
+      machine: "alienware",
+      origin: "local",
+      endpointId: "local:swarm",
+      deviceId: "gpu-0",
+      modelId: "model-a",
+      modelTitle: "Model A",
+      task: "Inspect",
+      status: "running",
+      context,
+    });
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "ctx-big",
+        status: "running",
+        contextTokens: 999999,
+        fleet: fleet({
+          allocatedTokens: 32768,
+          budgetTokens: 30000,
+          usedTokens: 8192,
+          inputTokens: 7000,
+          outputTokens: 1192,
+          modelContextTokens: 262144,
+          effectiveContextTokens: 32768,
+          source: "ollama-loaded",
+          isolation: "per-worker",
+          fallbackReason: null,
+        }),
+      },
+      {
+        ...baseWorker,
+        workerId: "ctx-small",
+        status: "running",
+        fleet: {
+          ...fleet({
+            allocatedTokens: 8192,
+            budgetTokens: 32768,
+            usedTokens: 4096,
+            inputTokens: 3000,
+            outputTokens: 1096,
+            modelContextTokens: 131072,
+            effectiveContextTokens: 8192,
+            requiredContextTokens: 32768,
+            source: "gpu-vram-fit",
+            isolation: "per-worker",
+            fallbackReason: "VRAM fit capped allocation below configured ctx",
+            vramUsedBytes: 7 * 1024 ** 3,
+            vramTotalBytes: 8 * 1024 ** 3,
+            kvCacheTokens: 8192,
+          }),
+          agentId: "agent-b",
+          machine: "gpu-box",
+          origin: "ssh",
+          endpointId: "ssh:gpu-box:ollama",
+          modelId: "model-b",
+          modelTitle: "Model B",
+        },
+      },
+      {
+        ...baseWorker,
+        workerId: "ctx-missing",
+        status: "running",
+        contextTokens: 424242,
+        fleet: {
+          agentId: "agent-c",
+          machine: "gpu-box-2",
+          origin: "ssh",
+          modelId: "model-c",
+          modelTitle: "Model C",
+          task: "Inspect",
+          status: "running",
+        },
+      },
+    ];
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({ runId: "run-1", createdAt: 1, workers }),
+    );
+    expect(parsed?.workers[0].fleet?.context).toMatchObject({
+      allocatedTokens: 32768,
+      fallbackReason: null,
+    });
+    expect(parsed?.workers[1].fleet?.context).toMatchObject({
+      allocatedTokens: 8192,
+      fallbackReason: "VRAM fit capped allocation below configured ctx",
+    });
+
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    const big = screen.getByTestId("worker-ctx-ctx-big");
+    expect(big).toHaveTextContent("ctx 8,192 / 32,768");
+    expect(big).not.toHaveTextContent("min32K");
+    expect(big).toHaveTextContent("configured ctx 30,000");
+    expect(big).toHaveTextContent("model ctx 262,144");
+    expect(big).toHaveTextContent("effective 32,768");
+    expect(big).toHaveTextContent("source ollama-loaded");
+    expect(big).toHaveTextContent("isolation per-worker");
+    expect(big).not.toHaveTextContent("999,999");
+    const bigMeter = screen.getByTestId("worker-ctx-meter-ctx-big");
+    expect(bigMeter).toHaveAttribute("role", "progressbar");
+    expect(bigMeter).toHaveAttribute("aria-valuemax", "32768");
+    expect(bigMeter).toHaveAttribute("aria-valuenow", "8192");
+
+    const small = screen.getByTestId("worker-ctx-ctx-small");
+    expect(small).toHaveTextContent("ctx 4,096 / 8,192");
+    expect(small).not.toHaveTextContent("min32K");
+    expect(small).toHaveTextContent("Below required ctx 32,768");
+    expect(small).toHaveTextContent("capacity limited, not full ctx success");
+    expect(small).toHaveTextContent(
+      "fallback: VRAM fit capped allocation below configured ctx",
+    );
+    expect(small).toHaveTextContent("VRAM 7.0 GiB / 8.0 GiB");
+    expect(small).toHaveTextContent("KV 8,192 tokens");
+    expect(small).toHaveTextContent("source gpu-vram-fit");
+    const smallMeter = screen.getByTestId("worker-ctx-meter-ctx-small");
+    expect(smallMeter).toHaveAttribute("aria-valuemax", "8192");
+    expect(smallMeter).toHaveAttribute("aria-valuenow", "4096");
+    expect(bigMeter).not.toBe(smallMeter);
+
+    const missing = screen.getByTestId("worker-ctx-ctx-missing");
+    expect(missing).toHaveTextContent("ctx unknown");
+    expect(missing).toHaveTextContent("worker.fleet.context");
+    expect(missing).toHaveTextContent("main session ctx not reused");
+    expect(missing).not.toHaveTextContent("424,242");
+    expect(screen.queryByTestId("worker-ctx-meter-ctx-missing")).toBeNull();
+  });
+
+
+  it("shows generic placement majority, local limit, and queued excess reason", () => {
+    const remote = (id: string, status: string, extra = {}) => ({
+      ...baseWorker,
+      workerId: id,
+      status,
+      modelLocation: "SSH",
+      fleet: {
+        agentId: `agent-${id}`,
+        machine: "gpu-box",
+        origin: "ssh",
+        endpointId: "ssh:gpu-box:ollama",
+        deviceId: "gpu-0",
+        modelId: "model-a",
+        modelTitle: "Model A",
+        task: "Inspect",
+        status,
+        context: {
+          allocatedTokens: 32768,
+          budgetTokens: 32768,
+          requiredContextTokens: 32768,
+          usedTokens: 1000,
+          inputTokens: 900,
+          outputTokens: 100,
+          source: "backend",
+          isolation: "per-worker",
+        },
+      },
+      ...extra,
+    });
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            remote("r1", "running"),
+            remote("r2", "running"),
+            remote("r3", "queued", {
+              waitingReason: "Excess worker: gpu-box capacity full (2/2).",
+            }),
+            {
+              ...baseWorker,
+              workerId: "l1",
+              status: "running",
+              scheduling: {
+                parallelEnabled: false,
+                origin: "local",
+                resourceLimit: 1,
+                poolKey: "model-host:local:local-host",
+                capacityStatus: "serial-default",
+                usage: { contextTokens: 900, toolCalls: 1, tokens: 120 },
+              },
+              fleet: {
+                agentId: "agent-l1",
+                machine: "this-pc",
+                origin: "local",
+                endpointId: "local:ollama",
+                deviceId: "gpu-local",
+                modelId: "model-local",
+                modelTitle: "Local Model",
+                task: "Inspect",
+                status: "running",
+                context: {
+                  allocatedTokens: 4096,
+                  budgetTokens: 32768,
+                  requiredContextTokens: 32768,
+                  usedTokens: 4000,
+                  fallbackReason: "local VRAM fit",
+                },
+              },
+            },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Placement: SSH gpu-box 3, Local this-pc 1",
+    );
+    expect(screen.getByTestId("worker-queued-r3")).toHaveTextContent(
+      "Waiting for GPU capacity: Excess worker: gpu-box capacity full (2/2).",
+    );
+    expect(screen.getByTestId("worker-queued-r3")).toHaveTextContent(
+      "required ctx 32,768",
+    );
+    expect(screen.getByTestId("worker-queued-r3")).toHaveTextContent(
+      "auto-start state not reported by backend",
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Queued: 1 (1 waiting for GPU capacity)",
+    );
+    expect(screen.getByTestId("worker-capacity-r1")).toHaveTextContent(
+      "endpoint ssh:gpu-box:ollama · device gpu-0 · model Model A (model-a)",
+    );
+    expect(screen.getByTestId("worker-capacity-l1")).toHaveTextContent(
+      "local limit 1 · capacity serial-default",
+    );
+    expect(screen.getByTestId("worker-ctx-l1")).toHaveTextContent(
+      "Below required ctx 32,768",
+    );
+    expect(document.body.textContent).not.toContain("model-host:local");
+  });
+
+
+  it("shows queued required ctx and explicit auto-start state, honestly when not reported", () => {
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "q-explicit",
+        status: "queued",
+        waitingReason: "GPU VRAM capacity full on gpu-box.",
+        fleet: {
+          agentId: "agent-q1",
+          machine: "gpu-box",
+          origin: "ssh",
+          endpointId: "ssh:gpu-box:ollama",
+          deviceId: "gpu-0",
+          modelId: "model-a",
+          modelTitle: "Model A",
+          task: "Inspect",
+          status: "queued",
+          requiredContextTokens: 49152,
+          autoStart: true,
+          queueState: "waiting-gpu-capacity",
+          context: {
+            allocatedTokens: 0,
+            budgetTokens: 32768,
+            usedTokens: 0,
+            requiredContextTokens: 49152,
+            source: "backend-queue",
+            isolation: "per-worker",
+          },
+        },
+      },
+      {
+        ...baseWorker,
+        workerId: "q-dependency",
+        status: "queued",
+        waitingReason: "Waiting for dependency task-1.",
+        fleet: {
+          agentId: "agent-q2",
+          machine: "gpu-box",
+          origin: "ssh",
+          modelId: "model-a",
+          modelTitle: "Model A",
+          task: "Inspect later",
+          status: "queued",
+        },
+      },
+    ];
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({ runId: "run-1", createdAt: 1, workers }),
+    );
+    expect(parsed?.workers[0].fleet?.requiredContextTokens).toBe(49152);
+    expect(parsed?.workers[0].fleet?.autoStart).toBe(true);
+    expect(parsed?.workers[0].fleet?.context?.requiredContextTokens).toBe(
+      49152,
+    );
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    const explicit = screen.getByTestId("worker-queued-q-explicit");
+    expect(explicit).toHaveTextContent("Waiting for GPU capacity");
+    expect(explicit).toHaveTextContent("required ctx 49,152");
+    expect(explicit).toHaveTextContent(
+      "auto-start: on (waiting-gpu-capacity), starts when GPU capacity frees",
+    );
+    const dependency = screen.getByTestId("worker-queued-q-dependency");
+    expect(dependency).toHaveTextContent(
+      "Queued: Waiting for dependency task-1.",
+    );
+    expect(dependency).not.toHaveTextContent("Waiting for GPU capacity");
+    expect(dependency).toHaveTextContent(
+      "required ctx not reported by backend",
+    );
+    expect(dependency).toHaveTextContent(
+      "auto-start state not reported by backend",
+    );
+  });
+
+  it("parses backend fleet context shape without deriving auto-start", () => {
+    const workers = [
+      {
+        ...baseWorker,
+        workerId: "q-backend",
+        status: "queued",
+        fleet: {
+          agentId: "agent-q3",
+          machine: "gpu-box",
+          origin: "ssh",
+          endpointId: "ssh:gpu-box:ollama",
+          deviceId: "gpu-0",
+          instanceId: "inst-a",
+          modelId: "model-a",
+          modelTitle: "Model A",
+          task: "Inspect",
+          status: "queued",
+          context: {
+            allocationKey: "fleet-context:ssh%3Agpu-box/gpu-0/inst-a/model-a/worker:run:q-backend:1",
+            sessionId: "worker:run:q-backend:1",
+            allocatedTokens: 32768,
+            requestedTokens: 49152,
+            budgetTokens: 32768,
+            usedTokens: 0,
+            inputTokens: 0,
+            outputTokens: 0,
+            modelContextTokens: 131072,
+            effectiveContextTokens: 32768,
+            requirement: {
+              systemTokens: 4096,
+              toolTokens: 8192,
+              taskTokens: 16384,
+              evidenceTokens: 8192,
+              outputReserveTokens: 8192,
+              safetyTokens: 4096,
+              requiredTokens: 49152,
+            },
+            source: "measured",
+            isolation: "worker",
+            queued: true,
+            queueReason:
+              "Queued for a 32768 token slot: 2 active, 2 measured slots at this window.",
+            evidence: {
+              provider: "ollama",
+              parallelSlots: 2,
+              activeSlots: 2,
+              vramFreeMiB: 1024,
+              vramTotalMiB: 20475,
+              modelWeightsMiB: 8192,
+              kvCacheBytesPerToken: 131072,
+              kvCacheMiBPerSlot: 4096,
+              measuredSlots: 2,
+            },
+          },
+        },
+      },
+    ];
+    const parsed = parseWorkerRunSnapshot(
+      JSON.stringify({ runId: "run-1", createdAt: 1, workers }),
+    );
+    expect(parsed?.workers[0].fleet?.context?.requestedTokens).toBe(49152);
+    expect(parsed?.workers[0].fleet?.context?.queued).toBe(true);
+    expect(
+      typeof parsed?.workers[0].fleet?.context?.evidence === "object" &&
+        parsed.workers[0].fleet.context.evidence?.measuredSlots,
+    ).toBe(2);
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot(workers)} />
+      </IdeMessengerContext.Provider>,
+    );
+    const queued = screen.getByTestId("worker-queued-q-backend");
+    expect(queued).toHaveTextContent("Waiting for GPU capacity");
+    expect(queued).toHaveTextContent("required ctx 49,152");
+    expect(queued).toHaveTextContent(
+      "auto-start state not reported by backend",
+    );
+    expect(screen.getByTestId("worker-ctx-q-backend")).toHaveTextContent(
+      "measured slots 2",
+    );
+    expect(screen.getByTestId("worker-ctx-q-backend")).toHaveTextContent(
+      "weights 8,192 MiB",
+    );
+    expect(document.body.textContent).not.toContain("[object Object]");
+  });
+
+  it("never labels location Unknown when endpoint, device, or model provenance is present", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "loc-remote",
+              status: "running",
+              modelLocation: "Unknown",
+              fleet: {
+                agentId: "agent-remote",
+                machine: "gpu-box",
+                origin: "remote",
+                endpointId: "ssh:gpu-box:ollama",
+                deviceId: "gpu1",
+                modelId: "model-remote",
+                modelTitle: "Remote Model",
+                task: "Inspect",
+                status: "running",
+              },
+            },
+            {
+              ...baseWorker,
+              workerId: "loc-endpoint",
+              status: "running",
+              modelLocation: "Unknown",
+              endpointId: "ssh:ai-pc:ollama",
+              deviceId: "gpu-0",
+            },
+            {
+              ...baseWorker,
+              workerId: "loc-device",
+              status: "running",
+              modelLocation: "Unknown",
+              deviceId: "gpu-2",
+              result: {
+                schemaVersion: 1,
+                status: "completed",
+                summary: "Done",
+                findings: [],
+                filesRead: [],
+                blockers: [],
+                provenance: {
+                  source: "local-swarm-mcp",
+                  kind: "research",
+                  deviceId: "gpu-2",
+                  modelId: "model-device",
+                },
+              },
+            },
+            {
+              ...baseWorker,
+              workerId: "loc-model",
+              status: "running",
+              modelLocation: "gpu-host-3",
+            },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("worker-origin-loc-remote")).toHaveTextContent(
+      "gpu-box",
+    );
+    expect(screen.getByTestId("worker-origin-loc-endpoint")).toHaveTextContent(
+      "SSH ai-pc",
+    );
+    expect(screen.getByTestId("worker-origin-loc-device")).toHaveTextContent(
+      "gpu-2",
+    );
+    expect(screen.getByTestId("worker-origin-loc-model")).toHaveTextContent(
+      "gpu-host-3",
+    );
+    for (const id of ["loc-remote", "loc-endpoint", "loc-device", "loc-model"]) {
+      expect(screen.getByTestId(`worker-origin-${id}`)).not.toHaveTextContent(
+        "Unknown",
+      );
+    }
+  });
+
+  it("does not open a modal for an expired snapshot blocker", () => {
+    const now = Date.now();
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot(
+            [{ ...baseWorker, status: "blocked" }],
+            {
+              blockers: [
+                {
+                  kind: "tailscale-approval",
+                  machine: "gpu-box",
+                  sshPort: 22,
+                  remotePort: 18100,
+                  approvalUrl: "https://login.tailscale.com/a/expired1",
+                  recordedAt: now - 20000,
+                  expiresAt: now - 10000,
+                },
+              ],
+            },
+          )}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps queue metric, blocked evidence, and context source truthful", () => {
+    const fleet = (id: string, status: string, context: object) => ({
+      agentId: `agent-${id}`, machine: "gpu-box", origin: "ssh",
+      modelId: "model-a", modelTitle: "Model A", task: "Inspect", status, context,
+    });
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot([
+          { ...baseWorker, workerId: "q-dep", status: "queued",
+            waitingReason: "Waiting for dependency task-1.",
+            scheduling: { parallelEnabled: true, origin: "ssh", resourceLimit: 2,
+              poolKey: "model-host:ssh:gpu-box", capacityStatus: "trusted",
+              usage: { contextTokens: 900, toolCalls: 1, tokens: 120 } },
+            fleet: fleet("q-dep", "queued", { allocatedTokens: 32768, usedTokens: 10,
+              source: "unknown", isolation: "worker",
+              evidence: { provider: "llamarack", activeSlots: 0 } }) },
+          { ...baseWorker, workerId: "b1", status: "blocked",
+            fleet: { ...fleet("b1", "blocked", { allocatedTokens: 32768, usedTokens: 20 }),
+              blocker: "typed result failed evidence check" },
+            result: { schemaVersion: 1, status: "blocked", summary: "Done but blocked.",
+              findings: [], filesRead: [], blockers: ["completed result also reports blockers"] } },
+        ])} />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("Queued: 1");
+    expect(screen.getByTestId("fleet-coordinator")).not.toHaveTextContent("waiting for GPU capacity");
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("Blocked: 1");
+    expect(screen.getByTestId("worker-queued-q-dep")).not.toHaveTextContent("Waiting for GPU capacity");
+    expect(screen.getByTestId("worker-queued-q-dep")).toHaveTextContent("auto-start state not reported by backend");
+    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent("typed result failed evidence check");
+    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent("completed result also reports blockers");
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("source unknown");
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("provider llamarack");
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("active 0 slots");
+    expect(screen.getByTestId("worker-ctx-b1")).toHaveTextContent("source not reported by backend");
   });
 });

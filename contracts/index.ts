@@ -2280,6 +2280,8 @@ export interface CompleteOnboardingPayload {
   apiKey?: string;
   /** Discovered local model names selected by the user, by role. */
   localModels?: {
+    provider?: "llamarack" | "ollama";
+    legacyOllamaEnabled?: boolean;
     chat?: string;
     autocomplete?: string;
     embed?: string;

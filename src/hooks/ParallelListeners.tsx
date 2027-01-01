@@ -63,6 +63,7 @@ import {
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
+import { shouldAutoExecutePlanRequest } from "../util/planAssessment";
 
 const desktopRoles = [
   "chat",
@@ -472,6 +473,49 @@ function ParallelListeners() {
   }, [ideMessenger, sessionId, plan, isStreaming]);
 
   const sessionMode = useAppSelector((store) => store.session.mode);
+  const autoStartedPlanRef = useRef<string | undefined>(undefined);
+  const cancelledPlanRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (
+      !isStreaming ||
+      sessionMode !== "plan" ||
+      !plan ||
+      plan.status !== "draft" ||
+      !plan.tasks.length ||
+      !shouldAutoExecutePlanRequest(plan.originalRequest)
+    ) {
+      return;
+    }
+    const key = sessionId + ":" + plan.id + ":" + plan.createdAt;
+    if (cancelledPlanRef.current === key) return;
+    cancelledPlanRef.current = key;
+    void dispatch(cancelStream());
+  }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
+  useEffect(() => {
+    if (
+      (sessionMode !== "agent" &&
+        !(
+          sessionMode === "plan" &&
+          shouldAutoExecutePlanRequest(plan?.originalRequest)
+        )) ||
+      isStreaming ||
+      !plan ||
+      plan.status !== "draft" ||
+      plan.currentTaskId ||
+      !plan.tasks.length ||
+      plan.tasks.every((task) => task.status === "completed") ||
+      needsPlanApproval(plan, sessionId)
+    ) {
+      return;
+    }
+    const key = sessionId + ":" + plan.id + ":" + plan.createdAt;
+    if (autoStartedPlanRef.current === key) return;
+    autoStartedPlanRef.current = key;
+    if (sessionMode === "plan") dispatch(setMode("agent"));
+    void dispatch(
+      startPlanImplementation({ explicitRetry: true, silentDuplicate: true }),
+    );
+  }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
     if (isDesktopShell()) {
       ideMessenger.post("host/modeState", { mode: sessionMode });

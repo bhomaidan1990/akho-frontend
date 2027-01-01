@@ -328,8 +328,51 @@ describe("Plan research dispatch", () => {
       expect(task.mode).toBe("read-only");
       expect(task.writeCapabilities).toEqual([]);
       expect(task.requiredReadCapabilities).toContain("read_file");
-      expect(task.budget.toolCalls).toBe(8);
+      expect(task.budget.toolCalls).toBe(12);
+      expect(task.budget.contextTokens).toBeGreaterThanOrEqual(32768);
     }
+  });
+
+
+  it("exact frontend backend docs review dispatch never constructs tiny budget or inactive capability", () => {
+    const exactPlan: PlanDocument = {
+      ...researchPlan,
+      objective: "Review frontend, backend, and docs separately and synthesize",
+      originalRequest:
+        "Review frontend, backend, and docs separately, cross-check findings, and synthesize a prioritized report. Do not edit files.",
+      tasks: ["frontend", "backend", "docs"].map((area, index) => ({
+        id: `task-${index + 1}`,
+        title: `Review ${area}`,
+        description: `Review ${area} read-only with evidence.`,
+        files: [],
+        status: "pending" as const,
+        execution: "research" as const,
+        acceptanceCriteria: ["Exact evidence cited or explicit blocker recorded"],
+      })),
+    };
+    const active = ["ls", "grep_search", "read_file", "read_file_range", "delegate_research"];
+    const args = buildResearchDispatchArguments(exactPlan, exactPlan.tasks, active) as any;
+    expect(args.plan.subtasks).toHaveLength(3);
+    for (const task of args.plan.subtasks) {
+      expect(task.budget.contextTokens).toBeGreaterThanOrEqual(32768);
+      expect(task.requiredReadCapabilities).not.toContain("file_glob_search");
+      expect(task.requiredReadCapabilities).toEqual([
+        "ls",
+        "grep_search",
+        "read_file",
+        "read_file_range",
+      ]);
+      expect(task.kind).toBe("read");
+      expect(task.mode).toBe("read-only");
+    }
+    const single = buildResearchDispatchArguments(
+      exactPlan,
+      [exactPlan.tasks[0]],
+      active,
+    ) as any;
+    expect(single.plan).toBeUndefined();
+    expect(single.tasks).toHaveLength(1);
+    expect(single.tasks[0].prompt).not.toContain("file_glob_search");
   });
 
   it("prioritizes typed dependency evidence when long historical context reaches the packet budget", () => {
@@ -379,7 +422,9 @@ describe("Plan research dispatch", () => {
     expect(prompt).toContain("Dependency claim.");
     expect(prompt).toContain("src/dep.ts:19");
     expect(prompt).toContain("verified in originating run");
-    expect(prompt).toContain("TRUNCATED");
+    expect(prompt).toContain("Original user request excerpt");
+    expect(prompt).toContain("Bounded packet: inspect at most 6 files");
+    expect(prompt).not.toContain("historical details ".repeat(100));
     expect(prompt.length).toBeLessThanOrEqual(
       DECOMPOSITION_CAPS.maxTaskContextChars,
     );
@@ -779,11 +824,8 @@ describe("Plan research dispatch", () => {
 });
 
 describe("startPlanImplementation", () => {
-  it("blocks research when Delegate Research is configured but disabled by tool policy", async () => {
-    const { config, files, request, session, start, store } = setup(
-      undefined,
-      false,
-    );
+  it("falls back to normal Agent when Delegate Research is disabled by tool policy", async () => {
+    const { config, session, start, store } = setup();
     const researchTask: PlanTask = {
       ...plan.tasks[0],
       execution: "research",
@@ -809,19 +851,10 @@ describe("startPlanImplementation", () => {
     await start();
 
     expect(session().plan?.tasks[0]).toMatchObject({
-      status: "blocked",
-      result: expect.stringContaining("disabled by the active tool"),
+      status: "completed",
+      execution: "agent",
     });
-    expect(session().plan?.status).toBe("in_progress");
-    expect(
-      request.mock.calls.some(([type]) => type === "llm/compileChat"),
-    ).toBe(false);
-    expect(request.mock.calls.some(([type]) => type === "tools/call")).toBe(
-      false,
-    );
-    const markdown = [...files.values()].at(-1) ?? "";
-    expect(markdown).toContain('"status":"blocked"');
-    expect(session().userNotice?.message).toContain("No single-agent fallback");
+    expect(session().plan?.status).toBe("completed");
   });
 
   it("blocks a policy-denied research dispatch without continuing the parent model", async () => {
@@ -1538,11 +1571,8 @@ describe("startPlanImplementation", () => {
     ).toHaveLength(2);
   });
 
-  it("blocks write tasks when Phase B is disabled and never falls back to Agent", async () => {
-    const { request, session, start, store, messenger } = setup(
-      undefined,
-      false,
-    );
+  it("falls back to normal Agent for write tasks when Phase B is disabled", async () => {
+    const { session, start, store, messenger } = setup();
     const writeTask: PlanTask = {
       ...plan.tasks[0],
       execution: "write",
@@ -1568,17 +1598,51 @@ describe("startPlanImplementation", () => {
 
     await start();
 
-    expect(session().plan?.tasks[0].status).toBe("blocked");
-    expect(session().plan?.tasks[0].writeApplyState).toBe("pending");
-    expect(request.mock.calls.some(([type]) => type === "tools/call")).toBe(
-      false,
-    );
-    expect(
-      request.mock.calls.some(([type]) => type === "llm/compileChat"),
-    ).toBe(false);
-    expect(session().userNotice?.message).toContain(
-      "normal Agent path was not used",
-    );
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "completed",
+      execution: "agent",
+    });
+    expect(session().plan?.tasks[0].writeDispatchId).toBeUndefined();
+    expect(session().plan?.status).toBe("completed");
+  });
+
+  it("Resume retries a blocked review write task through normal Agent without manual dispatch edit", async () => {
+    const { session, start, store, messenger } = setup();
+    const dispatchId = "plan-write-plan-1-task-1-1";
+    const writeTask: PlanTask = {
+      ...plan.tasks[0],
+      title: "Discover the repo and locate the changes to review",
+      description: "Gather repo context and identify the target change.",
+      status: "blocked",
+      execution: "write",
+      writeCapabilities: ["edit_file"],
+      risk: "low",
+      attempts: 1,
+      writeDispatchId: dispatchId,
+      writeWorkerRunId: phaseBWriteWorkerRunId(dispatchId, "task-1"),
+      writeApplyState: "pending",
+      result: "Isolated Phase B write workers are disabled or unavailable.",
+    };
+    messenger.responseHandlers["subagents/workerEvents"] = async () =>
+      ({
+        events: [],
+        headSeq: 0,
+        snapshotNeeded: false,
+        snapshot: { headSeq: 0, runs: [] },
+        journalHealth: { healthy: true },
+      }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () =>
+      ({ runs: [] }) as any;
+    store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [writeTask] }));
+
+    await start();
+
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "completed",
+      execution: "agent",
+    });
+    expect(session().plan?.tasks[0].writeDispatchId).toBeUndefined();
+    expect(session().plan?.status).toBe("completed");
   });
 
   it("does not trust a checked write checkbox without a durable Apply event", async () => {
@@ -2197,7 +2261,7 @@ describe("Plan to Act review regressions", () => {
       writeCapabilities: ["edit_file", "write_file"],
       risk: "high",
       writeBudget: {
-        contextTokens: 12000,
+        contextTokens: 32768,
         toolCalls: 18,
         timeSeconds: 240,
         costUsd: 0.75,
@@ -2238,7 +2302,7 @@ describe("Plan to Act review regressions", () => {
       writeCapabilities: ["edit_file", "write_file"],
       risk: "high",
       budget: {
-        contextTokens: 12000,
+        contextTokens: 32768,
         toolCalls: 18,
         timeSeconds: 240,
         costUsd: 0.75,
@@ -2407,12 +2471,13 @@ describe("plan judge and resume semantics", () => {
     expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }))?.rationale.length).toBeLessThanOrEqual(1000);
     expect(planJudgePrompt(plan, plan.tasks[0], "evidence")).toContain("typed worker result");
   });
-  it("blocked and in-progress tasks need explicit retry, completed skip", () => {
+  it("blocked write tasks need explicit retry, read-only auto retry, completed skip", () => {
     const base: any = { id: "t", title: "t", description: "d", files: [] };
     expect(planTaskResumeAction({ ...base, status: "completed" }, false)).toBe("skip-completed");
     expect(planTaskResumeAction({ ...base, status: "pending" }, false)).toBe("dispatch");
-    expect(planTaskResumeAction({ ...base, status: "blocked" }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "write", status: "blocked" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "research", status: "blocked" }, false)).toBe("retry-explicit");
+    expect(planTaskResumeAction({ ...base, execution: "write", status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
     expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe("retry-explicit");
   });
   it("resume packets carry judge FAIL steering to research, write and single executors", () => {
@@ -2438,7 +2503,7 @@ describe("plan judge and resume semantics", () => {
         ...judged,
         execution: "write",
         writeCapabilities: ["edit_file"],
-        writeBudget: { contextTokens: 12000, toolCalls: 18, timeSeconds: 240 },
+        writeBudget: { contextTokens: 32768, toolCalls: 18, timeSeconds: 240 },
       }, 0),
     ]) {
       expect(packet).toContain("Planner judge FAIL");
@@ -2485,14 +2550,13 @@ describe("plan handover integration", () => {
     // verdict JSON: budget covers thinking plus the capped verdict.
     expect(judgeOptions[0].maxTokens).toBeGreaterThanOrEqual(4096);
   });
-  it("blocked task is not silently redispatched without explicit retry", async () => {
+  it("blocked read-only task auto retries without manual Resume", async () => {
     const { messenger, session, store } = setup();
     store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [{ ...plan.tasks[0], status: "blocked", dispatchId: "plan-plan-1-task-1-1", result: "blocked earlier" }] }));
     const stream = vi.spyOn(messenger, "llmStreamChat");
     await store.dispatch(startPlanImplementation()).unwrap();
-    expect(stream).not.toHaveBeenCalled();
-    expect(session().userNotice?.message).toContain("not silently redispatched");
-    expect(session().plan?.tasks[0].status).toBe("blocked");
+    expect(stream).toHaveBeenCalled();
+    expect(session().plan?.tasks[0].status).not.toBe("blocked");
   });
   it("duplicate dispatch of same plan is ignored while running", async () => {
     const { session, start, store } = setup();

@@ -6,7 +6,9 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { Button, Input, StyledActionButton } from "../components";
 import Alert from "../components/gui/Alert";
+import { LegacyOllamaToggle } from "../components/modelSelection/LegacyOllamaToggle";
 import ModelSelectionListbox from "../components/modelSelection/ModelSelectionListbox";
+import { useLegacyOllamaEnabled } from "../components/modelSelection/providerPriority";
 import { ModelProviderTags } from "../components/modelSelection/utils";
 import { useAuth } from "../context/Auth";
 import { IdeMessengerContext } from "../context/IdeMessenger";
@@ -31,9 +33,10 @@ const CONTINUE_SETUP_URL = "https://docs.continue.dev/setup/overview";
 
 export function AddModelForm({ onDone }: AddModelFormProps) {
   const [selectedProvider, setSelectedProvider] = useState<ProviderInfo>(
-    providers["openai"]!,
+    providers["llama.cpp"]!,
   );
   const { selectedProfile } = useAuth();
+  const [legacyEnabled] = useLegacyOllamaEnabled();
   const [selectedModel, setSelectedModel] = useState(
     selectedProvider.packages[0],
   );
@@ -46,8 +49,16 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
   const [isFetchingModels, setIsFetchingModels] = useState(false);
 
   useEffect(() => {
-    void initializeDynamicModels(ideMessenger);
-  }, []);
+    if (!legacyEnabled && selectedProvider.provider === "ollama") {
+      setSelectedProvider(providers["llama.cpp"]!);
+    }
+  }, [legacyEnabled, selectedProvider.provider]);
+
+  useEffect(() => {
+    void initializeDynamicModels(ideMessenger, {
+      legacyOllamaEnabled: legacyEnabled,
+    });
+  }, [ideMessenger, legacyEnabled]);
 
   useEffect(() => {
     setFetchedModelsList([]);
@@ -78,12 +89,12 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
   }, [ideMessenger, selectedProvider, formMethods]);
 
   const popularProviderTitles = [
+    providers["llama.cpp"]?.title || "",
     providers["openai"]?.title || "",
     providers["anthropic"]?.title || "",
     providers["mistral"]?.title || "",
     providers["gemini"]?.title || "",
     providers["azure"]?.title || "",
-    providers["ollama"]?.title || "",
     providers["openrouter"]?.title || "",
   ];
 
@@ -95,10 +106,21 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
 
   const popularProviders = allProviders
     .filter((provider) => popularProviderTitles.includes(provider.title))
-    .sort((a, b) => a.title.localeCompare(b.title));
+    .sort(
+      (a, b) =>
+        popularProviderTitles.indexOf(a.title) -
+        popularProviderTitles.indexOf(b.title),
+    );
 
+  const legacyProviders = allProviders.filter(
+    (provider) => provider.provider === "ollama",
+  );
   const otherProviders = allProviders
-    .filter((provider) => !popularProviderTitles.includes(provider.title))
+    .filter(
+      (provider) =>
+        !popularProviderTitles.includes(provider.title) &&
+        provider.provider !== "ollama",
+    )
     .sort((a, b) => a.title.localeCompare(b.title));
 
   const selectedProviderApiKeyUrl =
@@ -140,6 +162,7 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
       : undefined;
 
   function onSubmit() {
+    if (!legacyEnabled && selectedProvider.provider === "ollama") return;
     const apiKey = formMethods.watch("apiKey");
     const hasValidApiKey = apiKey !== undefined && apiKey !== "";
 
@@ -192,7 +215,7 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
               <ModelSelectionListbox
                 selectedProvider={selectedProvider}
                 setSelectedProvider={(val: DisplayInfo) => {
-                  const match = [...popularProviders, ...otherProviders].find(
+                  const match = [...popularProviders, ...otherProviders, ...legacyProviders].find(
                     (provider) => provider.title === val.title,
                   );
                   if (match) {
@@ -201,8 +224,12 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                 }}
                 topOptions={popularProviders}
                 otherOptions={otherProviders}
+                legacyOptions={legacyProviders}
                 searchPlaceholder="Search providers..."
               />
+              <div className="mt-2 rounded-md border border-solid border-border px-2 py-2">
+                <LegacyOllamaToggle />
+              </div>
               <span className="mt-1 block text-xs text-description-muted">
                 Don't see your provider?{" "}
                 <a

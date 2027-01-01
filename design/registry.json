@@ -3917,11 +3917,12 @@
       "browserTest": "e2e/designConformance.spec.ts",
       "classification": "proposed",
       "codeChecks": [
-        "throughput-chip",
-        "metrics.throughputTokensPerSecond"
+        "session-metrics",
+        "throughputTokensPerSecond"
       ],
-      "component": "src/components/StepContainer/StepContainer.tsx",
+      "component": "src/components/ContextXray/RunDetails.tsx",
       "components": [
+        "src/components/ContextXray/RunDetails.tsx",
         "src/components/StepContainer/StepContainer.tsx",
         "src/pages/gui/ToolCallDiv/index.tsx",
         "src/components/AgentActivityBar.tsx",
@@ -3930,7 +3931,7 @@
         "src/components/mainInput/ContextStatus.tsx"
       ],
       "designId": "activity.a01.mainWorkspace",
-      "domAnchor": "data-testid=\"throughput-chip\"",
+      "domAnchor": "data-testid=\"session-metrics\"",
       "optionalReason": "proposed board, not a Belal approved-target; disposition is still required by the canonical inventory",
       "penpot": {
         "boardId": "e4839f88-85e6-8032-8009-2ac52364db53",
@@ -3968,7 +3969,7 @@
       },
       "transitions": [
         {
-          "result": "Throughput chip shows tok/s with decode or total basis, absent metrics hide chip",
+          "result": "Session metrics show tok/s with input, output, and duration at the fixed bottom metrics row, no per-step throughput chip, absent metrics hide session metrics",
           "status": "PASS",
           "trigger": "Final streamChat chunk carries metrics with throughput"
         },
@@ -4066,7 +4067,7 @@
       },
       "transitions": [
         {
-          "result": "No throughput chip, no interim throughput shown",
+          "result": "No per-step throughput chip and no session metrics, no interim throughput shown",
           "status": "PASS",
           "trigger": "No metrics on final chunk"
         },

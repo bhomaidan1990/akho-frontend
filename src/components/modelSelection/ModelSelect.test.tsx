@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { TailscaleApprovalModal } from "../TailscaleApprovalModal";
 import { approvalUrlFrom, DeviceRow, SshMachineRows } from "./ModelSelect";
 
 describe("SshMachineRows", () => {
@@ -70,6 +71,27 @@ describe("SshMachineRows", () => {
   });
 });
 
+describe("SshMachineRows approval state", () => {
+  it("does not show stale approval for a connected machine", () => {
+    render(
+      <SshMachineRows
+        machines={[
+          {
+            id: "m1",
+            label: "Machine A",
+            state: "connected",
+            approvalUrl: "https://login.tailscale.com/a/stale123",
+          },
+        ]}
+        onToggle={vi.fn()}
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "Approve in Tailscale" }),
+    ).toBeNull();
+  });
+});
+
 describe("DeviceRow PC design", () => {
   it("monitor row tones and accessible status, disconnected zero models", () => {
     render(
@@ -84,5 +106,58 @@ describe("DeviceRow PC design", () => {
     expect(screen.getByText(/SSH disconnected, no models/)).toBeInTheDocument();
     expect(screen.getByTestId("ssh-machine-m2")).toHaveAttribute("data-device-tone", "offline");
     expect(screen.getByRole("button", { name: "Connect Machine A" })).toBeInTheDocument();
+  });
+});
+
+describe("TailscaleApprovalModal (issue #28)", () => {
+  it("validates the approval host and wires open, retry, and dismiss", () => {
+    const url = "https://login.tailscale.com/a/abc123";
+    expect(approvalUrlFrom(`needed ${url}`)).toBe(url);
+    expect(
+      approvalUrlFrom("needed https://example.com/a/abc123"),
+    ).toBeUndefined();
+    expect(
+      approvalUrlFrom("needed https://tailscale.com.evil.example/a/x"),
+    ).toBeUndefined();
+    const onDismiss = vi.fn();
+    const onRetry = vi.fn();
+    render(
+      <TailscaleApprovalModal
+        machineLabel="gpu-host"
+        approvalUrl={url}
+        onDismiss={onDismiss}
+        onRetry={onRetry}
+      />,
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent("gpu-host");
+    expect(
+      screen.getByRole("link", { name: "Open Tailscale approval" }),
+    ).toHaveAttribute("href", url);
+    fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("dismisses duplicate mounts of the same approval together", () => {
+    const url = "https://login.tailscale.com/a/dup12345";
+    render(
+      <>
+        <TailscaleApprovalModal
+          machineLabel="gpu-host"
+          approvalUrl={url}
+          onDismiss={vi.fn()}
+        />
+        <TailscaleApprovalModal
+          machineLabel="gpu-host"
+          approvalUrl={url}
+          onDismiss={vi.fn()}
+        />
+      </>,
+    );
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -88,11 +88,13 @@ const mockModifiers: InputModifiers = {};
 beforeEach(() => {
   vi.clearAllMocks();
   // Default mock for resolveEditorContent (can be overridden in individual tests)
-  mockResolveEditorContent.mockResolvedValue({
+  mockResolveEditorContent.mockImplementation(async ({ editorState }: any) => ({
     selectedContextItems: [],
     selectedCode: [],
-    content: "Hello, please help me with this code",
-  });
+    content:
+      editorState?.content?.[0]?.content?.[0]?.text ??
+      "Hello, please help me with this code",
+  }));
 
   mockGetBaseSystemMessage.mockReturnValue("You are a helpful assistant.");
 });

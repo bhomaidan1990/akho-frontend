@@ -77,7 +77,7 @@ export function ToolsSection() {
 
   const counts = { auto: 0, ask: 0, off: 0 };
   for (const tool of builtInTools) {
-    const policy = policyOf(tool);
+    const policy = isGroupEnabled ? policyOf(tool) : "disabled";
     if (policy === "allowedWithoutPermission") counts.auto++;
     else if (policy === "disabled") counts.off++;
     else counts.ask++;

@@ -54,7 +54,7 @@ const ERROR_LABELS: Record<string, string> = {
 export function CustomProviderSection() {
   const ideMessenger = useContext(IdeMessengerContext);
   const [name, setName] = useState("");
-  const [apiBase, setApiBase] = useState("http://localhost:11434/v1");
+  const [apiBase, setApiBase] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [showApiKey, setShowApiKey] = useState(false);
   const [models, setModels] = useState<string[]>([]);
@@ -90,7 +90,7 @@ export function CustomProviderSection() {
     setClearKey(false);
     setConfirmRemove(null);
     setName("");
-    setApiBase("http://localhost:11434/v1");
+    setApiBase("");
     setApiKey("");
     setShowApiKey(false);
     setModels([]);
@@ -369,7 +369,7 @@ export function CustomProviderSection() {
           API base URL
           <Input id="custom-provider-base" name="custom-provider-base" autoComplete="url"
             className="mt-1 w-full"
-            placeholder="http://localhost:11434/v1"
+            placeholder="http://localhost:<port>/v1"
             value={apiBase}
             onChange={(e) => setApiBase(e.target.value)}
           />

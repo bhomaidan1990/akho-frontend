@@ -184,7 +184,7 @@ describe("streamResponseThunk", () => {
     }
   });
 
-  it("explains the deterministic Agent route for a single-step request", async () => {
+  it("simple single-step request stays single with no notice", async () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";
     state.config.config.ui = {
@@ -218,34 +218,185 @@ describe("streamResponseThunk", () => {
       }) as any,
     );
 
-    const notice = store
-      .getActions()
-      .find((action: any) => action.type === "session/setUserNotice");
-    expect(notice?.payload.message).toContain("Continuing in Agent");
-    expect(notice?.payload.message).toContain("single_step");
-    expect(notice?.payload.message).toContain(
-      "does not meet the Plan threshold",
-    );
     expect(
-      (store.getState() as RootState).session.userNotice?.message,
-    ).toContain("dependency depth 1");
+      store
+        .getActions()
+        .some(
+          (action: any) =>
+            action.type === "session/setUserNotice" && action.payload,
+        ),
+    ).toBe(false);
+    expect((store.getState() as RootState).session.mode).toBe("agent");
+    expect((store.getState() as RootState).session.userNotice).toBeUndefined();
+    expect((store.getState() as RootState).session.userNotices).toEqual([]);
   });
 
-  it("assessment failure preserves Agent and shows no Plan suggestion", async () => {
+  it("simple prompt with invalid assessment stays single with no notice", async () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";
     state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "ask", suggestPlan: true };
     const store = createMockStore(state);
-    store.mockIdeMessenger.responses["llm/complete"] = "not json";
+    store.mockIdeMessenger.responses["llm/complete"] = "4";
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content: "What is 2+2? Answer with just the number.",
+    });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
-    await store.dispatch(streamResponseThunk({ editorState: mockEditorState, modifiers: mockModifiers }) as any);
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "What is 2+2? Answer with just the number." }] }] }, modifiers: mockModifiers }) as any);
     expect((store.getState() as RootState).session.mode).toBe("agent");
     expect(stream.mock.calls[0][0].mode).toBe("agent");
     expect(stream.mock.calls[0][0].sessionId).toBe(state.session.id);
     expect(stream.mock.calls[0][0].toolAuthorization?.effectiveTools).toBeDefined();
     expect((store.getState() as RootState).session.planAssessment).toBeUndefined();
-    expect((store.getState() as RootState).session.userNotice?.message).toContain("continuing in Agent as selected");
-    expect((store.getState() as RootState).session.userNotice?.message).toContain("No Plan suggestion was shown");
+    expect((store.getState() as RootState).session.userNotice).toBeUndefined();
+    expect((store.getState() as RootState).session.userNotices).toEqual([]);
+  });
+
+  it("complex prompt with invalid assessment creates collective plan first and auto executes", async () => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "agent";
+    state.session.workspaceDirectory = "/workspace";
+    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "always", suggestPlan: true };
+    const store = createMockStore(state);
+    store.mockIdeMessenger.responses["llm/complete"] = "not json";
+    store.mockIdeMessenger.responses.writeFile = undefined;
+    const content = "Review the frontend, backend, tests, and docs separately. Consolidate a prioritized report.";
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content,
+    });
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    const request = vi.spyOn(store.mockIdeMessenger, "request");
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    const session = (store.getState() as RootState).session;
+    expect(session.mode).toBe("agent");
+    expect(session.isStreaming).toBe(false);
+    expect(stream).not.toHaveBeenCalled();
+    expect(session.plan?.status).toBe("draft");
+    expect(session.plan?.planningSessionId).toBe(state.session.id);
+    expect(session.plan?.currentTaskId).toBeUndefined();
+    expect(session.plan?.objective.length).toBeLessThanOrEqual(600);
+    expect(session.plan?.summary).toBeTruthy();
+    expect(session.plan?.markdownPath).toContain("PLAN.md");
+    const tasks = session.plan!.tasks;
+    expect(tasks.length).toBeGreaterThanOrEqual(3);
+    expect(tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(tasks.at(-1)?.dependencies).toEqual([...new Set(tasks.slice(0, -1).map((task) => task.id))]);
+    const write = request.mock.calls.find(([name]) => name === "writeFile");
+    expect(write?.[1]).toMatchObject({ path: expect.stringContaining("PLAN.md") });
+    expect((write?.[1] as any).contents).toContain(tasks[0].title);
+    const notices = store.getActions().filter((action: any) => action.type === "session/setUserNotice" && action.payload).map((action: any) => action.payload.message);
+    expect(notices.some((message: string) => message.includes("PLAN.md"))).toBe(true);
+    expect(notices.some((message: string) => message.includes("Complexity assessment"))).toBe(false);
+  });
+
+  it.each([
+    [
+      "valid single_step multi-area separately cross-check consolidate creates collective plan first",
+      "Review the frontend, backend, tests, and docs separately. Cross-check the findings and consolidate a prioritized report.",
+      "agent",
+      "PLAN.md",
+    ],
+    [
+      "explicit plan-only multi-area valid single_step creates plan and starts no workers",
+      "Create a plan only: review the frontend, backend, tests, and docs separately, cross-check, and consolidate. Wait for my approval.",
+      "plan",
+      "plan only",
+    ],
+  ] as const)("%s", async (_name, content, expectedMode, noticePart) => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "agent";
+    state.session.workspaceDirectory = "/workspace";
+    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "always", suggestPlan: true };
+    const store = createMockStore(state);
+    store.mockIdeMessenger.responses.writeFile = undefined;
+    store.mockIdeMessenger.responses["llm/complete"] = JSON.stringify({
+      schemaVersion: 1,
+      band: "single_step",
+      estimatedSteps: 2,
+      independentSubtasks: 0,
+      dependencyDepth: 1,
+      ambiguity: "low",
+      risk: "low",
+      contextPressure: "low",
+      needsInvestigation: false,
+      splitRecommended: false,
+      planRecommended: false,
+      explicitPlanRequest: false,
+      confidence: 0.95,
+      rationale: "One contained operation.",
+      subtaskOutline: [],
+    });
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content,
+    });
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    const session = (store.getState() as RootState).session;
+    expect(session.mode).toBe(expectedMode);
+    expect(stream).not.toHaveBeenCalled();
+    expect(session.plan?.status).toBe("draft");
+    expect(session.plan?.markdownPath).toContain("PLAN.md");
+    expect(session.plan?.tasks.slice(0, -1).map((task) => task.title)).toEqual([
+      "Review frontend with file evidence",
+      "Review backend with file evidence",
+      "Review tests with file evidence",
+      "Review docs with file evidence",
+    ]);
+    expect(session.plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(session.plan?.tasks.at(-1)?.title).toContain("Cross-review");
+    const notices = store.getActions().filter((action: any) => action.type === "session/setUserNotice" && action.payload).map((action: any) => action.payload.message);
+    expect(notices.some((message: string) => message.includes(noticePart))).toBe(true);
+  });
+
+  it("complex valid assessment decomposes before any coordinator exploration", async () => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "agent";
+    state.session.workspaceDirectory = "/workspace";
+    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "always", suggestPlan: true };
+    const store = createMockStore(state);
+    store.mockIdeMessenger.responses.writeFile = undefined;
+    store.mockIdeMessenger.responses["llm/complete"] = JSON.stringify({
+      schemaVersion: 1,
+      band: "complex",
+      estimatedSteps: 8,
+      independentSubtasks: 2,
+      dependencyDepth: 3,
+      ambiguity: "medium",
+      risk: "medium",
+      contextPressure: "medium",
+      needsInvestigation: true,
+      splitRecommended: true,
+      planRecommended: true,
+      explicitPlanRequest: false,
+      confidence: 0.9,
+      rationale: "Two independent areas plus synthesis.",
+      subtaskOutline: ["Inspect the scheduler", "Inspect the terminal"],
+    });
+    const content = "Fix the scheduler and terminal interaction across the app, verify with tests, and explain the result. " + "Keep every existing behavior intact. ".repeat(30);
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content,
+    });
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    const session = (store.getState() as RootState).session;
+    expect(session.mode).toBe("agent");
+    expect(stream).not.toHaveBeenCalled();
+    expect(session.plan?.objective.length).toBeLessThanOrEqual(600);
+    expect(session.plan?.originalRequest).toBe(content);
+    expect(session.plan?.tasks.map((task) => task.title)).toEqual([
+      "Inspect the scheduler",
+      "Inspect the terminal",
+      "Cross-review, challenge, and synthesize findings",
+    ]);
+    expect(session.plan?.tasks.at(-1)?.execution).toBe("agent");
+    expect(session.plan?.tasks.at(-1)?.dependencies).toEqual([session.plan?.tasks[0].id]);
   });
 
   it.each([

@@ -9,6 +9,12 @@ import {
   classifyModelLocation,
   ModelLocation,
 } from "../../../../components/modelSelection/modelLocation";
+import {
+  isLegacyOllamaProvider,
+  isPreferredLocalProvider,
+  providerPriorityRank,
+  sortModelsByProviderPriority,
+} from "../../../../components/modelSelection/providerPriority";
 
 /**
  * Pure view-model for the Providers dashboard (CCS-inspired provider
@@ -50,6 +56,8 @@ export interface DashboardModel {
   roles: ModelRole[];
   /** True when this model is the selected chat model. */
   isSelectedChat: boolean;
+  isPreferredLocal: boolean;
+  isLegacyOllama: boolean;
   hasKey?: boolean;
   configurationStatus?: LLMConfigurationStatuses;
   location: ModelLocation;
@@ -64,6 +72,8 @@ export interface ProviderGroup {
   /** provider + apiBase: same provider on two endpoints = two cards. */
   key: string;
   provider: string;
+  isPreferredLocal: boolean;
+  isLegacyOllama: boolean;
   apiBase?: string;
   origin?: "ssh";
   originName?: string;
@@ -88,7 +98,7 @@ export interface ProviderGroup {
 
 export interface ProviderDashboard {
   groups: ProviderGroup[];
-  /** Chat models in config order — the read-only routing view. */
+  /** Chat models in provider-priority order, legacy Ollama last. */
   routing: DashboardModel[];
   totals: {
     providers: number;
@@ -207,6 +217,8 @@ export function buildProviderDashboard(input: {
         isSelectedChat:
           input.selectedChatModel != null &&
           modelKey(input.selectedChatModel) === key,
+        isPreferredLocal: isPreferredLocalProvider(m),
+        isLegacyOllama: isLegacyOllamaProvider(m),
         hasKey: m.hasKey,
         configurationStatus: m.configurationStatus,
         location: classifyModelLocation(
@@ -222,10 +234,14 @@ export function buildProviderDashboard(input: {
   }
   const models = [...deduped.values()];
 
-  // Routing: chat models in config order (read-only).
-  const routing = (input.modelsByRole.chat ?? [])
-    .map((m) => deduped.get(modelKey(m)))
-    .filter((m): m is DashboardModel => m !== undefined);
+  // Routing display follows provider priority: LlamaRack / llama.cpp
+  // first, other providers next, legacy Ollama last. This is not a
+  // failover promise; backend routing owns actual dispatch.
+  const routing = sortModelsByProviderPriority(
+    (input.modelsByRole.chat ?? [])
+      .map((m) => deduped.get(modelKey(m)))
+      .filter((m): m is DashboardModel => m !== undefined),
+  );
 
   // Group by provider + endpoint, preserving first-appearance order.
   const groupsByKey = new Map<string, ProviderGroup>();
@@ -236,6 +252,8 @@ export function buildProviderDashboard(input: {
       group = {
         key,
         provider: model.provider,
+        isPreferredLocal: model.isPreferredLocal,
+        isLegacyOllama: model.isLegacyOllama,
         apiBase: model.apiBase,
         origin: model.origin,
         originName: model.originName,
@@ -255,7 +273,14 @@ export function buildProviderDashboard(input: {
     0,
   );
 
-  const groups = [...groupsByKey.values()];
+  const groups = [...groupsByKey.values()].sort(
+    (a, b) =>
+      providerPriorityRank(a.provider) - providerPriorityRank(b.provider) ||
+      a.location.providerLabel.localeCompare(b.location.providerLabel),
+  );
+  for (const group of groups) {
+    group.models = sortModelsByProviderPriority(group.models);
+  }
   for (const group of groups) {
     group.health = healthFor(group.models);
     Object.assign(group, keyStatusFor(group.models));

@@ -17,6 +17,11 @@ import type { PlanDocument } from "../index";
 
 export const DECOMPOSITION_PLAN_SCHEMA_VERSION = 1;
 
+/** Generic per-worker context floor. A subtask budget below this is
+ * repaired up to the floor before dispatch, never sent tiny. Capacity
+ * above the floor is measured by the backend, not assumed here. */
+export const MIN_WORKER_CONTEXT_TOKENS = 32768;
+
 export const DECOMPOSITION_CAPS = {
   maxTasks: 8,
   minTasks: 2,
@@ -54,7 +59,7 @@ export const DEFAULT_WRITE_CAPABILITIES: readonly WriteCapability[] = [
   "edit_file",
 ];
 export const DEFAULT_WRITE_BUDGET = {
-  contextTokens: 12000,
+  contextTokens: MIN_WORKER_CONTEXT_TOKENS,
   toolCalls: 20,
   timeSeconds: 300,
 } as const;
@@ -141,7 +146,7 @@ export interface DecompositionBudgetLimits {
 }
 
 export const DEFAULT_DECOMPOSITION_LIMITS: DecompositionBudgetLimits = {
-  maxContextTokens: 200000,
+  maxContextTokens: DECOMPOSITION_CAPS.maxTasks * MIN_WORKER_CONTEXT_TOKENS,
   maxToolCalls: 120,
   maxTimeSeconds: 1800,
 };
@@ -433,6 +438,203 @@ export function assessDecomposition(
     reasons.push("below decomposition threshold, single-agent path");
   }
   return { decompose, score, reasons };
+}
+
+
+/** Read capabilities that are actually active in the central registry.
+ * Undefined means the caller has no registry snapshot (legacy contract
+ * use); every frontend construction site passes its active tool names,
+ * so an inactive capability such as a disabled glob tool is never
+ * required from a worker. */
+export function activeReadCapabilities(
+  activeToolNames?: Iterable<string>,
+): ReadCapability[] {
+  if (!activeToolNames) return [...READ_CAPABILITIES];
+  const active = new Set(activeToolNames);
+  return READ_CAPABILITIES.filter((capability) => active.has(capability));
+}
+
+export function workerContextBudget(requested?: number): number {
+  return Number.isFinite(requested)
+    ? Math.min(200000, Math.max(MIN_WORKER_CONTEXT_TOKENS, Math.ceil(requested as number)))
+    : MIN_WORKER_CONTEXT_TOKENS;
+}
+
+const FALLBACK_AREAS = [
+  "frontend",
+  "backend",
+  "tests",
+  "docs",
+  "ui",
+  "api",
+  "database",
+  "security",
+  "performance",
+  "accessibility",
+] as const;
+
+export function deterministicResearchPlan(
+  objective: string,
+  slices: string[],
+  activeToolNames?: Iterable<string>,
+): DecompositionPlan | undefined {
+  const capabilities = activeReadCapabilities(activeToolNames);
+  const cleanSlices = [...new Set(slices.map((slice) => slice.trim()).filter(Boolean))].slice(0, 4);
+  if (cleanSlices.length < 2 || capabilities.length === 0) return undefined;
+  const plan: DecompositionPlan = {
+    schemaVersion: 1,
+    objective: objective.trim().slice(0, DECOMPOSITION_CAPS.objectiveChars) || "Review the requested areas",
+    subtasks: cleanSlices.map((slice, index) => ({
+      id: `slice-${index + 1}`,
+      objective: `Review ${slice} read-only with exact file evidence`.slice(0, DECOMPOSITION_CAPS.objectiveChars),
+      context: `Original request: ${objective.trim().slice(0, 1200)}\nInvestigate only the ${slice} slice. Do not edit files. If a tool is unavailable, use another active read tool or record an explicit blocker; do not retry an identical failing call.`,
+      acceptanceCriteria: ["Exact evidence cited or explicit blocker recorded"],
+      dependencies: [],
+      requiredReadCapabilities: capabilities,
+      requiresVision: false,
+      kind: "read" as const,
+      writeCapabilities: [],
+      risk: "normal" as const,
+      budget: {
+        contextTokens: MIN_WORKER_CONTEXT_TOKENS,
+        toolCalls: 12,
+        timeSeconds: 300,
+      },
+      status: "pending" as const,
+      mode: "read-only" as const,
+    })),
+  };
+  const validated = validateDecompositionPlan(plan);
+  return validated.ok ? validated.plan : undefined;
+}
+
+export interface DecompositionRepairResult {
+  plan?: DecompositionPlan;
+  repairs: string[];
+  errors: string[];
+}
+
+/** Repair a model or caller supplied decomposition plan into the exact
+ * backend contract: budget floor, active registry capabilities only,
+ * deduped dependencies, explicit read-only defaults. When the supplied
+ * plan still cannot validate, fall back to a deterministic read-only
+ * decomposition from its own subtask objectives or named areas, so one
+ * invalid plan never becomes repeated identical validation failures. */
+export function repairDecompositionPlan(
+  input: unknown,
+  activeToolNames?: Iterable<string>,
+): DecompositionRepairResult {
+  const repairs: string[] = [];
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { repairs, errors: ["plan: must be an object"] };
+  }
+  const capabilities = activeReadCapabilities(activeToolNames);
+  if (capabilities.length === 0) {
+    return {
+      repairs,
+      errors: ["no active read capability in the central tool registry; no worker was started"],
+    };
+  }
+  const raw = input as Record<string, any>;
+  const rawSubtasks = Array.isArray(raw.subtasks) ? raw.subtasks : [];
+  const ids = new Set(
+    rawSubtasks.map((task: any) => task?.id).filter((id: unknown) => typeof id === "string"),
+  );
+  const subtasks = rawSubtasks.map((task: any) => {
+    if (!task || typeof task !== "object" || Array.isArray(task)) return task;
+    const budget = task.budget && typeof task.budget === "object" ? task.budget : {};
+    const contextTokens = workerContextBudget(budget.contextTokens);
+    if (budget.contextTokens !== contextTokens) {
+      repairs.push(`subtask ${task.id ?? "?"} context budget raised to ${contextTokens}`);
+    }
+    const requested = Array.isArray(task.requiredReadCapabilities)
+      ? task.requiredReadCapabilities
+      : [];
+    const kept = [...new Set(requested.filter((capability: string) =>
+      (capabilities as readonly string[]).includes(capability),
+    ))];
+    const dropped = requested.filter((capability: string) => !kept.includes(capability));
+    if (dropped.length) {
+      repairs.push(`subtask ${task.id ?? "?"} dropped inactive capabilities ${dropped.join(", ")}`);
+    }
+    const requiredReadCapabilities = kept.length ? kept : capabilities;
+    if (!kept.length) {
+      repairs.push(`subtask ${task.id ?? "?"} capabilities set to active registry tools`);
+    }
+    const dependencies = Array.isArray(task.dependencies)
+      ? [...new Set(task.dependencies.filter((dep: string) => dep !== task.id && ids.has(dep)))]
+      : [];
+    return {
+      ...task,
+      acceptanceCriteria:
+        Array.isArray(task.acceptanceCriteria) && task.acceptanceCriteria.length
+          ? task.acceptanceCriteria
+          : ["Exact evidence cited or explicit blocker recorded"],
+      dependencies,
+      requiredReadCapabilities,
+      kind: task.kind === "write" ? "write" : "read",
+      writeCapabilities: task.kind === "write" ? task.writeCapabilities ?? [] : [],
+      risk: ["low", "normal", "high"].includes(task.risk) ? task.risk : "normal",
+      budget: {
+        ...budget,
+        contextTokens,
+        toolCalls: Number.isInteger(budget.toolCalls)
+          ? Math.min(100, Math.max(1, budget.toolCalls))
+          : 12,
+        timeSeconds: Number.isInteger(budget.timeSeconds)
+          ? Math.min(3600, Math.max(1, budget.timeSeconds))
+          : 300,
+      },
+      status: "pending",
+      mode: task.kind === "write" ? "write" : "read-only",
+    };
+  });
+  const candidate = { schemaVersion: 1, objective: raw.objective, subtasks };
+  const validated = validateDecompositionPlan(candidate, DEFAULT_DECOMPOSITION_LIMITS, {
+    allowWriteTasks: subtasks.some((task: any) => task?.kind === "write"),
+    allowSingleWriteTask: subtasks.length === 1 && subtasks[0]?.kind === "write",
+  });
+  if (validated.ok) return { plan: validated.plan, repairs, errors: [] };
+  const objective = typeof raw.objective === "string" ? raw.objective : "";
+  const slicesFromTasks = rawSubtasks
+    .map((task: any) => (typeof task?.objective === "string" ? task.objective : ""))
+    .filter(Boolean);
+  const lower = objective.toLowerCase();
+  const slicesFromAreas = FALLBACK_AREAS.filter((area) =>
+    new RegExp(`\\b${area === "tests" ? "tests?" : area === "docs" ? "docs|documentation" : area}\\b`).test(lower),
+  );
+  const fallback = deterministicResearchPlan(
+    objective || slicesFromTasks.join("; "),
+    slicesFromTasks.length >= 2 ? slicesFromTasks : [...slicesFromAreas],
+    activeToolNames,
+  );
+  if (fallback) {
+    repairs.push("invalid decomposition replaced by deterministic read-only fallback");
+    return { plan: fallback, repairs, errors: [] };
+  }
+  return { repairs, errors: validated.errors };
+}
+
+export function repairDelegateResearchArguments(
+  args: unknown,
+  activeToolNames?: Iterable<string>,
+): { args: Record<string, unknown>; repairs: string[]; errors: string[] } {
+  if (!args || typeof args !== "object" || Array.isArray(args)) {
+    return { args: {}, repairs: [], errors: ["delegate_research arguments must be an object"] };
+  }
+  const record = args as Record<string, unknown>;
+  if (!("plan" in record) || record.plan === undefined) {
+    return { args: record, repairs: [], errors: [] };
+  }
+  const repaired = repairDecompositionPlan(record.plan, activeToolNames);
+  if (!repaired.plan) {
+    return { args: record, repairs: repaired.repairs, errors: repaired.errors };
+  }
+  return {
+    args: { ...record, plan: repaired.plan },
+    repairs: repaired.repairs,
+    errors: [],
+  };
 }
 
 /** Map a validated plan onto the existing PLAN.md task contract. */

@@ -1,4 +1,7 @@
-import { LOCAL_ONBOARDING_PROVIDER_TITLE } from "@akho/contracts/config/onboarding";
+import {
+  LEGACY_OLLAMA_ONBOARDING_PROVIDER_TITLE,
+  LOCAL_ONBOARDING_PROVIDER_TITLE,
+} from "@akho/contracts/config/onboarding";
 import { OnboardingModes } from "@akho/contracts/protocol/core";
 import { useContext, useEffect, useState } from "react";
 import { Button } from "../..";
@@ -8,9 +11,11 @@ import { useAppDispatch } from "../../../redux/hooks";
 import { setDialogMessage, setShowDialog } from "../../../redux/slices/uiSlice";
 import { updateSelectedModelByRole } from "../../../redux/thunks/updateSelectedModelByRole";
 import { useSubmitOnboarding } from "../hooks/useSubmitOnboarding";
+import { LegacyOllamaToggle } from "../../modelSelection/LegacyOllamaToggle";
+import { useLegacyOllamaEnabled } from "../../modelSelection/providerPriority";
 import { OllamaStatus } from "./OllamaStatus";
 
-const OLLAMA_CHECK_INTERVAL_MS = 3000;
+const LOCAL_CHECK_INTERVAL_MS = 3000;
 
 interface OnboardingLocalTabProps {
   isDialog?: boolean;
@@ -28,45 +33,66 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
     OnboardingModes.LOCAL,
     isDialog,
   );
-  const [discoveredModels, setDiscoveredModels] = useState<string[]>([]);
+  const [preferredModels, setPreferredModels] = useState<string[]>([]);
+  const [legacyModels, setLegacyModels] = useState<string[]>([]);
   const [chatModel, setChatModel] = useState("");
   const [autocompleteModel, setAutocompleteModel] = useState("");
   const [embedModel, setEmbedModel] = useState("");
   const { selectedProfile } = useAuth();
   const [isOllamaConnected, setIsOllamaConnected] = useState(false);
+  const [legacyEnabled] = useLegacyOllamaEnabled();
+
+  const provider =
+    preferredModels.length > 0 || !legacyEnabled ? "llamarack" : "ollama";
+  const discoveredModels =
+    provider === "llamarack" ? preferredModels : legacyModels;
 
   useEffect(() => {
+    const fetchModels = async (title: string) => {
+      const result = await ideMessenger.request("llm/listModels", { title });
+      return result.status === "success" ? (result.content ?? []) : [];
+    };
     const fetchDiscoveredModels = async () => {
       try {
-        const result = await ideMessenger.request("llm/listModels", {
-          title: LOCAL_ONBOARDING_PROVIDER_TITLE,
-        });
-        if (result.status === "success") {
-          const models = result.content ?? [];
-          setDiscoveredModels(models);
-          setIsOllamaConnected(!!result.content);
+        const preferred = await fetchModels(LOCAL_ONBOARDING_PROVIDER_TITLE);
+        setPreferredModels(preferred);
+        if (preferred.length > 0) {
           setChatModel((current) =>
-            models.includes(current) ? current : (models[0] ?? ""),
+            preferred.includes(current) ? current : preferred[0],
           );
-        } else {
-          throw new Error("Failed to fetch models");
+          return;
         }
+        if (!legacyEnabled) {
+          setLegacyModels([]);
+          setIsOllamaConnected(false);
+          setChatModel("");
+          return;
+        }
+        const legacy = await fetchModels(
+          LEGACY_OLLAMA_ONBOARDING_PROVIDER_TITLE,
+        );
+        setLegacyModels(legacy);
+        setIsOllamaConnected(legacy.length > 0);
+        setChatModel((current) =>
+          legacy.includes(current) ? current : (legacy[0] ?? ""),
+        );
       } catch (error) {
         console.error("Error fetching models:", error);
         setIsOllamaConnected(false);
       }
     };
-
     const intervalId = setInterval(
       fetchDiscoveredModels,
-      OLLAMA_CHECK_INTERVAL_MS,
+      LOCAL_CHECK_INTERVAL_MS,
     );
     void fetchDiscoveredModels();
     return () => clearInterval(intervalId);
-  }, []);
+  }, [ideMessenger, legacyEnabled]);
 
   const onClickSubmitOnboarding = () => {
     submitOnboarding(undefined, undefined, {
+      provider,
+      legacyOllamaEnabled: provider === "ollama",
       chat: chatModel || undefined,
       autocomplete: autocompleteModel || undefined,
       embed: embedModel || undefined,
@@ -124,16 +150,38 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
         <div className="mt-3 flex flex-col gap-3 px-2">
           <div className="flex flex-col">
             <p className="mb-1 text-sm font-semibold leading-tight text-foreground">
-              Install Ollama
+              LlamaRack / llama.cpp
             </p>
-            <OllamaStatus isOllamaConnected={isOllamaConnected} />
+            <p className="text-sm text-description-muted">
+              Preferred local provider. Connect a machine or add a
+              LlamaRack / llama.cpp server in Models. Ollama is legacy and
+              deprecated, and is only used when you explicitly enable it
+              below.
+            </p>
+            <div className="mt-3 rounded-md border border-solid border-border px-2 py-2">
+              <LegacyOllamaToggle />
+            </div>
+            {legacyEnabled && (
+              <div className="mt-3">
+                <p className="mb-1 text-sm font-semibold leading-tight text-foreground">
+                  Ollama (legacy, deprecated)
+                </p>
+                <OllamaStatus isOllamaConnected={isOllamaConnected} />
+              </div>
+            )}
           </div>
 
-          {discoveredModels.length === 0 ? (
+          {discoveredModels.length === 0 && !legacyEnabled ? (
             <p className="text-sm text-description-muted">
-              No local models discovered yet. Pull any model in Ollama, then
-              this list will show the discovered names for you to assign to each
-              role.
+              No LlamaRack / llama.cpp models discovered yet. Connect
+              LlamaRack, skip and configure manually, or enable legacy
+              Ollama above.
+            </p>
+          ) : discoveredModels.length === 0 ? (
+            <p className="text-sm text-description-muted">
+              No legacy Ollama models discovered yet. Pull any model in
+              Ollama, then this list will show the discovered names for you
+              to assign to each role.
             </p>
           ) : (
             <>
