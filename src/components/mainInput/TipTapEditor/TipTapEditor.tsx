@@ -71,19 +71,6 @@ function TipTapEditorInner(props: TipTapEditorProps) {
     defaultModel,
     imageDescriptionModel(chatModels, imageDescriptionTitle),
   );
-  const hasUnseenImages = useAppSelector(
-    (state) =>
-      !!props.isMainInput &&
-      !supportsImages &&
-      (!!state.session.composerDraft.content?.some(
-        (node) => node.type === "image",
-      ) ||
-        state.session.history.some(
-          ({ message }) =>
-            Array.isArray(message.content) &&
-            message.content.some((part) => part.type === "imageUrl"),
-        )),
-  );
   const [imageRejectedCount, setImageRejectedCount] = useState(0);
   const onImageRejected = useCallback(() => {
     setImageRejectedCount((count) => count + 1);
@@ -303,15 +290,6 @@ function TipTapEditorInner(props: TipTapEditorProps) {
       }}
     >
       <div className="px-2.5 pb-1 pt-2">
-        {hasUnseenImages && (
-          <div
-            role="status"
-            data-testid="unseen-images-notice"
-            className="pb-1 text-xs text-warning"
-          >
-            Attached images are not sent to this model. {notice}
-          </div>
-        )}
         <EditorContent
           data-composer-focused={
             props.isMainInput ? composerFocused : undefined
@@ -355,14 +333,6 @@ function TipTapEditorInner(props: TipTapEditorProps) {
 
       {showDragOverMsg && supportsImages && (
         <DragOverlay show={showDragOverMsg} setShow={setShowDragOverMsg} />
-      )}
-      {showDragOverMsg && !supportsImages && notice && (
-        <div
-          role="status"
-          className="pointer-events-none absolute inset-x-2 top-2 z-10 rounded border border-solid border-description bg-vsc-input-background px-2 py-1 text-xs text-description"
-        >
-          {notice}
-        </div>
       )}
       {imageRejectedCount > 0 && notice && (
         <div

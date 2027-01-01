@@ -20,7 +20,7 @@ vi.mock("@tiptap/react", async (importOriginal) => {
   };
 });
 
-it("warns when an attached image will not reach the model", async () => {
+it("keeps unseen image warning out of banner text, icon tooltip only", async () => {
   await renderWithProviders(
     <TipTapEditor
       availableSlashCommands={[]}
@@ -39,7 +39,7 @@ it("warns when an attached image will not reach the model", async () => {
       .commands.insertContent({ type: "image", attrs: { src: "data:x" } });
   });
 
-  expect(await screen.findByTestId("unseen-images-notice")).toHaveTextContent(
-    "Attached images are not sent to this model",
-  );
+  expect(screen.queryByTestId("unseen-images-notice")).toBeNull();
+  expect(screen.queryByText(/Attached images are not sent/)).toBeNull();
+  expect(screen.queryByText(/cannot see images/)).toBeNull();
 });
