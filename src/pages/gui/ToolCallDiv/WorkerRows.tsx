@@ -39,6 +39,8 @@ const STATUS_LABEL: Record<WorkerStatus, string> = {
   blocked: "Blocked",
   interrupted: "Interrupted",
   partial: "Partial",
+  verifying: "Verifying",
+  unknown: "Unknown",
 };
 
 function statusColor(status: WorkerStatus): string {
@@ -53,7 +55,10 @@ function statusColor(status: WorkerStatus): string {
     case "budget_exhausted":
       return "text-red-500";
     case "partial":
+    case "verifying":
       return "text-yellow-500";
+    case "unknown":
+      return "text-red-500";
     case "cancelled":
     case "interrupted":
     case "queued":
@@ -274,59 +279,15 @@ function blockedEvidence(worker: WorkerSnapshot): string[] {
     );
 }
 
-function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
-  if (worker.status !== "completed") return worker.status;
-  const result = worker.result;
-  if (
-    result?.status === "blocked" ||
-    result?.status === "failed" ||
-    result?.status === "partial"
-  ) {
-    return result.status;
-  }
-  const hasEvidence = Boolean(
-    result?.summary?.trim() ||
-      worker.fleet?.resultSummary?.trim() ||
-      result?.findings?.length ||
-      result?.filesRead?.length ||
-      worker.diff?.files?.length ||
-      worker.checks?.length,
-  );
-  if (
-    blockedEvidence(worker).length > 0 ||
-    worker.verificationOutcome === "FAIL" ||
-    !hasEvidence
-  ) {
-    return "blocked";
-  }
-  return "completed";
+export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
+  return worker.status;
 }
 
-function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
-  const rank: Record<WorkerStatus, number> = {
-    blocked: 6,
-    failed: 6,
-    partial: 6,
-    timed_out: 5,
-    budget_exhausted: 5,
-    interrupted: 4,
-    cancelled: 4,
-    cancelling: 3,
-    running: 3,
-    queued: 2,
-    completed: 1,
-  };
+export function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
   const byKey = new Map<string, WorkerSnapshot>();
   for (const worker of workers) {
-    const key = `${worker.runId ?? ""}\n${worker.workerId}`;
-    const existing = byKey.get(key);
-    if (
-      !existing ||
-      rank[workerDisplayStatus(worker)] >=
-        rank[workerDisplayStatus(existing)]
-    ) {
-      byKey.set(key, worker);
-    }
+    byKey.set(`${worker.runId ?? ""}
+${worker.workerId}`, worker);
   }
   return [...byKey.values()];
 }
