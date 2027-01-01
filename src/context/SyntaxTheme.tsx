@@ -68,10 +68,20 @@ const darkTheme: Record<string, string> = {
 };
 
 function currentTheme(): Record<string, string> {
-  return typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: light)").matches
-    ? lightTheme
-    : darkTheme;
+  // The app background is dark by default and a host may override it through
+  // the editor background variable, so palette follows the actual surface,
+  // not the system scheme. Light palette on the dark app fails contrast.
+  const background = getComputedStyle(document.body)
+    .getPropertyValue("--vscode-editor-background")
+    .trim();
+  const match = background.match(/^#([0-9a-f]{6})$/i);
+  if (!match) {
+    return darkTheme;
+  }
+  const value = parseInt(match[1], 16);
+  const luminance =
+    ((value >> 16) & 0xff) + ((value >> 8) & 0xff) + (value & 0xff);
+  return luminance / 3 >= 128 ? lightTheme : darkTheme;
 }
 
 interface SyntaxThemeContextType {
