@@ -293,6 +293,42 @@ export interface PlanDocument {
   validationSessionId?: string;
 }
 
+export function terminalPlanStatus(
+  plan:
+    | Pick<PlanDocument, "status" | "tasks" | "validationSessionId">
+    | undefined,
+  sessionId?: string,
+): PlanStatus | undefined {
+  if (!plan?.tasks.length) return undefined;
+  const statuses = plan.tasks.map((task) => task.status as string);
+  if (
+    !statuses.every((status) =>
+      ["completed", "blocked", "failed"].includes(status),
+    )
+  ) {
+    return undefined;
+  }
+  if (statuses.some((status) => status !== "completed")) return "partial";
+  if (
+    plan.status === "in_progress" &&
+    plan.validationSessionId &&
+    (!sessionId || plan.validationSessionId === sessionId)
+  ) {
+    return undefined;
+  }
+  return "completed";
+}
+
+export function reconcileTerminalPlan<T extends PlanDocument>(
+  plan: T | undefined,
+  sessionId?: string,
+): T | undefined {
+  const status = terminalPlanStatus(plan, sessionId);
+  return plan && status && status !== plan.status
+    ? { ...plan, status }
+    : plan;
+}
+
 export interface Session {
   sessionId: string;
   title: string;

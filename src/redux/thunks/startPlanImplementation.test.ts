@@ -1594,7 +1594,7 @@ describe("startPlanImplementation", () => {
     expect(session().plan?.tasks[0].researchResult?.findings[0].evidence[0].verified).toBe(true);
     expect(session().plan?.tasks[2].result).toContain("VRAM");
     expect(session().plan?.tasks[2].result).toContain("503");
-    expect(session().plan?.status).not.toBe("completed");
+    expect(session().plan?.status).toBe("partial");
     expect(session().isStreaming).toBe(false);
     expect(session().userNotice?.title).toContain("partially completed");
     expect(session().userNotice?.title).not.toContain("stopped at research task 1");
@@ -1610,6 +1610,8 @@ describe("startPlanImplementation", () => {
     expect(session().plan?.tasks[0].dispatchId).toBe("plan-auto-delegation-exact-partial");
     expect(session().plan?.tasks[2].dispatchId).toBe("plan-auto-delegation-exact-partial");
     const markdown = [...files.values()].at(-1) ?? "";
+    expect(markdown).toContain('"status":"partial"');
+    expect(markdown).toContain("\nStatus: partial\n");
     expect(markdown).toContain("- [x] Review frontend");
     expect(markdown).toContain("- [ ] Review docs");
     expect(markdown).toContain("- [x] Cross-review");
@@ -2116,7 +2118,7 @@ describe("startPlanImplementation", () => {
 
     await start();
 
-    expect(session().plan?.status).toBe("in_progress");
+    expect(session().plan?.status).toBe("partial");
     expect(session().plan?.tasks[0].status).toBe("blocked");
     expect(session().userNotice?.message).toContain(
       "No durable Apply outcome exists",

@@ -775,3 +775,91 @@ describe("sessionSlice clearDanglingMessages composer restore", () => {
     expect(next.history).toHaveLength(2);
   });
 });
+
+describe("sessionSlice terminal plan restore", () => {
+  const exactTasks = [
+    { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-30913c1c", result: "Verified frontend evidence." },
+    { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-30913c1c", result: "Verified backend evidence." },
+    { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-30913c1c", result: "No evidence located" },
+    { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized verified frontend and backend evidence; docs blocked: No evidence located." },
+  ];
+  const exactPlan = (overrides: Record<string, unknown> = {}) => ({
+    id: "30913c1c",
+    title: "Coordinator fleet plan",
+    objective: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+    summary: "Collective decomposition.",
+    originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+    status: "in_progress",
+    createdAt: 1,
+    updatedAt: 1,
+    risks: [],
+    testStrategy: [],
+    markdownPath: "/workspace/.continue/plans/30913c1c/PLAN.md",
+    tasks: exactTasks,
+    ...overrides,
+  });
+
+  it("reload restores partial state and partial notice with Resume, without streaming or redispatch state", () => {
+    const restored = sessionSlice.reducer(
+      sessionSlice.getInitialState(),
+      sessionSlice.actions.newSession({
+        sessionId: "reloaded-session",
+        title: "Coordinator fleet plan",
+        workspaceDirectory: "/workspace",
+        history: [],
+        plan: exactPlan(),
+      } as any),
+    );
+    expect(restored.plan?.status).toBe("partial");
+    expect(restored.plan?.currentTaskId).toBeUndefined();
+    expect(restored.isStreaming).toBe(false);
+    expect(restored.userNotice?.kind).toBe("plan-failure");
+    expect(restored.userNotice?.title).toContain("Plan partially completed");
+    expect(restored.userNotice?.title).toContain("3 of 4");
+    expect(restored.userNotice?.progressDone).toBe(3);
+    expect(restored.userNotice?.progressTotal).toBe(4);
+    expect(restored.userNotice?.details).toContain("Review docs with file evidence");
+    expect(restored.userNotice?.details).toContain("No evidence located");
+    expect(restored.userNotice?.message).toContain("Resume");
+  });
+
+  it("setPlan derives partial for exact terminal shape and completed when every task completed", () => {
+    const partial = sessionSlice.reducer(
+      sessionSlice.getInitialState(),
+      sessionSlice.actions.setPlan(exactPlan() as any),
+    );
+    expect(partial.plan?.status).toBe("partial");
+    const completed = sessionSlice.reducer(
+      sessionSlice.getInitialState(),
+      sessionSlice.actions.setPlan(
+        exactPlan({
+          tasks: exactTasks.map((task) => ({ ...task, status: "completed" })),
+        }) as any,
+      ),
+    );
+    expect(completed.plan?.status).toBe("completed");
+  });
+
+  it("keeps validation session in progress until validation decides, then accepts explicit completed", () => {
+    const validating = exactPlan({
+      validationSessionId: "validation-session",
+      tasks: exactTasks.map((task) => ({ ...task, status: "completed" })),
+    });
+    const restored = sessionSlice.reducer(
+      sessionSlice.getInitialState(),
+      sessionSlice.actions.newSession({
+        sessionId: "validation-session",
+        title: "Coordinator fleet plan",
+        workspaceDirectory: "/workspace",
+        history: [],
+        plan: validating,
+      } as any),
+    );
+    expect(restored.plan?.status).toBe("in_progress");
+    const decided = sessionSlice.reducer(
+      restored,
+      sessionSlice.actions.setPlan({ ...validating, status: "completed" } as any),
+    );
+    expect(decided.plan?.status).toBe("completed");
+  });
+});
