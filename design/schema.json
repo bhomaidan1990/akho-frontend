@@ -7,14 +7,9 @@
     "missing-surface"
   ],
   "name": "akho-design-registry",
-  "referenceStatuses": [
-    "current",
-    "stale"
-  ],
   "runtimes": [
     "renderer",
-    "electron",
-    "extension"
+    "external"
   ],
   "statuses": [
     "mapped",
