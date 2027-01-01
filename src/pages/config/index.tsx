@@ -1,13 +1,10 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import Alert from "../../components/gui/Alert";
-import { Divider } from "../../components/ui/Divider";
 import { TabGroup } from "../../components/ui/TabGroup";
 import { useNavigationListener } from "../../hooks/useNavigationListener";
 import { isDesktopShell } from "../../util";
 import { bottomTabSections, getAllTabs, topTabSections } from "./configTabs";
-import { DeprecationBanner } from "../../components/DeprecationBanner";
-import { AccountDropdown } from "./features/account/AccountDropdown";
 
 function ConfigPage() {
   useNavigationListener();
@@ -78,7 +75,6 @@ function ConfigPage() {
         tabIndex={0}
         className="thin-scrollbar box-border h-full max-h-full min-h-0 min-w-0 touch-pan-y overflow-auto overscroll-contain bg-background px-6 pb-6 pt-6 [overflow-wrap:anywhere] [scrollbar-gutter:stable] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
       >
-        <DeprecationBanner dismissable={true} />
         {section?.component}
       </main>
     );
@@ -116,9 +112,6 @@ function ConfigPage() {
             />
           ))}
 
-          <Divider />
-
-          <AccountDropdown />
         </div>
       </nav>
 
@@ -140,7 +133,6 @@ function ConfigPage() {
 
         {/* Tab Content for larger screens (md and above) */}
         <div className="thin-scrollbar relative hidden min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain sm:block" tabIndex={0}>
-          <DeprecationBanner dismissable={true} />
           <div className="space-y-6 bg-background px-6 py-6">{section?.component}</div>
         </div>
       </main>
