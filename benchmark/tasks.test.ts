@@ -2,15 +2,20 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { isSecurityConcern } from "../../../backend/indexing/ignore";
 import { gradeTask, Outcome, tasks, writeFiles } from "./tasks";
 import { assessmentPrompt, planOffered } from "../src/util/planAssessment";
+
+// Fixture paths must never look like secrets; the backend owns the real policy.
+const isSecurityConcern = (path: string) =>
+  /(^|\/)(\.env[^/]*|\.git|.*(secret|credential|id_rsa)[^/]*|[^/]+\.(pem|key))$/i.test(
+    path,
+  );
 
 describe.each(tasks)("benchmark task $id", (task) => {
   let dir: string;
 
   beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), "continue-benchmark-"));
+    dir = mkdtempSync(join(tmpdir(), "akho-benchmark-"));
     writeFiles(dir, task.files);
   });
 
@@ -43,7 +48,7 @@ describe.each(tasks)("benchmark task $id", (task) => {
 
 it("rejects a fix that edits the failing test", () => {
   const task = tasks.find(({ id }) => id === "fix-failing-test")!;
-  const dir = mkdtempSync(join(tmpdir(), "continue-benchmark-"));
+  const dir = mkdtempSync(join(tmpdir(), "akho-benchmark-"));
   try {
     writeFiles(dir, {
       ...task.files,

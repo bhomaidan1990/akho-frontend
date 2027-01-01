@@ -5,15 +5,17 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const enginePath = resolve(
-  import.meta.dirname,
-  "../../../desktop/out/engine.cjs",
-);
+export function resolveEnginePath(): string {
+  return process.env.AKHO_ENGINE_PATH
+    ? resolve(process.env.AKHO_ENGINE_PATH)
+    : resolve(import.meta.dirname, "../../akho-backend/out/engine.cjs");
+}
 
 export function startEngine(workspace: string, globalDir: string) {
+  const enginePath = resolveEnginePath();
   if (!existsSync(enginePath)) {
     throw new Error(
-      "desktop/out/engine.cjs is missing. Run: npm run build:engine --prefix desktop",
+      `akho-backend engine is missing at ${enginePath}. Build it with: npm run build --prefix ../akho-backend, or set AKHO_ENGINE_PATH to a built out/engine.cjs.`,
     );
   }
   const child = spawn(process.execPath, [enginePath, workspace], {
@@ -69,7 +71,6 @@ export function startEngine(workspace: string, globalDir: string) {
   Object.assign(window, {
     isDesktopShell: true,
     workspacePaths: [pathToFileURL(workspace).href],
-    vscode: { postMessage: send },
   });
 
   return {
