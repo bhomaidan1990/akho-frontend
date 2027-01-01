@@ -622,10 +622,12 @@ test("missing.notices.gentleCards host notice card dismiss", async ({ page }) =>
       }),
     );
   });
-  await expect(page.getByText("A gentle card for conformance")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Design notice")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Expand notification" }).click();
+  await expect(page.getByText("A gentle card for conformance")).toBeVisible();
   await expectInsideViewport(page.getByText("A gentle card for conformance"));
   await expectAxeClean(page, "missing.notices.gentleCards");
-  await page.getByRole("button", { name: /Dismiss/ }).first().click();
+  await page.getByRole("button", { name: "Close notification" }).first().click();
   await expect(page.getByText("A gentle card for conformance")).toHaveCount(0);
 });
 

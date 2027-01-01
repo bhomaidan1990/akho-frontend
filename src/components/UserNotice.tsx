@@ -281,7 +281,7 @@ export default function UserNotice() {
   return (
     <>
       <SingularUserNotice />
-      <div data-testid="notification-center" aria-label="Notifications" className="mx-auto flex max-h-[40vh] w-[min(380px,calc(100vw-24px))] flex-col items-stretch gap-2 overflow-y-auto px-3 py-2">
+      <div data-testid="notification-center" role="region" aria-label="Notifications" className="mx-auto flex max-h-[40vh] w-[min(380px,calc(100vw-24px))] flex-col items-stretch gap-2 overflow-y-auto px-3 py-2">
         <style>
           {`@keyframes notice-progress { from { margin-left: 0; } to { margin-left: 55%; } }`}
         </style>
@@ -447,7 +447,7 @@ function SingularUserNotice() {
     );
   }
   return (
-    <div data-testid="notification-center" aria-label="Notifications" className="mx-auto max-h-[40vh] w-[min(380px,calc(100vw-24px))] overflow-y-auto px-3 py-2">
+    <div data-testid="notification-center" role="region" aria-label="Notifications" className="mx-auto max-h-[40vh] w-[min(380px,calc(100vw-24px))] overflow-y-auto px-3 py-2">
       <div
         data-testid="user-notice"
         role="status"
