@@ -17,8 +17,7 @@ import { ModelRoleRow } from "../components/ModelRoleRow";
 import { CustomProviderSection } from "./CustomProviderSection";
 import { SshSettingsSection } from "./SshSettingsSection";
 
-const MODEL_SETUP_URL =
-  "https://github.com/bhomaidan1990/akho-frontend#readme";
+const MODEL_SETUP_URL = "https://github.com/bhomaidan1990/akho-frontend#readme";
 
 export function ModelsSection() {
   const { selectedProfile } = useAuth();
@@ -76,11 +75,7 @@ export function ModelsSection() {
               (<Shortcut>cmd L</Shortcut>)
             </span>
           }
-          description={
-            <span>
-              Used in Chat, Plan, Agent mode
-            </span>
-          }
+          description={<span>Used in Chat, Plan, Agent mode</span>}
           models={config.modelsByRole.chat}
           selectedModel={config.selectedModelByRole.chat ?? undefined}
           onSelect={(model) => handleRoleUpdate("chat", model)}
@@ -93,11 +88,7 @@ export function ModelsSection() {
         <ModelRoleRow
           role="autocomplete"
           displayName="Autocomplete"
-          description={
-            <span>
-              Used in inline code completions as you type
-            </span>
-          }
+          description={<span>Used in inline code completions as you type</span>}
           models={config.modelsByRole.autocomplete}
           selectedModel={config.selectedModelByRole.autocomplete ?? undefined}
           onSelect={(model) => handleRoleUpdate("autocomplete", model)}
@@ -115,9 +106,7 @@ export function ModelsSection() {
             </span>
           }
           description={
-            <span>
-              Used to transform a selected section of code
-            </span>
+            <span>Used to transform a selected section of code</span>
           }
           models={config.modelsByRole.edit}
           selectedModel={config.selectedModelByRole.edit ?? undefined}

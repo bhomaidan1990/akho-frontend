@@ -725,8 +725,7 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
       p.params.contextLength = 4096;
       return p;
     }),
-    apiKeyUrl:
-      "https://novita.ai/settings/key-management",
+    apiKeyUrl: "https://novita.ai/settings/key-management",
   },
   gemini: {
     title: "Google Gemini",
