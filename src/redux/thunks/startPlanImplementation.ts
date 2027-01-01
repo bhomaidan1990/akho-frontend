@@ -1179,15 +1179,24 @@ export async function inspectBackendPlanExecution(
   return response.status === "success" ? response.content : undefined;
 }
 
+export function backendPlanRecordStatus(
+  snapshot: { found: boolean; records?: { id: string; status: string }[] } | undefined,
+  taskId: string,
+): string | undefined {
+  if (!snapshot?.found) return undefined;
+  return snapshot.records?.find((record) => record.id === taskId)?.status;
+}
+
 export async function inspectPlanWriteDispatch(
   ideMessenger: IIdeMessenger,
   dispatchId: string,
   taskId: string,
   childRunId: string,
 ): Promise<PlanWriteDispatchState> {
-  const [response, recoveredResponse] = await Promise.all([
+  const [response, recoveredResponse, backendPlan] = await Promise.all([
     ideMessenger.request("subagents/workerEvents", { afterSeq: 0 }),
     ideMessenger.request("subagents/recoveredWriteRuns", {}),
+    inspectBackendPlanExecution(ideMessenger, dispatchId).catch(() => undefined),
   ]);
   if (response.status !== "success") {
     throw new Error(
@@ -1244,10 +1253,11 @@ export async function inspectPlanWriteDispatch(
     outcome === "conflict"
       ? outcome
       : undefined;
+  const backendStatus = backendPlanRecordStatus(backendPlan, taskId);
   return {
-    parentFound: !!parentRun,
-    parentWorkerFound: !!parentWorker,
-    parentWorkerStatus: parentWorker?.status,
+    parentFound: !!parentRun || !!backendPlan?.found,
+    parentWorkerFound: !!parentWorker || backendStatus !== undefined,
+    parentWorkerStatus: backendStatus ?? parentWorker?.status,
     parentWorkerRunId,
     childRunStarted:
       !!childRun ||
