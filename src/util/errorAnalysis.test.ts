@@ -376,7 +376,7 @@ describe("errorAnalysis", () => {
         const error = new Error("Test error");
         const result = analyzeError(error, selectedModel);
 
-        expect(result.providerName).toBe("Ollama");
+        expect(result.providerName).toBe("Ollama (legacy, deprecated)");
         expect(result.apiKeyUrl).toBe(undefined);
       });
 
@@ -568,7 +568,7 @@ describe("errorAnalysis", () => {
 
         expect(result.parsedError).toBe("Network request failed");
         expect(result.statusCode).toBe(undefined);
-        expect(result.providerName).toBe("Ollama");
+        expect(result.providerName).toBe("Ollama (legacy, deprecated)");
       });
 
       it("should handle timeout error", () => {

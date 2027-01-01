@@ -1,6 +1,5 @@
-import { KeyIcon } from "@heroicons/react/24/outline";
+import { ComputerDesktopIcon, KeyIcon } from "@heroicons/react/24/outline";
 import { OnboardingModes } from "@akho/contracts/protocol/core";
-import OllamaLogo from "../../svg/OllamaLogo";
 
 interface OnboardingCardTabsProps {
   activeTab: OnboardingModes;
@@ -37,7 +36,7 @@ const renderTabButton = (
         onClick={() => onTabClick(tabTitle)}
         data-testid={`onboarding-tab-${tabTitle}`}
       >
-        <OllamaLogo width={18} height={18} className="-mb-0.5 mr-2" />
+        <ComputerDesktopIcon className="-mb-0.5 mr-2 h-4 w-4" />
         {tabTitle}
       </button>
     );

@@ -21,6 +21,8 @@ interface ModelSelectionListboxProps {
   topOptions?: DisplayInfo[];
   otherOptions?: DisplayInfo[];
   otherOptionsLabel?: string;
+  legacyOptions?: DisplayInfo[];
+  legacyOptionsLabel?: string;
   searchPlaceholder?: string;
 }
 
@@ -57,6 +59,8 @@ function ModelSelectionListbox({
   topOptions = [],
   otherOptions = [],
   otherOptionsLabel = "Additional providers",
+  legacyOptions = [],
+  legacyOptionsLabel = "Legacy providers (deprecated)",
   searchPlaceholder = "Search models...",
 }: ModelSelectionListboxProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -91,8 +95,22 @@ function ModelSelectionListbox({
       .map(({ option }) => option);
   }, [searchQuery, otherOptions]);
 
+  const filteredLegacyOptions = useMemo(() => {
+    if (!searchQuery) return legacyOptions;
+    return legacyOptions
+      .map((opt) => ({
+        option: opt,
+        score: fuzzyScore(searchQuery, opt.title),
+      }))
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map(({ option }) => option);
+  }, [searchQuery, legacyOptions]);
+
   const hasResults =
-    filteredTopOptions.length > 0 || filteredOtherOptions.length > 0;
+    filteredTopOptions.length > 0 ||
+    filteredOtherOptions.length > 0 ||
+    filteredLegacyOptions.length > 0;
 
   return (
     <Listbox
@@ -231,6 +249,39 @@ function ModelSelectionListbox({
                                   className="h-3 w-3"
                                   aria-hidden="true"
                                 />
+                              )}
+                            </>
+                          )}
+                        </ListboxOption>
+                      ))}
+                    </div>
+                  )}
+                  {filteredLegacyOptions.length > 0 && (
+                    <div className="border-t border-border py-1">
+                      <div className="px-3 py-1 text-xs font-medium uppercase tracking-wider text-description-muted">
+                        {legacyOptionsLabel}
+                      </div>
+                      {filteredLegacyOptions.map((option, index) => (
+                        <ListboxOption
+                          key={`legacy-${index}`}
+                          className={({ selected }: { selected: boolean }) =>
+                            ` ${selected ? "bg-list-active" : "bg-input"} relative flex cursor-pointer select-none items-center justify-between gap-2 p-1.5 px-3 py-2 pr-4 hover:bg-list-active hover:text-list-active-foreground`
+                          }
+                          value={option}
+                        >
+                          {({ selected }) => (
+                            <>
+                              <div className="flex items-center">
+                                {window.vscMediaUrl && option.icon && (
+                                  <img
+                                    src={`${window.vscMediaUrl}/logos/${option.icon}`}
+                                    className="mr-2 h-4 w-4 object-contain object-center"
+                                  />
+                                )}
+                                <span className="text-xs">{option.title}</span>
+                              </div>
+                              {selected && (
+                                <CheckIcon className="h-3 w-3" aria-hidden="true" />
                               )}
                             </>
                           )}

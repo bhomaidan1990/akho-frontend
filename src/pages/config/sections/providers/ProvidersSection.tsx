@@ -106,6 +106,16 @@ function ProviderCard({
           origin={group.origin}
           originName={group.originName}
         />
+        {group.isPreferredLocal && (
+          <span className="rounded-full border border-solid border-description px-1.5 py-px text-[10px] font-medium">
+            Preferred local: LlamaRack / llama.cpp
+          </span>
+        )}
+        {group.isLegacyOllama && (
+          <span className="rounded-full border border-solid border-warning px-1.5 py-px text-[10px] font-medium text-warning">
+            Legacy, deprecated
+          </span>
+        )}
         <span
           data-testid="provider-health"
           className={
@@ -265,7 +275,7 @@ export function ProvidersSection() {
       <div className="flex items-start justify-between gap-2">
         <ConfigHeader
           title="Providers"
-          subtext="Configured providers, recorded usage, and config-order routing. Health is configuration status (not a live probe); quota, cost, and last error are unknown unless a provider reports them — Continue does not estimate them."
+          subtext="Configured providers and recorded usage. LlamaRack / llama.cpp is the preferred local provider; Ollama is legacy and deprecated. Health is configuration status (not a live probe); quota, cost, and last error are unknown unless a provider reports them."
           showAddButton={false}
           className="mb-0"
         />
@@ -369,9 +379,9 @@ export function ProvidersSection() {
       <Card>
         <h3 className="m-0 text-sm font-semibold">Routing (read-only)</h3>
         <p className="m-0 mt-1 text-xs text-description-muted">
-          Chat models in config order. This is display only: Continue does not
-          fail over between providers automatically, and reordering is done by
-          editing the config or picking the selected model in the Models tab.
+          LlamaRack / llama.cpp first, other providers next, legacy Ollama
+          last. This is display only and does not promise automatic failover;
+          pick the selected model in the Models tab.
         </p>
         {dashboard.routing.length === 0 ? (
           <p className="m-0 mt-2 text-xs text-description-muted">
@@ -395,6 +405,16 @@ export function ProvidersSection() {
                   origin={model.origin}
                   originName={model.originName}
                 />
+                {model.isPreferredLocal && (
+                  <span className="text-[10px] font-medium text-description">
+                    Preferred local
+                  </span>
+                )}
+                {model.isLegacyOllama && (
+                  <span className="text-[10px] font-medium text-warning">
+                    Legacy, deprecated
+                  </span>
+                )}
                 {model.isSelectedChat && (
                   <span className="rounded-full border border-solid border-description px-1.5 py-px text-[10px] font-medium">
                     Selected

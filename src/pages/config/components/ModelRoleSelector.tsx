@@ -4,7 +4,14 @@ import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
 import { MouseEvent, ReactNode, useContext } from "react";
 import { defaultBorderRadius } from "../../../components";
 import InfoHover from "../../../components/InfoHover";
+import { LegacyOllamaToggle } from "../../../components/modelSelection/LegacyOllamaToggle";
 import { ModelLocationBadge } from "../../../components/modelSelection/ModelLocationBadge";
+import {
+  isLegacyOllamaProvider,
+  partitionLegacyModels,
+  providerDisplayLabel,
+  useLegacyOllamaEnabled,
+} from "../../../components/modelSelection/providerPriority";
 import {
   Listbox,
   ListboxButton,
@@ -35,8 +42,11 @@ const ModelRoleSelector = ({
   hideTitle = false,
 }: ModelRoleSelectorProps) => {
   const ideMessenger = useContext(IdeMessengerContext);
+  const [legacyEnabled] = useLegacyOllamaEnabled();
+  const { visible: visibleModels, legacy: legacyModels } =
+    partitionLegacyModels(models, legacyEnabled);
 
-  const noConfiguredModels = models.every(
+  const noConfiguredModels = visibleModels.every(
     (model) => model.configurationStatus !== LLMConfigurationStatuses.VALID,
   );
 
@@ -93,7 +103,9 @@ const ModelRoleSelector = ({
                     className="line-clamp-1"
                     style={{ fontSize: fontSize(-1) }}
                   >
-                    {selectedModel?.title ?? `Select ${displayName} model`}
+                    {selectedModel
+                      ? `${selectedModel.title}${isLegacyOllamaProvider(selectedModel) ? " (legacy, deprecated)" : ""}`
+                      : `Select ${displayName} model`}
                   </span>
                 )}
 
@@ -108,9 +120,7 @@ const ModelRoleSelector = ({
                   style={{ borderRadius: defaultBorderRadius }}
                   className="min-w-40"
                 >
-                  {[...models]
-                    .sort((a, b) => a.title.localeCompare(b.title))
-                    .map((option, idx) => {
+                  {visibleModels.map((option, idx) => {
                       const isConfigInvalid =
                         option.configurationStatus !==
                         LLMConfigurationStatuses.VALID;
@@ -152,6 +162,11 @@ const ModelRoleSelector = ({
                                 style={{ fontSize: fontSize(-1) }}
                               >
                                 {option.title}
+                                {providerDisplayLabel(option) && (
+                                  <span className="ml-2 text-[10px] text-description">
+                                    {providerDisplayLabel(option)}
+                                  </span>
+                                )}
                                 {isConfigInvalid && (
                                   <span className="ml-2 text-[10px] italic">
                                     {invalidMessage}
@@ -175,6 +190,11 @@ const ModelRoleSelector = ({
           )}
         </div>
       </Listbox>
+      {legacyModels.length > 0 && (
+        <div className="mt-2 rounded-md border border-solid border-border px-2 py-2">
+          <LegacyOllamaToggle legacyCount={legacyModels.length} />
+        </div>
+      )}
     </>
   );
 };

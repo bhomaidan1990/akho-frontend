@@ -94,19 +94,22 @@ describe("buildProviderDashboard", () => {
     });
 
     expect(dashboard.groups).toHaveLength(3);
-    expect(dashboard.groups[0].location.badgeLabel).toBe("Local·Ollama");
-    expect(dashboard.groups[1].location.kind).toBe("cloud");
-    expect(dashboard.groups[1].keyStatus).toBe("stored");
-    expect(dashboard.groups[1].usage?.totalTokens).toBe(4000);
-    expect(dashboard.groups[1].usageShare).toBeCloseTo(0.8);
+    expect(dashboard.groups[0].location.kind).toBe("cloud");
+    expect(dashboard.groups[0].keyStatus).toBe("stored");
+    expect(dashboard.groups[0].usage?.totalTokens).toBe(4000);
+    expect(dashboard.groups[0].usageShare).toBeCloseTo(0.8);
+    expect(dashboard.groups[1].location.badgeLabel).toBe(
+      "Local·Ollama (legacy)",
+    );
+    expect(dashboard.groups[1].isLegacyOllama).toBe(true);
     // Same provider+model on two endpoints shares one usage row.
     expect(dashboard.usageAmbiguous).toBe(true);
     expect(dashboard.routing.map((m) => m.title)).toEqual([
-      "Local Llama",
       "Gemini Flash",
+      "Local Llama",
       "Tunnel Llama",
     ]);
-    expect(dashboard.routing[1].isSelectedChat).toBe(true);
+    expect(dashboard.routing[0].isSelectedChat).toBe(true);
     expect(dashboard.totals).toMatchObject({
       providers: 3,
       models: 3,
@@ -115,6 +118,31 @@ describe("buildProviderDashboard", () => {
       lastUsedAt: "2026-12-16T20:00:00Z",
     });
     expect(dashboard.orphanUsage).toEqual([]);
+  });
+
+  it("puts LlamaRack first and legacy Ollama last in groups and routing", () => {
+    const dashboard = buildProviderDashboard({
+      modelsByRole: {
+        ...emptyRoles,
+        chat: [
+          model({ title: "Legacy", provider: "ollama", model: "a" }),
+          model({ title: "Cloud", provider: "openai", model: "b" }),
+          model({ title: "Rack", provider: "llamarack", model: "c" }),
+        ],
+      },
+      usage: [],
+    });
+    expect(dashboard.groups.map((g) => g.provider)).toEqual([
+      "llamarack",
+      "openai",
+      "ollama",
+    ]);
+    expect(dashboard.routing.map((m) => m.title)).toEqual([
+      "Rack",
+      "Cloud",
+      "Legacy",
+    ]);
+    expect(dashboard.groups[0].isPreferredLocal).toBe(true);
   });
 
   it("labels missing keys as incomplete and never claims probed health", () => {

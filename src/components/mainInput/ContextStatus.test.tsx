@@ -62,7 +62,7 @@ describe("ContextStatus capacity label", () => {
     const label = screen.getByTestId("context-capacity");
     expect(label).toHaveTextContent("7.9K / 32.8K ctx");
     expect(label.getAttribute("title")).toBe(
-      "Current session only: required ctx 7,862 / Ollama loaded ctx 32,768 (trained max 262,144)",
+      "Current session only: required ctx 7,862 / loaded ctx 32,768 (trained max 262,144)",
     );
     expect(label.className).not.toContain("text-error");
   });

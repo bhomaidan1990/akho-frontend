@@ -22,8 +22,17 @@ import {
   validatedTailscaleApprovalUrl,
 } from "../TailscaleApprovalModal";
 import { Button, useFontSize } from "../ui";
+import { LegacyOllamaToggle } from "./LegacyOllamaToggle";
 import { ModelLocationBadge } from "./ModelLocationBadge";
 import { classifyModelLocation } from "./modelLocation";
+import {
+  isLegacyOllamaProvider,
+  isPreferredLocalProvider,
+  partitionLegacyModels,
+  pickDefaultModel,
+  providerDisplayLabel,
+  useLegacyOllamaEnabled,
+} from "./providerPriority";
 
 interface ModelOptionProps {
   option: Option;
@@ -265,6 +274,11 @@ function ModelOption({
           <CubeIcon className="h-3.5 w-3.5 shrink-0 text-description" aria-hidden="true" />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {option.title}
+            {providerDisplayLabel(option.provider) && (
+              <span className="ml-1.5 text-[10px] text-description">
+                {providerDisplayLabel(option.provider)}
+              </span>
+            )}
             {showMissingApiKeyMsg && (
               <span className="ml-1.5 text-[10px] italic">
                 (Missing API key)
@@ -294,6 +308,8 @@ function ModelSelect() {
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const [sortedOptions, setSortedOptions] = useState<Option[]>([]);
+  const [legacyEnabled] = useLegacyOllamaEnabled();
+  const autoSelectRef = useRef<string | undefined>(undefined);
   const { selectedProfile } = useAuth();
   const tinyFont = useFontSize(-4);
 
@@ -310,22 +326,13 @@ function ModelSelect() {
     allModels = config.modelsByRole.chat;
   }
 
-  // Sort so that options without an API key are at the end
+  // LlamaRack / llama.cpp first, other providers next, missing-key
+  // options after usable ones. Legacy Ollama never enters the main
+  // list or keyboard cycle; it renders only in its explicit section.
   useEffect(() => {
-    const alphaSort = [...options].sort((a, b) =>
-      a.title.localeCompare(b.title),
-    );
-    const enabledOptions = alphaSort.filter(
-      (option) => option.hasKey !== false,
-    );
-    const disabledOptions = alphaSort.filter(
-      (option) => option.hasKey === false,
-    );
-
-    const sorted = [...enabledOptions, ...disabledOptions];
-
-    setSortedOptions(sorted);
+    setSortedOptions(partitionLegacyModels(options, false).visible);
   }, [options]);
+  const legacyOptions = partitionLegacyModels(options, false).legacy;
 
   useEffect(() => {
     let alive = true;
@@ -362,12 +369,9 @@ function ModelSelect() {
         selectedModel?.origin === "ssh" &&
         selectedModel?.originName === machine.label
       ) {
-        const local = (allModels ?? []).find(
-          (model: any) =>
-            model.origin !== "ssh" &&
-            !model.unavailable &&
-            model.hasKey !== false &&
-            model.model !== "AUTODETECT",
+        const local = pickDefaultModel(
+          (allModels ?? []).filter((model: any) => model.origin !== "ssh"),
+          { legacyEnabled },
         );
         if (local) {
           void dispatch(
@@ -379,7 +383,7 @@ function ModelSelect() {
           );
         } else {
           setMachineError(
-            `Disconnected ${machine.label}. No local model is available, select a model.`,
+            `Disconnected ${machine.label}. No LlamaRack / llama.cpp or other non-legacy local model is available, select a model or enable legacy Ollama.`,
           );
         }
       }
@@ -438,6 +442,43 @@ function ModelSelect() {
     !connectedSsh.has(selectedModel.originName)
       ? null
       : selectedModel;
+
+  // A legacy Ollama selection is not a default. When legacy is off,
+  // move to the preferred LlamaRack / llama.cpp model (or the next
+  // non-legacy model) once a usable one is discovered. With no
+  // selection at all, the same preferred model becomes the default.
+  useEffect(() => {
+    if (isConfigLoading || !selectedProfile) return;
+    const selectedIsLegacy =
+      !!visibleSelectedModel &&
+      isLegacyOllamaProvider(
+        visibleSelectedModel.provider ??
+          visibleSelectedModel.underlyingProviderName,
+      );
+    if (visibleSelectedModel && !(selectedIsLegacy && !legacyEnabled)) {
+      return;
+    }
+    const candidate = pickDefaultModel(visibleModels, { legacyEnabled });
+    if (!candidate) return;
+    const key = `${visibleSelectedModel ? modelSelectionKey(visibleSelectedModel) : "none"}->${modelSelectionKey(candidate)}:${legacyEnabled}`;
+    if (autoSelectRef.current === key) return;
+    autoSelectRef.current = key;
+    void dispatch(
+      updateSelectedModelByRole({
+        selectedProfile,
+        role: isInEdit ? "edit" : "chat",
+        modelTitle: modelSelectionKey(candidate),
+      }),
+    );
+  }, [
+    dispatch,
+    isConfigLoading,
+    isInEdit,
+    legacyEnabled,
+    selectedProfile,
+    visibleModels,
+    visibleSelectedModel,
+  ]);
 
   useEffect(() => {
     setOptions(
@@ -539,7 +580,18 @@ function ModelSelect() {
     ? -Math.max(0, buttonRect.left + popoverWidth - (viewportW - 12))
     : 0;
   const hasNoModels = allModels?.length === 0;
-  const selectedTitle = modelSelectTitle(visibleSelectedModel) || "Select model";
+  const onlyLegacyModels =
+    options.length > 0 && sortedOptions.length === 0 && legacyOptions.length > 0;
+  const selectedTitleBase =
+    modelSelectTitle(visibleSelectedModel) || "Select model";
+  const selectedTitle =
+    visibleSelectedModel &&
+    isLegacyOllamaProvider(
+      visibleSelectedModel.provider ??
+        visibleSelectedModel.underlyingProviderName,
+    )
+      ? `${selectedTitleBase} (legacy, deprecated)`
+      : selectedTitleBase;
 
   const selectModel = (val: string) => {
     setOpen(false);
@@ -661,7 +713,13 @@ function ModelSelect() {
             </div>
           ) : hasNoModels ? (
             <div className="px-2 py-4 text-center text-sm text-description-muted">
-              No models configured
+              No LlamaRack / llama.cpp models discovered yet. Connect a
+              machine or add a server.
+            </div>
+          ) : onlyLegacyModels ? (
+            <div className="px-2 py-4 text-center text-sm text-description-muted">
+              No LlamaRack / llama.cpp models discovered yet. Only legacy
+              Ollama models are available.
             </div>
           ) : null}
           <ul role="listbox" aria-label="Models" aria-activedescendant={`model-option-${activeIndex}`} className="no-scrollbar m-0 list-none overflow-y-auto p-0">
@@ -696,7 +754,7 @@ function ModelSelect() {
                     {local.length > 0 && (
                       <>
                         <li role="presentation" key="local-pc">
-                          <DeviceRow label="This PC" status="Local, connected" tone="local" testId="local-pc" />
+                          <DeviceRow label="This PC" status={local.some(({ option }) => isPreferredLocalProvider(option.provider)) ? "Local, connected, LlamaRack / llama.cpp first" : "Local, connected"} tone="local" testId="local-pc" />
                         </li>
                         {local.map(renderOption)}
                       </>
@@ -732,6 +790,23 @@ function ModelSelect() {
                         {cloud.map(renderOption)}
                       </>
                     )}
+                    {legacyEnabled && legacyOptions.length > 0 && (
+                      <>
+                        <li role="presentation" key="legacy-ollama" className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-description">
+                          Legacy providers (deprecated)
+                        </li>
+                        {legacyOptions.map((option, legacyIdx) => (
+                          <ModelOption
+                            option={option}
+                            idx={sortedOptions.length + legacyIdx}
+                            key={`legacy-${option.value}`}
+                            showMissingApiKeyMsg={option.hasKey === false}
+                            onSelect={selectModel}
+                            isSelected={!!selectedModel && option.value === modelSelectionKey(selectedModel)}
+                          />
+                        ))}
+                      </>
+                    )}
                   </>
                 );
               })()}
@@ -750,6 +825,11 @@ function ModelSelect() {
               </li>
             )}
           </ul>
+          {!isConfigLoading && legacyOptions.length > 0 && (
+            <div className="border-t border-solid border-border px-2 py-2">
+              <LegacyOllamaToggle legacyCount={legacyOptions.length} />
+            </div>
+          )}
           {!isConfigLoading && (
             <div className="flex items-center justify-start border-t border-solid border-border p-2 text-description" onMouseDown={(e) => e.preventDefault()}>
               <span className="block" style={{ fontSize: tinyFont }}>

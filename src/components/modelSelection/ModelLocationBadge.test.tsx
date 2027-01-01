@@ -19,7 +19,7 @@ describe("ModelLocationBadge", () => {
     expect(badges.map((badge) => badge.textContent)).toEqual([
       "gpu-box",
       "Cloud·Gemini",
-      "Local·Ollama",
+      "Local·Ollama (legacy)",
     ]);
     for (const badge of badges) {
       expect(badge).toHaveClass("min-[430px]:min-w-20", "justify-center");

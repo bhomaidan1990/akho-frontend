@@ -769,7 +769,7 @@ export function UserSettingsSection() {
                   <UserSetting
                     type="number"
                     title="Local model requests at once"
-                    description=" chats that use the same Ollama server wait for each other above this number."
+                    description="Chats that use the same local server wait for each other above this number. LlamaRack / llama.cpp is preferred; Ollama is legacy and deprecated."
                     value={getLocalRequestLimit(config.ui)}
                     onChange={(value) =>
                       handleUpdate({ localRequestLimit: value })

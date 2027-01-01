@@ -8,6 +8,8 @@ import { useAppDispatch } from "../../../redux/hooks";
 import { setDialogMessage, setShowDialog } from "../../../redux/slices/uiSlice";
 import { updateSelectedModelByRole } from "../../../redux/thunks/updateSelectedModelByRole";
 import { useSubmitOnboarding } from "../hooks/useSubmitOnboarding";
+import { LegacyOllamaToggle } from "../../modelSelection/LegacyOllamaToggle";
+import { useLegacyOllamaEnabled } from "../../modelSelection/providerPriority";
 import { OllamaStatus } from "./OllamaStatus";
 
 const OLLAMA_CHECK_INTERVAL_MS = 3000;
@@ -34,8 +36,15 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
   const [embedModel, setEmbedModel] = useState("");
   const { selectedProfile } = useAuth();
   const [isOllamaConnected, setIsOllamaConnected] = useState(false);
+  const [legacyEnabled] = useLegacyOllamaEnabled();
 
   useEffect(() => {
+    if (!legacyEnabled) {
+      setDiscoveredModels([]);
+      setChatModel("");
+      setIsOllamaConnected(false);
+      return;
+    }
     const fetchDiscoveredModels = async () => {
       try {
         const result = await ideMessenger.request("llm/listModels", {
@@ -63,7 +72,7 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
     );
     void fetchDiscoveredModels();
     return () => clearInterval(intervalId);
-  }, []);
+  }, [legacyEnabled]);
 
   const onClickSubmitOnboarding = () => {
     submitOnboarding(undefined, undefined, {
@@ -124,16 +133,37 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
         <div className="mt-3 flex flex-col gap-3 px-2">
           <div className="flex flex-col">
             <p className="mb-1 text-sm font-semibold leading-tight text-foreground">
-              Install Ollama
+              LlamaRack / llama.cpp
             </p>
-            <OllamaStatus isOllamaConnected={isOllamaConnected} />
+            <p className="text-sm text-description-muted">
+              Preferred local provider. Connect a machine or add a
+              LlamaRack / llama.cpp server in Models. Ollama is legacy and
+              deprecated, and is only used when you explicitly enable it
+              below.
+            </p>
+            <div className="mt-3 rounded-md border border-solid border-border px-2 py-2">
+              <LegacyOllamaToggle />
+            </div>
+            {legacyEnabled && (
+              <div className="mt-3">
+                <p className="mb-1 text-sm font-semibold leading-tight text-foreground">
+                  Ollama (legacy, deprecated)
+                </p>
+                <OllamaStatus isOllamaConnected={isOllamaConnected} />
+              </div>
+            )}
           </div>
 
-          {discoveredModels.length === 0 ? (
+          {!legacyEnabled ? (
             <p className="text-sm text-description-muted">
-              No local models discovered yet. Pull any model in Ollama, then
-              this list will show the discovered names for you to assign to each
-              role.
+              No LlamaRack / llama.cpp models discovered in onboarding yet.
+              Skip and configure manually, or enable legacy Ollama above.
+            </p>
+          ) : discoveredModels.length === 0 ? (
+            <p className="text-sm text-description-muted">
+              No legacy Ollama models discovered yet. Pull any model in
+              Ollama, then this list will show the discovered names for you
+              to assign to each role.
             </p>
           ) : (
             <>
@@ -157,7 +187,7 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
             <Button
               onClick={onClickSubmitOnboarding}
               className="w-full cursor-pointer hover:opacity-90"
-              disabled={!chatModel}
+              disabled={!legacyEnabled || !chatModel}
             >
               Connect
             </Button>

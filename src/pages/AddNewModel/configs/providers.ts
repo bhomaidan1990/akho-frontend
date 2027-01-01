@@ -467,10 +467,10 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
     apiKeyUrl: "https://platform.xiaomimimo.com/",
   },
   ollama: {
-    title: "Ollama",
+    title: "Ollama (legacy, deprecated)",
     provider: "ollama",
     description:
-      "One of the fastest ways to get started with local models on Mac, Linux, or Windows",
+      "Legacy local provider, deprecated in favor of LlamaRack / llama.cpp. Use only when explicitly enabled.",
     longDescription:
       'To get started with Ollama, follow these steps:\n1. Download from [ollama.ai](https://ollama.ai/download) and open the application\n2. Open a terminal and run `ollama run <MODEL_NAME>`. Example model names are `codellama:7b-instruct` or `llama2:7b-text`. You can find the full list [here](https://ollama.ai/library).\n3. Make sure that the model name used in step 2 is the same as the one in config.json (e.g. `model="codellama:7b-instruct"`)\n4. Once the model has finished downloading, you can start asking questions through Continue.',
     icon: "ollama.png",
@@ -896,10 +896,11 @@ Select the \`GPT-4o\` model below to complete your provider configuration, but n
     apiKeyUrl: "https://replicate.com/account/api-tokens",
   },
   "llama.cpp": {
-    title: "llama.cpp",
+    title: "LlamaRack / llama.cpp",
     provider: "llama.cpp",
     refPage: "llamacpp",
-    description: "If you are running the llama.cpp server from source",
+    description:
+      "Preferred local provider through LlamaRack or a llama.cpp server",
     longDescription: `llama.cpp comes with a [built-in server](https://github.com/ggerganov/llama.cpp/tree/master/examples/server#llamacppexampleserver) that can be run from source. To do this:
 
 1. Clone the repository with \`git clone https://github.com/ggerganov/llama.cpp\`.
@@ -916,7 +917,10 @@ After it's up and running, you can start using Continue.`,
     icon: "llamacpp.png",
     tags: [ModelProviderTags.Local, ModelProviderTags.OpenSource],
     packages: openSourceModels,
-    collectInputFor: [...completionParamsInputsConfigs],
+    collectInputFor: [
+      { ...apiBaseInput, defaultValue: "http://localhost:8080/v1" },
+      ...completionParamsInputsConfigs,
+    ],
     downloadUrl: "https://github.com/ggerganov/llama.cpp",
   },
   "openai-aiohttp": {

@@ -103,13 +103,16 @@ export async function fetchProviderModels(
   return models.map((m) => toGenericPackage(m, provider));
 }
 
-export async function initializeDynamicModels(ideMessenger: IIdeMessenger) {
+export async function initializeDynamicModels(
+  ideMessenger: IIdeMessenger,
+  options: { legacyOllamaEnabled?: boolean } = {},
+) {
   const ollamaAutodetect = {
     ...models.AUTODETECT,
     params: { ...models.AUTODETECT.params, title: "Ollama" },
   };
 
-  if (providers.ollama) {
+  if (options.legacyOllamaEnabled && providers.ollama) {
     providers.ollama.popularPackages = [
       ollamaAutodetect,
       ...ollamaStaticModels,
