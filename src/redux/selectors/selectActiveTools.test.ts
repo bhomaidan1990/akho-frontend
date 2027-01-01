@@ -6,6 +6,7 @@ import { updatePlanTool } from "@akho/contracts/tools/definitions/updatePlan";
 import { searchMcpToolsTool } from "@akho/contracts/tools/definitions/searchMcpTools";
 import { readImageTool } from "@akho/contracts/tools/definitions/readImage";
 import { expandToolOutputTool } from "@akho/contracts/tools/definitions/expandToolOutput";
+import { delegateResearchTool } from "@akho/contracts/tools/definitions/delegateResearch";
 
 import { directMcpToolsBudget, selectActiveTools } from "./selectActiveTools";
 
@@ -178,6 +179,16 @@ describe("selectActiveTools state gates", () => {
       history,
     ).map((tool) => tool.function.name);
     expect(names).toEqual([BuiltInToolNames.CreatePlan]);
+  });
+});
+
+describe("selectActiveTools Plan mode contract", () => {
+  it("sends create_plan and delegate_research in Plan mode before a plan exists", () => {
+    const names = select("plan", false, true, [delegateResearchTool]).map(
+      (tool) => tool.function.name,
+    );
+    expect(names).toContain(BuiltInToolNames.CreatePlan);
+    expect(names).toContain(BuiltInToolNames.DelegateResearch);
   });
 });
 

@@ -292,6 +292,34 @@ describe("streamResponseThunk", () => {
     expect(notices.some((message: string) => message.includes("Complexity assessment"))).toBe(false);
   });
 
+  it("Plan mode multi-area review creates PLAN.md first without a model stream", async () => {
+    const state = getRootStateWithClaude();
+    state.session.mode = "plan";
+    state.session.workspaceDirectory = "/workspace";
+    const store = createMockStore(state);
+    store.mockIdeMessenger.responses.writeFile = undefined;
+    const content = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+    mockResolveEditorContent.mockResolvedValue({ selectedContextItems: [], selectedCode: [], content });
+    const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
+    const request = vi.spyOn(store.mockIdeMessenger, "request");
+    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    const session = (store.getState() as RootState).session;
+    expect(stream).not.toHaveBeenCalled();
+    expect(request.mock.calls.some(([name]) => name === "llm/complete")).toBe(false);
+    expect(session.plan?.status).toBe("draft");
+    expect(session.plan?.markdownPath).toContain("PLAN.md");
+    expect(session.plan?.tasks.map((task) => task.title)).toEqual([
+      "Review frontend with file evidence",
+      "Review backend with file evidence",
+      "Review docs with file evidence",
+      "Cross-review, challenge, and synthesize findings",
+    ]);
+    expect(session.plan?.tasks.every((task) => task.execution === "research")).toBe(true);
+    const write = request.mock.calls.find(([name]) => name === "writeFile");
+    expect((write?.[1] as any).contents).toContain("Review frontend with file evidence");
+    expect((write?.[1] as any).contents).not.toContain("contextBudget");
+  });
+
   it.each([
     [
       "valid single_step multi-area separately cross-check consolidate creates collective plan first",

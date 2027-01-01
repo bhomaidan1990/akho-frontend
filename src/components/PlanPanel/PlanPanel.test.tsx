@@ -84,7 +84,18 @@ it("renders only the compact strip and opens PLAN.md in the center", async () =>
   });
 });
 
-it("starts implementation from the strip with no chat separation links", async () => {
+it("hides internal context budget fields from the clean plan render", async () => {
+  const { store } = await renderWithProviders(<PlanPanel />);
+  await act(async () => {
+    store.dispatch(setPlan(plan({ tasks: [{ id: "task-1", title: "Review frontend", description: "Review", files: [], status: "pending", contextBudget: { sessionId: "s1", contextWindowId: "window-secret-id", packetChars: 10, estimatedTokens: 1234, dependencyResults: 0, sources: { objective: 1, decisions: 0, dependencies: 0, task: 1 } } as never }] })));
+  });
+  expect(screen.getByText("Review frontend")).toBeInTheDocument();
+  expect(document.body.textContent).not.toContain("window-secret");
+  expect(document.body.textContent).not.toContain("seed est");
+  expect(document.body.textContent).not.toContain("provider usage pending");
+});
+
+it("auto starts implementation with no manual click and no chat separation links", async () => {
   const saved = new Map<string, Session>();
   const mockIdeMessenger = new MockIdeMessenger();
   mockIdeMessenger.responseHandlers["history/save"] = async (session) => {
@@ -92,7 +103,7 @@ it("starts implementation from the strip with no chat separation links", async (
   };
   mockIdeMessenger.responseHandlers["history/load"] = async ({ id }) =>
     saved.get(id)!;
-  const { store, user } = await renderWithProviders(<PlanPanel />, {
+  const { store } = await renderWithProviders(<PlanPanel />, {
     mockIdeMessenger,
   });
   await act(async () => {
@@ -125,7 +136,6 @@ it("starts implementation from the strip with no chat separation links", async (
     );
   });
 
-  await user.click(screen.getByTestId("start-plan-implementation"));
   await waitFor(() => expect(store.getState().session.id).not.toBe("planning"));
   expect(screen.queryByText(/planning chat|implementation chat/i)).toBeNull();
   expect(screen.queryByTestId("start-plan-implementation")).toBeNull();

@@ -1736,7 +1736,7 @@ async function runPlanImplementation(
           title: planning.title,
           workspaceDirectory: planning.workspaceDirectory,
           history: visibleHistory,
-          mode: "plan",
+          mode: "agent",
           workspaceState: baseline?.state,
           plan: taskPlan,
           contextWindowId,

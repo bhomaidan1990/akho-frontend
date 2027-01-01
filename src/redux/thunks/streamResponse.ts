@@ -169,10 +169,17 @@ export const streamResponseThunk = pinnedThunk(
           const preference = resolvePlanSwitchPreference(
             assessState.config.config.ui,
           );
+          const promptText =
+            typeof content === "string" ? content : JSON.stringify(content);
+          const deterministicPlan =
+            assessState.session.mode === "plan" && !directToolCall
+              ? fallbackComplexityAssessment(promptText)
+              : undefined;
           if (
             index === undefined &&
-            assessState.session.mode === "agent" &&
-            preference !== "never" &&
+            ((assessState.session.mode === "agent" &&
+              preference !== "never") ||
+              deterministicPlan) &&
             (!assessState.session.plan ||
               assessState.session.plan.status === "completed")
           ) {
@@ -180,12 +187,11 @@ export const streamResponseThunk = pinnedThunk(
             let synthesizedPlan = false;
             dispatch(beginPlanAssessment({ turnId }));
             try {
-              const promptText =
-                typeof content === "string" ? content : JSON.stringify(content);
               let assessment =
-                shouldAutoExecutePlanRequest(promptText)
+                deterministicPlan ??
+                (shouldAutoExecutePlanRequest(promptText)
                   ? fallbackComplexityAssessment(promptText)
-                  : undefined;
+                  : undefined);
               let lastReply = "";
               try {
                 for (let attempt = 0; attempt < 2 && !assessment; attempt++) {
@@ -224,6 +230,7 @@ export const streamResponseThunk = pinnedThunk(
                 let decision: "plan" | "agent" = "plan";
                 const planOnly = isPlanOnlyRequest(promptText);
                 if (
+                  assessState.session.mode !== "plan" &&
                   preference !== "always" &&
                   !shouldAutoExecutePlanRequest(promptText) &&
                   !planOnly

@@ -69,7 +69,7 @@ import {
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
-import { shouldAutoExecutePlanRequest, shouldAutoStartPlan } from "../util/planAssessment";
+import { isPlanOnlyRequest, shouldAutoStartPlan } from "../util/planAssessment";
 
 const desktopRoles = [
   "chat",
@@ -493,7 +493,7 @@ function ParallelListeners() {
       !plan ||
       plan.status !== "draft" ||
       !plan.tasks.length ||
-      !shouldAutoExecutePlanRequest(plan.originalRequest)
+      isPlanOnlyRequest(plan.originalRequest)
     ) {
       return;
     }

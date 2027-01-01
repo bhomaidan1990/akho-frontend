@@ -199,7 +199,7 @@ export function shouldAutoStartPlan(
   return (
     mode === "agent" ||
     plan.status === "approved" ||
-    (mode === "plan" && shouldAutoExecutePlanRequest(plan.originalRequest))
+    (mode === "plan" && !isPlanOnlyRequest(plan.originalRequest))
   );
 }
 
@@ -432,6 +432,9 @@ export function isPlanOnlyRequest(text: string | undefined): boolean {
 export function autoPlanSynthesisExecution(
   promptText: string,
 ): "agent" | "research" {
+  if (/\b(do not|don.t|never|no)\s+(edit|modify|change|write)\b/i.test(promptText) || /\bread[- ]only\b/i.test(promptText)) {
+    return "research";
+  }
   const writeIntent =
     /\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate|build)\b/i.test(
       promptText,

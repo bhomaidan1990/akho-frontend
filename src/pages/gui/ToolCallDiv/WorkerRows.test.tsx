@@ -679,6 +679,7 @@ describe("WorkerRows scheduling state (issue #23)", () => {
               title: `Task ${status}`,
               status,
               scheduling,
+              ...(status === "completed" ? { result: { schemaVersion: 1, status: "completed", summary: "Verified with evidence.", findings: [], filesRead: ["src/a.ts"], blockers: [] } } : {}),
               waitingReason:
                 status === "queued"
                   ? "Waiting for capacity: pool model-host:cloud:provider-a is full (3/3)."
@@ -702,6 +703,17 @@ describe("WorkerRows scheduling state (issue #23)", () => {
     expect(document.body.textContent).not.toContain(
       "model-host:cloud:provider-a",
     );
+  });
+
+  it("completed with no result or evidence is Blocked, never Completed", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows toolCallState={stateWithSnapshot([{ ...baseWorker, status: "completed" }])} />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByTestId("worker-row-w1").getAttribute("data-status")).toBe("blocked");
+    expect(screen.queryByText(/^Completed$/)).toBeNull();
+    expect(screen.getByTestId("worker-blocked-w1")).toHaveTextContent(/no evidence/i);
   });
 
   it("interrupted is never shown as completed", () => {

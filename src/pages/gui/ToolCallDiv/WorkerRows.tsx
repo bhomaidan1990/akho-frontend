@@ -279,6 +279,7 @@ function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
   }
   const hasEvidence = Boolean(
     result?.summary?.trim() ||
+      worker.fleet?.resultSummary?.trim() ||
       result?.findings?.length ||
       result?.filesRead?.length ||
       worker.diff?.files?.length ||
@@ -287,7 +288,7 @@ function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
   if (
     blockedEvidence(worker).length > 0 ||
     worker.verificationOutcome === "FAIL" ||
-    (result && !hasEvidence)
+    !hasEvidence
   ) {
     return "blocked";
   }
@@ -658,7 +659,7 @@ function WorkerCapacity({
         >
           Blocked evidence:{" "}
           {blockedEvidence(worker).join("; ") ||
-            "blocker not reported by backend"}
+            "no evidence reported by backend"}
         </div>
       )}
       <WorkerContext worker={worker} />
@@ -814,6 +815,11 @@ function WorkerRow({
           {worker.decisionReason
             ? `. ${shortText(worker.decisionReason, 120)}`
             : ""}
+        </div>
+      )}
+      {!fleet && status === "blocked" && (
+        <div className="mt-0.5 text-[11px] text-yellow-500" data-testid={`worker-blocked-${worker.workerId}`}>
+          Blocked evidence: {blockedEvidence(worker).join("; ") || "no evidence reported by backend"}
         </div>
       )}
       {fleet && <WorkerCapacity modelLabel={modelLabel} worker={worker} />}

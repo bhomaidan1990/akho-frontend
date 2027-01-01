@@ -10,6 +10,7 @@ import {
   shouldAutoStartPlan,
   isPlanOnlyRequest,
   autoPlanOutline,
+  autoPlanSynthesisExecution,
   applyDeterministicComplexityOverride,
 } from "./planAssessment";
 
@@ -209,6 +210,10 @@ describe("plan assessment policy eval", () => {
     expect(isPlanOnlyRequest("Fix it and verify")).toBe(false);
     expect(autoPlanOutline(base, "Fix this typo")).toHaveLength(2);
   });
+  it("keeps do-not-edit synthesis read-only", () => {
+    expect(autoPlanSynthesisExecution("Review frontend and backend, do not edit")).toBe("research");
+    expect(autoPlanSynthesisExecution("Fix the frontend and backend")).toBe("agent");
+  });
   it("detects explicit execute-after-plan requests", () => {
     expect(shouldAutoExecutePlanRequest("Create a plan first and execute it.")).toBe(true);
     expect(shouldAutoExecutePlanRequest("Create a plan for review")).toBe(false);
@@ -238,7 +243,8 @@ describe("shouldAutoStartPlan", () => {
     expect(shouldAutoStartPlan(plan("draft"), "agent", false, false)).toBe(true);
     expect(shouldAutoStartPlan(plan("approved"), "agent", false, false)).toBe(true);
     expect(shouldAutoStartPlan(plan("approved"), "plan", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("draft"), "plan", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("draft", { originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit" }), "plan", false, false)).toBe(true);
+    expect(shouldAutoStartPlan(plan("draft", { originalRequest: "Create a plan only, do not execute" }), "plan", false, false)).toBe(false);
     expect(shouldAutoStartPlan(plan("draft", { originalRequest: "Create a plan first and execute it" }), "plan", false, false)).toBe(true);
     expect(shouldAutoStartPlan(plan("draft"), "agent", true, false)).toBe(false);
     expect(shouldAutoStartPlan(plan("draft"), "agent", false, true)).toBe(false);
