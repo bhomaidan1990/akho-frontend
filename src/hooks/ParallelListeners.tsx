@@ -1,4 +1,7 @@
-import { reasoningSettingKey } from "../redux/slices/uiSlice";
+import {
+  legacyReasoningSettingKey,
+  reasoningSettingKey,
+} from "../redux/slices/uiSlice";
 import { createSelector } from "@reduxjs/toolkit";
 import {
   SharedConfigSchema,
@@ -6,7 +9,10 @@ import {
 } from "@akho/contracts/config/sharedConfig";
 import { ModelRole } from "@akho/contracts/config/yaml-schema/browser";
 import { resolveAutoCompactSettings } from "@akho/contracts/util/compactionPolicy";
-import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import {
+  modelDisplayName,
+  modelSelectionKey,
+} from "@akho/contracts/llm/modelSelection";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useStore } from "react-redux";
 import { IdeMessengerContext } from "../context/IdeMessenger";
@@ -94,10 +100,12 @@ const selectDesktopModelState = createSelector(
           role,
           {
             models: (modelsByRole[role] ?? []).map((model) => {
-              const { title, provider, apiBase, origin, originName } = model;
+              const { provider, apiBase, origin, originName } = model;
               return {
                 key: modelSelectionKey(model),
-                title,
+                title: modelDisplayName(model, {
+                  peers: modelsByRole[role] ?? [],
+                }),
                 provider,
                 apiBase,
                 origin,
@@ -121,10 +129,12 @@ const selectDesktopModelState = createSelector(
             ),
           )
           .map((model) => {
-            const { title, provider, apiBase, origin, originName } = model;
+            const { provider, apiBase, origin, originName } = model;
             return {
               key: modelSelectionKey(model),
-              title,
+              title: modelDisplayName(model, {
+                peers: modelsByRole.chat ?? [],
+              }),
               provider,
               apiBase,
               origin,
@@ -208,6 +218,7 @@ function ParallelListeners() {
         chatModel?.completionOptions?.reasoning === false;
       const wasReasoningPreviouslyEnabled = chatModel
         ? (reasoningSettings[reasoningSettingKey(chatModel)] ??
+            reasoningSettings[legacyReasoningSettingKey(chatModel)] ??
             reasoningSettings[chatModel.title]) !== false
         : true;
       dispatch(

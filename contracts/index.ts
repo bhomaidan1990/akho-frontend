@@ -1314,6 +1314,15 @@ export interface ModelDescription {
   loadedContextLength?: number;
   configuredContextLength?: number;
   effectiveContextLength?: number;
+  architecture?: string;
+  family?: string;
+  quantization?: string;
+  quant?: string;
+  parameterSize?: string | number;
+  parameters?: string | number;
+  parameterCount?: string | number;
+  metadata?: Record<string, unknown>;
+  details?: Record<string, unknown>;
   maxStopWords?: number;
   template?: TemplateType;
   completionOptions?: BaseCompletionOptions;

@@ -7,6 +7,10 @@ import {
   MIN_AUTO_COMPACT_THRESHOLD_PERCENT,
   resolveAutoCompactSettings,
 } from "@akho/contracts/util/compactionPolicy";
+import {
+  cleanModelLabel,
+  modelDisplayName,
+} from "@akho/contracts/llm/modelSelection";
 import type { OrchestrationRuntimeState } from "@akho/contracts/subagents/orchestrationRuntime";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Card, Toggle, useFontSize } from "../../../components/ui";
@@ -647,7 +651,7 @@ export function UserSettingsSection() {
                           </span>
                           <p className="mt-0.5 leading-relaxed text-description">
                             {runtimeState.selectedModel
-                              ? `${runtimeState.selectedModel.title} · origin ${runtimeState.selectedModel.origin}`
+                              ? `${selectedChatModel ? modelDisplayName(selectedChatModel, { includeOrigin: true }) : (cleanModelLabel(runtimeState.selectedModel.title) ?? "Selected model")} · origin ${runtimeState.selectedModel.origin}`
                               : (runtimeState.unavailableReason ??
                                 "No chat model is selected.")}
                           </p>

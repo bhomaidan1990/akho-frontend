@@ -10,6 +10,7 @@ import type {
   ScheduleRun,
   SchedulerState,
 } from "@akho/contracts/scheduler/types";
+import { cleanModelLabel } from "@akho/contracts/llm/modelSelection";
 import { ClockIcon, PauseCircleIcon } from "@heroicons/react/24/outline";
 import {
   useCallback,
@@ -434,7 +435,7 @@ function RunRow({ run }: { run: ScheduleRun }) {
         <span className="mt-1 block text-description">
           {new Date(run.startedAt).toLocaleString()} · {run.trigger}
           {run.exitCode !== undefined ? ` · exit ${run.exitCode}` : ""}
-          {run.modelTitle ? ` · ${run.modelTitle}` : ""}
+          {cleanModelLabel(run.modelTitle) ? ` · ${cleanModelLabel(run.modelTitle)}` : ""}
         </span>
       </summary>
       <pre

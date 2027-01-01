@@ -17,6 +17,10 @@ import {
 import { IdeMessengerContext } from "../context/IdeMessenger";
 import { useAppSelector } from "../redux/hooks";
 import { buildConfigRoute, ROUTES } from "../util/navigation";
+import {
+  cleanModelLabel,
+  modelDisplayName,
+} from "@akho/contracts/llm/modelSelection";
 import { buildDashboardMetrics } from "./dashboardMetrics";
 
 export default function Dashboard() {
@@ -183,12 +187,12 @@ export default function Dashboard() {
               </p>
               <p className="mb-0 mt-1 break-words text-sm text-foreground">
                 {selectedChatModel
-                  ? `${selectedChatModel.title} · ${selectedChatModel.provider}`
+                  ? `${modelDisplayName(selectedChatModel, { includeOrigin: true })} · ${selectedChatModel.provider}`
                   : "No chat model selected"}
               </p>
-              {selectedChatModel && (
+              {selectedChatModel && cleanModelLabel(selectedChatModel.model) && (
                 <p className="mb-0 mt-1 break-all text-xs text-description-muted">
-                  {selectedChatModel.model}
+                  {cleanModelLabel(selectedChatModel.model)}
                 </p>
               )}
             </div>

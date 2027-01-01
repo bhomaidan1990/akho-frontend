@@ -768,6 +768,66 @@ describe("WorkerRows verification-gated Apply (issue #26)", () => {
 });
 
 describe("WorkerRows fleet cards (issue #28)", () => {
+  it("shows meaningful metadata identity instead of placeholder aliases", () => {
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "w-local",
+              agentTitle: "fleet-a",
+              status: "running",
+              title: "Inspect local code",
+              modelTitle: "fleet-a",
+              fleet: {
+                agentId: "agent-local",
+                machine: "This PC",
+                origin: "local",
+                modelId: "fleet-a",
+                modelTitle: "fleet-a",
+                architecture: "arch-x",
+                parameterSize: "8B",
+                quantization: "q4_k_m",
+                task: "Inspect local code",
+                status: "running",
+              },
+            },
+            {
+              ...baseWorker,
+              workerId: "w-ssh",
+              agentTitle: "fleet-b",
+              status: "running",
+              title: "Inspect remote code",
+              modelTitle: "fleet-b",
+              modelLocation: "SSH gpu-box",
+              fleet: {
+                agentId: "agent-ssh",
+                machine: "gpu-box",
+                origin: "ssh",
+                modelId: "fleet-b",
+                modelTitle: "fleet-b",
+                architecture: "arch-y",
+                parameterSize: "14B",
+                quantization: "q5_k_m",
+                task: "Inspect remote code",
+                status: "running",
+              },
+            },
+          ])}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    const local = screen.getByTestId("fleet-card-w-local");
+    expect(local).toHaveTextContent("arch-x 8B Q4_K_M");
+    expect(local).toHaveTextContent("Local This PC");
+    const ssh = screen.getByTestId("fleet-card-w-ssh");
+    expect(ssh).toHaveTextContent("arch-y 14B Q5_K_M");
+    expect(ssh).toHaveTextContent("SSH gpu-box");
+    expect(document.body.textContent?.toLowerCase()).not.toContain("fleet-a");
+    expect(document.body.textContent?.toLowerCase()).not.toContain("fleet-b");
+  });
+
   it("shows compact local and SSH fleet cards with status and result", () => {
     const { rerender } = render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
@@ -802,7 +862,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     const local = screen.getByTestId("fleet-card-local-1");
     expect(local).toHaveTextContent("Agent Local");
     expect(local).toHaveTextContent("Local This PC");
-    expect(local).toHaveTextContent("device gpu-0");
+    expect(local).not.toHaveTextContent("gpu-0");
     expect(local).toHaveTextContent("endpoint Local swarm");
     expect(local).toHaveTextContent("LFM3 Coder");
     expect(local).toHaveTextContent("Inspect local code");
@@ -1044,11 +1104,12 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     const local = screen.getByTestId("fleet-card-w-local");
     expect(local).not.toHaveTextContent("agent-local");
     expect(local).toHaveTextContent("Local alienware");
-    expect(local).toHaveTextContent("device gpu-0");
+    expect(local).not.toHaveTextContent("gpu-0");
     expect(local).toHaveTextContent("endpoint Local swarm");
     expect(local).toHaveTextContent("Local Fleet Model");
-    expect(local).toHaveTextContent("model Local Fleet Model (model-local)");
-    expect(local).toHaveTextContent("instance inst-local");
+    expect(local).toHaveTextContent("model Local Fleet Model");
+    expect(local).not.toHaveTextContent("model-local");
+    expect(local).not.toHaveTextContent("inst-local");
     expect(local).toHaveTextContent("Completed");
     expect(local).toHaveTextContent("Inspect local fleet task");
     expect(local).toHaveTextContent("Local fleet result done");
@@ -1456,7 +1517,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       "Queued: 1 (1 waiting for GPU capacity)",
     );
     expect(screen.getByTestId("worker-capacity-r1")).toHaveTextContent(
-      "endpoint SSH gpu-box ollama · device gpu-0 · model Model A (model-a)",
+      "endpoint SSH gpu-box ollama · model Model A",
     );
     expect(screen.getByTestId("worker-capacity-l1")).toHaveTextContent(
       "local limit 1 · capacity serial-default",

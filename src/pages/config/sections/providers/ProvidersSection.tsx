@@ -1,4 +1,5 @@
 import type { ProviderModelUsage } from "@akho/contracts/contracts/providerUsage";
+import { cleanModelLabel } from "@akho/contracts/llm/modelSelection";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ModelLocationBadge } from "../../../../components/modelSelection/ModelLocationBadge";
 import { Button, Card } from "../../../../components/ui";
@@ -144,7 +145,12 @@ function ProviderCard({
             className="flex flex-wrap items-center gap-2 text-xs"
           >
             <span className="font-medium">{model.title}</span>
-            <span className="text-description-muted">{model.model}</span>
+            {cleanModelLabel(model.model) &&
+              cleanModelLabel(model.model) !== model.title && (
+                <span className="text-description-muted">
+                  {cleanModelLabel(model.model)}
+                </span>
+              )}
             <span className="text-description-muted">
               {model.roles.join(", ")}
             </span>
@@ -364,7 +370,7 @@ export function ProvidersSection() {
                 className="flex flex-wrap items-center gap-2 text-xs"
               >
                 <ModelLocationBadge provider={row.provider} />
-                <span className="font-medium">{row.model}</span>
+                <span className="font-medium">{cleanModelLabel(row.model) ?? "Removed model"}</span>
                 <span className="ml-auto text-description-muted">
                   {formatTokens(row.totalTokens)} tokens ·{" "}
                   {formatTokens(row.requests)} requests · last used{" "}

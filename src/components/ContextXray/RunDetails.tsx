@@ -6,6 +6,11 @@ import {
   ClockIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
+import {
+  cleanModelLabel,
+  modelDisplayName,
+  resolveModelSelection,
+} from "@akho/contracts/llm/modelSelection";
 import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { shallowEqual } from "react-redux";
@@ -285,6 +290,9 @@ function RunPanel({
   const selectedModel = useAppSelector(
     (state) => state.config.config.selectedModelByRole.chat,
   );
+  const chatModels = useAppSelector(
+    (state) => state.config.config.modelsByRole.chat,
+  );
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
   const open = tab !== null;
   const running = isLast && isStreaming;
@@ -306,7 +314,14 @@ function RunPanel({
   }, [turnHistory]);
   const sameModel =
     !!selectedModel &&
-    (answeredBy ? answeredBy.title === selectedModel.title : isLast);
+    (answeredBy
+      ? answeredBy.title === selectedModel.title ||
+        answeredBy.title ===
+          modelDisplayName(selectedModel, { includeOrigin: true }) ||
+        (!cleanModelLabel(answeredBy.title) &&
+          answeredBy.provider ===
+            (selectedModel.underlyingProviderName ?? selectedModel.provider))
+      : isLast);
 
   const trace = useMemo(
     () =>
@@ -333,7 +348,23 @@ function RunPanel({
   if (!trace) {
     return null;
   }
-  const modelTitle = answeredBy?.title ?? trace.model?.title;
+  const historyModel = answeredBy
+    ? resolveModelSelection(chatModels ?? [], answeredBy.title)
+    : undefined;
+  const modelTitle =
+    cleanModelLabel(answeredBy?.title) ??
+    (historyModel
+      ? modelDisplayName(historyModel, {
+          peers: chatModels ?? [],
+          includeOrigin: true,
+        })
+      : sameModel && selectedModel
+      ? modelDisplayName(selectedModel, { includeOrigin: true })
+      : trace.model
+        ? modelDisplayName(trace.model, { includeOrigin: true })
+        : answeredBy
+          ? `${answeredBy.provider ?? "Model"} model`
+          : undefined);
   const modelProvider = answeredBy?.provider ?? trace.model?.provider;
   const toolTime = trace.tools.reduce(
     (sum, tool) => sum + (tool.durationMs ?? 0),
@@ -526,8 +557,10 @@ function RunPanel({
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <span className="font-medium">{modelTitle}</span>
                     <span className="text-description">
-                      {trace.model && trace.model.model !== modelTitle
-                        ? `${trace.model.model} `
+                      {trace.model &&
+                      cleanModelLabel(trace.model.model) &&
+                      cleanModelLabel(trace.model.model) !== modelTitle
+                        ? `${cleanModelLabel(trace.model.model)} `
                         : ""}
                       {modelProvider && `via ${modelProvider}`}
                       {trace.model?.originName

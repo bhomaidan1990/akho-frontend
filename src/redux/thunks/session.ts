@@ -19,7 +19,10 @@ import {
   setWorkspaceSwitchNotice,
   updateSessionMetadata,
 } from "../slices/sessionSlice";
-import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import {
+  modelSelectionKey,
+  resolveModelSelection,
+} from "@akho/contracts/llm/modelSelection";
 import { isUnfinished, pinToSession } from "../sessionScope";
 import { AppThunkDispatch, RootState, ThunkApiType } from "../store";
 import { cancelStream } from "./cancelStream";
@@ -329,8 +332,9 @@ export const loadSession = createAsyncThunk<
           history: parked.history,
         }),
       );
-      const model = config.config.modelsByRole.chat.find(
-        (model) => modelSelectionKey(model) === parked.runModelKey,
+      const model = resolveModelSelection(
+        config.config.modelsByRole.chat,
+        parked.runModelKey,
       );
       if (model) {
         await dispatch(
@@ -406,17 +410,13 @@ export const selectChatModelForProfile = createAsyncThunk<
   async (modelTitle, { extra, dispatch, getState }) => {
     const state = getState();
     const models = state.config.config?.modelsByRole?.chat ?? [];
-    const titleMatches = models.filter((m) => m.title === modelTitle);
-    const modelMatch =
-      models.find((m) => modelSelectionKey(m) === modelTitle) ??
-      titleMatches.find((m) => !m.unavailable) ??
-      titleMatches[0];
+    const modelMatch = resolveModelSelection(models, modelTitle);
     const selectedProfile = selectSelectedProfile(state);
     if (selectedProfile && modelMatch) {
       await dispatch(
         updateSelectedModelByRole({
           role: "chat",
-          modelTitle: modelTitle,
+          modelTitle: modelSelectionKey(modelMatch),
           selectedProfile,
         }),
       );

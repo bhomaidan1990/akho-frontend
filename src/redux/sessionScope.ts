@@ -1,5 +1,8 @@
 import type { AsyncThunk } from "@reduxjs/toolkit";
-import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import {
+  modelSelectionKey,
+  resolveModelSelection,
+} from "@akho/contracts/llm/modelSelection";
 import type { AppThunkDispatch, RootState, ThunkExtrasType } from "./store";
 
 type Thunk<R> = (
@@ -66,9 +69,7 @@ export function pinToSession<R>(thunk: Thunk<R>, sessionId?: string): Thunk<R> {
         return pinned;
       }
       const chat =
-        config.modelsByRole.chat.find(
-          (model) => modelSelectionKey(model) === key,
-        ) ?? null;
+        resolveModelSelection(config.modelsByRole.chat, key) ?? null;
       return {
         ...pinned,
         config: {

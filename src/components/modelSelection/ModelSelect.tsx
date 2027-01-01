@@ -14,7 +14,10 @@ import { AddModelForm } from "../../forms/AddModelForm";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { updateConfig } from "../../redux/slices/configSlice";
 import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
-import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import {
+  modelDisplayName,
+  modelSelectionKey,
+} from "@akho/contracts/llm/modelSelection";
 import { updateSelectedModelByRole } from "../../redux/thunks/updateSelectedModelByRole";
 import { getMetaKeyLabel, isMetaEquivalentKeyPressed } from "../../util";
 import { CONFIG_ROUTES } from "../../util/navigation";
@@ -229,15 +232,10 @@ interface Option {
   sourceFile?: string;
 }
 
-function modelSelectTitle(model: any): string {
-  if (model?.title) return model?.title;
-  if (model?.model !== undefined && model?.model.trim() !== "") {
-    if (model?.class_name) {
-      return `${model?.class_name} - ${model?.model}`;
-    }
-    return model?.model;
-  }
-  return model?.class_name;
+function modelSelectTitle(model: any, peers?: any[]): string {
+  if (!model) return "";
+  if (!model.title && !model.model) return model.class_name ?? "";
+  return modelDisplayName(model, { peers });
 }
 
 function ModelOption({
@@ -507,15 +505,15 @@ function ModelSelect() {
   ]);
 
   useEffect(() => {
+    const optionModels = visibleModels.filter(
+      (model: any) => !model.unavailable && model.model !== "AUTODETECT",
+    );
     setOptions(
-      visibleModels
-        .filter(
-          (model: any) => !model.unavailable && model.model !== "AUTODETECT",
-        )
+      optionModels
         .map((model) => {
           return {
             value: modelSelectionKey(model),
-            title: modelSelectTitle(model),
+            title: modelSelectTitle(model, optionModels),
             provider: model.provider ?? model.underlyingProviderName,
             apiBase: model.apiBase,
             origin: model.origin,
@@ -606,7 +604,8 @@ function ModelSelect() {
   const onlyLegacyModels =
     options.length > 0 && sortedOptions.length === 0 && legacyOptions.length > 0;
   const selectedTitleBase =
-    modelSelectTitle(visibleSelectedModel) || "Select model";
+    modelSelectTitle(visibleSelectedModel, allModels ?? []) ||
+    "Select model";
   const selectedTitle =
     visibleSelectedModel &&
     isLegacyOllamaProvider(

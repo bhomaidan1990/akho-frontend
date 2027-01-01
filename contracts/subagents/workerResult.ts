@@ -601,6 +601,16 @@ export interface WorkerFleetProvenance {
   instanceId?: string;
   modelId: string;
   modelTitle: string;
+  architecture?: string;
+  family?: string;
+  quantization?: string;
+  quant?: string;
+  parameterSize?: string | number;
+  parameters?: string | number;
+  parameterCount?: string | number;
+  contextLength?: number | null;
+  metadata?: Record<string, unknown>;
+  details?: Record<string, unknown>;
   task: string;
   status: WorkerStatus;
   resultSummary?: string;
@@ -867,6 +877,16 @@ export const workerSnapshotSchema = z.object({
       instanceId: z.string().min(1).max(200).optional(),
       modelId: z.string().min(1).max(300),
       modelTitle: z.string().min(1).max(300),
+      architecture: z.string().max(200).optional(),
+      family: z.string().max(200).optional(),
+      quantization: z.string().max(100).optional(),
+      quant: z.string().max(100).optional(),
+      parameterSize: z.union([z.string().max(100), z.number().nonnegative()]).optional(),
+      parameters: z.union([z.string().max(100), z.number().nonnegative()]).optional(),
+      parameterCount: z.union([z.string().max(100), z.number().nonnegative()]).optional(),
+      contextLength: z.number().min(0).max(10_000_000).nullish(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
+      details: z.record(z.string(), z.unknown()).optional(),
       task: z.string().min(1).max(600),
       status: workerStatusSchema,
       resultSummary: z.string().max(1200).optional(),

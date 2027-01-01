@@ -6,6 +6,10 @@ import {
   ToolCallState,
   Usage,
 } from "@akho/contracts";
+import {
+  cleanModelLabel,
+  modelDisplayName,
+} from "@akho/contracts/llm/modelSelection";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { redactSecrets } from "@akho/contracts/util/errorReport";
 import {
@@ -469,7 +473,7 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
   if (imageCount > 0 && model?.capabilities?.uploadImage === false) {
     warnings.push({
       code: "image-no-vision",
-      message: `${imageCount} image${imageCount === 1 ? "" : "s"} in this turn, but model "${model.title}" declares uploadImage: false (no vision). The image was likely dropped or ignored.`,
+      message: `${imageCount} image${imageCount === 1 ? "" : "s"} in this turn, but model "${modelDisplayName(model)}" declares uploadImage: false (no vision). The image was likely dropped or ignored.`,
     });
   }
   if (
@@ -479,7 +483,7 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
   ) {
     warnings.push({
       code: "tools-not-supported",
-      message: `${tools.length} tool call${tools.length === 1 ? "" : "s"} in this turn, but model "${model.title}" declares native tools: false. Tool calls can still arrive through the system-message tool fallback or a direct dispatch, so this is a routing mismatch to check, not proof no tools ran.`,
+      message: `${tools.length} tool call${tools.length === 1 ? "" : "s"} in this turn, but model "${modelDisplayName(model)}" declares native tools: false. Tool calls can still arrive through the system-message tool fallback or a direct dispatch, so this is a routing mismatch to check, not proof no tools ran.`,
     });
   }
   if (
@@ -503,7 +507,7 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
     );
     for (const log of item.promptLogs ?? []) {
       logEntries.push(
-        `#${index} prompt log: ${log.modelTitle} via ${log.modelProvider}${log.usage ? `, ${log.usage.promptTokens} in / ${log.usage.completionTokens} out` : ""}`,
+        `#${index} prompt log: ${cleanModelLabel(log.modelTitle) ?? "model"} via ${log.modelProvider}${log.usage ? `, ${log.usage.promptTokens} in / ${log.usage.completionTokens} out` : ""}`,
       );
     }
     for (const state of item.toolCallStates ?? []) {
@@ -548,8 +552,8 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
     model:
       model && location
         ? {
-            title: model.title,
-            model: model.model,
+            title: modelDisplayName(model, { includeOrigin: true }),
+            model: cleanModelLabel(model.model) ?? modelDisplayName(model),
             provider: model.provider,
             originKind: location.kind,
             originLabel: location.badgeLabel,

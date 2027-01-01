@@ -5,6 +5,11 @@ import {
   WorkerSnapshot,
   WorkerStatus,
 } from "@akho/contracts/subagents/workerResult";
+import {
+  cleanModelLabel,
+  modelDisplayName,
+  type ModelIdentityInput,
+} from "@akho/contracts/llm/modelSelection";
 import { useContext, useEffect, useMemo, useState } from "react";
 
 import {
@@ -160,7 +165,7 @@ function cleanLabel(value: string | undefined): string | undefined {
     return undefined;
   }
   text = text.replace(/^model-host:[^:]+:/, "").replace(/^ssh:[^:]+:/, "");
-  return shortText(text, 48) || undefined;
+  return shortText(cleanModelLabel(text) ?? "", 48) || undefined;
 }
 
 function workerMachine(worker: WorkerSnapshot): string {
@@ -337,14 +342,16 @@ function formatEndpoint(endpoint: string): string {
           ? "Remote"
           : value === "cloud"
             ? "Cloud"
-            : cleanLabel(value) ?? value;
+            : cleanLabel(value) ?? "";
   if (parts[0] === "model-host" && parts.length >= 3) {
-    return [label(parts[1]), ...parts.slice(2).map(label)].join(" ");
+    return [label(parts[1]), ...parts.slice(2).map(label)]
+      .filter(Boolean)
+      .join(" ");
   }
   if (["ssh", "local", "remote", "cloud"].includes(parts[0])) {
-    return parts.map(label).join(" ");
+    return parts.map(label).filter(Boolean).join(" ");
   }
-  return parts.map(label).join(" ") || text;
+  return parts.map(label).filter(Boolean).join(" ") || "reported";
 }
 
 function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
@@ -517,18 +524,40 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
   );
 }
 
-function workerModel(worker: WorkerSnapshot): string {
-  return (
-    cleanLabel(worker.fleet?.modelTitle) ??
-    cleanLabel(worker.modelTitle) ??
-    cleanLabel(worker.fleet?.modelId) ??
-    "Model"
-  );
+function workerIdentity(worker: WorkerSnapshot): ModelIdentityInput {
+  return {
+    title: worker.fleet?.modelTitle ?? worker.modelTitle,
+    model: worker.fleet?.modelId,
+    origin: worker.fleet?.origin ?? workerOrigin(worker),
+    machine: worker.fleet?.machine ?? worker.machineLabel,
+    architecture: worker.fleet?.architecture,
+    family: worker.fleet?.family,
+    quantization: worker.fleet?.quantization,
+    quant: worker.fleet?.quant,
+    parameterSize: worker.fleet?.parameterSize,
+    parameters: worker.fleet?.parameters,
+    parameterCount: worker.fleet?.parameterCount,
+    contextLength:
+      worker.fleet?.contextLength ??
+      worker.fleet?.context?.modelContextTokens,
+    metadata: worker.fleet?.metadata,
+    details: worker.fleet?.details,
+  };
+}
+
+function workerModel(
+  worker: WorkerSnapshot,
+  peers?: ModelIdentityInput[],
+): string {
+  return modelDisplayName(workerIdentity(worker), {
+    peers,
+    includeContext: false,
+  });
 }
 
 function workerName(worker: WorkerSnapshot): string {
-  const agent = cleanLabel(worker.agentTitle);
-  return shortText(agent ?? worker.title, 72);
+  const agent = cleanLabel(worker.agentTitle) ?? cleanLabel(worker.title);
+  return shortText(agent ?? "Agent", 72);
 }
 
 function workerResultLine(worker: WorkerSnapshot, active: boolean): string {
@@ -553,22 +582,17 @@ function workerResultLine(worker: WorkerSnapshot, active: boolean): string {
   return text === shortText(worker.title, 180) ? "" : text;
 }
 
-function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
+function WorkerCapacity({
+  modelLabel,
+  worker,
+}: {
+  modelLabel: string;
+  worker: WorkerSnapshot;
+}) {
   const endpoint = workerEndpoints(worker)[0];
-  const device =
-    worker.fleet?.deviceId ??
-    worker.deviceId ??
-    worker.result?.provenance?.deviceId;
-  const modelId = worker.fleet?.modelId ?? worker.result?.provenance?.modelId;
-  const instance =
-    worker.fleet?.instanceId ??
-    worker.instanceId ??
-    worker.result?.provenance?.instanceId;
   const parts = [
     endpoint ? `endpoint ${formatEndpoint(endpoint)}` : undefined,
-    device ? `device ${device}` : undefined,
-    modelId ? `model ${workerModel(worker)} (${modelId})` : undefined,
-    instance ? `instance ${instance}` : undefined,
+    `model ${modelLabel}`,
     worker.scheduling
       ? `${workerOrigin(worker) === "local" ? "local limit" : "limit"} ${worker.scheduling.resourceLimit} · capacity ${worker.scheduling.capacityStatus}`
       : undefined,
@@ -644,6 +668,7 @@ function WorkerCapacity({ worker }: { worker: WorkerSnapshot }) {
 
 function WorkerRow({
   fleet,
+  modelLabel,
   objective: _objective,
   persistence,
   recovered,
@@ -651,6 +676,7 @@ function WorkerRow({
   worker,
 }: {
   fleet?: boolean;
+  modelLabel: string;
   objective?: string;
   persistence?: { durable: boolean; degraded: boolean; error?: string };
   recovered?: boolean;
@@ -693,7 +719,7 @@ function WorkerRow({
         data-testid={fleet ? `fleet-card-${worker.workerId}` : undefined}
         aria-label={
           fleet
-            ? `Fleet agent ${workerName(worker)}, ${workerMachine(worker)}, ${workerModel(worker)}, ${STATUS_LABEL[status]}`
+            ? `Fleet agent ${workerName(worker)}, ${workerMachine(worker)}, ${modelLabel}, ${STATUS_LABEL[status]}`
             : undefined
         }
       >
@@ -728,7 +754,7 @@ function WorkerRow({
           </span>{" "}
           <span className={statusColor(status)}>{STATUS_LABEL[status]}</span>{" "}
           <span className="text-[11px] text-description">
-            {workerModel(worker)} · {formatElapsed(worker.elapsedMs)} ·{" "}
+            {modelLabel} · {formatElapsed(worker.elapsedMs)} ·{" "}
             {worker.tokensUsed} tokens
           </span>
         </button>
@@ -790,7 +816,7 @@ function WorkerRow({
             : ""}
         </div>
       )}
-      {fleet && <WorkerCapacity worker={worker} />}
+      {fleet && <WorkerCapacity modelLabel={modelLabel} worker={worker} />}
       </div>
       {showWriteSection && (
         <div
@@ -1161,6 +1187,7 @@ export function WorkerRows({
         {dedupeWorkers(recovered).map((worker) => (
           <WorkerRow
             key={worker.workerId}
+            modelLabel={workerModel(worker)}
             recovered
             runId={worker.workerId}
             worker={worker}
@@ -1212,6 +1239,7 @@ export function WorkerRows({
   }
 
   const workers = dedupeWorkers(snapshot.workers);
+  const workerIdentities = workers.map((worker) => workerIdentity(worker));
   const showFleet = workers.length > 1 || workers.some(hasFleetIdentity);
   const queuedCount = workers.filter(
     (worker) => workerDisplayStatus(worker) === "queued",
@@ -1247,14 +1275,9 @@ export function WorkerRows({
           data-testid="fleet-coordinator"
         >
           <span aria-hidden>◉</span> Coordinator:{" "}
-          {cleanLabel(coordinator?.title) ??
-            cleanLabel(coordinator?.model) ??
-            "selected chat model"}
-          {coordinator?.originName
-            ? ` · SSH ${coordinator.originName}`
-            : coordinator?.origin
-              ? ` · ${coordinator.origin}`
-              : ""}
+          {coordinator
+            ? modelDisplayName(coordinator, { includeOrigin: true })
+            : "selected chat model"}
           {" · "}
           {["Local", "SSH", "Other"]
             .filter((label) => originCounts[label])
@@ -1320,7 +1343,7 @@ export function WorkerRows({
               Repair {entry.repairAttempt} for {entry.subtaskId ?? "task"}:{" "}
               {entry.failureCategory}, {entry.outcome}, {entry.tokens} tokens,{" "}
               {entry.latencyMs}ms
-              {entry.modelId ? `, model ${entry.modelId}` : ""}
+              {entry.modelId ? `, model ${cleanModelLabel(entry.modelId) ?? "reported"}` : ""}
               {entry.costUsd !== undefined
                 ? `, cost ${entry.costUsd}`
                 : ", cost unknown"}
@@ -1346,7 +1369,7 @@ export function WorkerRows({
               {check.id}: {check.outcome} ({check.evidenceKind})
               {check.exitStatus !== null ? `, exit ${check.exitStatus}` : ""}
               {check.critic
-                ? `, critic ${check.critic.modelId}` +
+                ? `, critic ${cleanModelLabel(check.critic.modelId) ?? "model"}` +
                   (check.critic.costUsd !== undefined
                     ? `, cost ${check.critic.costUsd}`
                     : ", cost unknown")
@@ -1356,10 +1379,14 @@ export function WorkerRows({
           ))}
         </div>
       )}
-      {workers.map((worker) => (
+      {workers.map((worker, workerIndex) => (
         <WorkerRow
           key={worker.workerId}
           fleet={showFleet}
+          modelLabel={modelDisplayName(workerIdentities[workerIndex], {
+            peers: workerIdentities,
+            includeContext: false,
+          })}
           objective={
             planSubtasks.find(
               (subtask) =>

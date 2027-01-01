@@ -5,6 +5,7 @@ import type {
   ProviderUsageDay,
 } from "@akho/contracts/contracts/providerUsage";
 import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
+import { modelDisplayName } from "@akho/contracts/llm/modelSelection";
 import {
   classifyModelLocation,
   ModelLocation,
@@ -207,7 +208,9 @@ export function buildProviderDashboard(input: {
         matchedUsageKeys.add(key);
       }
       deduped.set(key, {
-        title: m.title,
+        title: modelDisplayName(m, {
+          peers: Object.values(input.modelsByRole).flat(),
+        }),
         provider: m.provider,
         model: m.model,
         apiBase: m.apiBase,
