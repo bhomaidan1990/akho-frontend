@@ -19,6 +19,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run contracts:check
+      - run: npm run contracts:audit
       - name: Gate 1 design inventory and mapping completeness
         run: node scripts/check-design-coverage.mjs --summary design-summary.json
       - name: Gate 2 Penpot mapping provenance and export-time freshness, not continuous Penpot monitoring
