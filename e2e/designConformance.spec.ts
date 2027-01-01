@@ -489,10 +489,10 @@ test("missing.dialogs.confirmationErrorFeedback confirmation cancel and feedback
   await expect(page.getByTestId("chat-main")).toBeVisible();
   await page.evaluate(() => localStorage.setItem("mainTextEntryCounter", "300"));
   await sendPrompt(page, "Feedback dialog check");
-  await expect(page.getByText("Help us improve Continue")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Help us improve Akho")).toBeVisible({ timeout: 15_000 });
   await expectAxeClean(page, "missing.dialogs.confirmationErrorFeedback feedback");
   await page.getByRole("button", { name: "Close dialog" }).click();
-  await expect(page.getByText("Help us improve Continue")).toBeHidden();
+  await expect(page.getByText("Help us improve Akho")).toBeHidden();
 });
 
 test("missing.contextXray.runDetails context meter opens X-Ray dialog", async ({ page }) => {

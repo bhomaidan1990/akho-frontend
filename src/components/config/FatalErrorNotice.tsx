@@ -45,7 +45,7 @@ export const FatalErrorIndicator = () => {
           onClick={() => {
             ideMessenger.post(
               "openUrl",
-              "https://docs.continue.dev/troubleshooting",
+              "https://github.com/bhomaidan1990/akho-frontend/issues/new/choose",
             );
           }}
           className="cursor-pointer underline"

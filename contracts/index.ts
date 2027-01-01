@@ -2086,7 +2086,7 @@ export type ContinueRcJson = Partial<SerializedContinueConfig> & {
 };
 
 export interface Config {
-  /** If set to true, Continue will collect anonymous usage data to improve the product. If set to false, we will collect nothing. Read here to learn more: https://docs.continue.dev/telemetry */
+  /** If set to true, Akho may collect anonymous usage data to improve the product. If set to false, nothing is collected. */
   allowAnonymousTelemetry?: boolean;
   /** Each entry in this array will originally be a JSONModelDescription, the same object from your config.json.
    * Continue will do the rest of the work to construct prompt templates, handle context items, prune context, etc.

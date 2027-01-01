@@ -2,8 +2,8 @@
   "name": "akho-frontend",
   "private": true,
   "type": "module",
-  "author": "Continue Dev, Inc",
-  "license": "Apache-2.0",
+  "author": "Belal Hmedan",
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "vite",
     "tsc:check": "tsc -p ./ --noEmit",
