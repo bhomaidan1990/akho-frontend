@@ -13,7 +13,7 @@
     "test:coverage": "vitest run --coverage",
     "test:ui": "vitest --ui",
     "test:watch": "vitest",
-    "lint": "eslint --ext ts",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
     "test:all": "npm test -- --coverage",
     "test:e2e": "playwright test --config playwright.config.ts",
     "benchmark:agent": "vitest run --mode benchmark --config benchmark/vitest.config.ts",
@@ -23,7 +23,9 @@
     "design:coverage": "node scripts/check-design-coverage.mjs",
     "design:export": "node scripts/export-design-references.mjs",
     "design:sync": "node scripts/sync-canonical-registry.mjs",
-    "test:benchmark": "vitest run --config benchmark/vitest.unit.config.ts"
+    "test:benchmark": "vitest run --config benchmark/vitest.unit.config.ts",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" index.html",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" index.html"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",
@@ -103,6 +105,8 @@
     "eslint-plugin-no-barrel-files": "^3.0.0",
     "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "3.4.19",
     "typescript": "^6.0.3",
     "vite": "^8.4.5",
