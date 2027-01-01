@@ -175,7 +175,7 @@ export type PlanTaskStatus =
 
 export const MAX_PLAN_RESEARCH_BATCH_SIZE = 3;
 
-export type PlanStatus = "draft" | "approved" | "in_progress" | "completed";
+export type PlanStatus = "draft" | "approved" | "in_progress" | "partial" | "completed";
 
 export interface PlanTaskCheck {
   command: string;

@@ -877,4 +877,32 @@ describe("createPlanImpl read-only salvage guard", () => {
     expect(plan?.tasks.map((task) => task.id)).toEqual(["task-1", "task-4"]);
     expect(plan?.tasks[0].result).toBe("Frontend evidence.");
   });
+
+  it("never replaces a dispatched plan from coordinator continuation with same objective", async () => {
+    const state = getEmptyRootState();
+    state.session.mode = "agent";
+    state.session.workspaceDirectory = "/workspace";
+    state.session.plan = {
+      id: "existing-plan",
+      title: "Coordinator fleet plan",
+      objective: prompt,
+      summary: "Research then synthesis.",
+      originalRequest: prompt,
+      status: "in_progress",
+      createdAt: 1,
+      updatedAt: 1,
+      risks: [],
+      testStrategy: [],
+      tasks: [
+        { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-1", result: "Frontend evidence." },
+        { id: "task-2", title: "Review backend with file evidence", description: "Review backend.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-1", result: "Backend unverified evidence." },
+        { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize dependency results. Do not edit files.", files: [], status: "pending", execution: "agent", dependencies: ["task-1", "task-2"] },
+      ],
+    } as any;
+    state.session.history = [{ message: { role: "user", content: prompt }, contextItems: [], mode: "agent" }] as any;
+    const ideMessenger = new MockIdeMessenger();
+    const store = createMockStore(state, ideMessenger);
+    await expect(createPlanImpl(salvage, "call-coordinator", extrasFor(state, store, ideMessenger))).rejects.toThrow(/existing plan|synthesis/i);
+    expect((store.getState() as typeof state).session.plan?.id).toBe("existing-plan");
+  });
 });

@@ -21,6 +21,7 @@ import { writePlanMarkdown } from "../planMarkdownFile";
 import { originalRequestFromHistory, plainPlanText } from "../planRequest";
 import {
   deterministicReadOnlyPlanTasks,
+  existingPlanBlocksCreatePlan,
   freshPromptReplacesPlan,
 } from "../planAssessment";
 import type {
@@ -529,12 +530,19 @@ export const createPlanImpl: ClientToolImpl = async (
 ): Promise<ClientToolOutput> => {
   assertToolAvailable(BuiltInToolNames.CreatePlan, extras);
   const session = extras.getState().session;
-  if (session.plan?.currentTaskId) {
+  const historyRequest = originalRequestFromHistory(session.history, true);
+  if (
+    session.plan?.validationSessionId === session.id ||
+    existingPlanBlocksCreatePlan(
+      session.plan,
+      plainPlanText(args.objective),
+      historyRequest,
+    )
+  ) {
     throw new Error(
-      "create_plan cannot replace the executing plan during the current plan task. Finish only the current task with update_plan, using its completed dependency results as evidence. Do not edit files or start deployment work from a read-only synthesis task.",
+      "create_plan cannot replace the existing plan during the current plan task or synthesis or start a duplicate dispatch for the same objective. Finish the existing plan synthesis with update_plan, using its verified completed dependency results as evidence and disclosing every blocked dependency. Do not edit files or start deployment work from a read-only synthesis task.",
     );
   }
-  const historyRequest = originalRequestFromHistory(session.history, true);
   const originalRequest =
     historyRequest &&
     (freshPromptReplacesPlan(session.plan) ||
@@ -758,13 +766,18 @@ export const updatePlanImpl: ClientToolImpl = async (
 
   const allCompleted =
     tasks.length > 0 && tasks.every((task) => task.status === "completed");
+  const allTerminal =
+    tasks.length > 0 &&
+    tasks.every((task) => task.status === "completed" || task.status === "blocked");
   const status = allCompleted
     ? "completed"
-    : requestedStatus === "completed"
-      ? "in_progress"
-      : requestedStatus === "in_progress" || updates.length > 0
+    : allTerminal
+      ? "partial"
+      : requestedStatus === "completed"
         ? "in_progress"
-        : after.plan.status;
+        : requestedStatus === "in_progress" || updates.length > 0
+          ? "in_progress"
+          : after.plan.status;
 
   const plan: PlanDocument = {
     ...after.plan,

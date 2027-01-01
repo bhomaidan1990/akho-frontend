@@ -1442,7 +1442,7 @@ export function formatValidationForImplementation(plan: PlanDocument): string {
     "",
     "Inspect the actual aggregate repository diff before judging: run `git status --short` and `git diff` (plus `git diff --cached` when staged changes exist), read the changed files and cross-task interfaces, and check for regressions and integration gaps between tasks. Do not trust task summaries alone and do not ask for previous transcripts.",
     "Run appropriate integration tests, typechecks, and builds, and report verification results per acceptance criterion.",
-    "Only if the whole original plan is fulfilled, call update_plan with plan_status completed. Otherwise leave it in progress and report the defect as a focused follow-up task.",
+    "Do not call create_plan and do not replace this plan. Only if the whole original plan is fulfilled, call update_plan with plan_status completed. Otherwise leave it in progress and report the defect as a focused follow-up task.",
   ].join("\n");
 }
 
@@ -1745,6 +1745,7 @@ async function runPlanImplementation(
     ...item,
     displayOnly: true,
   }));
+  const settledResearchIds = new Set<string>();
   let firstTask = true;
   let lastTaskSessionId = planning.id;
   let expectedSessionId = planning.id;
@@ -1863,6 +1864,7 @@ async function runPlanImplementation(
     if (task.status === "completed") continue;
     if (
       task.status === "blocked" &&
+      (!explicitRetry || settledResearchIds.has(task.id)) &&
       plan.tasks.some(
         (candidate) =>
           candidate.status !== "completed" &&
@@ -2253,6 +2255,7 @@ async function runPlanImplementation(
         currentTaskId: undefined,
         updatedAt: Date.now(),
       };
+      for (const candidate of tasksToRun) settledResearchIds.add(candidate.id);
       try {
         if (!owns(taskSessionId)) return;
         await writePlanMarkdown(
@@ -3122,12 +3125,51 @@ async function runPlanImplementation(
       outcomePlan = after.plan ?? outcomePlan;
       outcome = outcomePlan.tasks.find((candidate) => candidate.id === task.id);
     }
+    if (outcome?.status === "in_progress") {
+      const synthesisSettled =
+        !streamError &&
+        isPlanSynthesisTask(task) &&
+        synthesisDependenciesSettled(outcomePlan, outcome);
+      const assistantText = getState()
+        .session.history.filter((item) => !item.displayOnly && item.message.role === "assistant")
+        .map((item) => typeof item.message.content === "string" ? item.message.content : JSON.stringify(item.message.content))
+        .filter(Boolean)
+        .at(-1)
+        ?.slice(0, 4000);
+      const dependencyLine = (candidate: PlanTask) =>
+        `- ${candidate.title}: ${candidate.researchResult?.summary ?? candidate.result ?? candidate.status}${candidate.researchResult?.blockers.length ? ` Blocker: ${candidate.researchResult.blockers.join("; ")}` : ""}`;
+      const dependencies = (task.dependencies ?? [])
+        .map((id) => outcomePlan.tasks.find((candidate) => candidate.id === id))
+        .filter((candidate): candidate is PlanTask => Boolean(candidate));
+      const result = synthesisSettled
+        ? [
+            "Synthesized from verified completed dependency results:",
+            ...dependencies.filter((candidate) => candidate.status === "completed").map(dependencyLine),
+            ...(dependencies.some((candidate) => candidate.status === "blocked")
+              ? ["Blocked dependency disclosed, its missing evidence was not invented:", ...dependencies.filter((candidate) => candidate.status === "blocked").map(dependencyLine), "Plan is partial because the blocked dependency was not completed."]
+              : []),
+            ...(assistantText ? [`Coordinator synthesis: ${assistantText}`] : []),
+          ].join("\n")
+        : `Stream settled without completing this task: ${taskStopCause(getState().session.history, outcome, streamError)}.`;
+      outcomePlan = {
+        ...outcomePlan,
+        tasks: outcomePlan.tasks.map((candidate) =>
+          candidate.id === task.id
+            ? { ...candidate, status: synthesisSettled ? "completed" as const : "blocked" as const, result }
+            : candidate,
+        ),
+      };
+      outcome = outcomePlan.tasks.find((candidate) => candidate.id === task.id);
+    }
     const allCompleted = outcomePlan.tasks.every(
       (candidate) => candidate.status === "completed",
     );
+    const allTerminal = outcomePlan.tasks.every(
+      (candidate) => candidate.status === "completed" || candidate.status === "blocked",
+    );
     plan = {
       ...outcomePlan,
-      status: allCompleted ? "completed" : "in_progress",
+      status: allCompleted ? "completed" : allTerminal ? "partial" : "in_progress",
       currentTaskId: undefined,
       updatedAt: Date.now(),
     };
@@ -3195,6 +3237,16 @@ async function runPlanImplementation(
   const blockedTasks = plan.tasks.filter(
     (candidate) => candidate.status === "blocked",
   );
+  if (
+    blockedTasks.length &&
+    plan.status !== "partial" &&
+    plan.tasks.every((candidate) => candidate.status === "completed" || candidate.status === "blocked")
+  ) {
+    plan = { ...plan, status: "partial", currentTaskId: undefined, updatedAt: Date.now() };
+    await writePlanMarkdown(extra.ideMessenger, plan, planning.workspaceDirectory);
+    if (!owns(expectedSessionId)) return;
+    dispatch(setPlan(plan));
+  }
   if (blockedTasks.length) {
     dispatch(
       setUserNotice({

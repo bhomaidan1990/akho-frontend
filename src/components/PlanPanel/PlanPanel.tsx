@@ -81,7 +81,7 @@ export function buildPlanPanelState(
   const resumable =
     plan.status === "approved"
       ? plan.tasks.some((task) => task.status !== "completed")
-      : plan.status === "in_progress" &&
+      : (plan.status === "in_progress" || plan.status === "partial") &&
         !isStreaming &&
         plan.tasks.some((task) => task.status !== "completed") &&
         plan.tasks.every(
@@ -117,6 +117,7 @@ export function buildPlanPanelState(
     actionLabel: waitsForApproval
       ? "Continue"
       : plan.status === "in_progress" ||
+          plan.status === "partial" ||
           plan.tasks.some((task) => task.status === "blocked")
         ? "Resume"
         : "Start",
@@ -184,7 +185,7 @@ export function PlanPanel() {
   const resumable =
     plan.status === "approved"
       ? plan.tasks.some((task) => task.status !== "completed")
-      : plan.status === "in_progress" &&
+      : (plan.status === "in_progress" || plan.status === "partial") &&
         !isStreaming &&
         plan.tasks.some((task) => task.status !== "completed") &&
         plan.tasks.every(
@@ -198,6 +199,7 @@ export function PlanPanel() {
   const actionLabel = waitsForApproval
     ? "Continue"
     : plan.status === "in_progress" ||
+        plan.status === "partial" ||
         plan.tasks.some((task) => task.status === "blocked")
       ? "Resume"
       : "Start";

@@ -138,7 +138,8 @@ it("auto starts implementation with no manual click and no chat separation links
 
   await waitFor(() => expect(store.getState().session.id).not.toBe("planning"));
   expect(screen.queryByText(/planning chat|implementation chat/i)).toBeNull();
-  expect(screen.queryByTestId("start-plan-implementation")).toBeNull();
+  expect(store.getState().session.plan?.status).toBe("partial");
+  expect(screen.getByTestId("start-plan-implementation")).toHaveTextContent("Resume");
 });
 
 it("shows a changed check and completes the task only when the user accepts it", async () => {
@@ -252,7 +253,7 @@ it("continues a changed approved plan only after the strip action", async () => 
   expect(prompts[1]).toContain("Automatic repair 1 of 2");
   expect(prompts[2]).toContain("Automatic repair 2 of 2");
   expect(prompts[0]).not.toContain("- [x] Task one");
-  expect(store.getState().session.plan?.status).toBe("in_progress");
+  expect(store.getState().session.plan?.status).toBe("partial");
   expect(store.getState().session.plan?.approvedAt).toBeGreaterThan(1);
 });
 

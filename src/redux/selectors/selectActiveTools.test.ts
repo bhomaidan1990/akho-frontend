@@ -73,6 +73,7 @@ function select(
   toolGroupSettings: Record<string, string> = {},
   toolModeAccess: Record<string, string[]> = {},
   history: any[] = [],
+  planOverride: any = existingPlan,
 ) {
   const chat = {
     title: "Local model",
@@ -82,7 +83,7 @@ function select(
     capabilities: { uploadImage: images },
   };
   return selectActiveTools({
-    session: { mode, plan: withPlan ? existingPlan : undefined, history },
+    session: { mode, plan: withPlan ? planOverride : undefined, history },
     config: {
       config: {
         tools: [
@@ -179,6 +180,23 @@ describe("selectActiveTools state gates", () => {
       history,
     ).map((tool) => tool.function.name);
     expect(names).toEqual([BuiltInToolNames.CreatePlan]);
+  });
+});
+
+describe("selectActiveTools synthesis gate", () => {
+  it("does not offer create_plan during synthesis task, update_plan stays", () => {
+    const synthesisPlan = {
+      ...existingPlan,
+      status: "in_progress",
+      currentTaskId: "task-4",
+      tasks: [
+        { id: "task-1", title: "Review frontend", description: "Review.", files: [], status: "completed", execution: "research" },
+        { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize dependency results.", files: [], status: "in_progress", execution: "agent", dependencies: ["task-1"] },
+      ],
+    };
+    const names = select("agent", true, true, [delegateResearchTool], {}, true, {}, {}, undefined, {}, {}, [], synthesisPlan).map((tool) => tool.function.name);
+    expect(names).not.toContain(BuiltInToolNames.CreatePlan);
+    expect(names).toContain(BuiltInToolNames.UpdatePlan);
   });
 });
 

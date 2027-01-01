@@ -1631,6 +1631,47 @@ describe("startPlanImplementation", () => {
     ]);
   });
 
+  it("Resume retries blocked dependency once, partial snapshot synthesis settles partial and stops streaming", async () => {
+    const { config, files, messenger, session, start, store } = setup(undefined, false);
+    const tasks: PlanTask[] = [
+      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend evidence." },
+      { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "Backend unverified evidence." },
+      { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified docs evidence." },
+      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "pending", execution: "agent", dependencies: ["task-1", "task-2", "task-3"] },
+    ];
+    enableResearchWorkers(config, store);
+    store.dispatch(setPlan({ ...plan, id: "existing-plan", status: "in_progress", originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.", tasks }));
+    messenger.llmStreamChat = async function* () {
+      yield [{ role: "assistant", content: "Synthesis from verified frontend and docs; backend blocked." }] as any;
+      return undefined;
+    };
+    let dispatches = 0;
+    const batches: string[][] = [];
+    messenger.responseHandlers["tools/call"] = async (data: any) => {
+      dispatches++;
+      const args = JSON.parse(data.toolCall.function.arguments);
+      batches.push(args.plan ? args.plan.subtasks.map((task: any) => task.id) : args.tasks.map((task: any) => task.workerId));
+      const blocked = { ...researchWorker("task-2", "blocked"), result: { schemaVersion: 1, status: "blocked", summary: "Backend evidence unverified.", findings: [], filesRead: [], blockers: ["Backend unverified evidence: no verified file evidence"] } };
+      return { contextItems: [{ name: "Delegate Research", description: "Partial snapshot", content: JSON.stringify({ runId: "run-resume-partial", createdAt: 1, status: "partial", synthesis: "Partial synthesis.", synthesisState: { status: "partial", objective: "Review", totals: { contextTokens: 32768, toolCalls: 1, tokens: 10, wallMs: 1, repairTurns: 0 }, subtasks: [{ id: "task-2", status: "blocked", attempt: 2, repairTurns: 0, blockers: ["Backend unverified evidence"] }] }, workers: [blocked], verificationOutcome: "FAIL", notice: "partial, 0 of 1 workers completed", workersStarted: 1 }) }] } as any;
+    };
+    await start();
+    expect(dispatches).toBe(1);
+    expect(batches).toEqual([["task-2"]]);
+    expect(session().plan?.id).toBe("existing-plan");
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual(["completed", "blocked", "completed", "completed"]);
+    expect(session().plan?.tasks[3].result).toContain("Review backend with file evidence");
+    expect(session().plan?.tasks[3].result).toContain("Backend unverified evidence");
+    expect(session().plan?.status).toBe("partial");
+    expect(session().plan?.currentTaskId).toBeUndefined();
+    expect(session().isStreaming).toBe(false);
+    expect(session().userNotice?.title).toContain("partially completed");
+    expect(session().userNotice?.details).toContain("Backend unverified evidence");
+    const markdown = [...files.values()].at(-1) ?? "";
+    expect(markdown).toContain('"status":"partial"');
+    expect(markdown).toContain("- [x] Cross-review");
+    expect(markdown).toContain("- [ ] Review backend");
+  });
+
   it("blocks a backend single-agent fallback result instead of claiming workers completed", async () => {
     const { config, files, messenger, session, start, store } = setup(
       undefined,

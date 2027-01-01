@@ -58,6 +58,8 @@ export function renderPlanMarkdown(plan: PlanDocument): string {
     "",
     `<!-- continue-plan: ${meta} -->`,
     "",
+    `Status: ${plan.status}`,
+    "",
     "## Objective",
     "",
     plan.objective,
@@ -917,6 +919,10 @@ export function parsePlanMarkdown(
       "PLAN.md is missing its Original request section. The original user request was restored from the structured plan and will be rewritten.",
     );
   }
+  const planStatuses = ["draft", "approved", "in_progress", "partial", "completed"];
+  if (planMeta.status !== undefined && !planStatuses.includes(planMeta.status)) {
+    throw new Error("PLAN.md has malformed plan metadata status.");
+  }
   const metaTools = metaStringArray(planMeta, "tools", "plan");
   const metaSkills = metaStringArray(planMeta, "skills", "plan");
   const metaDecisions = metaStringArray(planMeta, "decisions", "plan");
@@ -937,6 +943,7 @@ export function parsePlanMarkdown(
           ? metaDecisions
           : base.decisions,
     testStrategy: listItems(sectionBody(lines, "Testing and validation")),
+    status: planMeta.status ?? base.status,
     tools: metaTools?.length ? metaTools : base.tools,
     skills: metaSkills?.length ? metaSkills : base.skills,
     updatedAt: Date.now(),

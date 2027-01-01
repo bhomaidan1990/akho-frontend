@@ -203,6 +203,49 @@ export function shouldAutoStartPlan(
   );
 }
 
+export function isSynthesisPlanTask(task: {
+  title: string;
+  description: string;
+  dependencies?: string[];
+}): boolean {
+  return Boolean(task.dependencies?.length) &&
+    /\b(synthes\w*|cross[-\s]review|consolidat\w*)\b/i.test(task.title + " " + task.description);
+}
+
+export function existingPlanBlocksCreatePlan(
+  plan: {
+    status: string;
+    currentTaskId?: string;
+    objective?: string;
+    originalRequest?: string;
+    tasks: Array<{ id: string; title: string; description: string; status: string; attempts?: number; dispatchId?: string; dependencies?: string[] }>;
+  } | undefined,
+  requestedObjective?: string,
+  historyRequest?: string,
+): boolean {
+  if (!plan) return false;
+  if (plan.currentTaskId) return true;
+  const dispatched = plan.tasks.some((task) =>
+    task.dispatchId || (task.attempts ?? 0) > 0 ||
+    ["completed", "blocked", "in_progress"].includes(task.status));
+  if (!dispatched) return false;
+  const norm = (value?: string) => value?.trim().toLowerCase().replace(/\s+/g, " ");
+  const existing = [norm(plan.objective), norm(plan.originalRequest)].filter(Boolean);
+  const sameObjective = [norm(requestedObjective), norm(historyRequest)]
+    .some((value) => value && existing.includes(value));
+  if (sameObjective) return true;
+  const freshDifferent = Boolean(historyRequest && plan.originalRequest &&
+    norm(historyRequest) !== norm(plan.originalRequest) &&
+    norm(requestedObjective) === norm(historyRequest));
+  if (freshDifferent) return false;
+  const synthesisPending = plan.tasks.some((task) =>
+    isSynthesisPlanTask(task) &&
+    ["pending", "in_progress"].includes(task.status) &&
+    (task.dependencies ?? []).some((id) => plan.tasks.find((c) => c.id === id)?.status === "completed") &&
+    (task.dependencies ?? []).every((id) => ["completed", "blocked"].includes(plan.tasks.find((c) => c.id === id)?.status ?? "")));
+  return synthesisPending || plan.status === "completed" || plan.status === "partial";
+}
+
 export function freshPromptReplacesPlan(
   plan:
     | {
