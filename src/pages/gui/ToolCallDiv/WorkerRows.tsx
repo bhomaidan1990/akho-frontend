@@ -528,7 +528,7 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
 function workerIdentity(worker: WorkerSnapshot): ModelIdentityInput {
   return {
     title: worker.fleet?.modelTitle ?? worker.modelTitle,
-    model: worker.fleet?.modelId,
+    model: worker.fleet?.modelId ?? worker.fleet?.modelIdentityId ?? worker.modelIdentityId,
     origin: worker.fleet?.origin ?? workerOrigin(worker),
     machine: worker.fleet?.machine ?? worker.machineLabel,
     architecture: worker.fleet?.architecture,

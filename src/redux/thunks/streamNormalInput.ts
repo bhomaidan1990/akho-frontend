@@ -1374,6 +1374,9 @@ export const streamNormalInput = createAsyncThunk<
           );
         }
       }
+      if (suppressToolContinuation) {
+        dispatch(setInactive());
+      }
       if (
         !suppressToolContinuation &&
         planHaltedAfterTools(

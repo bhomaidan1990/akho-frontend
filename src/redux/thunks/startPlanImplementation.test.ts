@@ -35,6 +35,7 @@ import {
   mapPlanResearchWorkerResults,
   researchSchedulingExplanation,
   researchWorkerDispatchFallbackReason,
+  researchWorkerSnapshots,
   buildPlanWriteDispatchArguments,
   formatWriteTaskForWorker,
   planWriteDispatchId,
@@ -598,6 +599,97 @@ describe("Plan research dispatch", () => {
     expect(unsettled).toContain("instead of returning settled results");
   });
 
+  it("parses backend final snapshot shapes without losing fleet identity", () => {
+    const worker = {
+      workerId: "task-1",
+      subtaskId: "task-1",
+      title: "task-1",
+      status: "completed",
+      modelTitle: "Qwen3 Coder",
+      modelLocation: "SSH ai-pc",
+      elapsedMs: 1,
+      tokensUsed: 1,
+      contextTokens: 32768,
+      toolsAllowed: ["read_file"],
+      toolsCalled: ["read_file"],
+      validationFailures: 0,
+      fleet: {
+        agentId: "agent-1",
+        machine: "ai-pc",
+        origin: "ssh",
+        modelId: "qwen3-coder",
+        modelIdentityId: "ssh:ai-pc:qwen3-coder",
+        modelTitle: "Qwen3 Coder",
+        task: "Inspect settings",
+        status: "completed",
+        context: { allocatedTokens: 32768, requiredContextTokens: 32768 },
+      },
+      result: {
+        schemaVersion: 1,
+        status: "completed",
+        summary: "Verified",
+        findings: [
+          {
+            claim: "Claim",
+            evidence: [
+              {
+                path: "src/settings.ts",
+                line: 42,
+                observation: "Verified evidence.",
+                verified: true,
+              },
+            ],
+          },
+        ],
+        filesRead: ["src/settings.ts"],
+        blockers: [],
+      },
+    };
+    const snapshot = {
+      runId: "run-final",
+      createdAt: 1,
+      verificationOutcome: "PASS",
+      workers: [worker],
+    };
+    const wrapper = {
+      snapshot,
+      synthesis: "Settings reader verified.",
+      verification: "PASS",
+      notice: "Fleet settled.",
+      workersStarted: 1,
+    };
+    const variants = [
+      JSON.stringify({ ...snapshot, synthesis: "x", verification: "PASS", notice: "n", workersStarted: 1 }),
+      JSON.stringify(wrapper),
+      `Fleet settled.\n${JSON.stringify(wrapper)}`,
+      JSON.stringify({ contextText: `Fleet settled. ${JSON.stringify(snapshot)}`, workersStarted: 1 }),
+    ];
+    for (const content of variants) {
+      const parsed = researchWorkerSnapshots({
+        output: [
+          { content: "prose before the typed result" },
+          { content, modelContent: content.slice(0, 40) },
+        ],
+      } as any);
+      expect(parsed?.runId).toBe("run-final");
+      expect(parsed?.workers[0].fleet?.machine).toBe("ai-pc");
+      expect((parsed?.workers[0].fleet as any)?.modelIdentityId).toBe(
+        "ssh:ai-pc:qwen3-coder",
+      );
+      expect(parsed?.workers[0].fleet?.context?.allocatedTokens).toBe(32768);
+    }
+    expect(
+      researchWorkerSnapshots({
+        output: [{ content: JSON.stringify(wrapper).slice(0, 60) }],
+      } as any),
+    ).toBeUndefined();
+    expect(
+      researchWorkerSnapshots({
+        output: [{ content: JSON.stringify({ workers: "nope" }) }],
+      } as any),
+    ).toBeUndefined();
+  });
+
   it("maps out-of-order workers by stable Plan task id and preserves full typed evidence", () => {
     const evidence = {
       path: "src/settings.ts",
@@ -1077,6 +1169,95 @@ describe("startPlanImplementation", () => {
       }),
     );
   }
+
+  it("auto repairs an invalid typed snapshot once, reuses the tab, and stops streaming", async () => {
+    const { config, messenger, session, start, store } = setup(
+      undefined,
+      false,
+    );
+    enableResearchWorkers(config, store);
+    store.dispatch(
+      setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }),
+    );
+    messenger.llmStreamChat = async function* () {
+      const current = session();
+      if (
+        current.plan &&
+        !current.plan.currentTaskId &&
+        current.plan.tasks.every((task) => task.status === "completed")
+      ) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: "Plan dispatch turn" }] as any;
+      return undefined;
+    };
+    let dispatches = 0;
+    messenger.responseHandlers["tools/call"] = async () => {
+      dispatches++;
+      const content =
+        dispatches === 1
+          ? JSON.stringify({ workersStarted: 1, notice: "Fleet settled." })
+          : JSON.stringify({
+              snapshot: {
+                runId: "run-repair",
+                createdAt: 1,
+                verificationOutcome: "PASS",
+                workers: [researchWorker("task-1")],
+              },
+              synthesis: "Verified.",
+              verification: "PASS",
+              notice: "Fleet settled.",
+              workersStarted: 1,
+            });
+      return {
+        contextItems: [
+          { name: "Delegate Research", description: "Final", content },
+        ],
+      } as any;
+    };
+
+    await start();
+
+    expect(dispatches).toBe(2);
+    expect(session().plan?.tasks[0].status).toBe("completed");
+    expect(session().plan?.status).toBe("completed");
+    expect(session().isStreaming).toBe(false);
+    const tabs = (store.getState() as any).tabs.tabs;
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0].sessionId).toBe(session().id);
+  });
+
+  it("stops honestly blocked after two auto repairs of an invalid snapshot", async () => {
+    const { config, messenger, session, start, store } = setup(
+      undefined,
+      false,
+    );
+    enableResearchWorkers(config, store);
+    store.dispatch(
+      setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }),
+    );
+    let dispatches = 0;
+    messenger.responseHandlers["tools/call"] = async () => {
+      dispatches++;
+      return {
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Final",
+            content: JSON.stringify({ workersStarted: 1, notice: "settled" }),
+          },
+        ],
+      } as any;
+    };
+
+    await start();
+
+    expect(dispatches).toBe(3);
+    expect(session().plan?.tasks[0].status).toBe("blocked");
+    expect(session().plan?.tasks[0].result).toContain("valid typed worker snapshot");
+    expect(session().isStreaming).toBe(false);
+    expect(session().userNotice?.kind).toBe("plan-failure");
+  });
 
   it("settles grouped Phase C research through the internal wait option and does not continue the parent model", async () => {
     const { config, files, messenger, session, start, store } = setup(

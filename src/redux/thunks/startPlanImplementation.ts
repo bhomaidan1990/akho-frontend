@@ -19,6 +19,7 @@ import {
   workerContextBudget,
 } from "@akho/contracts/subagents/decompositionPlan";
 import {
+  extractJsonObject,
   parseWorkerRunSnapshot,
   type WorkerResult,
   type WorkerRunSnapshot,
@@ -40,9 +41,11 @@ import {
 import {
   errorToolCall,
   newSession,
+  setInactive,
   setPlan,
   setUserNotice,
 } from "../slices/sessionSlice";
+import { updateTab } from "../slices/tabsSlice";
 import {
   AppThunkDispatch,
   RootState,
@@ -609,40 +612,41 @@ function researchWorkerSummary(worker: WorkerSnapshot): string {
     .slice(0, 3000);
 }
 
+function outputRecords(
+  toolCallState: ToolCallState | undefined,
+): Record<string, unknown>[] {
+  const records: Record<string, unknown>[] = [];
+  for (const item of toolCallState?.output ?? []) {
+    if (typeof item.content !== "string") continue;
+    const parsed = extractJsonObject(item.content);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      records.push(parsed as Record<string, unknown>);
+    }
+  }
+  return records;
+}
+
 export function researchWorkerDispatchFallbackReason(
   toolCallState: ToolCallState | undefined,
 ): string | undefined {
-  const content = toolCallState?.output?.find(
-    (item) =>
-      typeof item.content === "string" && item.content.trim().startsWith("{"),
-  )?.content;
-  if (typeof content !== "string") return undefined;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
-    return undefined;
-  }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return undefined;
-  }
-  const record = parsed as Record<string, unknown>;
-  if (
-    record.mode === "single-agent" &&
-    typeof record.notice === "string" &&
-    record.notice.trim()
-  ) {
-    return `Research workers were not dispatched: ${record.notice.trim()}`;
-  }
-  if (record.async === true) {
-    return "Research workers were launched asynchronously instead of returning settled results. Plan cannot continue until the run is inspected and settled.";
-  }
-  if (
-    record.workersStarted === 0 &&
-    typeof record.notice === "string" &&
-    record.notice.trim()
-  ) {
-    return `No research worker started: ${record.notice.trim()}`;
+  for (const record of outputRecords(toolCallState)) {
+    if (
+      record.mode === "single-agent" &&
+      typeof record.notice === "string" &&
+      record.notice.trim()
+    ) {
+      return `Research workers were not dispatched: ${record.notice.trim()}`;
+    }
+    if (record.async === true) {
+      return "Research workers were launched asynchronously instead of returning settled results. Plan cannot continue until the run is inspected and settled.";
+    }
+    if (
+      record.workersStarted === 0 &&
+      typeof record.notice === "string" &&
+      record.notice.trim()
+    ) {
+      return `No research worker started: ${record.notice.trim()}`;
+    }
   }
   return undefined;
 }
@@ -650,30 +654,22 @@ export function researchWorkerDispatchFallbackReason(
 export function researchWorkerSnapshots(
   toolCallState: ToolCallState | undefined,
 ): WorkerRunSnapshot | undefined {
-  const content = toolCallState?.output?.find(
-    (item) =>
-      typeof item.content === "string" && item.content.trim().startsWith("{"),
-  )?.content;
-  return typeof content === "string"
-    ? parseWorkerRunSnapshot(content)
-    : undefined;
+  for (const item of toolCallState?.output ?? []) {
+    if (typeof item.content !== "string") continue;
+    const snapshot = parseWorkerRunSnapshot(item.content);
+    if (snapshot) return snapshot;
+  }
+  return undefined;
 }
 
 export function researchDispatchNotice(
   toolCallState: ToolCallState | undefined,
 ): string | undefined {
-  const content = toolCallState?.output?.find(
-    (item) =>
-      typeof item.content === "string" && item.content.trim().startsWith("{"),
-  )?.content;
-  if (typeof content !== "string") return undefined;
-  try {
-    const parsed = JSON.parse(content);
-    const notice = parsed?.notice ?? parsed?.message ?? parsed?.error;
-    return typeof notice === "string" && notice.trim() ? notice : undefined;
-  } catch {
-    return undefined;
+  for (const record of outputRecords(toolCallState)) {
+    const notice = record.notice ?? record.message ?? record.error;
+    if (typeof notice === "string" && notice.trim()) return notice;
   }
+  return undefined;
 }
 
 export interface PlanResearchTaskOutcome {
@@ -1318,6 +1314,21 @@ async function runPlanImplementation(
   const planning = getState().session;
   if (!planning.plan) return;
   const owns = (sessionId: string) => getState().session.id === sessionId;
+  const reusePlanTab = (sessionId: string) => {
+    const tabs = getState().tabs?.tabs ?? [];
+    if (tabs.some((tab) => tab.sessionId === sessionId)) return;
+    const activeTab = tabs.find((tab) => tab.isActive);
+    if (!activeTab) return;
+    dispatch(
+      updateTab({
+        id: activeTab.id,
+        updates: {
+          sessionId,
+          ...(activeTab.isCustomTitle ? {} : { title: planning.title }),
+        },
+      }),
+    );
+  };
   const fromFile = await readPlanMarkdown(
     extra.ideMessenger,
     planning.plan,
@@ -1742,6 +1753,7 @@ async function runPlanImplementation(
           contextWindowId,
         }),
       );
+      reusePlanTab(taskSessionId);
       if (!owns(taskSessionId)) return;
       if (implementationModel) {
         await dispatch(selectChatModelForProfile(implementationModel)).unwrap();
@@ -1833,8 +1845,7 @@ async function runPlanImplementation(
                 : delegateCall.status !== "done"
                   ? `The research dispatch ended with status "${delegateCall.status}" before workers settled.`
                   : (researchWorkerDispatchFallbackReason(delegateCall) ??
-                    researchDispatchNotice(delegateCall) ??
-                    "The research tool did not return a valid typed worker snapshot. No task was marked completed.");
+                    `The research tool did not return a valid typed worker snapshot. No task was marked completed.${researchDispatchNotice(delegateCall) ? ` Notice: ${researchDispatchNotice(delegateCall)}` : ""}`);
         } else {
           if (
             snapshot.repairReplan?.blocked ||
@@ -1950,8 +1961,12 @@ async function runPlanImplementation(
 
       if (researchFailed) {
         const repairAllowed =
-          /verification|evidence|repair attempt|judge/i.test(failureReason) &&
-          !/denied|cancelled|policy/i.test(failureReason) &&
+          /verification|evidence|repair attempt|judge|valid typed worker snapshot|no worker result|duplicate entries|did not settle|ended with status "(failed|timed_out|budget_exhausted|interrupted)"/i.test(
+            failureReason,
+          ) &&
+          !/denied|cancelled|canceled|policy|approval|not dispatched|no research worker started|single-agent/i.test(
+            failureReason,
+          ) &&
           tasksToRun.some(
             (candidate) =>
               plan.tasks.find((entry) => entry.id === candidate.id)?.status !==
@@ -2377,6 +2392,7 @@ async function runPlanImplementation(
           contextWindowId,
         }),
       );
+      reusePlanTab(taskSessionId);
       if (!owns(taskSessionId)) return;
       dispatch(setPlan(taskPlan));
       expectedSessionId = taskSessionId;
@@ -2663,6 +2679,7 @@ async function runPlanImplementation(
         contextWindowId,
       }),
     );
+    reusePlanTab(taskSessionId);
     if (!owns(taskSessionId)) return;
     if (implementationModel) {
       await dispatch(selectChatModelForProfile(implementationModel)).unwrap();
@@ -2820,6 +2837,7 @@ async function runPlanImplementation(
       contextWindowId: validationContextWindowId,
     }),
   );
+  reusePlanTab(validationSessionId);
   if (!owns(validationSessionId)) return;
   if (implementationModel) {
     await dispatch(selectChatModelForProfile(implementationModel)).unwrap();
@@ -2945,6 +2963,13 @@ export const startPlanImplementation = createAsyncThunk<
       throw error;
     } finally {
       for (const key of keys) runningPlans.delete(key);
+      const current = getState().session;
+      if (
+        runningPlanKeys(current).some((key) => keys.includes(key)) &&
+        pendingToolCalls(current.history).length === 0
+      ) {
+        dispatch(setInactive());
+      }
     }
   },
 );

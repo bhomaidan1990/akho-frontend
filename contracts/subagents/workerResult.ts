@@ -154,8 +154,8 @@ export const workerResultSchema = z.object({
       deviceId: z.string().min(1).max(200).optional(),
       instanceId: z.string().min(1).max(200).optional(),
       modelId: z.string().min(1).max(200).optional(),
+      modelIdentityId: z.string().min(1).max(512).optional(),
     })
-    .strict()
     .optional(),
 });
 export type WorkerResult = z.infer<typeof workerResultSchema>;
@@ -600,6 +600,7 @@ export interface WorkerFleetProvenance {
   deviceId?: string;
   instanceId?: string;
   modelId: string;
+  modelIdentityId?: string;
   modelTitle: string;
   architecture?: string;
   family?: string;
@@ -722,6 +723,7 @@ export function fleetBlockerKey(blocker: FleetBlocker): string {
 
 export interface WorkerSnapshot {
   workerId: string;
+  modelIdentityId?: string;
   agentId?: string;
   agentTitle?: string;
   machineId?: string;
@@ -779,6 +781,9 @@ export interface WorkerSnapshot {
 
 export interface WorkerRunSnapshot {
   runId: string;
+  synthesis?: string;
+  notice?: string;
+  workersStarted?: number;
   sessionId?: string;
   toolCallId?: string;
   createdAt: number;
@@ -805,6 +810,7 @@ export interface WorkerRunSnapshot {
 
 export const workerSnapshotSchema = z.object({
   workerId: z.string(),
+  modelIdentityId: z.string().min(1).max(512).optional(),
   agentId: z.string().min(1).max(200).optional(),
   agentTitle: z.string().min(1).max(200).optional(),
   machineId: z.string().min(1).max(200).optional(),
@@ -876,6 +882,7 @@ export const workerSnapshotSchema = z.object({
       deviceId: z.string().min(1).max(200).optional(),
       instanceId: z.string().min(1).max(200).optional(),
       modelId: z.string().min(1).max(300),
+      modelIdentityId: z.string().min(1).max(512).optional(),
       modelTitle: z.string().min(1).max(300),
       architecture: z.string().max(200).optional(),
       family: z.string().max(200).optional(),
@@ -909,7 +916,6 @@ export const workerSnapshotSchema = z.object({
               safetyTokens: z.number().min(0),
               requiredTokens: z.number().min(0),
             })
-            .strict()
             .nullish(),
           queued: z.boolean().nullish(),
           queueReason: z.string().max(1024).nullish(),
@@ -953,17 +959,14 @@ export const workerSnapshotSchema = z.object({
                   measuredSlots: z.number().min(0).nullish(),
                   capacityScore: z.number().min(0).nullish(),
                   observedAt: z.number().min(0).nullish(),
-                })
-                .strict(),
+                }),
             ])
             .nullish(),
           vramEvidence: z.string().max(1024).nullish(),
           kvEvidence: z.string().max(1024).nullish(),
         })
-        .strict()
         .optional(),
     })
-    .strict()
     .optional(),
   repairAttempts: z.number().int().min(0).max(32).optional(),
   decisionReason: z.string().max(512).optional(),
@@ -1020,6 +1023,15 @@ export const workerSnapshotSchema = z.object({
 
 export const workerRunSnapshotSchema = z.object({
   runId: z.string(),
+  synthesis: z.string().max(20000).optional(),
+  notice: z.string().max(4000).optional(),
+  workersStarted: z.number().int().min(0).max(1000).optional(),
+  verification: z
+    .union([
+      z.enum(["PASS", "FAIL", "SKIPPED", "NOT RUN"]),
+      z.record(z.string(), z.unknown()),
+    ])
+    .optional(),
   sessionId: z.string().optional(),
   toolCallId: z.string().optional(),
   createdAt: z.number(),
@@ -1040,39 +1052,121 @@ export const workerRunSnapshotSchema = z.object({
   blockers: z.array(z.record(z.string(), z.unknown())).max(32).optional(),
 });
 
-/** Parse a run snapshot from tool output text, for the chat UI. */
-export function parseWorkerRunSnapshot(
+function jsonObjectAt(
   text: string,
+  start: number,
+): { value: unknown; end: number } | undefined {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}") {
+      depth--;
+      if (depth === 0) {
+        try {
+          return { value: JSON.parse(text.slice(start, i + 1)), end: i + 1 };
+        } catch {
+          return undefined;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+function verificationOutcomeOf(value: unknown): CheckOutcome | undefined {
+  const raw =
+    typeof value === "string"
+      ? value
+      : value && typeof value === "object"
+        ? ((value as Record<string, unknown>).outcome ??
+          (value as Record<string, unknown>).status)
+        : undefined;
+  return raw === "PASS" || raw === "FAIL" || raw === "SKIPPED" || raw === "NOT RUN"
+    ? raw
+    : undefined;
+}
+
+function snapshotCandidate(
+  candidate: unknown,
+  depth: number,
 ): WorkerRunSnapshot | undefined {
-  const candidate = extractJsonObject(text) as
-    | { workers?: Array<Record<string, unknown>> }
-    | undefined;
-  for (const worker of candidate?.workers ?? []) {
-    const text = (...values: unknown[]) =>
-      values.find((value) => typeof value === "string" && value);
-    worker.agentTitle ??= text(worker.agentName, worker.agent);
-    worker.machineLabel ??= text(worker.machineName, worker.machine);
-    worker.endpointId ??= text(worker.endpoint);
-    worker.deviceId ??= text(worker.device);
-    worker.objective ??= text(worker.task);
-    if (!worker.tailscaleApproval && typeof worker.approvalUrl === "string") {
-      worker.tailscaleApproval = {
-        machineLabel:
-          typeof worker.machineLabel === "string"
-            ? worker.machineLabel
-            : undefined,
-        approvalUrl: worker.approvalUrl,
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return undefined;
+  }
+  const record = candidate as Record<string, unknown>;
+  if (depth < 3 && typeof record.contextText === "string") {
+    const inner = parseWorkerRunSnapshot(record.contextText, depth + 1);
+    if (inner) {
+      return {
+        ...inner,
+        ...(typeof record.notice === "string" ? { notice: record.notice } : {}),
+        ...(typeof record.workersStarted === "number"
+          ? { workersStarted: record.workersStarted }
+          : {}),
       };
     }
   }
-  const parsed = workerRunSnapshotSchema.safeParse(candidate);
-  if (!parsed.success) {
-    return undefined;
+  const nested =
+    record.snapshot &&
+    typeof record.snapshot === "object" &&
+    !Array.isArray(record.snapshot)
+      ? (record.snapshot as Record<string, unknown>)
+      : undefined;
+  const merged: Record<string, unknown> = nested
+    ? {
+        ...nested,
+        synthesis: record.synthesis ?? nested.synthesis,
+        notice: record.notice ?? nested.notice,
+        workersStarted: record.workersStarted ?? nested.workersStarted,
+        verification: record.verification ?? nested.verification,
+        verificationOutcome:
+          nested.verificationOutcome ??
+          verificationOutcomeOf(record.verification ?? nested.verification),
+      }
+    : {
+        ...record,
+        verificationOutcome:
+          record.verificationOutcome ??
+          verificationOutcomeOf(record.verification),
+      };
+  for (const worker of Array.isArray(merged.workers) ? merged.workers : []) {
+    if (!worker || typeof worker !== "object") continue;
+    const w = worker as Record<string, unknown>;
+    const text = (...values: unknown[]) =>
+      values.find((value) => typeof value === "string" && value);
+    w.agentTitle ??= text(w.agentName, w.agent);
+    w.machineLabel ??= text(w.machineName, w.machine);
+    w.endpointId ??= text(w.endpoint);
+    w.deviceId ??= text(w.device);
+    w.objective ??= text(w.task);
+    const fleet =
+      w.fleet && typeof w.fleet === "object"
+        ? (w.fleet as Record<string, unknown>)
+        : undefined;
+    w.modelIdentityId ??= text(fleet?.modelIdentityId);
+    if (!w.tailscaleApproval && typeof w.approvalUrl === "string") {
+      w.tailscaleApproval = {
+        machineLabel:
+          typeof w.machineLabel === "string" ? w.machineLabel : undefined,
+        approvalUrl: w.approvalUrl,
+      };
+    }
   }
-  // Normalize check records on the way in: inconsistent PASS
-  // downgrades to NOT RUN before the UI can render it (issue #19).
+  const parsed = workerRunSnapshotSchema.safeParse(merged);
+  if (!parsed.success) return undefined;
+  const { verification: _verification, ...data } = parsed.data;
   return {
-    ...parsed.data,
+    ...data,
     workers: parsed.data.workers.map((worker) => ({
       ...worker,
       checks: worker.checks ? parseCheckRecords(worker.checks) : undefined,
@@ -1099,6 +1193,26 @@ export function parseWorkerRunSnapshot(
         ]
       : undefined,
   };
+}
+
+/** Parse a run snapshot from tool output text, for the chat UI. */
+export function parseWorkerRunSnapshot(
+  text: string,
+  depth = 0,
+): WorkerRunSnapshot | undefined {
+  let scanned = 0;
+  for (let index = text.indexOf("{"); index !== -1 && scanned < 64; ) {
+    scanned++;
+    const found = jsonObjectAt(text, index);
+    if (found) {
+      const snapshot = snapshotCandidate(found.value, depth);
+      if (snapshot) return snapshot;
+      index = text.indexOf("{", found.end);
+    } else {
+      index = text.indexOf("{", index + 1);
+    }
+  }
+  return undefined;
 }
 
 export const SUBAGENT_PHASE_A_LIMITS = {
