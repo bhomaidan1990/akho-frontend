@@ -85,3 +85,40 @@ export function mcpPresetRowState(
         : `Added: ${statusLabel}`,
   };
 }
+
+export function mcpCredentialSaveNotice(
+  preset: McpPreset,
+  servers: ManagedMcpServer[] | undefined,
+): string {
+  const label = preset.auth?.credentialLabel ?? preset.title;
+  const server = servers?.find((candidate) => matchesPreset(preset, candidate));
+  if (!server) {
+    return (
+      label +
+      " saved encrypted. Add or enable " +
+      preset.title +
+      " below, then reconnect."
+    );
+  }
+  if (server.status === "connected") {
+    const count = server.tools?.length ?? 0;
+    return (
+      label +
+      " saved encrypted. " +
+      preset.title +
+      " reconnected: " +
+      count +
+      " tool" +
+      (count === 1 ? "" : "s") +
+      " active."
+    );
+  }
+  const reason = server.errors?.[0];
+  return (
+    label +
+    " saved encrypted, but " +
+    preset.title +
+    " is not connected yet." +
+    (reason ? " " + reason : " Use Reconnect on the server below.")
+  );
+}
