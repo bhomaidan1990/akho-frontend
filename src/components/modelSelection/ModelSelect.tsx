@@ -17,6 +17,7 @@ import { updateConfig } from "../../redux/slices/configSlice";
 import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
 import {
   modelDisplayName,
+  modelIdentityKey,
   modelSelectionKey,
 } from "@akho/contracts/llm/modelSelection";
 import { updateSelectedModelByRole } from "../../redux/thunks/updateSelectedModelByRole";
@@ -972,7 +973,7 @@ function ModelSelect() {
       optionModels
         .map((model) => {
           return {
-            value: modelSelectionKey(model),
+            value: modelIdentityKey(model),
             title: modelSelectTitle(model, optionModels),
             provider: model.provider ?? model.underlyingProviderName,
             apiBase: model.apiBase,
@@ -997,7 +998,7 @@ function ModelSelect() {
         }
         const next = nextCycleModel(
           options,
-          selectedModel ? modelSelectionKey(selectedModel) : undefined,
+          selectedModel ? modelIdentityKey(selectedModel) : undefined,
           legacyEnabled,
         );
         if (!next) return;
@@ -1082,7 +1083,7 @@ function ModelSelect() {
       setLegacyBlockedNotice(true);
       return;
     }
-    if (selectedModel && val === modelSelectionKey(selectedModel)) return;
+    if (selectedModel && val === modelIdentityKey(selectedModel)) return;
     void dispatch(
       updateSelectedModelByRole({
         selectedProfile,
@@ -1245,7 +1246,7 @@ function ModelSelect() {
                     isActive={idx === activeIndex}
                     onSelect={selectModel}
                     onActivate={setActiveIndex}
-                    isSelected={!!selectedModel && option.value === modelSelectionKey(selectedModel)}
+                    isSelected={!!selectedModel && option.value === modelIdentityKey(selectedModel)}
                   />
                 );
                 return (
@@ -1299,7 +1300,7 @@ function ModelSelect() {
                             key={`legacy-${option.value}`}
                             showMissingApiKeyMsg={option.hasKey === false}
                             onSelect={selectModel}
-                            isSelected={!!selectedModel && option.value === modelSelectionKey(selectedModel)}
+                            isSelected={!!selectedModel && option.value === modelIdentityKey(selectedModel)}
                           />
                         ))}
                       </>

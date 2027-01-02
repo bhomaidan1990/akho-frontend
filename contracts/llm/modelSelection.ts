@@ -378,10 +378,22 @@ export function modelSelectionKey(model: {
       : model.title && !isPlaceholderModelAlias(model.title)
         ? model.title
         : model.model;
+  return base;
+}
+
+export function modelIdentityKey(model: {
+  title?: string | null;
+  model: string;
+  origin?: string | null;
+  originName?: string | null;
+  apiBase?: string | null;
+  uniqueId?: string | null;
+}): string {
   const identity = [
     model.uniqueId ? `uniqueId=${encodeURIComponent(model.uniqueId)}` : "",
     model.apiBase ? `apiBase=${encodeURIComponent(model.apiBase)}` : "",
   ].filter(Boolean);
+  const base = modelSelectionKey(model);
   return identity.length ? `${base}|${identity.join("|")}` : base;
 }
 
@@ -392,8 +404,13 @@ export function resolveModelSelection<
   if (!key || !models.length) return undefined;
   const available = (list: readonly T[]) =>
     list.find((model) => !model.unavailable) ?? list[0];
+  const exactIdentity = models.filter((model) => modelIdentityKey(model) === key);
+  if (exactIdentity.length) return available(exactIdentity);
   const exactKey = models.filter((model) => modelSelectionKey(model) === key);
-  if (exactKey.length) return available(exactKey);
+  if (exactKey.length) {
+    const identities = new Set(exactKey.map(modelIdentityKey));
+    return identities.size === 1 ? available(exactKey) : undefined;
+  }
 
   const baseKey = key.split("|")[0];
   const sshParts = baseKey.match(/^ssh:([^:]*):([\s\S]+)$/i);
