@@ -499,6 +499,7 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
       ? `required ctx ${fmtTokens(required)}`
       : "required ctx not reported by backend",
     budget !== undefined ? `configured ctx ${fmtTokens(budget)}` : undefined,
+    allocated !== undefined ? `allocated ctx ${fmtTokens(allocated)}` : undefined,
     modelContext !== undefined
       ? `model ctx ${fmtTokens(modelContext)}`
       : undefined,
@@ -547,13 +548,18 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
             .join(", ")}`
         : undefined,
   ].filter(Boolean);
+  const served =
+    effective !== undefined && allocated !== undefined
+      ? Math.min(effective, allocated)
+      : allocated;
   const limited =
     allocated !== undefined &&
     ((required !== undefined && allocated < required) ||
+      (served !== undefined && served < allocated) ||
       Boolean(context.fallbackReason));
   const percent =
-    allocated && used !== undefined
-      ? Math.min(100, Math.max(0, (used / allocated) * 100))
+    served && used !== undefined
+      ? Math.min(100, Math.max(0, (used / served) * 100))
       : undefined;
   return (
     <div
@@ -563,22 +569,22 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
     >
       <div className="flex min-w-0 flex-row items-center gap-2">
         <span className="shrink-0">
-          {allocated !== undefined && used !== undefined
-            ? `ctx ${fmtTokens(used)} / ${fmtTokens(allocated)}`
-            : allocated !== undefined
-              ? `ctx unknown used / ${fmtTokens(allocated)}`
+          {served !== undefined && used !== undefined
+            ? `ctx ${fmtTokens(used)} / ${fmtTokens(served)}`
+            : served !== undefined
+              ? `ctx unknown used / ${fmtTokens(served)}`
               : "ctx unknown allocated"}
         </span>
-        {allocated !== undefined &&
+        {served !== undefined &&
         used !== undefined &&
         percent !== undefined ? (
           <span
             className="h-1.5 min-w-12 flex-1 overflow-hidden rounded bg-gray-500/25"
             role="progressbar"
-            aria-label={`Worker context ${fmtTokens(used)} of ${fmtTokens(allocated)} tokens`}
+            aria-label={`Worker context ${fmtTokens(used)} of ${fmtTokens(served)} tokens`}
             aria-valuemin={0}
-            aria-valuemax={allocated}
-            aria-valuenow={Math.min(used, allocated)}
+            aria-valuemax={served}
+            aria-valuenow={Math.min(used, served)}
             data-testid={`worker-ctx-meter-${worker.workerId}`}
           >
             <span

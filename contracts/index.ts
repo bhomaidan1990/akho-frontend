@@ -1986,6 +1986,10 @@ export interface ExperimentalConfig {
     /** Global worker limit across concurrent plan runs (issue #22). */
     globalConcurrencyLimit?: number;
     maxTelemetryAgeMs?: number;
+    minContextTokens?: number;
+    leaseMs?: number;
+    qualificationArtifactPath?: string;
+    allowUnknownQualification?: boolean;
   };
   onlyUseSystemMessageTools?: boolean;
 

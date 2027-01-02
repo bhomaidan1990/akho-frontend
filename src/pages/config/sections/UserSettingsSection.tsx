@@ -26,6 +26,7 @@ import {
 import { getPlanCheckAttempts } from "../../../util/clientTools/planCheck";
 import { setLocalStorage } from "../../../util/localStorage";
 import { resolvePlanSwitchPreference } from "../../../util/planSuggestion";
+import { resolveWorkerMinContextTokens, WORKER_MIN_CONTEXT_TOKENS_MAX, WORKER_MIN_CONTEXT_TOKENS_MIN } from "@akho/contracts/subagents/decompositionPlan";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { UserSetting } from "../components/UserSetting";
 
@@ -126,6 +127,7 @@ export function UserSettingsSection() {
       "enableSubagentsPhaseC",
       "subagentsMaxWorkers",
       "subagentsMaxWriters",
+      "workerMinContextTokens",
     ];
     if (
       !Object.keys(sharedConfig).some((key) => subagentConfigKeys.includes(key))
@@ -189,6 +191,8 @@ export function UserSettingsSection() {
     3;
   const subagentsMaxWriters =
     config.experimental?.subagentsMaxWriters ?? orchestration?.writerLimit ?? 2;
+  const workerMinContext = resolveWorkerMinContextTokens(config);
+  const [workerMinContextDraft, setWorkerMinContextDraft] = useState<number | undefined>(undefined);
   const onlyUseSystemMessageTools =
     config.experimental?.onlyUseSystemMessageTools ?? false;
   const codebaseToolCallingOnly =
@@ -481,6 +485,20 @@ export function UserSettingsSection() {
                   onChange={(value) =>
                     handleUpdate({ subagentsMaxWriters: Number(value) })
                   }
+                />
+                <UserSetting
+                  type="number"
+                  title="Worker minimum context tokens"
+                  description={`Central floor for every fleet worker. Effective ${workerMinContext.tokens} tokens, source ${workerMinContext.source === "user-override" ? "user override" : "default"}. Capacity below this queues workers visibly instead of shrinking them; a value above a model trained maximum queues with that exact reason.${workerMinContext.error ? " " + workerMinContext.error : ""}`}
+                  value={workerMinContextDraft ?? workerMinContext.tokens}
+                  min={WORKER_MIN_CONTEXT_TOKENS_MIN}
+                  max={WORKER_MIN_CONTEXT_TOKENS_MAX}
+                  onChange={(value) => {
+                    setWorkerMinContextDraft(value);
+                    if (Number.isSafeInteger(value) && value >= WORKER_MIN_CONTEXT_TOKENS_MIN && value <= WORKER_MIN_CONTEXT_TOKENS_MAX) {
+                      handleUpdate({ workerMinContextTokens: value });
+                    }
+                  }}
                 />
                 <section
                   role="region"

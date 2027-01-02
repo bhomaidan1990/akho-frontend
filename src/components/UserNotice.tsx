@@ -330,6 +330,7 @@ function SingularUserNotice() {
     (state) => state.session.workspaceDirectory,
   );
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
+  const autonomous = useAppSelector((state) => state.ui?.permissionMode === "autonomous");
   const planPath =
     plan?.markdownPath ??
     (plan && workspaceDirectory
@@ -487,7 +488,7 @@ function SingularUserNotice() {
               Open PLAN.md
             </button>
           )}
-          {!success && (
+          {!success && !autonomous && (
             <button
               type="button"
               disabled={resuming}

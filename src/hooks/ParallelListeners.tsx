@@ -482,12 +482,13 @@ function ParallelListeners() {
     if (isEmbeddedHost()) {
       ideMessenger.post(
         "host/planState",
-        buildPlanPanelState(sessionId, plan, isStreaming),
+        buildPlanPanelState(sessionId, plan, isStreaming, false, autonomous),
       );
     }
   }, [ideMessenger, sessionId, plan, isStreaming]);
 
   const sessionMode = useAppSelector((store) => store.session.mode);
+  const autonomous = useAppSelector((store) => store.ui?.permissionMode === "autonomous");
   const autoStartedPlanRef = useRef<Set<string>>(new Set());
   const cancelledPlanRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -513,11 +514,14 @@ function ParallelListeners() {
         sessionMode,
         isStreaming,
         needsPlanApproval(plan, sessionId),
+        autonomous,
       )
     ) {
       return;
     }
-    const key = sessionId + ":" + plan!.id + ":" + plan!.createdAt;
+    const key =
+      sessionId + ":" + plan!.id + ":" + plan!.createdAt + ":" + plan!.status + ":" +
+      plan!.tasks.map((task) => task.id + "=" + task.status + ":" + (task.attempts ?? 0)).join(",");
     if (autoStartedPlanRef.current.has(key)) return;
     if (
       !claimAutoStartPlan(
@@ -538,7 +542,11 @@ function ParallelListeners() {
       autoStartedPlanRef.current,
       key,
       dispatch(
-        startPlanImplementation({ silentDuplicate: true, source: "auto" }),
+        startPlanImplementation({
+          silentDuplicate: true,
+          source: "auto",
+          explicitRetry: autonomous,
+        }),
       ).unwrap(),
       () => {
         const state = store.getState();
@@ -551,11 +559,12 @@ function ParallelListeners() {
             state.session.mode,
             state.session.isStreaming,
             needsPlanApproval(current, state.session.id),
+            state.ui?.permissionMode === "autonomous",
           )
         );
       },
     );
-  }, [dispatch, isStreaming, plan, sessionId, sessionMode, store]);
+  }, [autonomous, dispatch, isStreaming, plan, sessionId, sessionMode, store]);
   useEffect(() => {
     if (isEmbeddedHost()) {
       ideMessenger.post("host/modeState", { mode: sessionMode });

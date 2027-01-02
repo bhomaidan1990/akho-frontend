@@ -21,6 +21,18 @@ export const DECOMPOSITION_PLAN_SCHEMA_VERSION = 1;
  * repaired up to the floor before dispatch, never sent tiny. Capacity
  * above the floor is measured by the backend, not assumed here. */
 export const MIN_WORKER_CONTEXT_TOKENS = 32768;
+export const WORKER_MIN_CONTEXT_TOKENS_MIN = 1024;
+export const WORKER_MIN_CONTEXT_TOKENS_MAX = 1048576;
+export function resolveWorkerMinContextTokens(config?: {
+  experimental?: { workerCapacity?: { minContextTokens?: unknown } };
+}): { tokens: number; source: "default" | "user-override"; error?: string } {
+  const raw = config?.experimental?.workerCapacity?.minContextTokens;
+  if (raw === undefined) return { tokens: MIN_WORKER_CONTEXT_TOKENS, source: "default" };
+  if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < WORKER_MIN_CONTEXT_TOKENS_MIN || raw > WORKER_MIN_CONTEXT_TOKENS_MAX) {
+    return { tokens: MIN_WORKER_CONTEXT_TOKENS, source: "default", error: `Worker minimum context must be a whole number from ${WORKER_MIN_CONTEXT_TOKENS_MIN} to ${WORKER_MIN_CONTEXT_TOKENS_MAX} tokens; using the default ${MIN_WORKER_CONTEXT_TOKENS}. Fix it in Settings, Workers.` };
+  }
+  return { tokens: raw, source: "user-override" };
+}
 
 export const DECOMPOSITION_CAPS = {
   maxTasks: 8,
@@ -395,10 +407,11 @@ export function activeReadCapabilities(
   return READ_CAPABILITIES.filter((capability) => active.has(capability));
 }
 
-export function workerContextBudget(requested?: number): number {
+export function workerContextBudget(requested?: number, floor = MIN_WORKER_CONTEXT_TOKENS): number {
+  const validFloor = Number.isSafeInteger(floor) && floor >= WORKER_MIN_CONTEXT_TOKENS_MIN ? floor : MIN_WORKER_CONTEXT_TOKENS;
   return Number.isFinite(requested)
-    ? Math.min(200000, Math.max(MIN_WORKER_CONTEXT_TOKENS, Math.ceil(requested as number)))
-    : MIN_WORKER_CONTEXT_TOKENS;
+    ? Math.max(validFloor, Math.ceil(requested as number))
+    : validFloor;
 }
 
 const FALLBACK_AREAS = [
