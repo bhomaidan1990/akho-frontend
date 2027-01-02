@@ -187,13 +187,17 @@ export function analyzeError(
       'No API key was sent with the request. Add "apiKey" to your model config.';
   }
 
-  // Ollama tool call parsing failure (transient model output issue)
   if (errorText.includes("error parsing tool call")) {
-    customErrorMessage =
-      "This model produced an invalid tool call that Ollama could not parse. " +
-      "This is a known transient issue, you can resubmit your message to try again. " +
-      'Enabling "Only use system message tools" in Settings > Experimental ' +
-      "may reduce these errors by avoiding Ollama's native tool call parser.";
+    const isLegacyOllama =
+      selectedModel?.underlyingProviderName === "ollama" ||
+      (providerName ?? "").toLowerCase().includes("ollama");
+    customErrorMessage = isLegacyOllama
+      ? "This model produced an invalid tool call that legacy Ollama could not parse. " +
+        "This is a known transient issue, you can resubmit your message to try again. " +
+        'Enabling "Only use system message tools" in Settings > Experimental ' +
+        "may reduce these errors by avoiding the legacy Ollama tool call parser."
+      : "This model produced an invalid tool call that could not be parsed. " +
+        "This is a known transient issue, you can resubmit your message to try again.";
   }
 
   // Model hit its output limit and produced no reply at all

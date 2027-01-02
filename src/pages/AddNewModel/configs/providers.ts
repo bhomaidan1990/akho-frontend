@@ -37,10 +37,6 @@ export interface ProviderInfo {
 
 const completionParamsInputsConfigs = Object.values(completionParamsInputs);
 
-export const ollamaStaticModels = Object.values(models).filter(
-  ({ providerOptions }) => providerOptions?.includes("ollama"),
-);
-
 export function autodetectPackage(title: string): ModelPackage {
   return {
     ...models.AUTODETECT,

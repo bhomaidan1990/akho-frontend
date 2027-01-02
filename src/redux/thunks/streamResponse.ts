@@ -28,6 +28,8 @@ import {
   autoPlanOutline,
   autoPlanSynthesisExecution,
   fallbackComplexityAssessment,
+  freshPromptReplacesPlan,
+  hasDoNotEditInstruction,
   isPlanOnlyRequest,
   parseComplexityAssessment,
   planDecisionGate,
@@ -169,23 +171,30 @@ export const streamResponseThunk = pinnedThunk(
           const preference = resolvePlanSwitchPreference(
             assessState.config.config.ui,
           );
+          const promptText =
+            typeof content === "string" ? content : JSON.stringify(content);
+          const deterministicPlan =
+            assessState.session.mode === "plan" && !directToolCall
+              ? fallbackComplexityAssessment(promptText)
+              : undefined;
           if (
             index === undefined &&
-            assessState.session.mode === "agent" &&
-            preference !== "never" &&
-            (!assessState.session.plan ||
-              assessState.session.plan.status === "completed")
+            !hiddenFromDisplay &&
+            !directToolCall &&
+            ((assessState.session.mode === "agent" &&
+              preference !== "never") ||
+              deterministicPlan) &&
+            freshPromptReplacesPlan(assessState.session.plan)
           ) {
             const turnId = uuidv4();
             let synthesizedPlan = false;
             dispatch(beginPlanAssessment({ turnId }));
             try {
-              const promptText =
-                typeof content === "string" ? content : JSON.stringify(content);
               let assessment =
-                shouldAutoExecutePlanRequest(promptText)
+                deterministicPlan ??
+                (shouldAutoExecutePlanRequest(promptText)
                   ? fallbackComplexityAssessment(promptText)
-                  : undefined;
+                  : undefined);
               let lastReply = "";
               try {
                 for (let attempt = 0; attempt < 2 && !assessment; attempt++) {
@@ -224,6 +233,7 @@ export const streamResponseThunk = pinnedThunk(
                 let decision: "plan" | "agent" = "plan";
                 const planOnly = isPlanOnlyRequest(promptText);
                 if (
+                  assessState.session.mode !== "plan" &&
                   preference !== "always" &&
                   !shouldAutoExecutePlanRequest(promptText) &&
                   !planOnly
@@ -261,6 +271,8 @@ export const streamResponseThunk = pinnedThunk(
                   const outline = autoPlanOutline(assessment, promptText);
                   const synthesisExecution =
                     autoPlanSynthesisExecution(promptText);
+                  const synthesisReadOnly =
+                    hasDoNotEditInstruction(promptText);
                   const plan = {
                     ...buildPlanDocument({
                       title: "Coordinator fleet plan",
@@ -283,10 +295,9 @@ export const streamResponseThunk = pinnedThunk(
                         {
                           title:
                             "Cross-review, challenge, and synthesize findings",
-                          description:
-                            synthesisExecution === "agent"
-                              ? "Cross-review all worker findings, challenge weak claims, then implement the original request using only verified findings. Verify with relevant tests or checks. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged and do not abandon the task. Credit each worker contribution in the final report and do not invent evidence."
-                              : "Cross-review all worker findings: challenge weak claims, surface disagreements and gaps, credit each agent contribution, then synthesize a prioritized final report. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged. Do not invent evidence.",
+                          description: synthesisReadOnly
+                            ? "Cross-review all worker findings: challenge weak claims, surface disagreements and gaps, credit each agent contribution, then synthesize a prioritized final report from the completed dependency results. Do not edit files and do not delegate this synthesis to a research worker. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged. Do not invent evidence."
+                            : "Cross-review all worker findings, challenge weak claims, then implement the original request using only verified findings. Verify with relevant tests or checks. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged and do not abandon the task. Credit each worker contribution in the final report and do not invent evidence.",
                           execution: synthesisExecution,
                           dependencies: outline.map((_, i) => i + 1),
                           acceptance_criteria: [

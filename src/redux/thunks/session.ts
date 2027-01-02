@@ -1,6 +1,12 @@
 import { createAsyncThunk, unwrapResult } from "@reduxjs/toolkit";
 import { v4 as uuidv4 } from "uuid";
-import { BaseSessionMetadata, ChatMessage, Session } from "@akho/contracts";
+import {
+  BaseSessionMetadata,
+  ChatMessage,
+  Session,
+  terminalPlanStatus,
+} from "@akho/contracts";
+import { parsePlanMarkdown } from "@akho/contracts/plan/planMarkdown";
 import { NEW_SESSION_TITLE } from "@akho/contracts/util/constants";
 import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import {
@@ -8,6 +14,10 @@ import {
   splitSessionJson,
 } from "@akho/contracts/util/sessionChunks";
 import { IIdeMessenger } from "../../context/IdeMessenger";
+import {
+  resolvePlanMarkdownPath,
+  writePlanMarkdown,
+} from "../../util/planMarkdownFile";
 import { selectSelectedChatModel } from "../slices/configSlice";
 import { selectSelectedProfile } from "../slices/profilesSlice";
 import {
@@ -19,7 +29,10 @@ import {
   setWorkspaceSwitchNotice,
   updateSessionMetadata,
 } from "../slices/sessionSlice";
-import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import {
+  modelSelectionKey,
+  resolveModelSelection,
+} from "@akho/contracts/llm/modelSelection";
 import { isUnfinished, pinToSession } from "../sessionScope";
 import { AppThunkDispatch, RootState, ThunkApiType } from "../store";
 import { cancelStream } from "./cancelStream";
@@ -218,6 +231,41 @@ function activeSessionIsForeign(state: {
   );
 }
 
+async function rewriteStaleTerminalPlanFile(
+  ideMessenger: IIdeMessenger,
+  session: RootState["session"],
+): Promise<void> {
+  const plan = session.plan;
+  if (!plan || (plan.status !== "partial" && plan.status !== "completed")) {
+    return;
+  }
+  const path = resolvePlanMarkdownPath(plan, session.workspaceDirectory);
+  if (!path) return;
+  try {
+    const exists = await ideMessenger.request("fileExists", {
+      filepath: path,
+    });
+    if (exists.status === "error" || !exists.content) return;
+    const read = await ideMessenger.request("readFile", { filepath: path });
+    if (read.status === "error") return;
+    const parsed = parsePlanMarkdown(read.content, plan);
+    const terminal = terminalPlanStatus(parsed, session.id);
+    if (!terminal) return;
+    const headerStatus = read.content.match(
+      /<!-- continue-plan: \{[^}]*"status":"([^"]+)"/,
+    )?.[1];
+    const statusLine = read.content.match(/^Status: (.+)$/m)?.[1]?.trim();
+    if (headerStatus === terminal && statusLine === terminal) return;
+    await writePlanMarkdown(
+      ideMessenger,
+      { ...parsed, status: terminal, currentTaskId: undefined, markdownPath: path },
+      session.workspaceDirectory,
+    );
+  } catch (error) {
+    console.error("Could not rewrite stale terminal PLAN.md status", error);
+  }
+}
+
 export const refreshSessionMetadata = createAsyncThunk<
   BaseSessionMetadata[],
   {
@@ -329,8 +377,13 @@ export const loadSession = createAsyncThunk<
           history: parked.history,
         }),
       );
-      const model = config.config.modelsByRole.chat.find(
-        (model) => modelSelectionKey(model) === parked.runModelKey,
+      await rewriteStaleTerminalPlanFile(
+        extra.ideMessenger,
+        getState().session,
+      );
+      const model = resolveModelSelection(
+        config.config.modelsByRole.chat,
+        parked.runModelKey,
       );
       if (model) {
         await dispatch(
@@ -364,6 +417,7 @@ export const loadSession = createAsyncThunk<
       return;
     }
     dispatch(newSession(session));
+    await rewriteStaleTerminalPlanFile(extra.ideMessenger, getState().session);
 
     // Restore selected chat model before the tab is considered fully loaded.
     if (session.chatModelTitle && !getState().backgroundSessions[sessionId]) {
@@ -406,17 +460,13 @@ export const selectChatModelForProfile = createAsyncThunk<
   async (modelTitle, { extra, dispatch, getState }) => {
     const state = getState();
     const models = state.config.config?.modelsByRole?.chat ?? [];
-    const titleMatches = models.filter((m) => m.title === modelTitle);
-    const modelMatch =
-      models.find((m) => modelSelectionKey(m) === modelTitle) ??
-      titleMatches.find((m) => !m.unavailable) ??
-      titleMatches[0];
+    const modelMatch = resolveModelSelection(models, modelTitle);
     const selectedProfile = selectSelectedProfile(state);
     if (selectedProfile && modelMatch) {
       await dispatch(
         updateSelectedModelByRole({
           role: "chat",
-          modelTitle: modelTitle,
+          modelTitle: modelSelectionKey(modelMatch),
           selectedProfile,
         }),
       );
@@ -455,6 +505,7 @@ export const loadLastSession = createAsyncThunk<void, void, ThunkApiType>(
       return;
     }
     dispatch(newSession(resolved));
+    await rewriteStaleTerminalPlanFile(extra.ideMessenger, getState().session);
     if (resolved.chatModelTitle) {
       dispatch(selectChatModelForProfile(resolved.chatModelTitle));
     }

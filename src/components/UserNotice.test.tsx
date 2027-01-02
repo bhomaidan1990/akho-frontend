@@ -1,12 +1,15 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
 import sessionReducer, {
+  newSession,
   pushUserNotice,
+  setPlan,
   setUserNotice,
 } from "../redux/slices/sessionSlice";
 import { IdeMessengerContext } from "../context/IdeMessenger";
+import { MockIdeMessenger } from "../context/MockIdeMessenger";
 import UserNotice from "./UserNotice";
 
 describe("UserNotice", () => {
@@ -175,6 +178,163 @@ describe("UserNotice", () => {
     fireEvent.click(screen.getByLabelText("Close notification"));
     expect(screen.queryByTestId("plan-notice-card")).toBeNull();
     vi.useRealTimers();
+  });
+
+  it("plan failure card fits small viewports, scrolls body, keeps Resume and red close visible", () => {
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    store.dispatch(
+      setPlan({
+        id: "plan-1",
+        title: "Review",
+        objective: "Review",
+        summary: "Review",
+        tasks: [],
+        risks: [],
+        testStrategy: [],
+        status: "in_progress",
+        createdAt: 1,
+        updatedAt: 1,
+        markdownPath: "PLAN.md",
+      } as any),
+    );
+    store.dispatch(
+      setUserNotice({
+        kind: "plan-failure",
+        title: "Plan partially completed \u00b7 3 of 4 tasks completed",
+        progressDone: 3,
+        progressTotal: 4,
+        message: "Synthesis completed from verified evidence and disclosed the blocker.",
+        details: "Review docs: Qwen VRAM allocation failed with 503. " + "Long blocker detail. ".repeat(80),
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <UserNotice />
+      </Provider>,
+    );
+    const card = screen.getByTestId("plan-notice-card");
+    expect(card.className).toContain("max-h-[min(40dvh,calc(100dvh-24px))]");
+    expect(card.className).toContain("min-h-0");
+    const body = screen.getByTestId("plan-notice-body");
+    expect(body.className).toContain("overflow-y-auto");
+    expect(body.className).toContain("min-h-0");
+    const actions = screen.getByTestId("plan-notice-actions");
+    expect(actions.className).toContain("shrink-0");
+    expect(actions.className).toContain("relative");
+    expect(actions.className).toContain("z-10");
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain("h-9");
+    expect(screen.getByRole("button", { name: "Open PLAN.md" }).className).toContain("h-9");
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close notification" }).className).toContain("text-red-500");
+    expect(screen.queryByText(/Long blocker detail/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
+    expect(screen.getByText(/Long blocker detail/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse notification" }));
+    expect(screen.queryByText(/Long blocker detail/)).toBeNull();
+  });
+
+  it("restored partial Resume disables on click and cannot double dispatch", () => {
+    const request = vi.fn(() => new Promise(() => {}));
+    const ideMessenger = { request, post: vi.fn() };
+    const store = configureStore({
+      reducer: { session: sessionReducer },
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware({
+          serializableCheck: false,
+          thunk: { extraArgument: { ideMessenger } },
+        }),
+    });
+    const tasks = [
+      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend." },
+      { id: "task-2", title: "Review backend with file evidence", description: "Review backend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend." },
+      { id: "task-3", title: "Review docs with file evidence", description: "Review docs.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "No evidence located" },
+      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized with docs blocker." },
+    ];
+    store.dispatch(
+      newSession({
+        sessionId: "reloaded-session",
+        title: "Coordinator fleet plan",
+        workspaceDirectory: "/workspace",
+        history: [],
+        plan: {
+          id: "30913c1c",
+          title: "Coordinator fleet plan",
+          objective: "Review frontend, backend, docs separately, do not edit.",
+          summary: "Collective decomposition.",
+          originalRequest: "Review frontend, backend, docs separately, do not edit.",
+          status: "in_progress",
+          createdAt: 1,
+          updatedAt: 1,
+          risks: [],
+          testStrategy: [],
+          markdownPath: "/workspace/.continue/plans/30913c1c/PLAN.md",
+          tasks,
+        },
+      } as any),
+    );
+    render(
+      <Provider store={store}>
+        <IdeMessengerContext.Provider value={ideMessenger as any}>
+          <UserNotice />
+        </IdeMessengerContext.Provider>
+      </Provider>,
+    );
+    expect(screen.getByText(/Plan partially completed/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    const resuming = screen.getByRole("button", { name: "Resuming" });
+    expect((resuming as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId("plan-notice-card")).toBeTruthy();
+    const callsAfterFirstClick = request.mock.calls.length;
+    expect(callsAfterFirstClick).toBeGreaterThan(0);
+    fireEvent.click(resuming);
+    expect(request.mock.calls.length).toBe(callsAfterFirstClick);
+  });
+
+  it("plan failure Resume and Open PLAN.md use paired AA colors", () => {
+    const store = configureStore({ reducer: { session: sessionReducer } });
+    store.dispatch(
+      setPlan({
+        id: "plan-1",
+        title: "Review",
+        objective: "Review",
+        summary: "Review",
+        tasks: [],
+        risks: [],
+        testStrategy: [],
+        status: "in_progress",
+        createdAt: 1,
+        updatedAt: 1,
+        markdownPath: "PLAN.md",
+      } as any),
+    );
+    store.dispatch(
+      setUserNotice({
+        kind: "plan-failure",
+        title: "Plan stopped at task 4 of 4",
+        progressDone: 3,
+        progressTotal: 4,
+        message: "Synthesis blocked.",
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <UserNotice />
+      </Provider>,
+    );
+    // Solid paired colors, not indigo text on the dark card (axe 4.46:1).
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain(
+      "bg-indigo-700",
+    );
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain(
+      "text-white",
+    );
+    expect(
+      screen.getByRole("button", { name: "Open PLAN.md" }).className,
+    ).toContain("bg-indigo-100");
+    expect(
+      screen.getByRole("button", { name: "Open PLAN.md" }).className,
+    ).toContain("text-indigo-800");
   });
 });
 
@@ -387,5 +547,83 @@ describe("UserNotice acknowledgement lifecycle", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("UserNotice plan delete and open", () => {
+  it("partial card shows Delete plan, Open errors inline, confirm deletes and clears session", async () => {
+    const messenger = new MockIdeMessenger();
+    const removed: string[] = [];
+    messenger.responseHandlers["fileExists"] = async () => true;
+    messenger.responseHandlers["openFile"] = async () => {
+      throw new Error("editor refused");
+    };
+    messenger.responseHandlers["deleteManagedPlanFile"] = async ({ path }) => {
+      removed.push(path);
+    };
+    messenger.responseHandlers["history/save"] = async () => undefined;
+    const store = configureStore({
+      reducer: { session: sessionReducer },
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware({
+          serializableCheck: false,
+          thunk: { extraArgument: { ideMessenger: messenger } },
+        }),
+    });
+    store.dispatch(
+      newSession({
+        sessionId: "partial-session",
+        title: "Partial plan",
+        workspaceDirectory: "/workspace",
+        history: [],
+        plan: {
+          id: "plan-1",
+          title: "Rename port",
+          objective: "Rename it",
+          summary: "Edit the file",
+          status: "partial",
+          createdAt: 1,
+          updatedAt: 1,
+          risks: [],
+          testStrategy: [],
+          markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md",
+          tasks: [
+            { id: "task-1", title: "Docs", description: "Docs", files: [], status: "completed" },
+            { id: "task-2", title: "Verify", description: "Verify", files: [], status: "in_progress" },
+            { id: "task-3", title: "Synthesize", description: "Synthesize", files: [], status: "blocked" },
+          ],
+        },
+      } as any),
+    );
+    store.dispatch(
+      setUserNotice({
+        kind: "plan-failure",
+        title: "Plan partially completed",
+        progressDone: 1,
+        progressTotal: 3,
+        message: "Synthesis completed from verified evidence and disclosed the blocker.",
+        details: "Verify blocked.",
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <IdeMessengerContext.Provider value={messenger as any}>
+          <UserNotice />
+        </IdeMessengerContext.Provider>
+      </Provider>,
+    );
+    const deleteButton = screen.getByRole("button", { name: "Delete plan Rename port" });
+    expect((deleteButton as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
+    expect(screen.getByRole("button", { name: "Delete plan Rename port" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open PLAN.md" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not open PLAN.md");
+    expect(screen.getByRole("alert")).toHaveTextContent("editor refused");
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    fireEvent.click(deleteButton);
+    expect(removed).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete plan" }));
+    await waitFor(() => expect(store.getState().session.plan).toBeUndefined());
+    expect(removed).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
   });
 });

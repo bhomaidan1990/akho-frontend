@@ -3,7 +3,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { updateConfig } from "../../redux/slices/configSlice";
-import { newSession, setPlan } from "../../redux/slices/sessionSlice";
+import { newSession, setActive, setPlan } from "../../redux/slices/sessionSlice";
 import { renderWithProviders } from "../../util/test/render";
 import { buildPlanPanelState, PlanPanel } from "./PlanPanel";
 
@@ -48,7 +48,11 @@ it("renders only the compact strip and opens PLAN.md in the center", async () =>
   const { store, user, ideMessenger } = await renderWithProviders(
     <PlanPanel />,
   );
-  const post = vi.spyOn(ideMessenger, "post");
+  const opened: string[] = [];
+  ideMessenger.responseHandlers["fileExists"] = async () => true;
+  ideMessenger.responseHandlers["openFile"] = async ({ path }) => {
+    opened.push(path);
+  };
   await act(async () => {
     store.dispatch(setPlan(plan()));
   });
@@ -79,12 +83,23 @@ it("renders only the compact strip and opens PLAN.md in the center", async () =>
   }
 
   await user.click(screen.getByRole("button", { name: "Open PLAN.md" }));
-  expect(post).toHaveBeenCalledWith("showFile", {
-    filepath: ".continue/plans/plan-1/PLAN.md",
-  });
+  await waitFor(() =>
+    expect(opened).toEqual([".continue/plans/plan-1/PLAN.md"]),
+  );
 });
 
-it("starts implementation from the strip with no chat separation links", async () => {
+it("hides internal context budget fields from the clean plan render", async () => {
+  const { store } = await renderWithProviders(<PlanPanel />);
+  await act(async () => {
+    store.dispatch(setPlan(plan({ tasks: [{ id: "task-1", title: "Review frontend", description: "Review", files: [], status: "pending", contextBudget: { sessionId: "s1", contextWindowId: "window-secret-id", packetChars: 10, estimatedTokens: 1234, dependencyResults: 0, sources: { objective: 1, decisions: 0, dependencies: 0, task: 1 } } as never }] })));
+  });
+  expect(screen.getByText("Review frontend")).toBeInTheDocument();
+  expect(document.body.textContent).not.toContain("window-secret");
+  expect(document.body.textContent).not.toContain("seed est");
+  expect(document.body.textContent).not.toContain("provider usage pending");
+});
+
+it("auto starts implementation with no manual click and no chat separation links", async () => {
   const saved = new Map<string, Session>();
   const mockIdeMessenger = new MockIdeMessenger();
   mockIdeMessenger.responseHandlers["history/save"] = async (session) => {
@@ -92,7 +107,7 @@ it("starts implementation from the strip with no chat separation links", async (
   };
   mockIdeMessenger.responseHandlers["history/load"] = async ({ id }) =>
     saved.get(id)!;
-  const { store, user } = await renderWithProviders(<PlanPanel />, {
+  const { store } = await renderWithProviders(<PlanPanel />, {
     mockIdeMessenger,
   });
   await act(async () => {
@@ -125,10 +140,10 @@ it("starts implementation from the strip with no chat separation links", async (
     );
   });
 
-  await user.click(screen.getByTestId("start-plan-implementation"));
   await waitFor(() => expect(store.getState().session.id).not.toBe("planning"));
   expect(screen.queryByText(/planning chat|implementation chat/i)).toBeNull();
-  expect(screen.queryByTestId("start-plan-implementation")).toBeNull();
+  expect(store.getState().session.plan?.status).toBe("partial");
+  expect(screen.getByTestId("start-plan-implementation")).toHaveTextContent("Resume");
 });
 
 it("shows a changed check and completes the task only when the user accepts it", async () => {
@@ -237,18 +252,22 @@ it("continues a changed approved plan only after the strip action", async () => 
   expect(screen.queryByText("Approve changes")).toBeNull();
   expect(prompts).toEqual([]);
   await user.click(screen.getByRole("button", { name: "Continue" }));
-  // Task turn plus one bounded continuation: the mock model never
-  // marks the task completed, so the runner retries once in-session.
-  await waitFor(() => expect(prompts).toHaveLength(2));
+  await waitFor(() => expect(prompts).toHaveLength(3));
   expect(prompts[0]).toContain("Fresh context for plan task 2 of 2");
-  expect(prompts[1]).toContain("Continue this same task now");
+  expect(prompts[1]).toContain("Automatic repair 1 of 2");
+  expect(prompts[2]).toContain("Automatic repair 2 of 2");
   expect(prompts[0]).not.toContain("- [x] Task one");
-  expect(store.getState().session.plan?.status).toBe("in_progress");
+  expect(store.getState().session.plan?.status).toBe("partial");
   expect(store.getState().session.plan?.approvedAt).toBeGreaterThan(1);
 });
 
 it("builds bottom panel state scoped to the session", () => {
   const state = buildPlanPanelState("session-a", plan(), true);
+  expect(state.canDeletePlan).toBe(false);
+  expect(
+    buildPlanPanelState("session-a", plan({ status: "partial" }), false)
+      .canDeletePlan,
+  ).toBe(true);
   expect(state).toMatchObject({
     sessionId: "session-a",
     completed: 1,
@@ -291,10 +310,86 @@ it("builds bottom panel state scoped to the session", () => {
       false,
     ),
   ).toMatchObject({ showAction: true, actionLabel: "Resume" });
+  // Stale in-progress synthesis with completed dependencies is resumable
+  // when not streaming, and not resumable while streaming.
+  const staleSynthesis = plan({
+    status: "in_progress",
+    tasks: [
+      { id: "task-1", title: "Review frontend", description: "Review", files: [], status: "completed", execution: "research" },
+      { id: "task-2", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings", files: [], status: "in_progress", execution: "research", attempts: 2, dispatchId: "plan-plan-1-task-2-2", dependencies: ["task-1"] },
+    ],
+  });
+  expect(buildPlanPanelState("planning", staleSynthesis, false)).toMatchObject({
+    showAction: true,
+    actionLabel: "Resume",
+  });
+  expect(buildPlanPanelState("planning", staleSynthesis, true)).toMatchObject({
+    showAction: false,
+  });
   expect(buildPlanPanelState("session-b", undefined, false)).toMatchObject({
     sessionId: "session-b",
     completed: 0,
     total: 0,
     tasks: [],
   });
+});
+
+it("deletes a terminal managed plan only after confirmation and clears session plan", async () => {
+  const messenger = new MockIdeMessenger();
+  const removed: string[] = [];
+  messenger.responseHandlers["deleteManagedPlanFile"] = async ({ path }) => {
+    removed.push(path);
+  };
+  messenger.responseHandlers["history/save"] = async () => undefined;
+  const { store, user } = await renderWithProviders(<PlanPanel />, {
+    mockIdeMessenger: messenger,
+  });
+  await act(async () => {
+    store.dispatch(
+      setPlan(
+        plan({
+          status: "partial",
+          markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md",
+          tasks: [
+            { id: "task-1", title: "Rename", description: "Rename it", files: [], status: "completed" },
+            { id: "task-2", title: "Document", description: "Document it", files: [], status: "blocked" },
+          ],
+        }),
+      ),
+    );
+  });
+  const deleteButton = screen.getByRole("button", { name: "Delete plan Rename port" });
+  expect(deleteButton).toBeEnabled();
+  expect(buildPlanPanelState("s", store.getState().session.plan, false).canDeletePlan).toBe(true);
+  await user.click(deleteButton);
+  expect(removed).toEqual([]);
+  expect(store.getState().ui.showDialog).toBe(true);
+  const dialog = store.getState().ui.dialogMessage;
+  expect(dialog).toBeTruthy();
+  await renderWithProviders(dialog as React.ReactElement, {
+    store,
+    mockIdeMessenger: messenger,
+  });
+  await user.click(screen.getByRole("button", { name: "Delete plan" }));
+  await waitFor(() => expect(store.getState().session.plan).toBeUndefined());
+  expect(removed).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
+  expect(store.getState().session.userNotice?.message).toContain("Plan deleted");
+});
+
+it("disables delete while streaming, not for a stale in-progress task", async () => {
+  const { store } = await renderWithProviders(<PlanPanel />);
+  await act(async () => {
+    store.dispatch(
+      setPlan(plan({ status: "partial", markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md" })),
+    );
+  });
+  expect(
+    screen.getByRole("button", { name: "Delete plan Rename port" }),
+  ).toBeEnabled();
+  await act(async () => {
+    store.dispatch(setActive());
+  });
+  expect(
+    screen.getByRole("button", { name: "Delete plan Rename port" }),
+  ).toBeDisabled();
 });

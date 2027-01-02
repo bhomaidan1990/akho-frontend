@@ -176,6 +176,95 @@ export function parseComplexityAssessment(
 }
 
 
+export function shouldAutoStartPlan(
+  plan:
+    | {
+        status: string;
+        currentTaskId?: string;
+        originalRequest?: string;
+        tasks: Array<{ status: string; attempts?: number; dispatchId?: string; writeDispatchId?: string }>;
+      }
+    | undefined,
+  mode: string,
+  isStreaming: boolean,
+  needsApproval: boolean,
+): boolean {
+  if (!plan || isStreaming || needsApproval || plan.currentTaskId) return false;
+  if (mode !== "agent" && mode !== "plan") return false;
+  if (plan.status !== "draft" && plan.status !== "approved") return false;
+  if (!plan.tasks.length) return false;
+  // Auto start is only for a fresh plan. Any settled, failed, completed,
+  // or dispatched task means reload or Resume owns the next dispatch.
+  if (plan.tasks.some((task) => task.status !== "pending" || task.dispatchId || task.writeDispatchId || (task.attempts ?? 0) > 0)) return false;
+  return (
+    mode === "agent" ||
+    plan.status === "approved" ||
+    !isPlanOnlyRequest(plan.originalRequest)
+  );
+}
+
+export function isSynthesisPlanTask(task: {
+  title: string;
+  description: string;
+  dependencies?: string[];
+}): boolean {
+  return Boolean(task.dependencies?.length) &&
+    /\b(synthes\w*|cross[-\s]review|consolidat\w*)\b/i.test(task.title + " " + task.description);
+}
+
+export function existingPlanBlocksCreatePlan(
+  plan: {
+    status: string;
+    currentTaskId?: string;
+    objective?: string;
+    originalRequest?: string;
+    tasks: Array<{ id: string; title: string; description: string; status: string; attempts?: number; dispatchId?: string; dependencies?: string[] }>;
+  } | undefined,
+  requestedObjective?: string,
+  historyRequest?: string,
+): boolean {
+  if (!plan) return false;
+  if (plan.currentTaskId) return true;
+  const dispatched = plan.tasks.some((task) =>
+    task.dispatchId || (task.attempts ?? 0) > 0 ||
+    ["completed", "blocked", "in_progress"].includes(task.status));
+  if (!dispatched) return false;
+  const norm = (value?: string) => value?.trim().toLowerCase().replace(/\s+/g, " ");
+  const existing = [norm(plan.objective), norm(plan.originalRequest)].filter(Boolean);
+  const sameObjective = [norm(requestedObjective), norm(historyRequest)]
+    .some((value) => value && existing.includes(value));
+  if (sameObjective) return true;
+  const freshDifferent = Boolean(historyRequest && plan.originalRequest &&
+    norm(historyRequest) !== norm(plan.originalRequest) &&
+    norm(requestedObjective) === norm(historyRequest));
+  if (freshDifferent) return false;
+  const synthesisPending = plan.tasks.some((task) =>
+    isSynthesisPlanTask(task) &&
+    ["pending", "in_progress"].includes(task.status) &&
+    (task.dependencies ?? []).some((id) => plan.tasks.find((c) => c.id === id)?.status === "completed") &&
+    (task.dependencies ?? []).every((id) => ["completed", "blocked"].includes(plan.tasks.find((c) => c.id === id)?.status ?? "")));
+  return synthesisPending || plan.status === "completed" || plan.status === "partial";
+}
+
+export function freshPromptReplacesPlan(
+  plan:
+    | {
+        status: string;
+        currentTaskId?: string;
+        tasks: Array<{ status: string; attempts?: number; dispatchId?: string }>;
+      }
+    | undefined,
+): boolean {
+  if (!plan || plan.status === "completed") return true;
+  if (plan.currentTaskId) return false;
+  if (plan.tasks.some((task) => task.status === "in_progress")) return false;
+  if (plan.tasks.some((task) => task.status === "blocked")) return true;
+  return (
+    plan.status !== "draft" &&
+    plan.tasks.some((task) => task.dispatchId || (task.attempts ?? 0) > 0)
+  );
+}
+
 export function shouldAutoExecutePlanRequest(text: string | undefined): boolean {
   if (!text) return false;
   return /\b(execute|run|implement)\s+(it|the plan|this plan)\b/i.test(text) ||
@@ -402,14 +491,69 @@ export function isPlanOnlyRequest(text: string | undefined): boolean {
   );
 }
 
+export function hasDoNotEditInstruction(text: string | undefined): boolean {
+  if (!text) return false;
+  return /\b(do not|don.t|never|no)\s+(edit|modify|change|write)\b/i.test(text) || /\bread[- ]only\b/i.test(text);
+}
+
+/**
+ * Synthesis is coordinator work over completed dependency results, not a
+ * research worker task: a worker must produce its own file evidence, so a
+ * synthesis routed there fails validation with no tools or files read.
+ * The coordinator always runs as agent; a do-not-edit request is carried
+ * as a read-only instruction in its task packet instead.
+ */
 export function autoPlanSynthesisExecution(
-  promptText: string,
-): "agent" | "research" {
-  const writeIntent =
-    /\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate|build)\b/i.test(
-      promptText,
-    );
-  return writeIntent ? "agent" : "research";
+  _promptText: string,
+): "agent" {
+  return "agent";
+}
+
+export interface DeterministicPlanTaskInput {
+  title: string;
+  description: string;
+  execution: "research" | "agent";
+  dependencies?: number[];
+  acceptance_criteria: string[];
+}
+
+export function deterministicReadOnlyPlanTasks(
+  promptText: string | undefined,
+): DeterministicPlanTaskInput[] | undefined {
+  if (!promptText || !hasDoNotEditInstruction(promptText)) return undefined;
+  const assessment = fallbackComplexityAssessment(promptText);
+  if (!assessment) return undefined;
+  const outline = autoPlanOutline(assessment, promptText);
+  if (outline.length < 2) return undefined;
+  return [
+    ...outline.map((title) => ({
+      title,
+      description: `${title}. Investigate only this slice in parallel with the other workers. Cite exact evidence, severity, and a prioritized recommendation. Do not edit files. If a tool fails, do not retry it unchanged and do not stop the whole task: use a narrower read, list the workspace root instead of an invented path, or record this slice as an explicit blocker with the evidence already gathered.`,
+      execution: "research" as const,
+      acceptance_criteria: ["Exact evidence cited or explicit blocker recorded"],
+    })),
+    {
+      title: "Cross-review, challenge, and synthesize findings",
+      description:
+        "Cross-review all worker findings: challenge weak claims, surface disagreements and gaps, credit each agent contribution, then synthesize a prioritized final report from the completed dependency results. Do not edit files and do not delegate this synthesis to a research worker. If a tool fails, recover with a narrower call or an explicit blocker, do not retry it unchanged. Do not invent evidence.",
+      execution: "agent" as const,
+      dependencies: outline.map((_, index) => index + 1),
+      acceptance_criteria: ["Prioritized report with file evidence"],
+    },
+  ];
+}
+
+export function hasEditOrDeployPlanTask(
+  tasks: Array<{ title: string; execution?: string; status?: string }>,
+): boolean {
+  return tasks.some(
+    (task) =>
+      task.status !== "completed" &&
+      (task.execution === "write" ||
+        /^\s*(address|fix|implement|edit|modify|deploy|release|publish|merge|proceed[^.]*(deploy|deployment|release))/i.test(
+          task.title,
+        )),
+  );
 }
 
 export function assessmentPrompt(promptText: string): string {

@@ -6,6 +6,7 @@ import {
   Tool,
   ToolCallState,
 } from "@akho/contracts";
+import { parseWorkerRunSnapshot } from "@akho/contracts/subagents/workerResult";
 import {
   BuiltInToolNames,
   CLIENT_TOOLS_IMPLS,
@@ -339,12 +340,18 @@ export function duplicateRepeatOutput(
       : source;
     remaining -= source.length;
     const { imageUrl, modelContent, ...rest } = item;
+    const typedSnapshot =
+      !imageUrl && parseWorkerRunSnapshot(item.content) !== undefined;
     returned.push({
       ...rest,
-      content: imageUrl
-        ? `${content}\n[image omitted from the repeated result]`
-        : content,
-      ...(modelContent !== undefined ? { modelContent: content } : {}),
+      content: typedSnapshot
+        ? item.content
+        : imageUrl
+          ? `${content}\n[image omitted from the repeated result]`
+          : content,
+      ...(modelContent !== undefined || typedSnapshot
+        ? { modelContent: content }
+        : {}),
     });
   }
   return [note, ...returned];

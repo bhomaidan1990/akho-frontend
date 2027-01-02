@@ -25,6 +25,7 @@ import {
   MessageModes,
   PlanDocument,
   PromptLog,
+  reconcileTerminalPlan,
   RuleMetadata,
   Session,
   ThinkingChatMessage,
@@ -1027,7 +1028,33 @@ export const sessionSlice = createSlice({
         ...(windowTask?.contextBudget ? { seedEstimatedTokens: windowTask.contextBudget.estimatedTokens, usageSource: "estimate" as const } : {}),
       };
       state.mode = payload?.mode ?? "agent";
-      state.plan = payload?.plan;
+      const restoredPlan = reconcileTerminalPlan(payload?.plan, nextSessionId);
+      state.plan =
+        restoredPlan &&
+        (restoredPlan.status === "partial" ||
+          restoredPlan.status === "completed")
+          ? { ...restoredPlan, currentTaskId: undefined }
+          : restoredPlan;
+      if (state.plan?.status === "partial") {
+        const blocked = state.plan.tasks.filter(
+          (task) => task.status !== "completed",
+        );
+        const done = state.plan.tasks.length - blocked.length;
+        state.userNotice = {
+          kind: "plan-failure",
+          title: `Plan partially completed \u00b7 ${done} of ${state.plan.tasks.length} tasks completed`,
+          progressDone: done,
+          progressTotal: state.plan.tasks.length,
+          message:
+            "Completed tasks stay completed. Blocked tasks were not completed and the plan is not claimed complete. Resume retries only blocked or pending work.",
+          details: blocked
+            .map(
+              (task) =>
+                `${task.title}: ${task.result ?? "blocked without a recorded result"}`,
+            )
+            .join("\n"),
+        };
+      }
       state.workspaceState = payload?.workspaceState;
       state.runModelKey = undefined;
       state.queuedFor = undefined;
@@ -1500,7 +1527,7 @@ export const sessionSlice = createSlice({
       }
     },
     setPlan: (state, action: PayloadAction<PlanDocument | undefined>) => {
-      state.plan = action.payload;
+      state.plan = reconcileTerminalPlan(action.payload, state.id);
     },
     clearPlan: (state) => {
       state.plan = undefined;

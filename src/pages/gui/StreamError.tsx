@@ -17,6 +17,10 @@ import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { selectSelectedChatModel } from "../../redux/slices/configSlice";
 import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
 import { streamResponseThunk } from "../../redux/thunks/streamResponse";
+import {
+  cleanModelLabel,
+  modelDisplayName,
+} from "@akho/contracts/llm/modelSelection";
 import { analyzeError } from "../../util/errorAnalysis";
 
 interface StreamErrorProps {
@@ -119,7 +123,7 @@ const StreamErrorDialog = ({ error }: StreamErrorProps) => {
       <div className="m-0 p-0">
         <p className="m-0 mb-2 p-0">
           There was an error handling the response from{" "}
-          {selectedModel?.title || "the model"}.
+          {selectedModel ? modelDisplayName(selectedModel, { includeOrigin: true }) : "the model"}.
         </p>
         <p className="m-0 p-0">Please try to submit your message again.</p>
       </div>
@@ -131,7 +135,7 @@ const StreamErrorDialog = ({ error }: StreamErrorProps) => {
     errorContent = (
       <div className="flex flex-col gap-2">
         <span>
-          {`This might mean your ${modelTitle} usage has been rate limited
+          {`This might mean your ${cleanModelLabel(modelTitle) ?? "model"} usage has been rate limited
                 by ${providerName}.`}
         </span>
         <div className="flex flex-row flex-wrap justify-start gap-3 py-4">
@@ -162,7 +166,7 @@ const StreamErrorDialog = ({ error }: StreamErrorProps) => {
             {selectedModel && (
               <>
                 <span>{` for: `}</span>
-                <code>{selectedModel.model}</code>
+                <code>{cleanModelLabel(selectedModel.model) ?? "selected model"}</code>
               </>
             )}
           </li>

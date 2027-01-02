@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   blockedLegacySelection,
+  dedupeLocalModelDuplicates,
+  preferredLocalTwin,
   cycleModels,
   isLegacyOllamaProvider,
   nextCycleModel,
@@ -88,5 +90,47 @@ describe("keyboard cycle and persisted legacy selection", () => {
     expect(blockedLegacySelection(cycle[2], cycle, false)).toBe(false);
     expect(blockedLegacySelection(cycle[2], [cycle[2]], true)).toBe(false);
     expect(blockedLegacySelection(cycle[0], [cycle[0]], false)).toBe(false);
+  });
+});
+
+describe("duplicate local model identity", () => {
+  const preferred = {
+    title: "model-a-gtx",
+    provider: "llamarack",
+    model: "model-a-gtx",
+    apiBase: "http://llamarack:8000/v1/",
+    origin: "local",
+  };
+  const generic = {
+    title: "LlamaRack / llama.cpp",
+    provider: "openai",
+    model: "model-a-gtx",
+    apiBase: "http://127.0.0.1:8888/v1/",
+  };
+
+  it("drops the generic local duplicate and keeps the meaningful preferred entry", () => {
+    expect(dedupeLocalModelDuplicates([preferred, generic])).toEqual([
+      preferred,
+    ]);
+    expect(preferredLocalTwin(generic, [preferred, generic])).toBe(preferred);
+    expect(preferredLocalTwin(preferred, [preferred, generic])).toBeUndefined();
+  });
+
+  it("keeps distinct local models and meaningful same-model endpoints", () => {
+    const other = { ...generic, title: "model-b", model: "model-b" };
+    const meaningfulTwin = {
+      ...generic,
+      title: "model-a-gtx custom endpoint",
+    };
+    expect(dedupeLocalModelDuplicates([preferred, other])).toHaveLength(2);
+    expect(
+      dedupeLocalModelDuplicates([preferred, meaningfulTwin]),
+    ).toHaveLength(2);
+    expect(
+      dedupeLocalModelDuplicates([
+        preferred,
+        { ...generic, apiBase: "https://api.example.com/v1" },
+      ]),
+    ).toHaveLength(2);
   });
 });

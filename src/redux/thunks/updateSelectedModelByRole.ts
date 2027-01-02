@@ -1,7 +1,10 @@
 import { ModelRole } from "@akho/contracts/config/yaml-schema/browser";
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { ProfileDescription } from "@akho/contracts/contracts/profile";
-import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import {
+  modelSelectionKey,
+  resolveModelSelection,
+} from "@akho/contracts/llm/modelSelection";
 import { updateConfig } from "../slices/configSlice";
 import { ThunkApiType } from "../store";
 
@@ -31,11 +34,7 @@ export const updateSelectedModelByRole = createAsyncThunk<
     } = state;
 
     const models = state.config.config.modelsByRole[role] ?? [];
-    const titleMatches = models.filter((m) => m.title === modelTitle);
-    const model =
-      models.find((m) => modelSelectionKey(m) === modelTitle) ??
-      titleMatches.find((m) => !m.unavailable) ??
-      titleMatches[0];
+    const model = resolveModelSelection(models, modelTitle);
 
     if (!model) {
       console.error(

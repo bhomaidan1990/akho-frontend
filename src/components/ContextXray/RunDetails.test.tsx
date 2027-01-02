@@ -166,6 +166,77 @@ describe("RunDetails", () => {
     expect(screen.queryByRole("tabpanel")).toBeNull();
   });
 
+  it("log viewer filters, searches, dedupes interleaved repeats, collapses INFO, clears and pauses", () => {
+    const history = imageTurn("lfm3-vl");
+    const duplicate = {
+      toolCallId: "call-dup",
+      toolCall: {
+        id: "call-dup",
+        type: "function",
+        function: { name: "read_file", arguments: "{}" },
+      },
+      status: "done",
+      parsedArgs: {},
+      output: [{ content: "same output", name: "read", description: "" }],
+    } as any;
+    history[1].toolCallStates = [
+      duplicate,
+      history[1].toolCallStates![0],
+      { ...duplicate },
+      { ...duplicate },
+    ];
+    setup(history);
+    fireEvent.click(tabNamed(/Debug/));
+    expect(screen.getByTestId("run-details-log")).toBeInTheDocument();
+    const log = screen.getByTestId("run-details-log-list");
+    expect(screen.getByLabelText("Search logs")).toBeInTheDocument();
+    expect(screen.getByLabelText("Log severity")).toBeInTheDocument();
+    expect(screen.getByLabelText("Log source")).toBeInTheDocument();
+    expect(log).toHaveTextContent("ERROR");
+    expect(log).toHaveTextContent("rename_file");
+    expect(log).not.toHaveTextContent("prompt log:");
+    fireEvent.click(screen.getByRole("button", { name: /Show info/ }));
+    expect(log).toHaveTextContent("prompt log:");
+    expect(log).toHaveTextContent("x3");
+    expect(log.textContent?.split("same output")).toHaveLength(2);
+    fireEvent.change(screen.getByLabelText("Search logs"), {
+      target: { value: "same output" },
+    });
+    expect(log).toHaveTextContent("read_file");
+    expect(log).not.toHaveTextContent("rename_file");
+    fireEvent.change(screen.getByLabelText("Search logs"), {
+      target: { value: "" },
+    });
+    fireEvent.change(screen.getByLabelText("Log severity"), {
+      target: { value: "error" },
+    });
+    expect(log).toHaveTextContent("rename_file");
+    expect(log).not.toHaveTextContent("read_file");
+    fireEvent.change(screen.getByLabelText("Log severity"), {
+      target: { value: "all" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Pause logs" }));
+    expect(screen.getByRole("button", { name: "Resume logs" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear logs" }));
+    expect(log).not.toHaveTextContent("rename_file");
+    fireEvent.click(screen.getByRole("button", { name: "Show cleared logs" }));
+    expect(log).toHaveTextContent("rename_file");
+    expect(screen.getByText("Copy trace JSON")).toBeInTheDocument();
+    expect(screen.getByText("Save trace")).toBeInTheDocument();
+  });
+
+  it("raw payload full JSON stays out of the DOM until expanded", () => {
+    const history = imageTurn("lfm3-vl");
+    const huge = "RAWJSONSTART " + "x".repeat(5000) + " RAWJSONEND";
+    history[1].promptLogs![0].prompt = huge;
+    setup(history);
+    fireEvent.click(tabNamed(/Debug/));
+    fireEvent.click(screen.getByRole("button", { name: /Show raw payload/ }));
+    expect(screen.queryByText(/RAWJSONEND/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Show full sent to/i }));
+    expect(screen.getByText(/RAWJSONEND/)).toBeInTheDocument();
+  });
+
   it("lists MCP calls under MCP and not under Tools used", () => {
     const history = imageTurn("lfm3-vl");
     history[1].toolCallStates![0] = {

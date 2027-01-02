@@ -4,11 +4,19 @@ import { useContext, useState } from "react";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { setPlan, setUserNotice } from "../../redux/slices/sessionSlice";
+import { setDialogMessage, setShowDialog } from "../../redux/slices/uiSlice";
 import {
   approveChangedPlan,
+  deleteCurrentPlan,
+  isStaleSynthesisTask,
   startPlanImplementation,
 } from "../../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../../util/clientTools/planCheck";
+import {
+  isManagedPlanMarkdownPath,
+  openPlanMarkdown as openManagedPlanMarkdown,
+} from "../../util/planMarkdownFile";
+import ConfirmationDialog from "../dialogs/ConfirmationDialog";
 
 /**
  * Compact plan card. On desktop it lives in the bottom panel Plan tab
@@ -80,10 +88,13 @@ export function buildPlanPanelState(
   const resumable =
     plan.status === "approved"
       ? plan.tasks.some((task) => task.status !== "completed")
-      : plan.status === "in_progress" &&
-        !plan.tasks.some((task) => task.status === "in_progress") &&
-        plan.tasks.some(
-          (task) => task.status === "blocked" || task.status === "pending",
+      : (plan.status === "in_progress" || plan.status === "partial") &&
+        !isStreaming &&
+        plan.tasks.some((task) => task.status !== "completed") &&
+        plan.tasks.every(
+          (task) =>
+            task.status !== "in_progress" ||
+            isStaleSynthesisTask(plan, task),
         );
   const showAction =
     (waitsForApproval || plan.status === "draft" || resumable) &&
@@ -107,12 +118,15 @@ export function buildPlanPanelState(
         : {}),
     })),
     markdownPath: plan.markdownPath,
+    canDeletePlan:
+      isManagedPlanMarkdownPath(plan.markdownPath, plan.id) && !isStreaming,
     showAction,
     running:
       isStreaming || plan.tasks.some((task) => task.status === "in_progress"),
     actionLabel: waitsForApproval
       ? "Continue"
       : plan.status === "in_progress" ||
+          plan.status === "partial" ||
           plan.tasks.some((task) => task.status === "blocked")
         ? "Resume"
         : "Start",
@@ -160,6 +174,7 @@ export function PlanPanel() {
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
   const ideMessenger = useContext(IdeMessengerContext);
   const [isStarting, setIsStarting] = useState(false);
+  const [openError, setOpenError] = useState<string | undefined>(undefined);
 
   if (!plan) {
     return null;
@@ -180,15 +195,21 @@ export function PlanPanel() {
   const resumable =
     plan.status === "approved"
       ? plan.tasks.some((task) => task.status !== "completed")
-      : plan.status === "in_progress" &&
-        !plan.tasks.some((task) => task.status === "in_progress") &&
-        plan.tasks.some(
-          (task) => task.status === "blocked" || task.status === "pending",
+      : (plan.status === "in_progress" || plan.status === "partial") &&
+        !isStreaming &&
+        plan.tasks.some((task) => task.status !== "completed") &&
+        plan.tasks.every(
+          (task) =>
+            task.status !== "in_progress" ||
+            isStaleSynthesisTask(plan, task),
         );
-  const showAction = waitsForApproval || plan.status === "draft" || resumable;
+  const showAction =
+    !isStreaming &&
+    (waitsForApproval || plan.status === "draft" || resumable);
   const actionLabel = waitsForApproval
     ? "Continue"
     : plan.status === "in_progress" ||
+        plan.status === "partial" ||
         plan.tasks.some((task) => task.status === "blocked")
       ? "Resume"
       : "Start";
@@ -210,9 +231,31 @@ export function PlanPanel() {
     }
   };
 
-  const openPlanMarkdown = () => {
-    if (plan.markdownPath) {
-      ideMessenger.post("showFile", { filepath: plan.markdownPath });
+  const canDeletePlan =
+    isManagedPlanMarkdownPath(plan.markdownPath, plan.id) && !isStreaming;
+  const confirmDeletePlan = () => {
+    dispatch(
+      setDialogMessage(
+        <ConfirmationDialog
+          title="Delete plan?"
+          text={`Permanently delete ${plan.markdownPath}? The plan is cleared from this session. Other plans are not touched. This cannot be undone.`}
+          confirmText="Delete plan"
+          onConfirm={() => {
+            void dispatch(deleteCurrentPlan());
+          }}
+        />,
+      ),
+    );
+    dispatch(setShowDialog(true));
+  };
+
+  const openPlanMarkdown = async () => {
+    if (!plan.markdownPath) return;
+    setOpenError(undefined);
+    try {
+      await openManagedPlanMarkdown(ideMessenger, plan.markdownPath);
+    } catch (error) {
+      setOpenError(error instanceof Error ? error.message : String(error));
     }
   };
 
@@ -230,16 +273,39 @@ export function PlanPanel() {
         <span className="text-xs font-semibold text-foreground">
           Plan {completedTasks} of {plan.tasks.length} done
         </span>
-        {plan.markdownPath && (
-          <button
-            type="button"
-            className="cursor-pointer border-none bg-transparent p-0 text-xs text-accent [font-family:inherit] hover:underline"
-            onClick={openPlanMarkdown}
-          >
-            Open PLAN.md
-          </button>
-        )}
+        <span className="flex shrink-0 items-center gap-2">
+          {plan.markdownPath && (
+            <button
+              type="button"
+              className="cursor-pointer rounded-md border-none bg-indigo-100 px-2 py-1 text-xs font-medium text-indigo-800 [font-family:inherit] hover:bg-indigo-200"
+              onClick={() => void openPlanMarkdown()}
+            >
+              Open PLAN.md
+            </button>
+          )}
+          {isManagedPlanMarkdownPath(plan.markdownPath, plan.id) && (
+            <button
+              type="button"
+              aria-label={`Delete plan ${plan.title}`}
+              title={
+                canDeletePlan
+                  ? "Delete this managed plan"
+                  : "Stop the active run before deleting this plan"
+              }
+              disabled={!canDeletePlan}
+              className="cursor-pointer rounded-md border-none bg-transparent px-2 py-1 text-xs font-medium text-error [font-family:inherit] hover:bg-red-100 disabled:cursor-default disabled:opacity-50"
+              onClick={confirmDeletePlan}
+            >
+              Delete plan
+            </button>
+          )}
+        </span>
       </div>
+      {openError && (
+        <p role="alert" className="m-0 mt-2 text-2xs text-error">
+          {openError}
+        </p>
+      )}
       <div
         className="mt-3 h-1.5 w-full overflow-hidden rounded-[3px] bg-border"
         role="progressbar"
@@ -272,15 +338,6 @@ export function PlanPanel() {
                 {STATUS_LABELS[task.status]}
               </span>
             </div>
-            {task.contextBudget && (
-              <p className="ml-4 mt-0.5 text-2xs text-description" data-testid={`plan-task-context-${task.id}`}>
-                Window {task.contextBudget.contextWindowId?.slice(0, 8) ?? "unknown"}, seed est {task.contextBudget.estimatedTokens.toLocaleString("en")}
-                {task.contextBudget.startPromptTokens !== undefined
-                  ? `, provider prompt ${task.contextBudget.startPromptTokens.toLocaleString("en")} to ${task.contextBudget.endPromptTokens?.toLocaleString("en")}, completion ${(task.contextBudget.completionTokens ?? 0).toLocaleString("en")}`
-                  : ", provider usage pending"}
-                {task.judge ? `, judge ${task.judge.verdict}` : ""}
-              </p>
-            )}
             {task.checkResult?.review && (
               <div className="ml-4 mt-1 flex flex-col items-start gap-1.5">
                 <span className="text-2xs text-description">
@@ -319,12 +376,12 @@ export function PlanPanel() {
       {showAction && (
         <button
           type="button"
-          className="mt-3 h-9 w-full cursor-pointer rounded-lg border-none bg-primary px-3 text-xs font-semibold text-white hover:enabled:bg-primary-hover disabled:bg-disabled"
+          className="mt-3 h-9 w-full cursor-pointer rounded-lg border-none bg-indigo-700 px-3 text-xs font-semibold text-white hover:enabled:bg-indigo-800 disabled:bg-disabled"
           onClick={() =>
             void run(() =>
               waitsForApproval
                 ? dispatch(approveChangedPlan())
-                : dispatch(startPlanImplementation({ explicitRetry: true })).unwrap(),
+                : dispatch(startPlanImplementation({ explicitRetry: true, source: "human" })).unwrap(),
             )
           }
           disabled={

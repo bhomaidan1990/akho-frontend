@@ -14,6 +14,7 @@ import {
   sanitizePermissionMode,
 } from "@akho/contracts/tools/permissions/permissionModes";
 
+import { modelDisplayName } from "@akho/contracts/llm/modelSelection";
 import { getRuleId } from "@akho/contracts/llm/rules/getSystemMessageWithRules";
 import {
   BUILT_IN_GROUP_NAME,
@@ -860,8 +861,12 @@ export const streamNormalInput = createAsyncThunk<
               prompt: next.value.prompt,
               completion: next.value.completion,
               modelProvider: selectedChatModel.underlyingProviderName,
-              modelName: selectedChatModel.title,
-              modelTitle: selectedChatModel.title,
+              modelName: modelDisplayName(selectedChatModel, {
+                includeOrigin: true,
+              }),
+              modelTitle: modelDisplayName(selectedChatModel, {
+                includeOrigin: true,
+              }),
               sessionId: state.session.id,
               ...(!!requestTools.length && {
                 tools: requestTools.map((tool) => tool.function.name),
@@ -1368,6 +1373,9 @@ export const streamNormalInput = createAsyncThunk<
             ),
           );
         }
+      }
+      if (suppressToolContinuation) {
+        dispatch(setInactive());
       }
       if (
         !suppressToolContinuation &&

@@ -1,4 +1,5 @@
 import { Session } from "@akho/contracts";
+import { renderPlanMarkdown } from "@akho/contracts/plan/planMarkdown";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
@@ -378,5 +379,68 @@ describe("context window identity", () => {
     expect(used2.plan.tasks[0].contextBudget).toMatchObject({ startPromptTokens: 650, endPromptTokens: 900, usageSource: "provider" });
     const stale: any = sessionSlice.reducer(used2, recordContextWindowUsage({ sessionId: "s1", contextWindowId: "ctx-1", promptTokens: 9999, completionTokens: 1 }));
     expect(stale.contextWindow.endPromptTokens).toBe(900);
+  });
+});
+
+describe("terminal plan restore", () => {
+  it("rewrites stale PLAN.md header and Status to partial on load without dispatching tasks", async () => {
+    (window as any).workspacePaths = ["/workspace"];
+    const tasks = [
+      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend." },
+      { id: "task-2", title: "Review backend with file evidence", description: "Review backend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend." },
+      { id: "task-3", title: "Review docs with file evidence", description: "Review docs.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "No evidence located" },
+      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized with docs blocker." },
+    ] as any;
+    const plan = {
+      id: "30913c1c",
+      title: "Coordinator fleet plan",
+      objective: "Review frontend, backend, docs separately, do not edit.",
+      summary: "Collective decomposition.",
+      originalRequest: "Review frontend, backend, docs separately, do not edit.",
+      status: "in_progress",
+      createdAt: 1,
+      updatedAt: 1,
+      risks: [],
+      testStrategy: [],
+      markdownPath: "/workspace/.continue/plans/30913c1c/PLAN.md",
+      tasks,
+    } as any;
+    const stale = renderPlanMarkdown(plan)
+      .replace('"status":"partial"', '"status":"in_progress"')
+      .replace("Status: partial", "Status: in_progress");
+    expect(stale).toContain('"status":"in_progress"');
+    const store = createMockStore();
+    const writes: Array<{ path: string; contents: string }> = [];
+    let toolCalls = 0;
+    store.mockIdeMessenger.responseHandlers["history/load"] = async () => ({
+      sessionId: "reloaded-session",
+      title: "Coordinator fleet plan",
+      workspaceDirectory: "/workspace",
+      history: [],
+      plan,
+    });
+    store.mockIdeMessenger.responseHandlers["fileExists"] = async () => true;
+    store.mockIdeMessenger.responseHandlers["readFile"] = async () => stale;
+    store.mockIdeMessenger.responseHandlers["writeManagedPlanFile"] = async (data: any) => {
+      writes.push(data);
+    };
+    store.mockIdeMessenger.responseHandlers["tools/call"] = async () => {
+      toolCalls++;
+      return { contextItems: [] };
+    };
+    await store.dispatch(
+      loadSession({ sessionId: "reloaded-session", saveCurrentSession: false }),
+    ).unwrap();
+    const session = (store.getState() as any).session;
+    expect(session.plan?.status).toBe("partial");
+    expect(session.userNotice?.title).toContain("3 of 4");
+    expect(toolCalls).toBe(0);
+    expect(writes).toHaveLength(1);
+    expect(writes[0].path).toBe(plan.markdownPath);
+    expect(writes[0].contents).toContain('"status":"partial"');
+    expect(writes[0].contents).toContain("\nStatus: partial\n");
+    expect(writes[0].contents).not.toContain('"status":"in_progress"');
+    expect(writes[0].contents).not.toContain("Status: in_progress");
+    (window as any).workspacePaths = undefined;
   });
 });

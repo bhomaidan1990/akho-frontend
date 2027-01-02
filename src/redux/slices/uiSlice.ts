@@ -133,6 +133,20 @@ export function reasoningSettingKey(model: {
   originName?: string;
 }): string {
   return JSON.stringify([
+    model.provider,
+    model.model,
+    model.originName ?? model.apiBase ?? "",
+  ]);
+}
+
+export function legacyReasoningSettingKey(model: {
+  title: string;
+  provider: string;
+  model: string;
+  apiBase?: string;
+  originName?: string;
+}): string {
+  return JSON.stringify([
     model.title,
     model.provider,
     model.model,

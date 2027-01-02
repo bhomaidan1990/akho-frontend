@@ -385,6 +385,42 @@ describe("countUnchangedRepeats", () => {
     expect(output[1].modelContent).toBe(output[1].content);
   });
 
+  it("preserves typed worker snapshot content on a duplicate, budgeting only the model view", () => {
+    const snapshot = JSON.stringify({
+      runId: "run-1",
+      createdAt: 1,
+      workers: [
+        {
+          workerId: "task-1",
+          title: "task-1",
+          status: "completed",
+          modelTitle: "Model",
+          modelLocation: "SSH ai-pc",
+          elapsedMs: 1,
+          tokensUsed: 1,
+          contextTokens: 32768,
+          toolsAllowed: [],
+          toolsCalled: [],
+          validationFailures: 0,
+        },
+      ],
+    });
+    const previous: ToolCallState = {
+      ...call("a", "delegate_research", { tasks: [] }),
+      output: [
+        {
+          name: "Delegate Research",
+          description: "Final",
+          content: snapshot,
+          modelContent: snapshot.slice(0, 30),
+        },
+      ],
+    };
+    const output = duplicateRepeatOutput("delegate_research", 1, previous);
+    expect(output[1].content).toBe(snapshot);
+    expect(output[1].modelContent).toBe(snapshot.slice(0, 30));
+  });
+
   it("proves read-only only from the resolved tool, never the MCP wrapper", () => {
     const tools = [
       serializeTool(lsTool),

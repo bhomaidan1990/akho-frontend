@@ -1,8 +1,10 @@
-import type {
-  PlanDocument,
-  PlanTask,
-  PlanTaskContextBudget,
-  PlanTaskStatus,
+import {
+  reconcileTerminalPlan,
+  terminalPlanStatus,
+  type PlanDocument,
+  type PlanTask,
+  type PlanTaskContextBudget,
+  type PlanTaskStatus,
 } from "../index";
 import {
   DECOMPOSITION_CAPS,
@@ -45,7 +47,8 @@ function statusSuffix(status: PlanTaskStatus): string {
     : ` (${status.replace("_", " ")})`;
 }
 
-export function renderPlanMarkdown(plan: PlanDocument): string {
+export function renderPlanMarkdown(input: PlanDocument): string {
+  const plan = reconcileTerminalPlan(input) ?? input;
   const meta = JSON.stringify({
     id: plan.id,
     status: plan.status,
@@ -57,6 +60,8 @@ export function renderPlanMarkdown(plan: PlanDocument): string {
     `# ${plan.title}`,
     "",
     `<!-- continue-plan: ${meta} -->`,
+    "",
+    `Status: ${plan.status}`,
     "",
     "## Objective",
     "",
@@ -917,6 +922,15 @@ export function parsePlanMarkdown(
       "PLAN.md is missing its Original request section. The original user request was restored from the structured plan and will be rewritten.",
     );
   }
+  const planStatuses = ["draft", "approved", "in_progress", "partial", "completed"];
+  if (planMeta.status !== undefined && !planStatuses.includes(planMeta.status)) {
+    throw new Error("PLAN.md has malformed plan metadata status.");
+  }
+  const terminalStatus = terminalPlanStatus({
+    status: planMeta.status ?? base.status,
+    tasks,
+    validationSessionId: base.validationSessionId,
+  });
   const metaTools = metaStringArray(planMeta, "tools", "plan");
   const metaSkills = metaStringArray(planMeta, "skills", "plan");
   const metaDecisions = metaStringArray(planMeta, "decisions", "plan");
@@ -937,6 +951,8 @@ export function parsePlanMarkdown(
           ? metaDecisions
           : base.decisions,
     testStrategy: listItems(sectionBody(lines, "Testing and validation")),
+    status: terminalStatus ?? planMeta.status ?? base.status,
+    currentTaskId: terminalStatus ? undefined : base.currentTaskId,
     tools: metaTools?.length ? metaTools : base.tools,
     skills: metaSkills?.length ? metaSkills : base.skills,
     updatedAt: Date.now(),

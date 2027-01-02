@@ -1,5 +1,9 @@
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/24/outline";
 import { ModelDescription } from "@akho/contracts";
+import {
+  modelDisplayName,
+  resolveModelSelection,
+} from "@akho/contracts/llm/modelSelection";
 import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
 import { MouseEvent, ReactNode, useContext } from "react";
 import { defaultBorderRadius } from "../../../components";
@@ -50,9 +54,24 @@ const ModelRoleSelector = ({
     (model) => model.configurationStatus !== LLMConfigurationStatuses.VALID,
   );
 
-  function handleSelect(title: string | null) {
-    onSelect(models.find((m) => m.title === title) ?? null);
+  function handleSelect(value: string | null) {
+    const index = value?.match(/#(\d+)$/)?.[1];
+    onSelect(
+      (index !== undefined ? models[Number(index)] : undefined) ??
+        resolveModelSelection(models, value) ??
+        null,
+    );
   }
+  const selectedIndex = selectedModel
+    ? models.findIndex(
+        (m) =>
+          m === selectedModel ||
+          (m.model === selectedModel.model &&
+            m.origin === selectedModel.origin &&
+            m.originName === selectedModel.originName &&
+            m.title === selectedModel.title),
+      )
+    : -1;
 
   function handleOptionClick(
     showMissingApiKeyMsg: boolean,
@@ -73,7 +92,10 @@ const ModelRoleSelector = ({
         </div>
       )}
 
-      <Listbox value={selectedModel?.title ?? null} onChange={handleSelect}>
+      <Listbox
+        value={selectedIndex >= 0 ? `model#${selectedIndex}` : null}
+        onChange={handleSelect}
+      >
         <div className="relative">
           {models.length === 0 ? (
             <ListboxButton
@@ -104,7 +126,7 @@ const ModelRoleSelector = ({
                     style={{ fontSize: fontSize(-1) }}
                   >
                     {selectedModel
-                      ? `${selectedModel.title}${isLegacyOllamaProvider(selectedModel) ? " (legacy, deprecated)" : ""}`
+                      ? `${modelDisplayName(selectedModel, { peers: models, includeOrigin: true })}${isLegacyOllamaProvider(selectedModel) ? " (legacy, deprecated)" : ""}`
                       : `Select ${displayName} model`}
                   </span>
                 )}
@@ -141,7 +163,7 @@ const ModelRoleSelector = ({
                       return (
                         <ListboxOption
                           key={idx}
-                          value={option.title}
+                          value={`model#${models.indexOf(option)}`}
                           disabled={isConfigInvalid}
                           onClick={(e: any) =>
                             handleOptionClick(isConfigInvalid, e)
@@ -153,7 +175,9 @@ const ModelRoleSelector = ({
                               <ModelLocationBadge
                                 provider={option.provider}
                                 apiBase={option.apiBase}
-                                modelTitle={option.title}
+                                modelTitle={modelDisplayName(option, {
+                                  peers: models,
+                                })}
                                 origin={option.origin}
                                 originName={option.originName}
                               />
@@ -161,7 +185,7 @@ const ModelRoleSelector = ({
                                 className="line-clamp-1 truncate"
                                 style={{ fontSize: fontSize(-1) }}
                               >
-                                {option.title}
+                                {modelDisplayName(option, { peers: models })}
                                 {providerDisplayLabel(option) && (
                                   <span className="ml-2 text-[10px] text-description">
                                     {providerDisplayLabel(option)}
@@ -176,7 +200,7 @@ const ModelRoleSelector = ({
                             </div>
 
                             <div className="flex-shrink-0">
-                              {option.title === selectedModel?.title && (
+                              {models.indexOf(option) === selectedIndex && (
                                 <CheckIcon className="h-3 w-3" />
                               )}
                             </div>

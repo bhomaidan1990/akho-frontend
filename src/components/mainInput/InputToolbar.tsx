@@ -162,6 +162,9 @@ function InputToolbar(props: InputToolbarProps) {
               </span>
             </HoverItem>
           )}
+          {props.isMainInput && !props.hidden && notice && (
+            <VisionSupportNotice notice={notice} disabled={!supportsImages} />
+          )}
           {showUnifiedSubmit ? (
             <ToolTip
               place="top"
@@ -234,25 +237,11 @@ function InputToolbar(props: InputToolbarProps) {
           )}
         </div>
       </div>
-      {props.isMainInput && !desktopMainInput && !props.hidden && notice && (
-        <VisionSupportNotice notice={notice} />
-      )}
     </>
   );
 }
 
 export function ComposerStatusRow() {
-  const model = useAppSelector(selectSelectedChatModel);
-  const chatModels = useAppSelector(
-    (state) => state.config.config.modelsByRole.chat,
-  );
-  const imageDescriptionTitle = useAppSelector(
-    (state) => state.config.config.experimental?.modelRoles?.imageDescription,
-  );
-  const notice = visionNotice(
-    model,
-    imageDescriptionModel(chatModels, imageDescriptionTitle),
-  );
   const workspaceName =
     (window as { workspacePaths?: string[] }).workspacePaths?.[0]
       ?.replace(/[\\/]+$/, "")
@@ -271,7 +260,6 @@ export function ComposerStatusRow() {
           <span className="truncate">{workspaceName}</span>
         </span>
       )}
-      {notice && <VisionSupportNotice notice={notice} />}
       <div className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap">
         <WebReaderCredits />
         <McpStatus />

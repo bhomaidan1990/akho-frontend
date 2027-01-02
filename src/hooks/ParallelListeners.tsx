@@ -1,4 +1,7 @@
-import { reasoningSettingKey } from "../redux/slices/uiSlice";
+import {
+  legacyReasoningSettingKey,
+  reasoningSettingKey,
+} from "../redux/slices/uiSlice";
 import { createSelector } from "@reduxjs/toolkit";
 import {
   SharedConfigSchema,
@@ -6,7 +9,10 @@ import {
 } from "@akho/contracts/config/sharedConfig";
 import { ModelRole } from "@akho/contracts/config/yaml-schema/browser";
 import { resolveAutoCompactSettings } from "@akho/contracts/util/compactionPolicy";
-import { modelSelectionKey } from "@akho/contracts/llm/modelSelection";
+import {
+  modelDisplayName,
+  modelSelectionKey,
+} from "@akho/contracts/llm/modelSelection";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useStore } from "react-redux";
 import { IdeMessengerContext } from "../context/IdeMessenger";
@@ -60,10 +66,11 @@ import {
 } from "../components/PlanPanel/PlanPanel";
 import {
   approveChangedPlan,
+  deleteCurrentPlan,
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
-import { shouldAutoExecutePlanRequest } from "../util/planAssessment";
+import { isPlanOnlyRequest, shouldAutoStartPlan } from "../util/planAssessment";
 
 const hostRoles = [
   "chat",
@@ -94,10 +101,12 @@ const selectHostModelState = createSelector(
           role,
           {
             models: (modelsByRole[role] ?? []).map((model) => {
-              const { title, provider, apiBase, origin, originName } = model;
+              const { provider, apiBase, origin, originName } = model;
               return {
                 key: modelSelectionKey(model),
-                title,
+                title: modelDisplayName(model, {
+                  peers: modelsByRole[role] ?? [],
+                }),
                 provider,
                 apiBase,
                 origin,
@@ -121,10 +130,12 @@ const selectHostModelState = createSelector(
             ),
           )
           .map((model) => {
-            const { title, provider, apiBase, origin, originName } = model;
+            const { provider, apiBase, origin, originName } = model;
             return {
               key: modelSelectionKey(model),
-              title,
+              title: modelDisplayName(model, {
+                peers: modelsByRole.chat ?? [],
+              }),
               provider,
               apiBase,
               origin,
@@ -208,6 +219,7 @@ function ParallelListeners() {
         chatModel?.completionOptions?.reasoning === false;
       const wasReasoningPreviouslyEnabled = chatModel
         ? (reasoningSettings[reasoningSettingKey(chatModel)] ??
+            reasoningSettings[legacyReasoningSettingKey(chatModel)] ??
             reasoningSettings[chatModel.title]) !== false
         : true;
       dispatch(
@@ -473,7 +485,7 @@ function ParallelListeners() {
   }, [ideMessenger, sessionId, plan, isStreaming]);
 
   const sessionMode = useAppSelector((store) => store.session.mode);
-  const autoStartedPlanRef = useRef<string | undefined>(undefined);
+  const autoStartedPlanRef = useRef<Set<string>>(new Set());
   const cancelledPlanRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (
@@ -482,7 +494,7 @@ function ParallelListeners() {
       !plan ||
       plan.status !== "draft" ||
       !plan.tasks.length ||
-      !shouldAutoExecutePlanRequest(plan.originalRequest)
+      isPlanOnlyRequest(plan.originalRequest)
     ) {
       return;
     }
@@ -493,27 +505,21 @@ function ParallelListeners() {
   }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
     if (
-      (sessionMode !== "agent" &&
-        !(
-          sessionMode === "plan" &&
-          shouldAutoExecutePlanRequest(plan?.originalRequest)
-        )) ||
-      isStreaming ||
-      !plan ||
-      plan.status !== "draft" ||
-      plan.currentTaskId ||
-      !plan.tasks.length ||
-      plan.tasks.every((task) => task.status === "completed") ||
-      needsPlanApproval(plan, sessionId)
+      !shouldAutoStartPlan(
+        plan,
+        sessionMode,
+        isStreaming,
+        needsPlanApproval(plan, sessionId),
+      )
     ) {
       return;
     }
-    const key = sessionId + ":" + plan.id + ":" + plan.createdAt;
-    if (autoStartedPlanRef.current === key) return;
-    autoStartedPlanRef.current = key;
+    const key = sessionId + ":" + plan!.id + ":" + plan!.createdAt;
+    if (autoStartedPlanRef.current.has(key)) return;
+    autoStartedPlanRef.current.add(key);
     if (sessionMode === "plan") dispatch(setMode("agent"));
     void dispatch(
-      startPlanImplementation({ explicitRetry: true, silentDuplicate: true }),
+      startPlanImplementation({ silentDuplicate: true, source: "auto" }),
     );
   }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
@@ -530,12 +536,14 @@ function ParallelListeners() {
       const plan = state.session.plan;
       if (
         state.session.mode === "plan" &&
-        plan &&
-        plan.tasks.length > 0 &&
-        plan.tasks.some((task) => task.status !== "completed") &&
-        !state.session.isStreaming
+        shouldAutoStartPlan(
+          plan,
+          state.session.mode,
+          state.session.isStreaming,
+          needsPlanApproval(plan, state.session.id),
+        )
       ) {
-        void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true }));
+        void dispatch(startPlanImplementation({ silentDuplicate: true, source: "auto" }));
         return;
       }
       dispatch(setMode("agent"));
@@ -552,13 +560,27 @@ function ParallelListeners() {
       const currentPlan = state.session.plan;
       if (!currentPlan) return;
       try {
-        if (action === "acceptReview" && taskId) {
+        if (action === "delete") {
+          dispatch(
+            setDialogMessage(
+              <ConfirmationDialog
+                title="Delete plan?"
+                text={`Permanently delete ${currentPlan.markdownPath ?? "this managed PLAN.md"}? The plan is cleared from this session. Other plans are not touched. This cannot be undone.`}
+                confirmText="Delete plan"
+                onConfirm={() => {
+                  void dispatch(deleteCurrentPlan());
+                }}
+              />,
+            ),
+          );
+          dispatch(setShowDialog(true));
+        } else if (action === "acceptReview" && taskId) {
           dispatch(setPlan(acceptPlanReview(currentPlan, taskId, snapshot)));
         } else if (action === "start") {
           if (needsPlanApproval(currentPlan, state.session.id)) {
             await dispatch(approveChangedPlan());
           } else {
-            await dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true })).unwrap();
+            await dispatch(startPlanImplementation({ explicitRetry: true, source: "host" })).unwrap();
           }
         }
       } catch (error) {

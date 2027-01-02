@@ -13,6 +13,7 @@ import {
   isToolAvailableInMode,
   toolSetting,
 } from "@akho/contracts/tools/toolSettings";
+import { isSynthesisPlanTask } from "../../util/planAssessment";
 
 /**
  * Direct MCP schema budget in approximate tokens. An explicit
@@ -46,6 +47,7 @@ export const selectActiveTools = createSelector(
     (store: RootState) => store.ui.toolGroupSettings,
     (store: RootState) => store.ui.toolModeAccess,
     (store: RootState) => store.session.plan,
+    (store: RootState) => store.session.id,
     (store: RootState) => store.session.history,
     (store: RootState) => store.ui.memoryEnabled,
     selectSelectedChatModel,
@@ -63,6 +65,7 @@ export const selectActiveTools = createSelector(
     groupPolicies,
     toolModeAccess,
     plan,
+    sessionId,
     history,
     memoryEnabled,
     chatModel,
@@ -104,6 +107,19 @@ export const selectActiveTools = createSelector(
 
       // State-gated tools wait for their state.
       if (toolSetting(tool)?.requiresPlan && !plan) {
+        return false;
+      }
+      const currentTask = plan?.tasks?.find(
+        (task) => task.id === plan.currentTaskId,
+      );
+      if (
+        (tool.function.name === BuiltInToolNames.CreatePlan &&
+          (Boolean(plan?.validationSessionId) && plan?.validationSessionId === sessionId ||
+            (currentTask && isSynthesisPlanTask(currentTask)))) ||
+        (tool.function.name === BuiltInToolNames.DelegateResearch &&
+          currentTask &&
+          isSynthesisPlanTask(currentTask))
+      ) {
         return false;
       }
       if (

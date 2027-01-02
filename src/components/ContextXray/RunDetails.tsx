@@ -6,6 +6,11 @@ import {
   ClockIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
+import {
+  cleanModelLabel,
+  modelDisplayName,
+  resolveModelSelection,
+} from "@akho/contracts/llm/modelSelection";
 import { renderChatMessage } from "@akho/contracts/util/messageContent";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import { shallowEqual } from "react-redux";
@@ -85,6 +90,7 @@ function ExpandableText({
     ) : null;
   }
   const preview = truncateText(text);
+  const [expanded, setExpanded] = useState(false);
   const preClass =
     "m-0 mt-0.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded border border-solid border-border bg-background p-2 font-mono text-[11px] leading-snug";
   return (
@@ -94,13 +100,18 @@ function ExpandableText({
         {preview.truncated ? `${preview.text}...` : text}
       </pre>
       {preview.truncated && (
-        <details className="mt-1">
-          <summary className="cursor-pointer text-[11px] text-description hover:text-link">
-            Show full {label.toLowerCase()} ({text.length.toLocaleString()}{" "}
-            chars)
-          </summary>
-          <pre className={preClass}>{text}</pre>
-        </details>
+        <>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            className="mt-1 cursor-pointer border-none bg-transparent p-0 text-[11px] text-description underline hover:text-link"
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Hide" : "Show"} full {label.toLowerCase()} (
+            {text.length.toLocaleString()} chars)
+          </button>
+          {expanded && <pre className={preClass}>{text}</pre>}
+        </>
       )}
     </div>
   );
@@ -143,6 +154,181 @@ function RawPayload({ history }: { history: ChatHistoryItem[] }) {
       />
     </div>
   ));
+}
+
+type LogSeverity = "error" | "warning" | "info";
+
+function parseLogEntry(text: string): { severity: LogSeverity; source: string } {
+  const tool = text.match(/\btool (\S+) (errored|done|calling|generated|canceled)\b/);
+  if (tool) {
+    return {
+      severity: tool[2] === "errored" ? "error" : /repaired/.test(text) ? "warning" : "info",
+      source: tool[1],
+    };
+  }
+  if (/prompt log:/.test(text)) return { severity: "info", source: "prompt" };
+  if (/^No prompt log/.test(text)) return { severity: "warning", source: "prompt" };
+  const role = text.match(/^#\d+ (\w+):/);
+  if (role) return { severity: "info", source: role[1] };
+  if (/\berror(ed)?\b/i.test(text)) return { severity: "error", source: "run" };
+  if (/\bwarn(ing)?\b/i.test(text)) return { severity: "warning", source: "run" };
+  return { severity: "info", source: "run" };
+}
+
+function LogViewer({ entries }: { entries: string[] }) {
+  const [query, setQuery] = useState("");
+  const [severity, setSeverity] = useState<"all" | LogSeverity>("all");
+  const [source, setSource] = useState("all");
+  const [showInfo, setShowInfo] = useState(false);
+  const [frozen, setFrozen] = useState<string[] | null>(null);
+  const [clearedAt, setClearedAt] = useState(0);
+  const visibleEntries = (frozen ?? entries).slice(clearedAt);
+  const records = visibleEntries.map((text, index) => ({
+    text,
+    index: clearedAt + index + 1,
+    ...parseLogEntry(text),
+  }));
+  const sources = [...new Set(records.map((record) => record.source))].sort();
+  const needle = query.trim().toLowerCase();
+  const filtered = records.filter(
+    (record) =>
+      (severity === "all" || record.severity === severity) &&
+      (source === "all" || record.source === source) &&
+      (!needle ||
+        `${record.severity} ${record.source} ${record.text}`
+          .toLowerCase()
+          .includes(needle)),
+  );
+  const groups: Array<{ record: (typeof filtered)[number]; count: number; last: number }> = [];
+  const groupByKey = new Map<string, (typeof groups)[number]>();
+  for (const record of filtered) {
+    const key = record.text
+      .replace(/^#\d+\s+/, "")
+      .replace(/^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\]?\s*/, "")
+      .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>")
+      .replace(/\s+/g, " ")
+      .trim();
+    const group = groupByKey.get(key);
+    if (group) {
+      group.count++;
+      group.last = record.index;
+    } else {
+      const next = { record, count: 1, last: record.index };
+      groupByKey.set(key, next);
+      groups.push(next);
+    }
+  }
+  const infoCount = groups.filter((group) => group.record.severity === "info").length;
+  const infoCollapsed = severity === "all" && !needle && !showInfo;
+  const shown = infoCollapsed
+    ? groups.filter((group) => group.record.severity !== "info")
+    : groups;
+  const controlClass =
+    "rounded border border-solid border-border bg-vsc-input-background px-1.5 py-1 text-[11px] text-foreground";
+  return (
+    <div data-testid="run-details-log">
+      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+        <input
+          id="run-details-log-search"
+          name="run-details-log-search"
+          autoComplete="off"
+          aria-label="Search logs"
+          placeholder="Search logs"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          className={`${controlClass} min-w-0 flex-1`}
+        />
+        <select
+          id="run-details-log-severity"
+          name="run-details-log-severity"
+          autoComplete="off"
+          aria-label="Log severity"
+          value={severity}
+          onChange={(event) => setSeverity(event.target.value as "all" | LogSeverity)}
+          className={controlClass}
+        >
+          <option value="all">All severities</option>
+          <option value="error">Errors</option>
+          <option value="warning">Warnings</option>
+          <option value="info">Info</option>
+        </select>
+        <select
+          id="run-details-log-source"
+          name="run-details-log-source"
+          autoComplete="off"
+          aria-label="Log source"
+          value={source}
+          onChange={(event) => setSource(event.target.value)}
+          className={controlClass}
+        >
+          <option value="all">All sources</option>
+          {sources.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={controlClass}
+          onClick={() => setFrozen(frozen ? null : entries)}
+        >
+          {frozen ? "Resume logs" : "Pause logs"}
+        </button>
+        {clearedAt > 0 ? (
+          <button type="button" className={controlClass} onClick={() => setClearedAt(0)}>
+            Show cleared logs
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={controlClass}
+            onClick={() => setClearedAt((frozen ?? entries).length)}
+          >
+            Clear logs
+          </button>
+        )}
+      </div>
+      <ol data-testid="run-details-log-list" className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0 font-mono text-[11px] leading-snug">
+        {shown.map(({ record, count, last }) => (
+          <li
+            key={`${record.index}-${record.text}`}
+            className={`flex flex-wrap items-baseline gap-1.5 rounded border border-solid px-2 py-1 [overflow-wrap:anywhere] ${
+              record.severity === "error"
+                ? "border-red-500/60 bg-red-500/10 text-red-700 dark:text-red-300"
+                : record.severity === "warning"
+                  ? "border-amber-600/50 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  : "border-border text-description"
+            }`}
+          >
+            <span className="font-sans text-[10px] font-bold uppercase">
+              {record.severity.toUpperCase()}
+            </span>
+            <span className="font-sans text-[10px] opacity-70">{record.source}</span>
+            <span className="min-w-0 flex-1">{record.text}</span>
+            {count > 1 && (
+              <span className="shrink-0 font-sans text-[10px] font-semibold">
+                x{count} (#{record.index} to #{last})
+              </span>
+            )}
+          </li>
+        ))}
+        {shown.length === 0 && (
+          <li className="text-description">No log entries match.</li>
+        )}
+      </ol>
+      {severity === "all" && !needle && infoCount > 0 && (
+        <button
+          type="button"
+          aria-expanded={showInfo}
+          className="mt-1 cursor-pointer border-none bg-transparent p-0 text-[11px] text-description underline hover:text-link"
+          onClick={() => setShowInfo(!showInfo)}
+        >
+          {showInfo ? "Hide info" : `Show info (${infoCount})`}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Section({
@@ -285,6 +471,9 @@ function RunPanel({
   const selectedModel = useAppSelector(
     (state) => state.config.config.selectedModelByRole.chat,
   );
+  const chatModels = useAppSelector(
+    (state) => state.config.config.modelsByRole.chat,
+  );
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
   const open = tab !== null;
   const running = isLast && isStreaming;
@@ -306,7 +495,14 @@ function RunPanel({
   }, [turnHistory]);
   const sameModel =
     !!selectedModel &&
-    (answeredBy ? answeredBy.title === selectedModel.title : isLast);
+    (answeredBy
+      ? answeredBy.title === selectedModel.title ||
+        answeredBy.title ===
+          modelDisplayName(selectedModel, { includeOrigin: true }) ||
+        (!cleanModelLabel(answeredBy.title) &&
+          answeredBy.provider ===
+            (selectedModel.underlyingProviderName ?? selectedModel.provider))
+      : isLast);
 
   const trace = useMemo(
     () =>
@@ -333,7 +529,23 @@ function RunPanel({
   if (!trace) {
     return null;
   }
-  const modelTitle = answeredBy?.title ?? trace.model?.title;
+  const historyModel = answeredBy
+    ? resolveModelSelection(chatModels ?? [], answeredBy.title)
+    : undefined;
+  const modelTitle =
+    cleanModelLabel(answeredBy?.title) ??
+    (historyModel
+      ? modelDisplayName(historyModel, {
+          peers: chatModels ?? [],
+          includeOrigin: true,
+        })
+      : sameModel && selectedModel
+      ? modelDisplayName(selectedModel, { includeOrigin: true })
+      : trace.model
+        ? modelDisplayName(trace.model, { includeOrigin: true })
+        : answeredBy
+          ? `${answeredBy.provider ?? "Model"} model`
+          : undefined);
   const modelProvider = answeredBy?.provider ?? trace.model?.provider;
   const toolTime = trace.tools.reduce(
     (sum, tool) => sum + (tool.durationMs ?? 0),
@@ -526,8 +738,10 @@ function RunPanel({
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                     <span className="font-medium">{modelTitle}</span>
                     <span className="text-description">
-                      {trace.model && trace.model.model !== modelTitle
-                        ? `${trace.model.model} `
+                      {trace.model &&
+                      cleanModelLabel(trace.model.model) &&
+                      cleanModelLabel(trace.model.model) !== modelTitle
+                        ? `${cleanModelLabel(trace.model.model)} `
                         : ""}
                       {modelProvider && `via ${modelProvider}`}
                       {trace.model?.originName
@@ -546,7 +760,7 @@ function RunPanel({
                           value={trace.model.capabilities.vision}
                         />
                         <CapabilityChip
-                          label="tools"
+                          label="native tools"
                           value={trace.model.capabilities.tools}
                         />
                         <CapabilityChip
@@ -593,16 +807,7 @@ function RunPanel({
               </Section>
 
               <Section title="Session history log">
-                <ol
-                  className="m-0 mt-1 flex list-none flex-col gap-0.5 p-0 font-mono text-[11px] leading-snug"
-                  data-testid="run-details-log"
-                >
-                  {trace.logEntries.map((entry, entryIndex) => (
-                    <li key={entryIndex} className="[overflow-wrap:anywhere]">
-                      {entry}
-                    </li>
-                  ))}
-                </ol>
+                <LogViewer entries={trace.logEntries} />
               </Section>
 
               {hasPayload && (

@@ -508,6 +508,133 @@ export function deterministicResearchPlan(
   return validated.ok ? validated.plan : undefined;
 }
 
+/** Deterministic split for a 0 or 1 subtask read plan: investigation
+ * plus independent evidence verification. The original subtask id,
+ * objective, files, context, criteria, capabilities, and budget are
+ * preserved where present (budget clamped only so the pair fits the
+ * aggregate caps). Read-only only: write work is never split here and
+ * no capability is widened beyond the repaired active registry set. */
+function splitReadPlanForRepair(
+  raw: Record<string, any>,
+  repairedSubtasks: any[],
+  capabilities: ReadCapability[],
+): DecompositionPlan | undefined {
+  const base =
+    repairedSubtasks.length === 1 &&
+    repairedSubtasks[0] &&
+    typeof repairedSubtasks[0] === "object" &&
+    !Array.isArray(repairedSubtasks[0])
+      ? repairedSubtasks[0]
+      : {};
+  if (base.kind === "write") return undefined;
+  const planObjective =
+    typeof raw.objective === "string" && raw.objective.trim()
+      ? raw.objective.trim().slice(0, DECOMPOSITION_CAPS.objectiveChars)
+      : "Review the requested work read-only";
+  const objective =
+    typeof base.objective === "string" && base.objective.trim()
+      ? base.objective.slice(0, DECOMPOSITION_CAPS.objectiveChars)
+      : planObjective;
+  const id =
+    typeof base.id === "string" &&
+    base.id.length <= DECOMPOSITION_CAPS.idChars &&
+    /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(base.id)
+      ? base.id
+      : "investigation";
+  const verifyId =
+    `${id.slice(0, DECOMPOSITION_CAPS.idChars - "-verify".length)}-verify`;
+  const validFiles: string[] = Array.isArray(base.files)
+    ? base.files.filter(
+        (file: unknown): file is string =>
+          typeof file === "string" && !!file.trim() && file.length <= 300,
+      )
+    : [];
+  const files = [...new Set(validFiles)].slice(0, 40);
+  const context =
+    typeof base.context === "string" && base.context.trim()
+      ? base.context.slice(0, DECOMPOSITION_CAPS.maxTaskContextChars)
+      : `Plan objective: ${planObjective}\nInvestigate read-only with exact file evidence. Do not edit files. If a tool is unavailable, use another active read tool or record an explicit blocker; do not retry an identical failing call.`;
+  const acceptanceCriteria = (
+    Array.isArray(base.acceptanceCriteria)
+      ? base.acceptanceCriteria.filter(
+          (criterion: unknown) =>
+            typeof criterion === "string" &&
+            criterion.trim() &&
+            criterion.length <= DECOMPOSITION_CAPS.acceptanceChars,
+        )
+      : []
+  ).slice(0, DECOMPOSITION_CAPS.maxAcceptanceCriteria);
+  const requested = Array.isArray(base.requiredReadCapabilities)
+    ? base.requiredReadCapabilities.filter((capability: string) =>
+        (capabilities as readonly string[]).includes(capability),
+      )
+    : [];
+  const requiredReadCapabilities = requested.length ? requested : capabilities;
+  const rawBudget =
+    base.budget && typeof base.budget === "object" ? base.budget : {};
+  const budget: SubtaskBudget = {
+    contextTokens: Math.min(
+      workerContextBudget(rawBudget.contextTokens),
+      Math.floor(DEFAULT_DECOMPOSITION_LIMITS.maxContextTokens / 2),
+    ),
+    toolCalls: Math.min(
+      Number.isInteger(rawBudget.toolCalls)
+        ? Math.min(100, Math.max(1, rawBudget.toolCalls))
+        : 12,
+      Math.floor(DEFAULT_DECOMPOSITION_LIMITS.maxToolCalls / 2),
+    ),
+    timeSeconds: Math.min(
+      Number.isInteger(rawBudget.timeSeconds)
+        ? Math.min(3600, Math.max(1, rawBudget.timeSeconds))
+        : 300,
+      Math.floor(DEFAULT_DECOMPOSITION_LIMITS.maxTimeSeconds / 2),
+    ),
+    ...(Number.isFinite(rawBudget.costUsd) &&
+    rawBudget.costUsd >= 0 &&
+    rawBudget.costUsd <= 1000
+      ? { costUsd: rawBudget.costUsd }
+      : {}),
+  };
+  const shared = {
+    ...(files.length ? { files } : {}),
+    acceptanceCriteria: acceptanceCriteria.length
+      ? acceptanceCriteria
+      : ["Exact evidence cited or explicit blocker recorded"],
+    dependencies: [] as string[],
+    requiredReadCapabilities,
+    requiresVision: base.requiresVision === true,
+    kind: "read" as const,
+    writeCapabilities: [] as WriteCapability[],
+    risk: ["low", "normal", "high"].includes(base.risk)
+      ? base.risk
+      : ("normal" as const),
+    budget,
+    status: "pending" as const,
+    mode: "read-only" as const,
+  };
+  const plan: DecompositionPlan = {
+    schemaVersion: 1,
+    objective: planObjective,
+    subtasks: [
+      { ...shared, id, objective, context },
+      {
+        ...shared,
+        id: verifyId,
+        objective: `Independently verify evidence for: ${objective}`.slice(
+          0,
+          DECOMPOSITION_CAPS.objectiveChars,
+        ),
+        context: `Independent evidence verification: recheck the same scope yourself with exact file evidence, confirm or refute the investigation claims, and record explicit blockers. Do not edit files.\n\n${context}`.slice(
+          0,
+          DECOMPOSITION_CAPS.maxTaskContextChars,
+        ),
+      },
+    ],
+  };
+  const validated = validateDecompositionPlan(plan);
+  return validated.ok ? validated.plan : undefined;
+}
+
 export interface DecompositionRepairResult {
   plan?: DecompositionPlan;
   repairs: string[];
@@ -518,8 +645,10 @@ export interface DecompositionRepairResult {
  * backend contract: budget floor, active registry capabilities only,
  * deduped dependencies, explicit read-only defaults. When the supplied
  * plan still cannot validate, fall back to a deterministic read-only
- * decomposition from its own subtask objectives or named areas, so one
- * invalid plan never becomes repeated identical validation failures. */
+ * decomposition from its own subtask objectives or named areas, and a
+ * 0 or 1 subtask read plan splits into investigation plus independent
+ * evidence verification, so one invalid plan never becomes repeated
+ * identical validation failures with no workers started. */
 export function repairDecompositionPlan(
   input: unknown,
   activeToolNames?: Iterable<string>,
@@ -595,6 +724,29 @@ export function repairDecompositionPlan(
     allowSingleWriteTask: subtasks.length === 1 && subtasks[0]?.kind === "write",
   });
   if (validated.ok) return { plan: validated.plan, repairs, errors: [] };
+  // A write subtask is never split or converted into read work here.
+  if (
+    subtasks.length <= 1 &&
+    subtasks.some((task: any) => task?.kind === "write")
+  ) {
+    return { repairs, errors: validated.errors };
+  }
+  // A usable single read subtask (only the minimum count failed) splits
+  // with its identity preserved, so Resume result mapping keeps the
+  // original subtask id instead of area slice ids.
+  if (
+    subtasks.length === 1 &&
+    validated.errors.length === 1 &&
+    validated.errors[0].startsWith("plan needs at least")
+  ) {
+    const split = splitReadPlanForRepair(raw, subtasks, capabilities);
+    if (split) {
+      repairs.push(
+        "single read plan split into investigation plus independent evidence verification",
+      );
+      return { plan: split, repairs, errors: [] };
+    }
+  }
   const objective = typeof raw.objective === "string" ? raw.objective : "";
   const slicesFromTasks = rawSubtasks
     .map((task: any) => (typeof task?.objective === "string" ? task.objective : ""))
@@ -611,6 +763,17 @@ export function repairDecompositionPlan(
   if (fallback) {
     repairs.push("invalid decomposition replaced by deterministic read-only fallback");
     return { plan: fallback, repairs, errors: [] };
+  }
+  if (subtasks.length <= 1) {
+    const split = splitReadPlanForRepair(raw, subtasks, capabilities);
+    if (split) {
+      repairs.push(
+        subtasks.length === 0
+          ? "empty read plan split into investigation plus independent evidence verification"
+          : "single read plan split into investigation plus independent evidence verification",
+      );
+      return { plan: split, repairs, errors: [] };
+    }
   }
   return { repairs, errors: validated.errors };
 }

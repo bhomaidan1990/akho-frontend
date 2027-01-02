@@ -48,14 +48,14 @@ export function OllamaStatus({ isOllamaConnected }: OllamaStatusProps) {
       return (
         <div className="flex items-center justify-between">
           <p className="lines mr-1 w-3/4 font-mono text-sm">
-            Checking for connection to Ollama at http://localhost:11434
+            Checking for connection to legacy Ollama
           </p>
           <ArrowPathIcon className="mr-1 h-3 w-3 animate-spin-slow" />
         </div>
       );
     case OllamaConnectionStatuses.Connected:
       return (
-        <OllamaCompletedStep text="Ollama is running at http://localhost:11434" />
+        <OllamaCompletedStep text="Legacy Ollama is running" />
       );
   }
 }

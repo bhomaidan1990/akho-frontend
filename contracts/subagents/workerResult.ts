@@ -26,6 +26,7 @@ export const workerStatusSchema = z.enum([
   "budget_exhausted",
   "blocked",
   "interrupted",
+  "partial",
 ]);
 export type WorkerStatus = z.infer<typeof workerStatusSchema>;
 
@@ -37,6 +38,7 @@ export const TERMINAL_WORKER_STATUSES: ReadonlySet<WorkerStatus> = new Set([
   "budget_exhausted",
   "blocked",
   "interrupted",
+  "partial",
 ]);
 
 /**
@@ -55,6 +57,7 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
     "budget_exhausted",
     "blocked",
     "interrupted",
+    "partial",
   ],
   cancelling: ["cancelled", "timed_out", "failed", "interrupted"],
   completed: [],
@@ -64,6 +67,7 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
   budget_exhausted: [],
   blocked: [],
   interrupted: [],
+  partial: [],
 };
 
 export function canTransitionWorker(
@@ -130,6 +134,7 @@ export const workerResultStatusSchema = z.enum([
   "timed_out",
   "budget_exhausted",
   "blocked",
+  "partial",
 ]);
 export type WorkerResultStatus = z.infer<typeof workerResultStatusSchema>;
 
@@ -154,8 +159,8 @@ export const workerResultSchema = z.object({
       deviceId: z.string().min(1).max(200).optional(),
       instanceId: z.string().min(1).max(200).optional(),
       modelId: z.string().min(1).max(200).optional(),
+      modelIdentityId: z.string().min(1).max(512).optional(),
     })
-    .strict()
     .optional(),
 });
 export type WorkerResult = z.infer<typeof workerResultSchema>;
@@ -600,7 +605,18 @@ export interface WorkerFleetProvenance {
   deviceId?: string;
   instanceId?: string;
   modelId: string;
+  modelIdentityId?: string;
   modelTitle: string;
+  architecture?: string;
+  family?: string;
+  quantization?: string;
+  quant?: string;
+  parameterSize?: string | number;
+  parameters?: string | number;
+  parameterCount?: string | number;
+  contextLength?: number | null;
+  metadata?: Record<string, unknown>;
+  details?: Record<string, unknown>;
   task: string;
   status: WorkerStatus;
   resultSummary?: string;
@@ -712,6 +728,7 @@ export function fleetBlockerKey(blocker: FleetBlocker): string {
 
 export interface WorkerSnapshot {
   workerId: string;
+  modelIdentityId?: string;
   agentId?: string;
   agentTitle?: string;
   machineId?: string;
@@ -767,8 +784,35 @@ export interface WorkerSnapshot {
   applyBlockedReason?: string;
 }
 
+export interface WorkerRunSynthesis {
+  status: string;
+  objective?: string;
+  totals?: {
+    contextTokens: number;
+    toolCalls: number;
+    tokens: number;
+    wallMs: number;
+    costUsd?: number;
+    repairTurns: number;
+  };
+  subtasks?: Array<{
+    id: string;
+    status: string;
+    attempt?: number;
+    waitingReason?: string;
+    repairTurns?: number;
+    decisionReason?: string;
+    blockers?: string[];
+  }>;
+}
+
 export interface WorkerRunSnapshot {
   runId: string;
+  status?: string;
+  synthesis?: string | WorkerRunSynthesis;
+  synthesisState?: WorkerRunSynthesis;
+  notice?: string;
+  workersStarted?: number;
   sessionId?: string;
   toolCallId?: string;
   createdAt: number;
@@ -795,6 +839,7 @@ export interface WorkerRunSnapshot {
 
 export const workerSnapshotSchema = z.object({
   workerId: z.string(),
+  modelIdentityId: z.string().min(1).max(512).optional(),
   agentId: z.string().min(1).max(200).optional(),
   agentTitle: z.string().min(1).max(200).optional(),
   machineId: z.string().min(1).max(200).optional(),
@@ -866,7 +911,18 @@ export const workerSnapshotSchema = z.object({
       deviceId: z.string().min(1).max(200).optional(),
       instanceId: z.string().min(1).max(200).optional(),
       modelId: z.string().min(1).max(300),
+      modelIdentityId: z.string().min(1).max(512).optional(),
       modelTitle: z.string().min(1).max(300),
+      architecture: z.string().max(200).optional(),
+      family: z.string().max(200).optional(),
+      quantization: z.string().max(100).optional(),
+      quant: z.string().max(100).optional(),
+      parameterSize: z.union([z.string().max(100), z.number().nonnegative()]).optional(),
+      parameters: z.union([z.string().max(100), z.number().nonnegative()]).optional(),
+      parameterCount: z.union([z.string().max(100), z.number().nonnegative()]).optional(),
+      contextLength: z.number().min(0).max(10_000_000).nullish(),
+      metadata: z.record(z.string(), z.unknown()).optional(),
+      details: z.record(z.string(), z.unknown()).optional(),
       task: z.string().min(1).max(600),
       status: workerStatusSchema,
       resultSummary: z.string().max(1200).optional(),
@@ -889,7 +945,6 @@ export const workerSnapshotSchema = z.object({
               safetyTokens: z.number().min(0),
               requiredTokens: z.number().min(0),
             })
-            .strict()
             .nullish(),
           queued: z.boolean().nullish(),
           queueReason: z.string().max(1024).nullish(),
@@ -933,17 +988,14 @@ export const workerSnapshotSchema = z.object({
                   measuredSlots: z.number().min(0).nullish(),
                   capacityScore: z.number().min(0).nullish(),
                   observedAt: z.number().min(0).nullish(),
-                })
-                .strict(),
+                }),
             ])
             .nullish(),
           vramEvidence: z.string().max(1024).nullish(),
           kvEvidence: z.string().max(1024).nullish(),
         })
-        .strict()
         .optional(),
     })
-    .strict()
     .optional(),
   repairAttempts: z.number().int().min(0).max(32).optional(),
   decisionReason: z.string().max(512).optional(),
@@ -998,8 +1050,50 @@ export const workerSnapshotSchema = z.object({
   applyBlockedReason: z.string().max(1024).optional(),
 });
 
+const workerRunSynthesisSchema = z.object({
+  status: z.string().min(1).max(64),
+  objective: z.string().max(600).optional(),
+  totals: z
+    .object({
+      contextTokens: z.number().min(0).max(10_000_000),
+      toolCalls: z.number().int().min(0).max(100_000),
+      tokens: z.number().min(0).max(10_000_000),
+      wallMs: z.number().min(0).max(86_400_000),
+      costUsd: z.number().min(0).max(1_000_000).optional(),
+      repairTurns: z.number().int().min(0).max(32),
+    })
+    .optional(),
+  subtasks: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(200),
+        status: z.string().min(1).max(64),
+        attempt: z.number().int().min(0).max(32).optional(),
+        waitingReason: z.string().max(512).optional(),
+        repairTurns: z.number().int().min(0).max(32).optional(),
+        decisionReason: z.string().max(512).optional(),
+        blockers: z.array(z.string().max(400)).max(8).optional(),
+      }),
+    )
+    .max(64)
+    .optional(),
+});
+
 export const workerRunSnapshotSchema = z.object({
   runId: z.string(),
+  status: z.string().max(64).optional(),
+  synthesis: z
+    .union([z.string().max(20000), workerRunSynthesisSchema])
+    .optional(),
+  synthesisState: workerRunSynthesisSchema.optional(),
+  notice: z.string().max(4000).optional(),
+  workersStarted: z.number().int().min(0).max(1000).optional(),
+  verification: z
+    .union([
+      z.enum(["PASS", "FAIL", "SKIPPED", "NOT RUN"]),
+      z.record(z.string(), z.unknown()),
+    ])
+    .optional(),
   sessionId: z.string().optional(),
   toolCallId: z.string().optional(),
   createdAt: z.number(),
@@ -1020,39 +1114,254 @@ export const workerRunSnapshotSchema = z.object({
   blockers: z.array(z.record(z.string(), z.unknown())).max(32).optional(),
 });
 
-/** Parse a run snapshot from tool output text, for the chat UI. */
-export function parseWorkerRunSnapshot(
+function jsonObjectAt(
   text: string,
-): WorkerRunSnapshot | undefined {
-  const candidate = extractJsonObject(text) as
-    | { workers?: Array<Record<string, unknown>> }
-    | undefined;
-  for (const worker of candidate?.workers ?? []) {
-    const text = (...values: unknown[]) =>
-      values.find((value) => typeof value === "string" && value);
-    worker.agentTitle ??= text(worker.agentName, worker.agent);
-    worker.machineLabel ??= text(worker.machineName, worker.machine);
-    worker.endpointId ??= text(worker.endpoint);
-    worker.deviceId ??= text(worker.device);
-    worker.objective ??= text(worker.task);
-    if (!worker.tailscaleApproval && typeof worker.approvalUrl === "string") {
-      worker.tailscaleApproval = {
-        machineLabel:
-          typeof worker.machineLabel === "string"
-            ? worker.machineLabel
-            : undefined,
-        approvalUrl: worker.approvalUrl,
+  start: number,
+): { value: unknown; end: number } | undefined {
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}") {
+      depth--;
+      if (depth === 0) {
+        try {
+          return { value: JSON.parse(text.slice(start, i + 1)), end: i + 1 };
+        } catch {
+          return undefined;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+function verificationOutcomeOf(value: unknown): CheckOutcome | undefined {
+  const raw =
+    typeof value === "string"
+      ? value
+      : value && typeof value === "object"
+        ? ((value as Record<string, unknown>).outcome ??
+          (value as Record<string, unknown>).status)
+        : undefined;
+  return raw === "PASS" || raw === "FAIL" || raw === "SKIPPED" || raw === "NOT RUN"
+    ? raw
+    : undefined;
+}
+
+function normalizedSnapshotRecord(
+  candidate: unknown,
+  depth: number,
+): Record<string, unknown> | undefined {
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return undefined;
+  }
+  const record = candidate as Record<string, unknown>;
+  if (depth < 3 && typeof record.contextText === "string") {
+    const inner = parseWorkerRunSnapshot(record.contextText, depth + 1);
+    if (inner) {
+      return {
+        ...(inner as unknown as Record<string, unknown>),
+        ...(typeof record.notice === "string" ? { notice: record.notice } : {}),
+        ...(typeof record.workersStarted === "number"
+          ? { workersStarted: record.workersStarted }
+          : {}),
       };
     }
   }
-  const parsed = workerRunSnapshotSchema.safeParse(candidate);
-  if (!parsed.success) {
-    return undefined;
+  const nested =
+    record.snapshot &&
+    typeof record.snapshot === "object" &&
+    !Array.isArray(record.snapshot)
+      ? (record.snapshot as Record<string, unknown>)
+      : undefined;
+  const merged: Record<string, unknown> = nested
+    ? {
+        ...nested,
+        status: record.status ?? nested.status,
+        synthesis: record.synthesis ?? nested.synthesis,
+        synthesisState: record.synthesisState ?? nested.synthesisState,
+        notice: record.notice ?? nested.notice,
+        workersStarted: record.workersStarted ?? nested.workersStarted,
+        verification: record.verification ?? nested.verification,
+        verificationOutcome:
+          nested.verificationOutcome ??
+          verificationOutcomeOf(record.verification ?? nested.verification),
+      }
+    : {
+        ...record,
+        verificationOutcome:
+          record.verificationOutcome ??
+          verificationOutcomeOf(record.verification),
+      };
+  const normalizeStatus = (value: unknown): unknown => {
+    if (typeof value !== "string") return value;
+    const status = value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+    if (status === "partially_completed" || status === "partially_complete") {
+      return "partial";
+    }
+    if (status === "complete" || status === "succeeded" || status === "success") {
+      return "completed";
+    }
+    if (status === "error" || status === "errored") return "failed";
+    return status;
+  };
+  merged.status = normalizeStatus(merged.status);
+  if (
+    typeof merged.verificationOutcome === "string" &&
+    merged.verificationOutcome.toUpperCase() === "PARTIAL"
+  ) {
+    merged.status = "partial";
+    merged.verificationOutcome = undefined;
   }
-  // Normalize check records on the way in: inconsistent PASS
-  // downgrades to NOT RUN before the UI can render it (issue #19).
+  const synthesisState =
+    merged.synthesisState &&
+    typeof merged.synthesisState === "object" &&
+    !Array.isArray(merged.synthesisState)
+      ? (merged.synthesisState as Record<string, unknown>)
+      : undefined;
+  if (synthesisState) {
+    synthesisState.status = normalizeStatus(synthesisState.status);
+    if (synthesisState.status === "partial") {
+      merged.status = "partial";
+    } else if (
+      merged.status === undefined &&
+      typeof synthesisState.status === "string"
+    ) {
+      merged.status = synthesisState.status;
+    }
+  }
+  if (typeof merged.synthesis === "string") {
+    merged.synthesis = merged.synthesis.slice(0, 20000);
+  } else if (
+    merged.synthesis &&
+    typeof merged.synthesis === "object" &&
+    !Array.isArray(merged.synthesis)
+  ) {
+    const synthesis = merged.synthesis as Record<string, unknown>;
+    synthesis.status = normalizeStatus(synthesis.status);
+    if (typeof synthesis.objective === "string") {
+      synthesis.objective = synthesis.objective.slice(0, 600);
+    }
+    if (synthesis.status === "partial") {
+      merged.status = "partial";
+    } else if (merged.status === undefined && typeof synthesis.status === "string") {
+      merged.status = synthesis.status;
+    }
+  }
+  if (typeof merged.notice === "string") {
+    merged.notice = merged.notice.slice(0, 4000);
+  }
+  merged.createdAt ??= 0;
+  for (const worker of Array.isArray(merged.workers) ? merged.workers : []) {
+    if (!worker || typeof worker !== "object") continue;
+    const w = worker as Record<string, unknown>;
+    const text = (...values: unknown[]) =>
+      values.find((value) => typeof value === "string" && value) as
+        | string
+        | undefined;
+    w.status = normalizeStatus(w.status);
+    w.agentTitle ??= text(w.agentName, w.agent);
+    w.machineLabel ??= text(w.machineName, w.machine);
+    w.endpointId ??= text(w.endpoint);
+    w.deviceId ??= text(w.device);
+    w.objective ??= text(w.task);
+    if (typeof w.objective === "string") {
+      w.objective = w.objective.slice(0, 2000);
+    }
+    const fleet =
+      w.fleet && typeof w.fleet === "object"
+        ? (w.fleet as Record<string, unknown>)
+        : undefined;
+    if (fleet) {
+      fleet.status = normalizeStatus(fleet.status ?? w.status);
+      fleet.agentId ??= text(w.agentId, w.workerId);
+      fleet.machine ??= text(w.machineLabel, w.machineName, w.machine);
+      fleet.origin ??=
+        typeof w.modelLocation === "string" &&
+        /^ssh\b/i.test(w.modelLocation)
+          ? "ssh"
+          : typeof w.modelLocation === "string" &&
+              /^local\b/i.test(w.modelLocation)
+            ? "local"
+            : "unknown";
+      fleet.modelTitle ??= text(w.modelTitle, fleet.modelId);
+      fleet.modelId ??= text(fleet.modelTitle, w.modelTitle);
+      fleet.task = text(fleet.task, w.objective, w.title, w.workerId)?.slice(
+        0,
+        600,
+      );
+      if (!fleet.machine || !fleet.modelId || !fleet.modelTitle || !fleet.task) {
+        delete w.fleet;
+      }
+    }
+    const fleetNow =
+      w.fleet && typeof w.fleet === "object"
+        ? (w.fleet as Record<string, unknown>)
+        : undefined;
+    w.modelIdentityId ??= text(fleetNow?.modelIdentityId);
+    w.title ??= text(w.objective, w.subtaskId, w.workerId) ?? "Worker";
+    w.modelTitle ??=
+      text(fleetNow?.modelTitle, fleetNow?.modelId) ?? "Model not reported";
+    w.modelLocation ??=
+      fleetNow && typeof fleetNow.origin === "string" && fleetNow.origin !== "unknown"
+        ? `${fleetNow.origin === "ssh" ? "SSH" : fleetNow.origin === "local" ? "Local" : fleetNow.origin} ${text(fleetNow.machine) ?? ""}`.trim()
+        : (text(w.machineLabel) ?? "Location not reported");
+    w.elapsedMs ??= 0;
+    w.tokensUsed ??= 0;
+    w.contextTokens ??= 0;
+    w.toolsAllowed ??= [];
+    w.toolsCalled ??= [];
+    w.validationFailures ??= 0;
+    if (
+      typeof w.verificationOutcome === "string" &&
+      w.verificationOutcome.toUpperCase() === "PARTIAL"
+    ) {
+      w.verificationOutcome = "FAIL";
+    }
+    const result =
+      w.result && typeof w.result === "object"
+        ? (w.result as Record<string, unknown>)
+        : undefined;
+    if (result) {
+      result.schemaVersion ??= WORKER_RESULT_SCHEMA_VERSION;
+      result.status = normalizeStatus(result.status ?? w.status);
+      result.summary ??= text(w.error) ?? "";
+      result.findings ??= [];
+      result.filesRead ??= [];
+      result.blockers ??= text(w.error) ? [text(w.error)] : [];
+    }
+    if (!w.tailscaleApproval && typeof w.approvalUrl === "string") {
+      w.tailscaleApproval = {
+        machineLabel:
+          typeof w.machineLabel === "string" ? w.machineLabel : undefined,
+        approvalUrl: w.approvalUrl,
+      };
+    }
+  }
+  return merged;
+}
+
+function snapshotCandidate(
+  candidate: unknown,
+  depth: number,
+): WorkerRunSnapshot | undefined {
+  const merged = normalizedSnapshotRecord(candidate, depth);
+  if (!merged) return undefined;
+  const parsed = workerRunSnapshotSchema.safeParse(merged);
+  if (!parsed.success) return undefined;
+  const { verification: _verification, ...data } = parsed.data;
   return {
-    ...parsed.data,
+    ...data,
     workers: parsed.data.workers.map((worker) => ({
       ...worker,
       checks: worker.checks ? parseCheckRecords(worker.checks) : undefined,
@@ -1079,6 +1388,71 @@ export function parseWorkerRunSnapshot(
         ]
       : undefined,
   };
+}
+
+/** Parse a run snapshot from tool output text, for the chat UI. */
+export function parseWorkerRunSnapshot(
+  text: string,
+  depth = 0,
+): WorkerRunSnapshot | undefined {
+  let scanned = 0;
+  for (let index = text.indexOf("{"); index !== -1 && scanned < 64; ) {
+    scanned++;
+    const found = jsonObjectAt(text, index);
+    if (found) {
+      const snapshot = snapshotCandidate(found.value, depth);
+      if (snapshot) return snapshot;
+      index = text.indexOf("{", found.end);
+    } else {
+      index = text.indexOf("{", index + 1);
+    }
+  }
+  return undefined;
+}
+
+// Precise bounded contract failure, so invalid snapshots fail closed visibly.
+export function explainWorkerRunSnapshotFailure(
+  text: string,
+): string | undefined {
+  let best: { score: number; reason: string } | undefined;
+  let scanned = 0;
+  for (let index = text.indexOf("{"); index !== -1 && scanned < 64; ) {
+    scanned++;
+    const found = jsonObjectAt(text, index);
+    if (!found) {
+      index = text.indexOf("{", index + 1);
+      continue;
+    }
+    index = text.indexOf("{", found.end);
+    const candidate = found.value;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      continue;
+    }
+    const record = candidate as Record<string, unknown>;
+    const nested =
+      record.snapshot && typeof record.snapshot === "object"
+        ? (record.snapshot as Record<string, unknown>)
+        : undefined;
+    const score = ["runId", "workers", "workersStarted", "synthesis", "notice"]
+      .filter((key) => key in record || (nested ? key in nested : false))
+      .length;
+    if (score === 0) continue;
+    const merged = normalizedSnapshotRecord(candidate, 0);
+    if (!merged) continue;
+    const parsed = workerRunSnapshotSchema.safeParse(merged);
+    if (parsed.success) return undefined;
+    const issues = [
+      ...new Set(
+        parsed.error.issues.map((issue) => {
+          const path = issue.path.length ? issue.path.join(".") : "snapshot";
+          return `${path}: ${issue.message}`;
+        }),
+      ),
+    ].slice(0, 4);
+    const reason = issues.join("; ").slice(0, 512);
+    if (!best || score > best.score) best = { score, reason };
+  }
+  return best?.reason ?? "no JSON worker snapshot object was found";
 }
 
 export const SUBAGENT_PHASE_A_LIMITS = {

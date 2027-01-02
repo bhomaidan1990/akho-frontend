@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import registry from "../../../design/registry.json";
 import { AuthProvider } from "../../context/Auth";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
-import InputToolbar from "./InputToolbar";
+import InputToolbar, { ComposerStatusRow } from "./InputToolbar";
 
 const entry = registry.entries.find(
   (e) => e.designId === "chat.composer.submit.running",
@@ -79,6 +79,61 @@ describe("chat.composer.submit.running design conformance", () => {
     expect(button).toHaveAttribute("data-mode", "send");
     expect(button).toHaveTextContent("Send");
     expect(button).toBeDisabled();
+  });
+});
+
+describe("vision support icon", () => {
+  it("shows one icon only beside Send, tooltip only, no banner text", () => {
+    const empty = getEmptyRootState();
+    const model = {
+      title: "Text Model",
+      provider: "ollama",
+      underlyingProviderName: "ollama",
+      model: "text-model",
+      capabilities: { uploadImage: false },
+    } as any;
+    const { mockIdeMessenger: _messenger, ...store } = createMockStore({
+      config: {
+        ...empty.config,
+        config: {
+          ...empty.config.config,
+          selectedModelByRole: {
+            ...empty.config.config.selectedModelByRole,
+            chat: model,
+          },
+          modelsByRole: {
+            ...empty.config.config.modelsByRole,
+            chat: [model],
+          },
+        },
+      },
+      session: {
+        ...empty.session,
+        composerDraft: {
+          type: "doc",
+          content: [{ type: "paragraph", content: [{ type: "text", text: "hi" }] }],
+        } as any,
+      },
+    });
+    render(
+      <MemoryRouter>
+        <Provider store={store}>
+          <AuthProvider>
+            <InputToolbar activeKey={null} isMainInput onEnter={() => {}} />
+            <ComposerStatusRow />
+          </AuthProvider>
+        </Provider>
+      </MemoryRouter>,
+    );
+    const hints = screen.getAllByTestId("vision-support-hint");
+    expect(hints).toHaveLength(1);
+    const send = screen.getByTestId("submit-input-button");
+    expect(hints[0].compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hints[0].parentElement?.contains(send)).toBe(true);
+    expect(hints[0].textContent?.trim()).toBe("");
+    expect(hints[0].getAttribute("title")).toBeNull();
+    expect(hints[0].getAttribute("aria-label")).toContain("cannot see images");
+    expect(screen.queryByText(/cannot see images/)).toBeNull();
   });
 });
 

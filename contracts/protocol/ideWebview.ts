@@ -95,7 +95,7 @@ export type ToWebviewFromIdeProtocol = ToWebviewFromIdeOrCoreProtocol & {
   "host/planAction": [
     {
       sessionId: string;
-      action: "start" | "acceptReview";
+      action: "start" | "acceptReview" | "delete";
       taskId?: string;
       snapshot?: string;
     },

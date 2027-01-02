@@ -162,7 +162,7 @@ test("behavior.planManualStartValidation plans, manual start, repairs a failed c
     .getByTestId("continue-input-box-main-editor-input")
     .locator('[contenteditable="true"]')
     .first()
-    .fill("Fix the wrong total.");
+    .fill("Fix the wrong total and wait for my approval before starting.");
   await page.getByTestId("submit-input-button").click();
 
   await expect(page.getByText("The plan is ready.")).toBeVisible();
@@ -200,4 +200,60 @@ test("behavior.planManualStartValidation plans, manual start, repairs a failed c
     .getByRole("button", { name: "Accept and complete task 1" })
     .click();
   await expect(page.getByText("Plan 1 of 1 done")).toBeVisible();
+});
+
+test("long notification fits exact and smaller viewports with Resume visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1465, height: 930 });
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: {
+          messageType: "host/notice",
+          messageId: "viewport-notice",
+          data: {
+            id: "viewport-notice-card",
+            level: "warning",
+            title: "Plan partially completed",
+            message:
+              "Synthesis completed from verified evidence and disclosed the blocker.",
+            details:
+              "Review docs: Qwen VRAM allocation failed with 503. " +
+              "Long blocker detail that must scroll inside the card. ".repeat(60),
+            actions: [{ id: "resume", label: "Resume", style: "primary" }],
+          },
+        },
+        origin: window.location.origin,
+      }),
+    );
+  });
+  const card = page.getByTestId("user-notice");
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  const resume = page.getByRole("button", { name: "Resume" });
+  const close = page.getByRole("button", { name: "Close notification" });
+  for (const viewport of [
+    { width: 1465, height: 930 },
+    { width: 900, height: 500 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(resume).toBeVisible();
+    await expect(close).toBeVisible();
+    for (const target of [card, resume, close]) {
+      const box = await target.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height + 1);
+    }
+  }
+  await page.getByRole("button", { name: "Expand notification" }).click();
+  await expect(page.getByText(/Long blocker detail/)).toBeVisible();
+  await expect(resume).toBeVisible();
+  const expandedBox = await resume.boundingBox();
+  expect(expandedBox!.y + expandedBox!.height).toBeLessThanOrEqual(501);
+  await page.getByRole("button", { name: "Collapse notification" }).click();
+  await expect(page.getByText(/Long blocker detail/)).toHaveCount(0);
+  await expect(resume).toBeVisible();
 });
