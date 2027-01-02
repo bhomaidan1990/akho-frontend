@@ -1,9 +1,9 @@
 {
   "repository": "bhomaidan1990/akho-backend",
-  "commit": "d49f7847cabdca33108b41393311226b0e3bbe1b",
+  "commit": "2e51b12d10df7c942cebb552cc550ed612c2b3f6",
   "schemaVersion": 1,
   "files": {
-    "protocol.json": "8f9a83fdd89bcbf7e04ad828d635ec310e7bc26726be6565fd5c8ddc212ef114",
+    "protocol.json": "2f7fa43e47fd76286424cbd1d72d2c1b8a3690f747a452a870a849069a06a4d2",
     "fixtures.json": "11fe159e5f02e9356f1eb2fd6dae817c7f5c46d5360ebff5b1ff23a6810f5a92"
   }
 }
