@@ -269,7 +269,20 @@ export class IdeMessenger implements IIdeMessenger {
   }
 
   private async connectOnce(generation: number) {
-    const config = this.configOverride ?? (await loadRuntimeConfig());
+    let config = this.configOverride;
+    if (!config) {
+      let configTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        config = await Promise.race([
+          loadRuntimeConfig(),
+          new Promise<RuntimeConfig>((resolve) => {
+            configTimer = setTimeout(() => resolve({}), HANDSHAKE_TIMEOUT_MS);
+          }),
+        ]);
+      } finally {
+        clearTimeout(configTimer);
+      }
+    }
     const backendUrl = (config.backendUrl ?? "").replace(/\/$/, "");
     let workspaceId = config.workspaceId || undefined;
     const fetchController = new AbortController();
@@ -354,7 +367,12 @@ export class IdeMessenger implements IIdeMessenger {
         try {
           socket.send(entry.text);
         } catch {
-          entry.onDrop?.("Connection lost");
+          if (entry.onDrop) entry.onDrop("Connection lost");
+          else {
+            console.error(
+              `Dropped queued ${entry.messageType} message: Connection lost`,
+            );
+          }
         }
       }
     };

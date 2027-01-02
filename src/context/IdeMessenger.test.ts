@@ -411,6 +411,48 @@ describe("IdeMessenger WebSocket hardening", () => {
     await expect(collect).rejects.toThrow(/connection/i);
   });
 
+  it("stalled runtime config load times out and still attempts the socket", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        url === "config.json"
+          ? new Promise(() => {})
+          : Promise.resolve({
+              ok: true,
+              json: async () => ({
+                workspaces: [
+                  { id: "ws1", path: "/workspace", name: "workspace" },
+                ],
+              }),
+            }),
+      ),
+    );
+    vi.resetModules();
+    const fresh = await import("./IdeMessenger");
+    vi.useFakeTimers();
+    messenger = new fresh.IdeMessenger();
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(MockSocket.instances.length).toBe(1);
+    expect(MockSocket.instances[0].url).toContain("/ws?workspace=ws1");
+    fresh.sharedIdeMessenger().close();
+  });
+
+  it("queue flush send failure reports ordinary post instead of dropping silently", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    messenger.post("getIdeInfo", undefined, "flush-1");
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+    socket = MockSocket.instances[0];
+    socket.send = () => {
+      throw new Error("send failed");
+    };
+    socket.open();
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("getIdeInfo"),
+    );
+    expect(errorSpy.mock.calls.flat().join(" ")).toContain("Connection lost");
+  });
+
   it("bounded reconnect attempts reach failed state", async () => {
     const states: string[] = [];
     const onConnection = (event: Event) =>
