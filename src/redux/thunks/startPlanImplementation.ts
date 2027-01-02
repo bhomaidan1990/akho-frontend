@@ -373,13 +373,16 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
       )
     : [];
   const readOnlySynthesis = isReadOnlySynthesisTask(plan, task);
-  const prior = plan.tasks
-    .slice(0, index)
-    .filter(
-      (candidate) =>
-        !dependencyIds.has(candidate.id) &&
-        (candidate.status === "completed" || candidate.status === "blocked"),
-    );
+  const prior = isPlanSynthesisTask(task)
+    ? plan.tasks
+        .slice(0, index)
+        .filter(
+          (candidate) =>
+            !dependencyIds.has(candidate.id) &&
+            (candidate.status === "completed" ||
+              candidate.status === "blocked"),
+        )
+    : [];
   const priorText = prior
     .map((candidate) =>
       candidate.researchResult

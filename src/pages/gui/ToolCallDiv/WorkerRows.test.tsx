@@ -919,7 +919,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
                 status: "completed",
                 summary: "Local inspection done",
                 findings: [],
-                filesRead: [],
+                filesRead: ["src/a.ts"],
                 blockers: [],
                 provenance: {
                   source: "local-swarm-mcp",
@@ -1083,6 +1083,14 @@ describe("WorkerRows fleet cards (issue #28)", () => {
         workerId: "w-local",
         title: "Local title",
         status: "completed",
+        result: {
+          schemaVersion: 1,
+          status: "completed",
+          summary: "Local fleet result done",
+          findings: [],
+          filesRead: ["src/a.ts"],
+          blockers: [],
+        },
         modelTitle: "Worker Model",
         modelLocation: "Local",
         fleet: {

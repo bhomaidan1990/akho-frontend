@@ -29,6 +29,11 @@ export default function CompactionNotice() {
   const historyLength = useAppSelector((state) => state.session.history.length);
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
   const remaining = useAppSelector(selectRemainingPercent);
+  const estimated = useAppSelector(
+    (state) =>
+      state.session.contextPercentage === undefined &&
+      !state.session.contextBreakdown,
+  );
   const isCompacting = useAppSelector((state) =>
     Object.values(state.session.compactionLoading).some(Boolean),
   );
@@ -124,7 +129,7 @@ export default function CompactionNotice() {
       <span>
         {remaining === 0
           ? "Auto-compact runs before your next message."
-          : `${remaining}% of context left until auto-compact (estimate when provider metrics are missing).`}
+          : `${remaining}% of context left until auto-compact${estimated ? " (estimated)" : ""}.`}
       </span>
       {!isStreaming && (
         <button
