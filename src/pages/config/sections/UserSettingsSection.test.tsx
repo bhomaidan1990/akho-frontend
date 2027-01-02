@@ -500,3 +500,19 @@ it("shows Subagents without Experimental, renders backend state, saves caps, and
     subagentsMaxWriters: 3,
   });
 });
+
+it("keeps autocomplete execution settings in the editor, not frontend", async () => {
+  await renderWithProviders(<UserSettingsSection />);
+  expect(
+    screen.queryByText("Multiline Autocompletions"),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Autocomplete Timeout (ms)"),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Autocomplete Debounce (ms)"),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByText("Disable autocomplete in files"),
+  ).not.toBeInTheDocument();
+});

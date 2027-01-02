@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ContextItemWithId,
-  RangeInFileWithContents,
-} from "@akho/contracts";
+import { ContextItemWithId, RangeInFileWithContents } from "@akho/contracts";
 import { ctxItemToRifWithContents } from "./contextItemRange";
 
 describe("ctxItemToRifWithContents", () => {

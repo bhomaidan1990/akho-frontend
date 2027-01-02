@@ -36,7 +36,9 @@ import {
 import { useSearchParams } from "react-router-dom";
 import Alert from "../../../components/gui/Alert";
 import { ToolTip } from "../../../components/gui/Tooltip";
-import { Button, Card, EmptyState } from "../../../components/ui";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
+import { EmptyState } from "../../../components/ui/EmptyState";
 import { loadRuntimeConfig } from "../../../config";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
@@ -205,7 +207,9 @@ function ServerFormFields({
           <label className={labelClassName} htmlFor={`${id}-name`}>
             Name
           </label>
-          <input name={`${id}-name`} autoComplete="off"
+          <input
+            name={`${id}-name`}
+            autoComplete="off"
             id={`${id}-name`}
             className={inputClassName}
             value={form.name}
@@ -218,7 +222,9 @@ function ServerFormFields({
           <label className={labelClassName} htmlFor={`${id}-transport`}>
             Transport
           </label>
-          <select name={`${id}-transport`} autoComplete="off"
+          <select
+            name={`${id}-transport`}
+            autoComplete="off"
             id={`${id}-transport`}
             className={inputClassName}
             value={form.transport}
@@ -238,7 +244,9 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-command`}>
               Command
             </label>
-            <input name={`${id}-command`} autoComplete="off"
+            <input
+              name={`${id}-command`}
+              autoComplete="off"
               id={`${id}-command`}
               className={inputClassName}
               value={form.command}
@@ -250,7 +258,9 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-args`}>
               Arguments (one per line)
             </label>
-            <textarea name={`${id}-args`} autoComplete="off"
+            <textarea
+              name={`${id}-args`}
+              autoComplete="off"
               id={`${id}-args`}
               className={inputClassName}
               rows={3}
@@ -263,7 +273,9 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-cwd`}>
               Working directory (optional)
             </label>
-            <input name={`${id}-cwd`} autoComplete="off"
+            <input
+              name={`${id}-cwd`}
+              autoComplete="off"
               id={`${id}-cwd`}
               className={inputClassName}
               value={form.cwd}
@@ -274,7 +286,9 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-env`}>
               Environment variables (KEY=VALUE per line)
             </label>
-            <textarea name={`${id}-env`} autoComplete="off"
+            <textarea
+              name={`${id}-env`}
+              autoComplete="off"
               id={`${id}-env`}
               className={inputClassName}
               rows={3}
@@ -290,7 +304,9 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-url`}>
               URL
             </label>
-            <input name={`${id}-url`} autoComplete="url"
+            <input
+              name={`${id}-url`}
+              autoComplete="url"
               id={`${id}-url`}
               className={inputClassName}
               value={form.url}
@@ -302,7 +318,9 @@ function ServerFormFields({
             <label className={labelClassName} htmlFor={`${id}-headers`}>
               Headers (KEY=VALUE per line)
             </label>
-            <textarea name={`${id}-headers`} autoComplete="off"
+            <textarea
+              name={`${id}-headers`}
+              autoComplete="off"
               id={`${id}-headers`}
               className={inputClassName}
               rows={3}
@@ -316,14 +334,16 @@ function ServerFormFields({
               API key (optional)
             </label>
             <form onSubmit={(event) => event.preventDefault()}>
-<input name={`${id}-apiKey`} autoComplete="off"
-              id={`${id}-apiKey`}
-              type="password"
-              className={inputClassName}
-              value={form.apiKey}
-              placeholder={"${{ secrets.API_KEY }}"}
-              onChange={(e) => set({ apiKey: e.target.value })}
-            />
+              <input
+                name={`${id}-apiKey`}
+                autoComplete="off"
+                id={`${id}-apiKey`}
+                type="password"
+                className={inputClassName}
+                value={form.apiKey}
+                placeholder={"${{ secrets.API_KEY }}"}
+                onChange={(e) => set({ apiKey: e.target.value })}
+              />
             </form>
             <p className="mt-1 text-xs text-description">
               Sent as a Bearer token. Stored as the YAML apiKey field, or as an
@@ -471,7 +491,8 @@ export function McpSection() {
         if (res.ok) {
           const body = await res.json();
           setGithubTokenSaved(
-            Array.isArray(body.names) && body.names.includes("GITHUB_MCP_TOKEN"),
+            Array.isArray(body.names) &&
+              body.names.includes("GITHUB_MCP_TOKEN"),
           );
         }
       } catch {
@@ -872,7 +893,9 @@ export function McpSection() {
             <label className="text-xs text-description" htmlFor="mcp-scope">
               Save to
             </label>
-            <select name="mcp-scope" autoComplete="off"
+            <select
+              name="mcp-scope"
+              autoComplete="off"
               id="mcp-scope"
               className="max-w-full rounded-md border border-solid border-command-border bg-vsc-input-background px-2 py-1 text-sm text-foreground"
               value={addScope}
@@ -892,7 +915,9 @@ export function McpSection() {
                 <label className={labelClassName} htmlFor="mcp-json-name">
                   Name (only for a single-server object without one)
                 </label>
-                <input name="mcp-json-name" autoComplete="off"
+                <input
+                  name="mcp-json-name"
+                  autoComplete="off"
                   id="mcp-json-name"
                   className={inputClassName}
                   value={addForm.name}
@@ -907,7 +932,9 @@ export function McpSection() {
                   JSON (single server, or {"{"}"mcpServers": {"{"}...{"}"}
                   {"}"})
                 </label>
-                <textarea name="mcp-json" autoComplete="off"
+                <textarea
+                  name="mcp-json"
+                  autoComplete="off"
                   id="mcp-json"
                   className={`${inputClassName} font-mono`}
                   rows={8}

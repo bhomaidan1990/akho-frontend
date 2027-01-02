@@ -66,7 +66,10 @@ function AddRuleDialog({ mode }: { mode: "workspace" | "global" }) {
         <form onSubmit={handleSubmit} className="mt-3 flex flex-col gap-2">
           <label className="flex w-full flex-col gap-1">
             <span>Rule name</span>
-            <Input id="add-rule-name" name="add-rule-name" autoComplete="off"
+            <Input
+              id="add-rule-name"
+              name="add-rule-name"
+              autoComplete="off"
               ref={inputRef}
               type="text"
               placeholder="ex: api-guidelines"

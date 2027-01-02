@@ -8,13 +8,10 @@ import {
 import { classifyModelLocation, ModelLocationKind } from "./modelLocation";
 
 const KIND_STYLES: Record<ModelLocationKind, string> = {
-  local:
-    "border-green-400/40 text-green-300",
-  cloud:
-    "border-sky-400/40 text-sky-300",
+  local: "border-green-400/40 text-green-300",
+  cloud: "border-sky-400/40 text-sky-300",
   ssh: "border-yellow-400/60 text-yellow-300",
-  remote:
-    "border-amber-400/40 text-amber-300",
+  remote: "border-amber-400/40 text-amber-300",
   unknown: "border-description text-description",
 };
 

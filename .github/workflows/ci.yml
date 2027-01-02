@@ -18,6 +18,9 @@ jobs:
           node-version: 24.24.0
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run test:scripts
       - run: npm run contracts:check
       - run: npm run contracts:audit
       - name: Gate 1 design inventory and mapping completeness

@@ -222,3 +222,23 @@ describe("IdeMessenger interrupted stream", () => {
     expect(socket.sent.map((m) => m.messageType)).toContain("abort");
   });
 });
+
+describe("IdeMessenger workspace isolation", () => {
+  it("keeps requested workspace id instead of falling back to first", async () => {
+    const states: string[] = [];
+    const onConnection = (event: Event) =>
+      states.push((event as CustomEvent).detail.state);
+    window.addEventListener("akho/connection", onConnection);
+    messenger = new IdeMessenger({
+      backendUrl: "http://backend:8080",
+      workspaceId: "bench-ws",
+    });
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+    socket = MockSocket.instances[0];
+    expect(socket.url).toBe("ws://backend:8080/ws?workspace=bench-ws");
+    socket.open();
+    expect(states).toContain("open");
+    messenger.close();
+    window.removeEventListener("akho/connection", onConnection);
+  });
+});

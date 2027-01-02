@@ -134,9 +134,7 @@ describe("manual delegation validation and args", () => {
         files: ["./src/a.ts", "docs/c.md/"],
       }),
     ).toEqual([]);
-    expect(
-      buildManualDelegationArgs(research).tasks[0].paths,
-    ).toBeUndefined();
+    expect(buildManualDelegationArgs(research).tasks[0].paths).toBeUndefined();
   });
 });
 

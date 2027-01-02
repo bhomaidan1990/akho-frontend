@@ -14,7 +14,7 @@ import { cancelStream } from "../../../../redux/thunks/cancelStream";
 import { logToolUsage } from "../../../../redux/util";
 import { isEmbeddedHost } from "../../../../util";
 import { getTerminalCommand } from "../../../../util/toolCallState";
-import { useMainEditor } from "../../TipTapEditor";
+import { useMainEditor } from "../../TipTapEditor/MainEditorProvider";
 import { BlockSettingsTopToolbar } from "./BlockSettingsTopToolbar";
 import { EditOutcomeToolbar } from "./EditOutcomeToolbar";
 import { EditToolbar } from "./EditToolbar";

@@ -12,7 +12,7 @@ import { cancelToolCallThunk } from "../../../../redux/thunks/cancelToolCall";
 import { getMetaKeyLabel, isEmbeddedHost } from "../../../../util";
 import { getTerminalCommand } from "../../../../util/toolCallState";
 import { SplitButton } from "../../../ui/SplitButton";
-import { useMainEditor } from "../../TipTapEditor";
+import { useMainEditor } from "../../TipTapEditor/MainEditorProvider";
 
 export const generateToolCallButtonTestId = (
   action: "accept" | "reject",

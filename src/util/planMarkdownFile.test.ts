@@ -31,7 +31,10 @@ describe("managed PLAN.md lifecycle", () => {
     messenger.responseHandlers["writeFile"] = async ({ path }) => {
       genericWrites.push(path);
     };
-    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({
+      path,
+      contents,
+    }) => {
       files.set(path, contents);
     };
     const workspace = "/workspace-gitignore-test";
@@ -40,7 +43,9 @@ describe("managed PLAN.md lifecycle", () => {
     expect(files.has(`${workspace}/.continue/plans/plan-1/PLAN.md`)).toBe(true);
     files.set(`${workspace}/.continue/plans/.gitignore`, "!plan-1/\n");
     await writePlanMarkdown(messenger, plan, workspace);
-    expect(files.get(`${workspace}/.continue/plans/.gitignore`)).toBe("!plan-1/\n");
+    expect(files.get(`${workspace}/.continue/plans/.gitignore`)).toBe(
+      "!plan-1/\n",
+    );
     expect(genericWrites).toEqual([]);
   });
 
@@ -54,9 +59,9 @@ describe("managed PLAN.md lifecycle", () => {
     messenger.responseHandlers["writeManagedPlanFile"] = async () => {
       throw new Error("managed plan write denied");
     };
-    await expect(writePlanMarkdown(messenger, plan, "/workspace")).rejects.toThrow(
-      "managed plan write denied",
-    );
+    await expect(
+      writePlanMarkdown(messenger, plan, "/workspace"),
+    ).rejects.toThrow("managed plan write denied");
     expect(genericWrites).toEqual([]);
     await expect(
       writePlanMarkdown(
@@ -91,7 +96,10 @@ describe("managed PLAN.md lifecycle", () => {
     messenger.responseHandlers["openFile"] = async ({ path }) => {
       opened.push(path);
     };
-    await openPlanMarkdown(messenger, "/workspace/.continue/plans/plan-1/PLAN.md");
+    await openPlanMarkdown(
+      messenger,
+      "/workspace/.continue/plans/plan-1/PLAN.md",
+    );
     expect(opened).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
     messenger.responseHandlers["fileExists"] = async () => false;
     await expect(
@@ -137,7 +145,11 @@ describe("managed PLAN.md lifecycle", () => {
     ).rejects.toThrow("managed");
     expect(removed).toHaveLength(1);
     expect(genericRemovals).toEqual([]);
-    expect(isManagedPlanMarkdownPath("/w/.continue/plans/p/PLAN.md", "p")).toBe(true);
-    expect(isManagedPlanMarkdownPath("/w/.continue/plans/p/PLAN.md", "q")).toBe(false);
+    expect(isManagedPlanMarkdownPath("/w/.continue/plans/p/PLAN.md", "p")).toBe(
+      true,
+    );
+    expect(isManagedPlanMarkdownPath("/w/.continue/plans/p/PLAN.md", "q")).toBe(
+      false,
+    );
   });
 });

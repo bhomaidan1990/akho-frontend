@@ -376,84 +376,87 @@ export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
   return (
     <TabBarContainer ref={ref}>
       <TabList aria-label="Chat sessions">
-      {tabs.map((tab) => (
-        <Tab
-          key={tab.id}
-          title={tab.title}
-          isActive={tab.isActive}
-          isDragging={draggedTabId === tab.id}
-          draggable={renamingTabId !== tab.id}
-          onClick={() => void handleTabClick(tab.id)}
-          onAuxClick={(event) => {
-            if (event.button === 1) {
+        {tabs.map((tab) => (
+          <Tab
+            key={tab.id}
+            title={tab.title}
+            isActive={tab.isActive}
+            isDragging={draggedTabId === tab.id}
+            draggable={renamingTabId !== tab.id}
+            onClick={() => void handleTabClick(tab.id)}
+            onAuxClick={(event) => {
+              if (event.button === 1) {
+                event.preventDefault();
+                void handleTabClose(tab.id);
+              }
+            }}
+            onDoubleClick={() => beginRename(tab.id, tab.title)}
+            onDragStart={(event) => {
+              setDraggedTabId(tab.id);
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", tab.id);
+            }}
+            onDragOver={(event) => {
               event.preventDefault();
-              void handleTabClose(tab.id);
-            }
-          }}
-          onDoubleClick={() => beginRename(tab.id, tab.title)}
-          onDragStart={(event) => {
-            setDraggedTabId(tab.id);
-            event.dataTransfer.effectAllowed = "move";
-            event.dataTransfer.setData("text/plain", tab.id);
-          }}
-          onDragOver={(event) => {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "move";
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            const sourceId =
-              event.dataTransfer.getData("text/plain") || draggedTabId;
-            if (sourceId) {
-              dispatch(reorderTabs({ sourceId, targetId: tab.id }));
-            }
-            setDraggedTabId(null);
-          }}
-          onDragEnd={() => setDraggedTabId(null)}
-        >
-          {renamingTabId === tab.id ? (
-            <TabTitleInput id={`tab-title-${tab.id}`} name={`tab-title-${tab.id}`} autoComplete="off"
-              ref={renameInputRef}
-              value={renameValue}
-              onChange={(event) => setRenameValue(event.target.value)}
-              onClick={(event) => event.stopPropagation()}
-              onBlur={commitRename}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  commitRename();
-                } else if (event.key === "Escape") {
-                  event.preventDefault();
-                  setRenamingTabId(null);
-                }
-              }}
-              aria-label="Rename chat tab"
-            />
-          ) : (
-            <TabButton
+              event.dataTransfer.dropEffect = "move";
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              const sourceId =
+                event.dataTransfer.getData("text/plain") || draggedTabId;
+              if (sourceId) {
+                dispatch(reorderTabs({ sourceId, targetId: tab.id }));
+              }
+              setDraggedTabId(null);
+            }}
+            onDragEnd={() => setDraggedTabId(null)}
+          >
+            {renamingTabId === tab.id ? (
+              <TabTitleInput
+                id={`tab-title-${tab.id}`}
+                name={`tab-title-${tab.id}`}
+                autoComplete="off"
+                ref={renameInputRef}
+                value={renameValue}
+                onChange={(event) => setRenameValue(event.target.value)}
+                onClick={(event) => event.stopPropagation()}
+                onBlur={commitRename}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    commitRename();
+                  } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    setRenamingTabId(null);
+                  }
+                }}
+                aria-label="Rename chat tab"
+              />
+            ) : (
+              <TabButton
+                type="button"
+                aria-current={tab.isActive ? "page" : undefined}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void handleTabClick(tab.id);
+                }}
+              >
+                <TabTitle>{tab.title}</TabTitle>
+              </TabButton>
+            )}
+            <IconButton
+              className="tab-close"
               type="button"
-              aria-current={tab.isActive ? "page" : undefined}
+              aria-label={`Close ${tab.title}`}
               onClick={(event) => {
                 event.stopPropagation();
-                void handleTabClick(tab.id);
+                void handleTabClose(tab.id);
               }}
             >
-              <TabTitle>{tab.title}</TabTitle>
-            </TabButton>
-          )}
-          <IconButton
-            className="tab-close"
-            type="button"
-            aria-label={`Close ${tab.title}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              void handleTabClose(tab.id);
-            }}
-          >
-            <XMarkIcon width={13} height={13} />
-          </IconButton>
-        </Tab>
-      ))}
+              <XMarkIcon width={13} height={13} />
+            </IconButton>
+          </Tab>
+        ))}
       </TabList>
       <IconButton
         type="button"

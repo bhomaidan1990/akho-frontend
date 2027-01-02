@@ -34,7 +34,16 @@ import { cancelToolCallThunk } from "../src/redux/thunks/cancelToolCall";
 import { streamResponseThunk } from "../src/redux/thunks/streamResponse";
 import { getTerminalCommand } from "../src/util/toolCallState";
 import { AST_GREP_HINT, isAstGrepSearch } from "./astGrep";
-import { resolveEnginePath, startEngine } from "./engine";
+import {
+  applyBenchmarkModel,
+  fetchBackendVersion,
+  registerBenchmarkWorkspace,
+  resolveBenchmarkTransport,
+  resolveEnginePath,
+  startBackendTransport,
+  startEngine,
+  verifyBenchmarkModel,
+} from "./engine";
 import { buildRawPrompt, parseFileBlocks } from "./raw";
 import {
   readClaim,
@@ -174,9 +183,25 @@ async function runTask(
   writeConfig(globalDir);
   localStorage.clear();
 
-  const engine = startEngine(workspace, globalDir);
+  const transport = resolveBenchmarkTransport();
+  const registered =
+    transport.kind === "websocket"
+      ? await registerBenchmarkWorkspace(
+          transport.backendUrl,
+          workspace,
+          env.AKHO_TOKEN ?? env.BENCHMARK_BACKEND_TOKEN,
+        )
+      : undefined;
+  const engine =
+    transport.kind === "websocket"
+      ? startBackendTransport(workspace)
+      : startEngine(workspace, globalDir);
   try {
-    const messenger = new IdeMessenger();
+    const messenger = new IdeMessenger(
+      transport.kind === "websocket"
+        ? { backendUrl: transport.backendUrl, workspaceId: registered?.id }
+        : undefined,
+    );
     const store = setupStore({ ideMessenger: messenger });
     render(
       <Provider store={store}>
@@ -212,6 +237,53 @@ async function runTask(
       ))
     ) {
       throw new Error("The engine did not load the benchmark settings.");
+    }
+    if (transport.kind === "websocket") {
+      const modelRequest = {
+        provider,
+        model,
+        contextLength,
+        apiKey: env.BENCHMARK_API_KEY,
+      };
+      await applyBenchmarkModel({
+        request: modelRequest,
+        getModels: () =>
+          store.getState().config.config.modelsByRole.chat ?? [],
+        getProfileId: () => store.getState().profiles.selectedProfileId,
+        sendRequest: (messageType, data) =>
+          messenger.request(messageType as any, data),
+        waitForModel: async (title) => {
+          const found = await waitFor(
+            () =>
+              (store.getState().config.config.modelsByRole.chat ?? []).find(
+                (entry: any) => entry.title === title || entry.name === title,
+              ),
+            Date.now() + 30_000,
+          );
+          return found
+            ? (store.getState().config.config.modelsByRole.chat ?? []).find(
+                (entry: any) => entry.title === title || entry.name === title,
+              )
+            : undefined;
+        },
+      });
+      const applied = await waitFor(() => {
+        try {
+          verifyBenchmarkModel(
+            selectSelectedChatModel(store.getState()),
+            modelRequest,
+          );
+          return true;
+        } catch {
+          return false;
+        }
+      }, Date.now() + 30_000);
+      if (!applied) {
+        verifyBenchmarkModel(
+          selectSelectedChatModel(store.getState()),
+          modelRequest,
+        );
+      }
     }
 
     for (const toolName of autoAcceptedTools) {
@@ -398,7 +470,11 @@ function describeGpu(): string {
   }
 }
 
-function backendVersion(): string {
+async function backendVersion(): Promise<string> {
+  const transport = resolveBenchmarkTransport();
+  if (transport.kind === "websocket") {
+    return fetchBackendVersion(transport.backendUrl);
+  }
   const backendDir = resolve(resolveEnginePath(), "../..");
   const { version } = JSON.parse(
     readFileSync(join(backendDir, "package.json"), "utf8"),
@@ -429,7 +505,7 @@ describe("agent baseline", () => {
     modelDetails = await describeModel();
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     if (!results.length) return;
     const settings = {
       model: `${provider}/${model}`,
@@ -444,7 +520,7 @@ describe("agent baseline", () => {
             .replace("ast-grep ", "")
         : "off",
       "allowed commands": allowedCommands.join(", "),
-      release: backendVersion(),
+      release: await backendVersion(),
       commit: git(import.meta.dirname, "rev-parse", "HEAD").trim(),
       cpu: cpus()[0].model,
       gpu: describeGpu(),

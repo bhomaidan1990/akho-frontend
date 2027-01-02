@@ -377,7 +377,6 @@ export function repairDirectMcpToolCall(
   };
 }
 
-
 /** Repair a model supplied delegate plan into the exact backend
  * contract before policy or execution: context budget floor, active
  * registry capabilities only, deterministic read-only fallback when
@@ -736,8 +735,7 @@ export async function evaluateToolPolicy(
       : undefined;
   const directMcpParts = activeTool ? mcpUriParts(activeTool) : undefined;
   const gateTool =
-    activeTool ??
-    allTools.find((tool) => tool.function.name === requestedName);
+    activeTool ?? allTools.find((tool) => tool.function.name === requestedName);
   const mcpServerId =
     requestedName === BuiltInToolNames.CallMcpTool
       ? gateServerId
@@ -1586,9 +1584,7 @@ export async function evaluateToolPolicies(
     // Use the displayValue from the policy evaluation, or fallback to function name
     const command = displayValue || toolCallState.toolCall.function.name;
     const unknown = !toolCallState.tool;
-    const guidance = (WRITE_CAPABILITIES as readonly string[]).includes(
-      command,
-    )
+    const guidance = (WRITE_CAPABILITIES as readonly string[]).includes(command)
       ? `${command} is a create_plan write_capabilities allowlist label for a future isolated worker, not a callable tool in any mode. In Plan mode call create_plan and put it in tasks[].write_capabilities; create_plan writes PLAN.md. In Agent mode use the offered file tools such as create_new_file or edit_existing_file. Do not retry ${command} as a tool.`
       : command === "computer_use"
         ? "computer_use is not a native tool. Enable computer control in this session, then emit one text computer_use action or call computer_control. Do not repeat the same call."

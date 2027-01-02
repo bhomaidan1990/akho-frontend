@@ -17,9 +17,7 @@ export function acknowledgedNoticeIds(): string[] {
   return readKeys(localStorage, KEY);
 }
 
-export function isNoticeDismissedForSession(
-  key: string | undefined,
-): boolean {
+export function isNoticeDismissedForSession(key: string | undefined): boolean {
   return !!key && readKeys(sessionStorage, SESSION_KEY).includes(key);
 }
 

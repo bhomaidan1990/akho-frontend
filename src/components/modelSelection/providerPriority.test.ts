@@ -42,19 +42,36 @@ describe("provider priority", () => {
   });
 
   it("hides legacy models by default and shows them only when enabled", () => {
-    expect(partitionLegacyModels(models, false).visible.map((m) => m.title)).not.toContain("a-ollama");
-    expect(partitionLegacyModels(models, false).legacy.map((m) => m.title)).toEqual(["a-ollama"]);
-    expect(partitionLegacyModels(models, true).visible.map((m) => m.title)).toContain("a-ollama");
+    expect(
+      partitionLegacyModels(models, false).visible.map((m) => m.title),
+    ).not.toContain("a-ollama");
+    expect(
+      partitionLegacyModels(models, false).legacy.map((m) => m.title),
+    ).toEqual(["a-ollama"]);
+    expect(
+      partitionLegacyModels(models, true).visible.map((m) => m.title),
+    ).toContain("a-ollama");
   });
 
   it("never picks Ollama as default unless legacy is explicitly enabled", () => {
-    expect(pickDefaultModel(models, { legacyEnabled: false })?.title).toBe("b-rack");
-    expect(pickDefaultModel([models[0]], { legacyEnabled: false })).toBeUndefined();
-    expect(pickDefaultModel([models[0]], { legacyEnabled: true })?.title).toBe("a-ollama");
+    expect(pickDefaultModel(models, { legacyEnabled: false })?.title).toBe(
+      "b-rack",
+    );
+    expect(
+      pickDefaultModel([models[0]], { legacyEnabled: false }),
+    ).toBeUndefined();
+    expect(pickDefaultModel([models[0]], { legacyEnabled: true })?.title).toBe(
+      "a-ollama",
+    );
     expect(
       pickDefaultModel(
         [
-          { title: "rack-down", provider: "llamarack", model: "x", unavailable: true },
+          {
+            title: "rack-down",
+            provider: "llamarack",
+            model: "x",
+            unavailable: true,
+          },
           { title: "ollama", provider: "ollama", model: "y" },
         ],
         { legacyEnabled: false },

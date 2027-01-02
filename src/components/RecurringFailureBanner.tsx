@@ -3,7 +3,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IdeMessengerContext } from "../context/IdeMessenger";
 import { buildConfigRoute } from "../util/navigation";
-import { Button } from "./ui";
+import { Button } from "./ui/Button";
 
 /**
  * Calm recurring-failure card (issue #394). Shows the newest issue

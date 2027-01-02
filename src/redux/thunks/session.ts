@@ -258,7 +258,12 @@ async function rewriteStaleTerminalPlanFile(
     if (headerStatus === terminal && statusLine === terminal) return;
     await writePlanMarkdown(
       ideMessenger,
-      { ...parsed, status: terminal, currentTaskId: undefined, markdownPath: path },
+      {
+        ...parsed,
+        status: terminal,
+        currentTaskId: undefined,
+        markdownPath: path,
+      },
       session.workspaceDirectory,
     );
   } catch (error) {

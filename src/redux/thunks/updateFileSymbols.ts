@@ -1,6 +1,6 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { ChatHistoryItem, ContextItemWithId } from "@akho/contracts";
-import { CodeBlock } from "../../components/mainInput/TipTapEditor/extensions";
+import { CodeBlock } from "../../components/mainInput/TipTapEditor/extensions/CodeBlock/CodeBlock";
 import { updateFileSymbols } from "../slices/sessionSlice";
 import { ThunkApiType } from "../store";
 

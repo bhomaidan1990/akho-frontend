@@ -19,9 +19,7 @@ import ThinkingIndicator from "./ThinkingIndicator";
 export function describeResponseMetrics(metrics: ResponseMetrics) {
   const parts: string[] = [];
   if (metrics.throughputTokensPerSecond !== undefined) {
-    parts.push(
-      `${metrics.throughputTokensPerSecond.toFixed(1)} tok/s`,
-    );
+    parts.push(`${metrics.throughputTokensPerSecond.toFixed(1)} tok/s`);
   }
   if (metrics.inputTokens !== undefined && metrics.outputTokens !== undefined) {
     parts.push(`↓ ${metrics.inputTokens} ↑ ${metrics.outputTokens}`);

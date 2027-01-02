@@ -188,7 +188,11 @@ describe("Tools settings", () => {
     await user.click(screen.getByRole("button", { name: "Reset chat" }));
     expect(store.getState().ui.toolModeAccess.chat).toBeUndefined();
     await user.click(screen.getByLabelText("plan write tools"));
-    expect(store.getState().ui.toolModeAccess.plan).toEqual(["read", "artifact", "write"]);
+    expect(store.getState().ui.toolModeAccess.plan).toEqual([
+      "read",
+      "artifact",
+      "write",
+    ]);
     await user.click(screen.getByRole("button", { name: "Reset plan" }));
     expect(store.getState().ui.toolModeAccess.plan).toBeUndefined();
   });

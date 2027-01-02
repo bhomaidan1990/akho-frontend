@@ -15,7 +15,10 @@ export function ImageAttachControl(props: ImageAttachControlProps) {
     : `Attach Image disabled. ${props.notice ?? "This model cannot see images."}`;
   return (
     <>
-      <input id="attach-image-file" name="attach-image-file" autoComplete="off"
+      <input
+        id="attach-image-file"
+        name="attach-image-file"
+        autoComplete="off"
         type="file"
         multiple
         ref={fileInputRef}

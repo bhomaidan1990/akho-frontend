@@ -188,7 +188,11 @@ const Layout = () => {
               <UserNotice />
             </GridDiv>
           </div>
-          <div aria-hidden="true" style={{ fontSize: fontSize(-4) }} id="tooltip-portal-div" />
+          <div
+            aria-hidden="true"
+            style={{ fontSize: fontSize(-4) }}
+            id="tooltip-portal-div"
+          />
         </LayoutTopDiv>
       </AuthProvider>
     </LocalStorageProvider>

@@ -73,7 +73,9 @@ describe("SshMachineRows", () => {
     expect(link).toHaveAttribute("href", url);
     expect(link).toHaveAttribute("target", "_blank");
     expect(
-      fireEvent.mouseDown(screen.getByRole("button", { name: "Connect Machine A" })),
+      fireEvent.mouseDown(
+        screen.getByRole("button", { name: "Connect Machine A" }),
+      ),
     ).toBe(false);
   });
 });
@@ -103,16 +105,40 @@ describe("DeviceRow PC design", () => {
   it("monitor row tones and accessible status, disconnected zero models", () => {
     render(
       <>
-        <DeviceRow label="This PC" status="Local, connected" tone="local" testId="local-pc" />
-        <SshMachineRows machines={[{ id: "m1", label: "Machine A", state: "disconnected" }, { id: "m2", label: "Machine B", state: "offline" }]} onToggle={vi.fn()} />
+        <DeviceRow
+          label="This PC"
+          status="Local, connected"
+          tone="local"
+          testId="local-pc"
+        />
+        <SshMachineRows
+          machines={[
+            { id: "m1", label: "Machine A", state: "disconnected" },
+            { id: "m2", label: "Machine B", state: "offline" },
+          ]}
+          onToggle={vi.fn()}
+        />
       </>,
     );
-    expect(screen.getByTestId("local-pc")).toHaveAttribute("data-device-tone", "local");
-    expect(screen.getByLabelText("PC This PC, Local, connected")).toBeInTheDocument();
-    expect(screen.getByTestId("ssh-machine-m1")).toHaveAttribute("data-device-tone", "disconnected");
+    expect(screen.getByTestId("local-pc")).toHaveAttribute(
+      "data-device-tone",
+      "local",
+    );
+    expect(
+      screen.getByLabelText("PC This PC, Local, connected"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("ssh-machine-m1")).toHaveAttribute(
+      "data-device-tone",
+      "disconnected",
+    );
     expect(screen.getByText(/SSH disconnected, no models/)).toBeInTheDocument();
-    expect(screen.getByTestId("ssh-machine-m2")).toHaveAttribute("data-device-tone", "offline");
-    expect(screen.getByRole("button", { name: "Connect Machine A" })).toBeInTheDocument();
+    expect(screen.getByTestId("ssh-machine-m2")).toHaveAttribute(
+      "data-device-tone",
+      "offline",
+    );
+    expect(
+      screen.getByRole("button", { name: "Connect Machine A" }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -253,33 +279,63 @@ describe("HTTP SSH machine bridge fallback", () => {
   });
 });
 
-
 describe("injected bridge must not shadow backend Connect POST", () => {
   it("posts through HTTP even when an injected bridge resolves disconnected", async () => {
     const injected = {
       list: vi.fn(async () => [
-        { id: "machine-a", label: "machine-a", state: "failed" as const, detail: "Disconnected, 0 models" },
+        {
+          id: "machine-a",
+          label: "machine-a",
+          state: "failed" as const,
+          detail: "Disconnected, 0 models",
+        },
       ]),
       setConnected: vi.fn(async () => [
         { id: "machine-a", label: "machine-a", state: "disconnected" as const },
       ]),
     };
     const calls: string[] = [];
-    const hosts: any[] = [{
-      host: "machine-a", user: "user-a", sshPort: 22, remotePort: 8888,
-      provider: "llamarack", source: "saved", connected: false, models: [],
-    }];
+    const hosts: any[] = [
+      {
+        host: "machine-a",
+        user: "user-a",
+        sshPort: 22,
+        remotePort: 8888,
+        provider: "llamarack",
+        source: "saved",
+        connected: false,
+        models: [],
+      },
+    ];
     const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
       calls.push((init?.method ?? "GET") + " " + url);
       if (url.endsWith("/api/ssh/status")) {
-        return { ok: true, status: 200, json: async () => ({ hosts }) } as Response;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ hosts }),
+        } as Response;
       }
-      hosts[0] = { ...hosts[0], connected: true, models: ["model-a-ctx32768-p1-cuda0-r1"], modelIdentities: [{ id: "model-a-ctx32768-p1-cuda0-r1" }] };
-      return { ok: true, status: 200, json: async () => ({ connected: true }) } as Response;
+      hosts[0] = {
+        ...hosts[0],
+        connected: true,
+        models: ["model-a-ctx32768-p1-cuda0-r1"],
+        modelIdentities: [{ id: "model-a-ctx32768-p1-cuda0-r1" }],
+      };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ connected: true }),
+      } as Response;
     });
-    const bridge = createSshMachineBridge(() => injected, createHttpSshMachineBridge(fetchFn as never, ""));
+    const bridge = createSshMachineBridge(
+      () => injected,
+      createHttpSshMachineBridge(fetchFn as never, ""),
+    );
     const listed = await bridge.list();
-    expect(listed).toEqual([expect.objectContaining({ id: "machine-a", state: "disconnected" })]);
+    expect(listed).toEqual([
+      expect.objectContaining({ id: "machine-a", state: "disconnected" }),
+    ]);
     calls.length = 0;
     const rows = await bridge.setConnected("machine-a", true);
     expect(injected.setConnected).not.toHaveBeenCalled();
@@ -295,13 +351,35 @@ describe("injected bridge must not shadow backend Connect POST", () => {
     };
     const fetchFn = vi.fn(async (url: string) => {
       if (url.endsWith("/api/ssh/status")) {
-        return { ok: true, status: 200, json: async () => ({ hosts: [{ host: "machine-a", source: "saved", connected: false, models: [] }] }) } as Response;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            hosts: [
+              {
+                host: "machine-a",
+                source: "saved",
+                connected: false,
+                models: [],
+              },
+            ],
+          }),
+        } as Response;
       }
-      return { ok: false, status: 502, json: async () => ({ error: "gateway refused SSH connect" }) } as Response;
+      return {
+        ok: false,
+        status: 502,
+        json: async () => ({ error: "gateway refused SSH connect" }),
+      } as Response;
     });
-    const bridge = createSshMachineBridge(() => injected, createHttpSshMachineBridge(fetchFn as never, ""));
+    const bridge = createSshMachineBridge(
+      () => injected,
+      createHttpSshMachineBridge(fetchFn as never, ""),
+    );
     await bridge.list();
-    await expect(bridge.setConnected("machine-a", true)).rejects.toThrow("gateway refused SSH connect");
+    await expect(bridge.setConnected("machine-a", true)).rejects.toThrow(
+      "gateway refused SSH connect",
+    );
     expect(injected.setConnected).not.toHaveBeenCalled();
   });
 
@@ -315,20 +393,29 @@ describe("injected bridge must not shadow backend Connect POST", () => {
   });
 });
 
-
 describe("hung injected bridge race fallback", () => {
   it("falls back to HTTP list when injected list never settles", async () => {
     const injected = {
       list: vi.fn(() => new Promise<never>(() => undefined)),
       setConnected: vi.fn(async () => []),
     };
-    const fetchFn = vi.fn(async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({
-        hosts: [{ host: "machine-a", source: "saved", connected: false, models: [] }],
-      }),
-    }) as Response);
+    const fetchFn = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          status: 200,
+          json: async () => ({
+            hosts: [
+              {
+                host: "machine-a",
+                source: "saved",
+                connected: false,
+                models: [],
+              },
+            ],
+          }),
+        }) as Response,
+    );
     const bridge = createSshMachineBridge(
       () => injected as never,
       createHttpSshMachineBridge(fetchFn as never, ""),

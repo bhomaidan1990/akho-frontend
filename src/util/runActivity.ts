@@ -262,7 +262,9 @@ export function buildRunActivity(
   return { calls, fileCount: files.size, searchCount: searches.size, phase };
 }
 
-export function formatCountedBytes(bytes: number | undefined): string | undefined {
+export function formatCountedBytes(
+  bytes: number | undefined,
+): string | undefined {
   if (bytes === undefined || !Number.isFinite(bytes) || bytes < 0) {
     return undefined;
   }
@@ -298,10 +300,7 @@ export function intentSentence(activity: RunActivity): string | undefined {
         entry.call.status === "generated",
     );
   if (activity.phase === "awaiting_approval") {
-    const toolName = active?.call.toolCall.function?.name?.replaceAll(
-      "_",
-      " ",
-    );
+    const toolName = active?.call.toolCall.function?.name?.replaceAll("_", " ");
     return toolName
       ? `Waiting for your approval before running ${toolName}.`
       : "Waiting for your approval.";

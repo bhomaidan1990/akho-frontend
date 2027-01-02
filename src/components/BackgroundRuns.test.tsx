@@ -346,8 +346,12 @@ describe("interrupted grouping", () => {
     expect(screen.getAllByText("Resume")).toHaveLength(2);
     expect(screen.getAllByText("Stop")).toHaveLength(2);
     expect(screen.getAllByText("Close")).toHaveLength(2);
-    expect(screen.getByRole("menu", { name: "Interrupted tasks" })).toBeTruthy();
+    expect(
+      screen.getByRole("menu", { name: "Interrupted tasks" }),
+    ).toBeTruthy();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("menu", { name: "Interrupted tasks" })).toBeNull();
+    expect(
+      screen.queryByRole("menu", { name: "Interrupted tasks" }),
+    ).toBeNull();
   });
 });

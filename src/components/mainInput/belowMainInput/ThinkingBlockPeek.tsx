@@ -9,7 +9,7 @@ import { AnimatedEllipsis } from "../../AnimatedEllipsis";
 import { CopyIconButton } from "../../gui/CopyIconButton";
 import { BrainIcon } from "../../svg/BrainIcon";
 import StyledMarkdownPreview from "../../StyledMarkdownPreview";
-import { Button } from "../../ui";
+import { Button } from "../../ui/Button";
 import { isEmbeddedHost } from "../../../util";
 
 const MarkdownWrapper = styled.div`

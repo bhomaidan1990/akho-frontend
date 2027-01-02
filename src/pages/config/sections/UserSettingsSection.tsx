@@ -13,7 +13,9 @@ import {
 } from "@akho/contracts/llm/modelSelection";
 import type { OrchestrationRuntimeState } from "@akho/contracts/subagents/orchestrationRuntime";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Card, Toggle, useFontSize } from "../../../components/ui";
+import { Card } from "../../../components/ui/Card";
+import { Toggle } from "../../../components/ui/Toggle";
+import { useFontSize } from "../../../components/ui/font";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { updateConfig } from "../../../redux/slices/configSlice";
@@ -141,19 +143,6 @@ export function UserSettingsSection() {
     })();
   }
 
-  // Disable autocomplete
-  const disableAutocompleteInFiles = (
-    config.tabAutocompleteOptions?.disableInFiles ?? []
-  ).join(", ");
-  const [formDisableAutocomplete, setFormDisableAutocomplete] = useState(
-    disableAutocompleteInFiles,
-  );
-
-  useEffect(() => {
-    // Necessary so that reformatted/trimmed values don't cause dirty state
-    setFormDisableAutocomplete(disableAutocompleteInFiles);
-  }, [disableAutocompleteInFiles]);
-
   // Workspace prompts
   const promptPath = config.experimental?.promptPath || "";
 
@@ -206,23 +195,7 @@ export function UserSettingsSection() {
     config.experimental?.codebaseToolCallingOnly ?? false;
   const allowAnonymousTelemetry = config.allowAnonymousTelemetry ?? true;
 
-  const useAutocompleteMultilineCompletions =
-    config.tabAutocompleteOptions?.multilineCompletions ?? "auto";
-  const modelTimeout = config.tabAutocompleteOptions?.modelTimeout ?? 150;
-  const debounceDelay = config.tabAutocompleteOptions?.debounceDelay ?? 250;
   const fontSize = useFontSize();
-
-  const cancelChangeDisableAutocomplete = () => {
-    setFormDisableAutocomplete(disableAutocompleteInFiles);
-  };
-  const handleDisableAutocompleteSubmit = () => {
-    handleUpdate({
-      disableAutocompleteInFiles: formDisableAutocomplete
-        .split(",")
-        .map((val) => val.trim())
-        .filter((val) => !!val),
-    });
-  };
 
   const disableTelemetryToggle = false;
   const availabilityRows = orchestration
@@ -406,64 +379,6 @@ export function UserSettingsSection() {
             </Card>
           </div>
 
-          {/* Autocomplete Settings */}
-          <div>
-            <ConfigHeader title="Autocomplete" variant="sm" />
-            <Card>
-              <div className="flex flex-col gap-4">
-                <UserSetting
-                  type="select"
-                  title="Multiline Autocompletions"
-                  description="Controls multiline completions for autocomplete."
-                  value={useAutocompleteMultilineCompletions}
-                  onChange={(value) =>
-                    handleUpdate({
-                      useAutocompleteMultilineCompletions: value as
-                        "auto" | "always" | "never",
-                    })
-                  }
-                  options={[
-                    { label: "Auto", value: "auto" },
-                    { label: "Always", value: "always" },
-                    { label: "Never", value: "never" },
-                  ]}
-                />
-                <UserSetting
-                  type="number"
-                  title="Autocomplete Timeout (ms)"
-                  description="Maximum time in milliseconds for autocomplete request/retrieval."
-                  value={modelTimeout}
-                  onChange={(val) => handleUpdate({ modelTimeout: val })}
-                  min={100}
-                  max={5000}
-                />
-                <UserSetting
-                  type="number"
-                  title="Autocomplete Debounce (ms)"
-                  description="Minimum time in milliseconds to trigger an autocomplete request after a change."
-                  value={debounceDelay}
-                  onChange={(val) => handleUpdate({ debounceDelay: val })}
-                  min={0}
-                  max={2500}
-                />
-                <UserSetting
-                  type="input"
-                  title="Disable autocomplete in files"
-                  description="List of comma-separated glob pattern to disable autocomplete in matching files."
-                  placeholder="**/*.(txt,md)"
-                  value={formDisableAutocomplete}
-                  onChange={setFormDisableAutocomplete}
-                  onSubmit={handleDisableAutocompleteSubmit}
-                  onCancel={cancelChangeDisableAutocomplete}
-                  isDirty={
-                    formDisableAutocomplete !== disableAutocompleteInFiles
-                  }
-                  isValid={formDisableAutocomplete.trim() !== ""}
-                />
-              </div>
-            </Card>
-          </div>
-
           {/* Subagents Settings */}
           <div>
             <ConfigHeader title="Subagents" variant="sm" />
@@ -626,16 +541,12 @@ export function UserSettingsSection() {
                       Selected model and effective capacity
                     </h4>
                     {runtimeStateStatus === "loading" && (
-                      <p
-                        className="text-xs text-description"
-                      >
+                      <p className="text-xs text-description">
                         Loading selected model capacity…
                       </p>
                     )}
                     {runtimeStateStatus === "error" && (
-                      <p
-                        className="text-xs text-description"
-                      >
+                      <p className="text-xs text-description">
                         Effective capacity could not be loaded. Dispatch remains
                         fail-closed when trusted capacity is unavailable.
                       </p>

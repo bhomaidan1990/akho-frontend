@@ -28,12 +28,6 @@ import {
   CLIENT_TOOL_RESULT_CHAR_CAP,
 } from "../../util/toolOutputBudget";
 
-export {
-  budgetClientToolOutput,
-  budgetModelViewText,
-  CLIENT_TOOL_ERROR_CHAR_CAP,
-  CLIENT_TOOL_RESULT_CHAR_CAP,
-};
 import { reportDiagnostic } from "../../util/diagnostics";
 import {
   countIdenticalToolFailures,
@@ -41,7 +35,6 @@ import {
   isEditTool,
   toolFailureSignature,
 } from "../../util/toolCallState";
-export { countIdenticalToolFailures, toolFailureSignature };
 import {
   selectApplyStateByToolCallId,
   selectCurrentToolCalls,
@@ -265,15 +258,13 @@ export function findUnchangedRepeat(
       (earlier.status === "done" || earlier.status === "errored") &&
       (canonicalToolCallKey(earlier) === key ||
         (earlier.status === "errored" &&
-          earlier.toolCall.function.name ===
-            call.toolCall.function.name &&
+          earlier.toolCall.function.name === call.toolCall.function.name &&
           errorSignature(earlier) !== undefined &&
           turn
             .flatMap((item) => item.toolCallStates ?? [])
             .filter(
               (state) =>
-                state.toolCall.function.name ===
-                  call.toolCall.function.name &&
+                state.toolCall.function.name === call.toolCall.function.name &&
                 errorSignature(state) === errorSignature(earlier),
             ).length >= 1))
     ) {
@@ -285,7 +276,6 @@ export function findUnchangedRepeat(
   }
   return { repeats, previous };
 }
-
 
 export function countUnchangedRepeats(
   history: ChatHistoryItem[],

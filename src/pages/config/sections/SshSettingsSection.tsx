@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card } from "../../../components/ui";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
 import { loadRuntimeConfig } from "../../../config";
 
 interface SshMachineHost {
@@ -32,9 +33,7 @@ export function sshInferenceSecretName(
     .toUpperCase()
     .replace(/[^A-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  return hostPart
-    ? `${providerPart}_INFERENCE_API_KEY_${hostPart}`
-    : undefined;
+  return hostPart ? `${providerPart}_INFERENCE_API_KEY_${hostPart}` : undefined;
 }
 
 function providerLabel(provider: string): string {
@@ -161,9 +160,7 @@ export function SshSettingsSection() {
         `API key removed for ${row.labels.join(", ")}. Reconnect the machine to apply the change.`,
       );
     } catch {
-      setError(
-        `Could not remove the API key for ${row.labels.join(", ")}.`,
-      );
+      setError(`Could not remove the API key for ${row.labels.join(", ")}.`);
     } finally {
       setBusyKey(undefined);
     }
@@ -175,11 +172,11 @@ export function SshSettingsSection() {
         <div>
           <h3 className="m-0 text-sm font-semibold">SSH Settings</h3>
           <p className="m-0 mt-1 text-xs text-description-muted">
-            Per-machine inference API keys for SSH machines. Keys are
-            write-only here and stored in the encrypted credential store
-            under the secret name shown for each machine. The value is
-            never shown again, logged, or written to plaintext config.
-            Leave a key empty when the machine needs no authentication.
+            Per-machine inference API keys for SSH machines. Keys are write-only
+            here and stored in the encrypted credential store under the secret
+            name shown for each machine. The value is never shown again, logged,
+            or written to plaintext config. Leave a key empty when the machine
+            needs no authentication.
           </p>
         </div>
 
@@ -201,8 +198,8 @@ export function SshSettingsSection() {
         )}
         {rows !== undefined && rows.length === 0 && (
           <p className="m-0 text-xs text-description-muted">
-            No SSH machines are known yet. Machines from your SSH config
-            and saved SSH machines appear here automatically.
+            No SSH machines are known yet. Machines from your SSH config and
+            saved SSH machines appear here automatically.
           </p>
         )}
 
@@ -241,9 +238,9 @@ export function SshSettingsSection() {
                   </span>
                   {nameTooLong ? (
                     <p className="m-0 text-xs text-error" role="alert">
-                      This machine name makes a secret name longer than
-                      the credential store allows, so a key cannot be
-                      saved for it here.
+                      This machine name makes a secret name longer than the
+                      credential store allows, so a key cannot be saved for it
+                      here.
                     </p>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
@@ -255,9 +252,7 @@ export function SshSettingsSection() {
                         type="password"
                         aria-label={`${label} ${providerLabel(row.provider)} API key`}
                         placeholder={
-                          saved
-                            ? "Enter a new key to rotate"
-                            : "Enter API key"
+                          saved ? "Enter a new key to rotate" : "Enter API key"
                         }
                         value={values[row.key] ?? ""}
                         disabled={busy}
@@ -279,11 +274,7 @@ export function SshSettingsSection() {
                         aria-label={`${saved ? "Rotate" : "Save"} API key for ${label}`}
                         onClick={() => void saveKey(row)}
                       >
-                        {busy
-                          ? "Saving..."
-                          : saved
-                            ? "Rotate key"
-                            : "Save key"}
+                        {busy ? "Saving..." : saved ? "Rotate key" : "Save key"}
                       </Button>
                       {saved &&
                         (confirmRemoveKey === row.key ? (

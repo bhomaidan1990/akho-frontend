@@ -69,12 +69,12 @@ function setup({
           : {
               ...empty.config.config.selectedModelByRole,
               chat: {
-            title: "Local model",
-            provider: "ollama",
-            model: "qwen3",
-            underlyingProviderName: "ollama",
-            completionOptions: { reasoning },
-            capabilities: { uploadImage: images },
+                title: "Local model",
+                provider: "ollama",
+                model: "qwen3",
+                underlyingProviderName: "ollama",
+                completionOptions: { reasoning },
+                capabilities: { uploadImage: images },
               } as any,
             },
       },
@@ -568,7 +568,9 @@ describe("ToolRail web activity chip", () => {
     const chip = await screen.findByTestId("web-activity-chip");
     expect(chip).toHaveAttribute("data-state", "rate-limited");
     expect(chip).toHaveTextContent("⚠↑ 256 B↓ 2.0 KB");
-    expect(chip.getAttribute("title")).toContain("counted request and response bytes");
+    expect(chip.getAttribute("title")).toContain(
+      "counted request and response bytes",
+    );
     expect(screen.getByTestId("tool-rail-search_web")).toHaveAttribute(
       "data-web-active",
       "false",

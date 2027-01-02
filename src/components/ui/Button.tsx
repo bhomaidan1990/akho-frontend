@@ -2,12 +2,7 @@ import * as React from "react";
 import { cn } from "../../util/cn";
 
 type ButtonVariant =
-  | "ghost"
-  | "primary"
-  | "secondary"
-  | "destructive"
-  | "outline"
-  | "icon";
+  "ghost" | "primary" | "secondary" | "destructive" | "outline" | "icon";
 type ButtonSize = "sm" | "lg";
 
 type ButtonProps = React.ComponentProps<"button"> & {
@@ -20,8 +15,7 @@ const buttonVariants = {
     "border-none text-primary-foreground bg-primary hover:enabled:brightness-125",
   secondary:
     "border border-solid border-border text-foreground bg-raised hover:enabled:brightness-125",
-  destructive:
-    "border-none text-white bg-error hover:enabled:brightness-110",
+  destructive: "border-none text-white bg-error hover:enabled:brightness-110",
   outline:
     "border border-solid border-input-border text-foreground bg-transparent hover:enabled:bg-list-hover",
   ghost:

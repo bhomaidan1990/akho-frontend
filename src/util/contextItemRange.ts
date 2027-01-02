@@ -1,13 +1,7 @@
 import { v4 as uuidv4 } from "uuid";
 
-import {
-  ContextItemWithId,
-  RangeInFileWithContents,
-} from "@akho/contracts";
-import {
-  findUriInDirs,
-  getUriPathBasename,
-} from "@akho/contracts/util/uri";
+import { ContextItemWithId, RangeInFileWithContents } from "@akho/contracts";
+import { findUriInDirs, getUriPathBasename } from "@akho/contracts/util/uri";
 
 export function rifWithContentsToContextItem(
   rif: RangeInFileWithContents,

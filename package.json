@@ -26,7 +26,9 @@
     "test:benchmark": "vitest run --config benchmark/vitest.unit.config.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" index.html",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" index.html",
-    "contracts:audit": "node scripts/audit-contracts.mjs"
+    "contracts:audit": "node scripts/audit-contracts.mjs",
+    "design:validate-live": "node scripts/validate-penpot-live.mjs",
+    "test:scripts": "node --test scripts/validate-penpot-live.node-test.mjs"
   },
   "dependencies": {
     "@emotion/is-prop-valid": "^1.4.0",

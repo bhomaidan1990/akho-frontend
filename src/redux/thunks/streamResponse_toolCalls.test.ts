@@ -215,7 +215,8 @@ describe("streamResponseThunk - tool calls", () => {
       expect(request).not.toHaveBeenCalledWith(
         "tools/preprocessArgs",
         expect.anything(),
-      expect.any(AbortSignal));
+        expect.any(AbortSignal),
+      );
       expect(request).not.toHaveBeenCalledWith("tools/call", expect.anything());
       expect(request).toHaveBeenCalledWith(
         "audit/append",
@@ -780,14 +781,18 @@ describe("streamResponseThunk - tool calls", () => {
       expect(stream.mock.calls[1][0].messages.at(-1)?.content).toContain(
         "previous proposal",
       );
-      expect(request).toHaveBeenCalledWith("tools/preprocessArgs", {
-        toolName: "single_find_and_replace",
-        args: {
-          filepath: "README.md",
-          old_string: "npm run old",
-          new_string: "npm test",
+      expect(request).toHaveBeenCalledWith(
+        "tools/preprocessArgs",
+        {
+          toolName: "single_find_and_replace",
+          args: {
+            filepath: "README.md",
+            old_string: "npm run old",
+            new_string: "npm test",
+          },
         },
-      }, expect.any(AbortSignal));
+        expect.any(AbortSignal),
+      );
       expect(history.at(-1)?.message.content).toContain("README changed");
     });
 
@@ -832,14 +837,18 @@ describe("streamResponseThunk - tool calls", () => {
           new_string: { enum: ["node --test", ""] },
         },
       });
-      expect(request).toHaveBeenCalledWith("tools/preprocessArgs", {
-        toolName: "single_find_and_replace",
-        args: {
-          filepath: "README.md",
-          old_string: "npm run old",
-          new_string: "node --test",
+      expect(request).toHaveBeenCalledWith(
+        "tools/preprocessArgs",
+        {
+          toolName: "single_find_and_replace",
+          args: {
+            filepath: "README.md",
+            old_string: "npm run old",
+            new_string: "node --test",
+          },
         },
-      }, expect.any(AbortSignal));
+        expect.any(AbortSignal),
+      );
     });
 
     it("stops after one unsuccessful correction without generating an edit", async () => {
@@ -859,13 +868,17 @@ describe("streamResponseThunk - tool calls", () => {
       const { messenger, run, request } = setup("ollama", multiEditTool);
       messenger.setChatResponseText(JSON.stringify(proposal));
       await run();
-      expect(request).toHaveBeenCalledWith("tools/preprocessArgs", {
-        toolName: "multi_edit",
-        args: {
-          filepath: "README.md",
-          edits: [{ old_string: "npm run old", new_string: "npm test" }],
+      expect(request).toHaveBeenCalledWith(
+        "tools/preprocessArgs",
+        {
+          toolName: "multi_edit",
+          args: {
+            filepath: "README.md",
+            edits: [{ old_string: "npm run old", new_string: "npm test" }],
+          },
         },
-      }, expect.any(AbortSignal));
+        expect.any(AbortSignal),
+      );
     });
 
     it("explains required evidence overflow without streaming a partial proposal", async () => {
@@ -1450,50 +1463,54 @@ describe("streamResponseThunk - tool calls", () => {
     });
 
     // Verify IDE messenger calls
-    expect(requestSpy).toHaveBeenCalledWith("llm/compileChat", {
-      modelKey: "Claude 3.5 Sonnet",
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant.",
+    expect(requestSpy).toHaveBeenCalledWith(
+      "llm/compileChat",
+      {
+        modelKey: "Claude 3.5 Sonnet",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant.",
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Please search the codebase",
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello, please help me with this code",
+              },
+            ],
+          },
+        ],
+        options: {
+          tools: [grepTool],
         },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Please search the codebase",
-            },
-          ],
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello, please help me with this code",
-            },
-          ],
-        },
-      ],
-      options: {
-        tools: [grepTool],
       },
-    }, expect.any(AbortSignal));
+      expect.any(AbortSignal),
+    );
 
     expect(requestSpy).toHaveBeenCalledWith(
       "tools/call",
       expect.objectContaining({
-      modelKey: "Claude 3.5 Sonnet",
-      toolCall: {
-        id: "tool-call-1",
-        type: "function",
-        function: {
-          name: grepName,
-          arguments: JSON.stringify({ query: "test function" }),
+        modelKey: "Claude 3.5 Sonnet",
+        toolCall: {
+          id: "tool-call-1",
+          type: "function",
+          function: {
+            name: grepName,
+            arguments: JSON.stringify({ query: "test function" }),
+          },
         },
-      },
-      sessionId: "session-123",
+        sessionId: "session-123",
         autonomousOptedIn: false,
         mcpSessionRecoveryApproved: false,
         mode: "agent",
@@ -2048,34 +2065,38 @@ describe("streamResponseThunk - tool calls", () => {
     ]);
 
     // Verify IDE messenger calls - compilation should happen, streaming should happen
-    expect(requestSpy).toHaveBeenCalledWith("llm/compileChat", {
-      modelKey: "Claude 3.5 Sonnet",
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant.",
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Please search the codebase",
-            },
-          ],
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello, please help me with this code",
-            },
-          ],
-        },
-      ],
-      options: { tools: [grepTool] },
-    }, expect.any(AbortSignal));
+    expect(requestSpy).toHaveBeenCalledWith(
+      "llm/compileChat",
+      {
+        modelKey: "Claude 3.5 Sonnet",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant.",
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Please search the codebase",
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello, please help me with this code",
+              },
+            ],
+          },
+        ],
+        options: { tools: [grepTool] },
+      },
+      expect.any(AbortSignal),
+    );
 
     expect(mockIdeMessengerManual.llmStreamChat).toHaveBeenCalledWith(
       {
@@ -2939,16 +2960,16 @@ describe("streamResponseThunk - tool calls", () => {
     expect(requestSpy).toHaveBeenCalledWith(
       "tools/call",
       expect.objectContaining({
-      modelKey: "Claude 3.5 Sonnet",
-      toolCall: {
-        id: "tool-approval-flow-1",
-        type: "function",
-        function: {
-          name: grepName,
-          arguments: JSON.stringify({ query: "test function" }),
+        modelKey: "Claude 3.5 Sonnet",
+        toolCall: {
+          id: "tool-approval-flow-1",
+          type: "function",
+          function: {
+            name: grepName,
+            arguments: JSON.stringify({ query: "test function" }),
+          },
         },
-      },
-      sessionId: "session-123",
+        sessionId: "session-123",
         autonomousOptedIn: false,
         mcpSessionRecoveryApproved: false,
         mode: "agent",

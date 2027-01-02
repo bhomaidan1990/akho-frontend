@@ -64,7 +64,10 @@ export function OnboardingCardTabs({
       </div>
 
       <div className="block sm:hidden">
-        <select id="onboarding-mode" name="onboarding-mode" autoComplete="off"
+        <select
+          id="onboarding-mode"
+          name="onboarding-mode"
+          autoComplete="off"
           className="mt-4 w-full cursor-pointer rounded-none border-x-0 border-b border-t-0 border-border bg-transparent p-2 text-base text-foreground focus:outline-none"
           value={activeTab}
           onChange={(e) => onTabClick(e.target.value as OnboardingModes)}

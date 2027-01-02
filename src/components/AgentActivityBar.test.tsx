@@ -64,7 +64,9 @@ it("pauses the prompt timer while waiting for approval and resumes after", () =>
   const paused = screen.getByTestId("prompt-timer");
   expect(paused).toHaveAttribute("data-paused", "true");
   expect(paused.className).toContain("text-[#e8b34b]");
-  expect(paused.getAttribute("title")).toContain("Paused, waiting for your approval");
+  expect(paused.getAttribute("title")).toContain(
+    "Paused, waiting for your approval",
+  );
   act(() => vi.advanceTimersByTime(30000));
   expect(screen.getByTestId("prompt-timer")).toHaveTextContent("0:05");
 
@@ -81,5 +83,8 @@ it("pauses the prompt timer while waiting for approval and resumes after", () =>
   });
   act(() => vi.advanceTimersByTime(2000));
   expect(screen.getByTestId("prompt-timer")).toHaveTextContent("0:07");
-  expect(screen.getByTestId("prompt-timer")).toHaveAttribute("data-paused", "false");
+  expect(screen.getByTestId("prompt-timer")).toHaveAttribute(
+    "data-paused",
+    "false",
+  );
 });

@@ -113,7 +113,11 @@ export const useFindWidget = (
   // Handle keyboard shortcuts for navigation
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f" && !event.shiftKey) {
+      if (
+        (event.metaKey || event.ctrlKey) &&
+        event.key.toLowerCase() === "f" &&
+        !event.shiftKey
+      ) {
         event.preventDefault();
         event.stopPropagation();
         openWidget();
@@ -216,9 +220,12 @@ export const useFindWidget = (
   const widget = (
     <div
       aria-hidden={!open}
-      className={`fixed top-0 z-50 transition-all ${open ? "" : "-translate-y-full pointer-events-none invisible"} right-0 flex flex-row items-center gap-1.5 rounded-bl-lg border-0 border-b border-l border-solid border-zinc-700 bg-vsc-background pl-[3px] pr-3 sm:gap-2`}
+      className={`fixed top-0 z-50 transition-all ${open ? "" : "pointer-events-none invisible -translate-y-full"} right-0 flex flex-row items-center gap-1.5 rounded-bl-lg border-0 border-b border-l border-solid border-zinc-700 bg-vsc-background pl-[3px] pr-3 sm:gap-2`}
     >
-      <Input id="find-in-conversation" name="find-in-conversation" autoComplete="off"
+      <Input
+        id="find-in-conversation"
+        name="find-in-conversation"
+        autoComplete="off"
         disabled={disabled}
         type="text"
         ref={inputRef}

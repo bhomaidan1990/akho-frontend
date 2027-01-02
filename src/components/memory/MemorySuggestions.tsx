@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { loadMemorySuggestions } from "../../redux/thunks/memory";
-import { Button, Card } from "../ui";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 import { SourceChatLink } from "./SourceChatLink";
 
 export function MemorySuggestions({
@@ -62,7 +63,10 @@ export function MemorySuggestions({
                 >
                   <div className="min-w-48 flex-1 break-words text-sm">
                     {isEditing ? (
-                      <input id={`memory-suggestion-${id}`} name={`memory-suggestion-${id}`} autoComplete="off"
+                      <input
+                        id={`memory-suggestion-${id}`}
+                        name={`memory-suggestion-${id}`}
+                        autoComplete="off"
                         aria-label="Edit suggestion"
                         autoFocus
                         className="box-border w-full rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"

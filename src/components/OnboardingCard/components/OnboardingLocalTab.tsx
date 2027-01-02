@@ -129,7 +129,10 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
   ) => (
     <label className="flex flex-col gap-1 text-sm">
       <span className="font-semibold">{label}</span>
-      <select id={`onboarding-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`onboarding-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
+      <select
+        id={`onboarding-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+        name={`onboarding-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+        autoComplete="off"
         className="rounded border border-border bg-background px-2 py-1"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -153,8 +156,8 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
               LlamaRack / llama.cpp
             </p>
             <p className="text-sm text-description-muted">
-              Preferred local provider. Connect a machine or add a
-              LlamaRack / llama.cpp server in Models.
+              Preferred local provider. Connect a machine or add a LlamaRack /
+              llama.cpp server in Models.
             </p>
             <div className="mt-3 rounded-md border border-solid border-border px-2 py-2">
               <LegacyOllamaToggle />
@@ -171,14 +174,14 @@ export function OnboardingLocalTab({ isDialog }: OnboardingLocalTabProps) {
 
           {discoveredModels.length === 0 && !legacyEnabled ? (
             <p className="text-sm text-description-muted">
-              No LlamaRack / llama.cpp models discovered yet. Connect
-              LlamaRack, or skip and configure manually.
+              No LlamaRack / llama.cpp models discovered yet. Connect LlamaRack,
+              or skip and configure manually.
             </p>
           ) : discoveredModels.length === 0 ? (
             <p className="text-sm text-description-muted">
-              No legacy Ollama models discovered yet. Pull any model in
-              Ollama, then this list will show the discovered names for you
-              to assign to each role.
+              No legacy Ollama models discovered yet. Pull any model in Ollama,
+              then this list will show the discovered names for you to assign to
+              each role.
             </p>
           ) : (
             <>

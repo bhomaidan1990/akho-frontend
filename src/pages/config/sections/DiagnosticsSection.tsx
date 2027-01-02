@@ -8,7 +8,7 @@ import type {
 } from "@akho/contracts/contracts/diagnostics";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
-import { Button } from "../../../components/ui";
+import { Button } from "../../../components/ui/Button";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { buildRunReport } from "../../../components/PlanPanel/runReport";
 import { useAppSelector } from "../../../redux/hooks";
@@ -237,7 +237,9 @@ export function DiagnosticsSection() {
               key={mode}
               className="block cursor-pointer rounded-lg border border-solid border-description p-3"
             >
-              <input id={`diagnostics-mode-${mode}`} autoComplete="off"
+              <input
+                id={`diagnostics-mode-${mode}`}
+                autoComplete="off"
                 type="radio"
                 name="diagnostics-mode"
                 value={mode}
@@ -286,7 +288,10 @@ export function DiagnosticsSection() {
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label>
             Repair
-            <select id="diagnostics-repair" name="diagnostics-repair" autoComplete="off"
+            <select
+              id="diagnostics-repair"
+              name="diagnostics-repair"
+              autoComplete="off"
               aria-label="Repair"
               value={repairId}
               onChange={(event) => {
@@ -311,7 +316,10 @@ export function DiagnosticsSection() {
               : repairId === "corrupt-session-quarantine"
                 ? "Session id"
                 : "MCP server id"}
-            <input id="diagnostics-repair-target" name="diagnostics-repair-target" autoComplete="off"
+            <input
+              id="diagnostics-repair-target"
+              name="diagnostics-repair-target"
+              autoComplete="off"
               aria-label="Repair target"
               value={repairParam}
               onChange={(event) => setRepairParam(event.target.value)}
@@ -400,7 +408,10 @@ export function DiagnosticsSection() {
         {modelKinds.length > 0 && (
           <label className="mt-3 block">
             Model kind
-            <select id="diagnostics-model-kind" name="diagnostics-model-kind" autoComplete="off"
+            <select
+              id="diagnostics-model-kind"
+              name="diagnostics-model-kind"
+              autoComplete="off"
               aria-label="Model kind"
               value={modelKindFilter}
               onChange={(event) => setModelKindFilter(event.target.value)}

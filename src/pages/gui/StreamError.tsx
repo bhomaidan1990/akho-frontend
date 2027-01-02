@@ -9,7 +9,7 @@ import { useContext, useMemo } from "react";
 
 import { GhostButton } from "../../components";
 import { useEditModel } from "../../components/mainInput/Lump/useEditBlock";
-import { useMainEditor } from "../../components/mainInput/TipTapEditor";
+import { useMainEditor } from "../../components/mainInput/TipTapEditor/MainEditorProvider";
 import ToggleDiv from "../../components/ToggleDiv";
 import { useAuth } from "../../context/Auth";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
@@ -123,7 +123,10 @@ const StreamErrorDialog = ({ error }: StreamErrorProps) => {
       <div className="m-0 p-0">
         <p className="m-0 mb-2 p-0">
           There was an error handling the response from{" "}
-          {selectedModel ? modelDisplayName(selectedModel, { includeOrigin: true }) : "the model"}.
+          {selectedModel
+            ? modelDisplayName(selectedModel, { includeOrigin: true })
+            : "the model"}
+          .
         </p>
         <p className="m-0 p-0">Please try to submit your message again.</p>
       </div>
@@ -166,7 +169,9 @@ const StreamErrorDialog = ({ error }: StreamErrorProps) => {
             {selectedModel && (
               <>
                 <span>{` for: `}</span>
-                <code>{cleanModelLabel(selectedModel.model) ?? "selected model"}</code>
+                <code>
+                  {cleanModelLabel(selectedModel.model) ?? "selected model"}
+                </code>
               </>
             )}
           </li>

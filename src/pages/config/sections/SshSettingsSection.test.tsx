@@ -131,9 +131,7 @@ describe("SshSettingsSection", () => {
     const user = userEvent.setup();
     render(<SshSettingsSection />);
 
-    const input = await screen.findByLabelText(
-      "ai-pc@ai-pc LlamaRack API key",
-    );
+    const input = await screen.findByLabelText("ai-pc@ai-pc LlamaRack API key");
     await user.type(input, "rotated-value");
     await user.click(
       screen.getByRole("button", {

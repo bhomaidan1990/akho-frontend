@@ -66,7 +66,6 @@ export function WebSearchSection() {
   useEffect(() => {
     void refreshStatus();
     // Status is refreshed after save/connect actions below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const locked = Boolean(status?.environmentOverride);
@@ -242,7 +241,9 @@ export function WebSearchSection() {
                         {engine.summary}
                       </span>
                     </span>
-                    <input id={`web-search-engine-${engine.id}`} autoComplete="off"
+                    <input
+                      id={`web-search-engine-${engine.id}`}
+                      autoComplete="off"
                       className="m-0 h-4 w-4 shrink-0 accent-[#128663]"
                       type="radio"
                       name="web-search-engine"
@@ -352,7 +353,10 @@ export function WebSearchSection() {
         >
           {definition.credential && (
             <span className="relative block min-w-0">
-              <input id={`web-search-credential-${setupEngine}`} name={`web-search-credential-${setupEngine}`} autoComplete="off"
+              <input
+                id={`web-search-credential-${setupEngine}`}
+                name={`web-search-credential-${setupEngine}`}
+                autoComplete="off"
                 type={showCredential ? "text" : "password"}
                 aria-label={definition.credential.label}
                 placeholder={definition.credential.label}

@@ -1,9 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react";
-import {
-  ChatHistoryItem,
-  ChatMessage,
-  ToolCallState,
-} from "@akho/contracts";
+import { ChatHistoryItem, ChatMessage, ToolCallState } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { describe, expect, it, vi } from "vitest";
 import {

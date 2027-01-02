@@ -1,16 +1,15 @@
 // Design adapted from aaif-goose/goose (Apache-2.0), memory extension GUI.
 // Reimplemented for Continue; no goose branding.
 import { PencilIcon, TrashIcon } from "@heroicons/react/24/outline";
-import type {
-  MemoryFact,
-  MemoryScope,
-} from "@akho/contracts/contracts/memory";
+import type { MemoryFact, MemoryScope } from "@akho/contracts/contracts/memory";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { MemoryToggle } from "../../../components/mainInput/ContextStatus";
 import ConfirmationDialog from "../../../components/dialogs/ConfirmationDialog";
 import { MemorySuggestions } from "../../../components/memory/MemorySuggestions";
 import { SourceChatLink } from "../../../components/memory/SourceChatLink";
-import { Button, Card, EmptyState } from "../../../components/ui";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
+import { EmptyState } from "../../../components/ui/EmptyState";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { setDialogMessage, setShowDialog } from "../../../redux/slices/uiSlice";
@@ -30,7 +29,10 @@ export function MemorySection() {
       />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         Workspace memory <MemoryToggle />
-        <select id="memory-scope" name="memory-scope" autoComplete="off"
+        <select
+          id="memory-scope"
+          name="memory-scope"
+          autoComplete="off"
           aria-label="Memory scope"
           className="rounded bg-vsc-input-background p-1 text-vsc-foreground"
           value={scope}
@@ -194,7 +196,10 @@ function MemoryFacts({
       )}
       {scope !== "legacy" && enabled && (
         <div className="mb-4 flex gap-2">
-          <input id="memory-new" name="memory-new" autoComplete="off"
+          <input
+            id="memory-new"
+            name="memory-new"
+            autoComplete="off"
             className="min-w-0 flex-1 rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"
             aria-label="New memory"
             placeholder={
@@ -219,7 +224,10 @@ function MemoryFacts({
       {error && <p className="mb-3 text-sm text-error">{error}</p>}
       {facts.length > 0 && (
         <div className="mb-2 flex gap-2">
-          <input id="memory-search" name="memory-search" autoComplete="off"
+          <input
+            id="memory-search"
+            name="memory-search"
+            autoComplete="off"
             className="min-w-0 flex-1 rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"
             aria-label="Search memory"
             placeholder="Search"
@@ -255,7 +263,10 @@ function MemoryFacts({
               >
                 {enabled && editingId === fact.id ? (
                   <>
-                    <input id={`memory-edit-${fact.id}`} name={`memory-edit-${fact.id}`} autoComplete="off"
+                    <input
+                      id={`memory-edit-${fact.id}`}
+                      name={`memory-edit-${fact.id}`}
+                      autoComplete="off"
                       className="min-w-0 flex-1 rounded-md border-none bg-vsc-input-background px-2 py-1 text-sm text-vsc-foreground"
                       aria-label="Edit memory"
                       type="text"

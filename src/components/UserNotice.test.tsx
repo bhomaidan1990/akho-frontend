@@ -1,5 +1,11 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
 import sessionReducer, {
@@ -35,7 +41,9 @@ describe("UserNotice", () => {
     expect(screen.getByRole("button", { name: "View logs" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy details" })).toBeTruthy();
     expect(screen.queryByText(/done_reason: length/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Expand notification" }),
+    );
     expect(screen.getByText(/done_reason: length/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close notification" }));
     expect(screen.queryByTestId("user-notice")).toBeNull();
@@ -78,16 +86,18 @@ describe("UserNotice", () => {
         <UserNotice />
       </Provider>,
     );
-    expect(screen.queryByRole("button", { name: "Expand notification" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Expand notification" }),
+    ).toBeNull();
     expect(screen.getByRole("button", { name: "OK" })).toBeTruthy();
     expect(
       screen
         .getAllByRole("button")
         .every((button) => (button.textContent ?? "").trim().length > 0),
     ).toBe(true);
-    expect(screen.getByRole("button", { name: "Close notification" }).className).toContain(
-      "text-red-500",
-    );
+    expect(
+      screen.getByRole("button", { name: "Close notification" }).className,
+    ).toContain("text-red-500");
     expect(screen.queryByRole("button", { name: "View logs" })).toBeNull();
   });
 
@@ -203,8 +213,11 @@ describe("UserNotice", () => {
         title: "Plan partially completed \u00b7 3 of 4 tasks completed",
         progressDone: 3,
         progressTotal: 4,
-        message: "Synthesis completed from verified evidence and disclosed the blocker.",
-        details: "Review docs: Qwen VRAM allocation failed with 503. " + "Long blocker detail. ".repeat(80),
+        message:
+          "Synthesis completed from verified evidence and disclosed the blocker.",
+        details:
+          "Review docs: Qwen VRAM allocation failed with 503. " +
+          "Long blocker detail. ".repeat(80),
       }),
     );
     render(
@@ -222,15 +235,25 @@ describe("UserNotice", () => {
     expect(actions.className).toContain("shrink-0");
     expect(actions.className).toContain("relative");
     expect(actions.className).toContain("z-10");
-    expect(screen.getByRole("button", { name: "Resume" }).className).toContain("h-9");
-    expect(screen.getByRole("button", { name: "Open PLAN.md" }).className).toContain("h-9");
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain(
+      "h-9",
+    );
+    expect(
+      screen.getByRole("button", { name: "Open PLAN.md" }).className,
+    ).toContain("h-9");
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Close notification" }).className).toContain("text-red-500");
+    expect(
+      screen.getByRole("button", { name: "Close notification" }).className,
+    ).toContain("text-red-500");
     expect(screen.queryByText(/Long blocker detail/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Expand notification" }),
+    );
     expect(screen.getByText(/Long blocker detail/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Collapse notification" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Collapse notification" }),
+    );
     expect(screen.queryByText(/Long blocker detail/)).toBeNull();
   });
 
@@ -246,10 +269,49 @@ describe("UserNotice", () => {
         }),
     });
     const tasks = [
-      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend." },
-      { id: "task-2", title: "Review backend with file evidence", description: "Review backend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend." },
-      { id: "task-3", title: "Review docs with file evidence", description: "Review docs.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "No evidence located" },
-      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized with docs blocker." },
+      {
+        id: "task-1",
+        title: "Review frontend with file evidence",
+        description: "Review frontend.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified frontend.",
+      },
+      {
+        id: "task-2",
+        title: "Review backend with file evidence",
+        description: "Review backend.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified backend.",
+      },
+      {
+        id: "task-3",
+        title: "Review docs with file evidence",
+        description: "Review docs.",
+        files: [],
+        status: "blocked",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "No evidence located",
+      },
+      {
+        id: "task-4",
+        title: "Cross-review, challenge, and synthesize findings",
+        description: "Synthesize findings.",
+        files: [],
+        status: "completed",
+        execution: "agent",
+        dependencies: ["task-1", "task-2", "task-3"],
+        result: "Synthesized with docs blocker.",
+      },
     ];
     store.dispatch(
       newSession({
@@ -262,7 +324,8 @@ describe("UserNotice", () => {
           title: "Coordinator fleet plan",
           objective: "Review frontend, backend, docs separately, do not edit.",
           summary: "Collective decomposition.",
-          originalRequest: "Review frontend, backend, docs separately, do not edit.",
+          originalRequest:
+            "Review frontend, backend, docs separately, do not edit.",
           status: "in_progress",
           createdAt: 1,
           updatedAt: 1,
@@ -473,7 +536,9 @@ describe("UserNotice acknowledgement lifecycle", () => {
     );
     expect(screen.getAllByTestId("user-notice")).toHaveLength(3);
     expect(screen.getByText("Start GitHub MCP?")).toBeTruthy();
-    screen.getAllByRole("button", { name: "Expand notification" }).forEach((b) => fireEvent.click(b));
+    screen
+      .getAllByRole("button", { name: "Expand notification" })
+      .forEach((b) => fireEvent.click(b));
     expect(screen.getByText(/156 tools/)).toBeTruthy();
     expect(screen.getByRole("progressbar")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Trust and start" }));
@@ -588,9 +653,27 @@ describe("UserNotice plan delete and open", () => {
           testStrategy: [],
           markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md",
           tasks: [
-            { id: "task-1", title: "Docs", description: "Docs", files: [], status: "completed" },
-            { id: "task-2", title: "Verify", description: "Verify", files: [], status: "in_progress" },
-            { id: "task-3", title: "Synthesize", description: "Synthesize", files: [], status: "blocked" },
+            {
+              id: "task-1",
+              title: "Docs",
+              description: "Docs",
+              files: [],
+              status: "completed",
+            },
+            {
+              id: "task-2",
+              title: "Verify",
+              description: "Verify",
+              files: [],
+              status: "in_progress",
+            },
+            {
+              id: "task-3",
+              title: "Synthesize",
+              description: "Synthesize",
+              files: [],
+              status: "blocked",
+            },
           ],
         },
       } as any),
@@ -601,7 +684,8 @@ describe("UserNotice plan delete and open", () => {
         title: "Plan partially completed",
         progressDone: 1,
         progressTotal: 3,
-        message: "Synthesis completed from verified evidence and disclosed the blocker.",
+        message:
+          "Synthesis completed from verified evidence and disclosed the blocker.",
         details: "Verify blocked.",
       }),
     );
@@ -612,17 +696,27 @@ describe("UserNotice plan delete and open", () => {
         </IdeMessengerContext.Provider>
       </Provider>,
     );
-    const deleteButton = screen.getByRole("button", { name: "Delete plan Rename port" });
+    const deleteButton = screen.getByRole("button", {
+      name: "Delete plan Rename port",
+    });
     expect((deleteButton as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
-    expect(screen.getByRole("button", { name: "Delete plan Rename port" })).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Expand notification" }),
+    );
+    expect(
+      screen.getByRole("button", { name: "Delete plan Rename port" }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open PLAN.md" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not open PLAN.md");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not open PLAN.md",
+    );
     expect(screen.getByRole("alert")).toHaveTextContent("editor refused");
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
     fireEvent.click(deleteButton);
     expect(removed).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Confirm delete plan" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Confirm delete plan" }),
+    );
     await waitFor(() => expect(store.getState().session.plan).toBeUndefined());
     expect(removed).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
   });

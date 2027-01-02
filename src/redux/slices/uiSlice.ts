@@ -15,10 +15,8 @@ import {
   PermissionMode,
   PermissionRule,
 } from "@akho/contracts/tools/permissions/permissionModes";
-import {
-  defaultOnboardingCardState,
-  OnboardingCardState,
-} from "../../components/OnboardingCard";
+import { defaultOnboardingCardState } from "../../components/OnboardingCard/utils";
+import { OnboardingCardState } from "../../components/OnboardingCard/OnboardingCard";
 import { getLocalStorage, LocalStorageKey } from "../../util/localStorage";
 
 export type RulePolicy = "on" | "off";

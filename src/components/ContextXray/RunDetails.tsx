@@ -158,20 +158,32 @@ function RawPayload({ history }: { history: ChatHistoryItem[] }) {
 
 type LogSeverity = "error" | "warning" | "info";
 
-function parseLogEntry(text: string): { severity: LogSeverity; source: string } {
-  const tool = text.match(/\btool (\S+) (errored|done|calling|generated|canceled)\b/);
+function parseLogEntry(text: string): {
+  severity: LogSeverity;
+  source: string;
+} {
+  const tool = text.match(
+    /\btool (\S+) (errored|done|calling|generated|canceled)\b/,
+  );
   if (tool) {
     return {
-      severity: tool[2] === "errored" ? "error" : /repaired/.test(text) ? "warning" : "info",
+      severity:
+        tool[2] === "errored"
+          ? "error"
+          : /repaired/.test(text)
+            ? "warning"
+            : "info",
       source: tool[1],
     };
   }
   if (/prompt log:/.test(text)) return { severity: "info", source: "prompt" };
-  if (/^No prompt log/.test(text)) return { severity: "warning", source: "prompt" };
+  if (/^No prompt log/.test(text))
+    return { severity: "warning", source: "prompt" };
   const role = text.match(/^#\d+ (\w+):/);
   if (role) return { severity: "info", source: role[1] };
   if (/\berror(ed)?\b/i.test(text)) return { severity: "error", source: "run" };
-  if (/\bwarn(ing)?\b/i.test(text)) return { severity: "warning", source: "run" };
+  if (/\bwarn(ing)?\b/i.test(text))
+    return { severity: "warning", source: "run" };
   return { severity: "info", source: "run" };
 }
 
@@ -199,13 +211,23 @@ function LogViewer({ entries }: { entries: string[] }) {
           .toLowerCase()
           .includes(needle)),
   );
-  const groups: Array<{ record: (typeof filtered)[number]; count: number; last: number }> = [];
+  const groups: Array<{
+    record: (typeof filtered)[number];
+    count: number;
+    last: number;
+  }> = [];
   const groupByKey = new Map<string, (typeof groups)[number]>();
   for (const record of filtered) {
     const key = record.text
       .replace(/^#\d+\s+/, "")
-      .replace(/^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\]?\s*/, "")
-      .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<id>")
+      .replace(
+        /^\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?\]?\s*/,
+        "",
+      )
+      .replace(
+        /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,
+        "<id>",
+      )
       .replace(/\s+/g, " ")
       .trim();
     const group = groupByKey.get(key);
@@ -218,7 +240,9 @@ function LogViewer({ entries }: { entries: string[] }) {
       groups.push(next);
     }
   }
-  const infoCount = groups.filter((group) => group.record.severity === "info").length;
+  const infoCount = groups.filter(
+    (group) => group.record.severity === "info",
+  ).length;
   const infoCollapsed = severity === "all" && !needle && !showInfo;
   const shown = infoCollapsed
     ? groups.filter((group) => group.record.severity !== "info")
@@ -244,7 +268,9 @@ function LogViewer({ entries }: { entries: string[] }) {
           autoComplete="off"
           aria-label="Log severity"
           value={severity}
-          onChange={(event) => setSeverity(event.target.value as "all" | LogSeverity)}
+          onChange={(event) =>
+            setSeverity(event.target.value as "all" | LogSeverity)
+          }
           className={controlClass}
         >
           <option value="all">All severities</option>
@@ -276,7 +302,11 @@ function LogViewer({ entries }: { entries: string[] }) {
           {frozen ? "Resume logs" : "Pause logs"}
         </button>
         {clearedAt > 0 ? (
-          <button type="button" className={controlClass} onClick={() => setClearedAt(0)}>
+          <button
+            type="button"
+            className={controlClass}
+            onClick={() => setClearedAt(0)}
+          >
             Show cleared logs
           </button>
         ) : (
@@ -289,7 +319,10 @@ function LogViewer({ entries }: { entries: string[] }) {
           </button>
         )}
       </div>
-      <ol data-testid="run-details-log-list" className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0 font-mono text-[11px] leading-snug">
+      <ol
+        data-testid="run-details-log-list"
+        className="m-0 mt-1.5 flex list-none flex-col gap-1 p-0 font-mono text-[11px] leading-snug"
+      >
         {shown.map(({ record, count, last }) => (
           <li
             key={`${record.index}-${record.text}`}
@@ -304,7 +337,9 @@ function LogViewer({ entries }: { entries: string[] }) {
             <span className="font-sans text-[10px] font-bold uppercase">
               {record.severity.toUpperCase()}
             </span>
-            <span className="font-sans text-[10px] opacity-70">{record.source}</span>
+            <span className="font-sans text-[10px] opacity-70">
+              {record.source}
+            </span>
             <span className="min-w-0 flex-1">{record.text}</span>
             {count > 1 && (
               <span className="shrink-0 font-sans text-[10px] font-semibold">
@@ -540,12 +575,12 @@ function RunPanel({
           includeOrigin: true,
         })
       : sameModel && selectedModel
-      ? modelDisplayName(selectedModel, { includeOrigin: true })
-      : trace.model
-        ? modelDisplayName(trace.model, { includeOrigin: true })
-        : answeredBy
-          ? `${answeredBy.provider ?? "Model"} model`
-          : undefined);
+        ? modelDisplayName(selectedModel, { includeOrigin: true })
+        : trace.model
+          ? modelDisplayName(trace.model, { includeOrigin: true })
+          : answeredBy
+            ? `${answeredBy.provider ?? "Model"} model`
+            : undefined);
   const modelProvider = answeredBy?.provider ?? trace.model?.provider;
   const toolTime = trace.tools.reduce(
     (sum, tool) => sum + (tool.durationMs ?? 0),
@@ -574,7 +609,13 @@ function RunPanel({
       }
       return totals;
     },
-    { input: 0, output: 0, durationMs: 0, speed: undefined as number | undefined, count: 0 },
+    {
+      input: 0,
+      output: 0,
+      durationMs: 0,
+      speed: undefined as number | undefined,
+      count: 0,
+    },
   );
   const mcpCalls = trace.tools.filter((tool) => tool.mcp);
   const builtInCalls = trace.tools.filter((tool) => !tool.mcp);
@@ -634,7 +675,11 @@ function RunPanel({
             aria-label="Running"
           />
         )}
-        <div role="tablist" aria-label="Run" className="flex min-w-0 flex-1 overflow-x-auto">
+        <div
+          role="tablist"
+          aria-label="Run"
+          className="flex min-w-0 flex-1 overflow-x-auto"
+        >
           {tabs.map(([id, label, count]) => (
             <button
               key={id}
@@ -670,20 +715,41 @@ function RunPanel({
             aria-label={`Session metrics: ${metricTotals.speed?.toFixed(1) ?? "unknown"} tokens per second, ${metricTotals.input} input tokens, ${metricTotals.output} output tokens, ${seconds(metricTotals.durationMs)} duration`}
           >
             {metricTotals.speed !== undefined && (
-              <span title="Latest response speed" className="inline-flex items-center gap-0.5">
-                <BoltIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#e8b34b]" />
+              <span
+                title="Latest response speed"
+                className="inline-flex items-center gap-0.5"
+              >
+                <BoltIcon
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5 text-[#e8b34b]"
+                />
                 {metricTotals.speed.toFixed(1)}
               </span>
             )}
-            <span title={`${metricTotals.input} total input tokens`} className="inline-flex items-center gap-0.5">
-              <ArrowDownIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#38bdf8]" />
+            <span
+              title={`${metricTotals.input} total input tokens`}
+              className="inline-flex items-center gap-0.5"
+            >
+              <ArrowDownIcon
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-[#38bdf8]"
+              />
               {formatTokens(metricTotals.input)}
             </span>
-            <span title={`${metricTotals.output} total output tokens`} className="inline-flex items-center gap-0.5">
-              <ArrowUpIcon aria-hidden="true" className="h-3.5 w-3.5 text-[#2fbf8f]" />
+            <span
+              title={`${metricTotals.output} total output tokens`}
+              className="inline-flex items-center gap-0.5"
+            >
+              <ArrowUpIcon
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-[#2fbf8f]"
+              />
               {formatTokens(metricTotals.output)}
             </span>
-            <span title={`${seconds(metricTotals.durationMs)} total response duration`} className="inline-flex items-center gap-0.5">
+            <span
+              title={`${seconds(metricTotals.durationMs)} total response duration`}
+              className="inline-flex items-center gap-0.5"
+            >
               <ClockIcon aria-hidden="true" className="h-3.5 w-3.5" />
               {seconds(metricTotals.durationMs)}
             </span>
@@ -909,7 +975,10 @@ export default function RunDetails() {
       isLast={current === latest}
       picker={
         list.length > 1 && (
-          <select id="context-run-shown" name="context-run-shown" autoComplete="off"
+          <select
+            id="context-run-shown"
+            name="context-run-shown"
+            autoComplete="off"
             aria-label="Run shown"
             className="max-w-[40%] rounded border border-input bg-vsc-input-background text-xs text-foreground"
             value={current}

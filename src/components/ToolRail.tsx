@@ -89,7 +89,9 @@ function RailButton({
             : "cursor-pointer border-transparent bg-transparent text-description-muted hover:text-foreground"
         } ${disabled ? "!cursor-not-allowed" : ""}`}
       >
-        <Icon className={`h-5 w-5 ${disabled ? "opacity-40 grayscale" : enabled ? "" : "opacity-75 saturate-50"}`} />
+        <Icon
+          className={`h-5 w-5 ${disabled ? "opacity-40 grayscale" : enabled ? "" : "opacity-75 saturate-50"}`}
+        />
         <span className="max-w-12 truncate text-[11px] leading-tight">
           {label}
         </span>
@@ -252,7 +254,6 @@ export function ToolRail() {
       });
     }
     // orderKey is read for the snapshot, not a trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latestSearch]);
 
   useEffect(() => {
@@ -439,7 +440,7 @@ export function ToolRail() {
       <span className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-description-muted">
         Tools
       </span>
-      {(
+      {
         <RailButton
           testId="tool-rail-thinking"
           label="Think"
@@ -457,7 +458,7 @@ export function ToolRail() {
           enabled={supportsReasoning && !!hasReasoningEnabled}
           onToggle={toggleReasoning}
         />
-      )}
+      }
       {builtIns.map(({ tool, label, icon: Icon }) => {
         const enabled = isToolEnabled(tool);
         return (
@@ -485,7 +486,9 @@ export function ToolRail() {
                 onClick={() => toggleTool(tool)}
                 className="flex cursor-pointer items-center gap-1.5 border-none bg-transparent px-2 py-1 text-inherit hover:text-foreground"
               >
-                <Icon className={`h-5 w-5 shrink-0 ${webActivity?.state === "active" ? "text-[#38bdf8] drop-shadow-[0_0_6px_rgba(56,189,248,0.95)] motion-safe:animate-pulse" : enabled ? "text-[#38bdf8]" : "text-description-muted opacity-70"}`} />
+                <Icon
+                  className={`h-5 w-5 shrink-0 ${webActivity?.state === "active" ? "text-[#38bdf8] drop-shadow-[0_0_6px_rgba(56,189,248,0.95)] motion-safe:animate-pulse" : enabled ? "text-[#38bdf8]" : "text-description-muted opacity-70"}`}
+                />
                 <span className="text-[11px] leading-tight">{label}</span>
               </button>
             </ToolTip>

@@ -110,7 +110,9 @@ export function validateManualDelegation(
       !normalized ||
       normalized
         .split("/")
-        .some((segment) => segment === "" || segment === "." || segment === "..")
+        .some(
+          (segment) => segment === "" || segment === "." || segment === "..",
+        )
     ) {
       errors.push(`File must be a bounded workspace relative path: ${file}`);
     }

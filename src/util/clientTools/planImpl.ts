@@ -81,27 +81,124 @@ function flattenTasks(tasks: any[]): any[] {
 }
 
 function repairTruncatedJson(value: string): string {
+  const source = value.trim();
   const stack: string[] = [];
   let inString = false;
   let escaped = false;
-  for (const char of value) {
+  let stringStart = -1;
+  let stringFrame = "";
+  let stringPrevIndex = -1;
+  let lastString:
+    | { start: number; end: number; frame: string; prevIndex: number }
+    | undefined;
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
     if (inString) {
       if (escaped) escaped = false;
       else if (char === "\\") escaped = true;
-      else if (char === '"') inString = false;
+      else if (char === '"') {
+        inString = false;
+        lastString = {
+          start: stringStart,
+          end: index,
+          frame: stringFrame,
+          prevIndex: stringPrevIndex,
+        };
+      }
       continue;
     }
-    if (char === '"') inString = true;
-    else if (char === "{" || char === "[") stack.push(char);
+    if (char === '"') {
+      inString = true;
+      stringStart = index;
+      stringFrame = stack[stack.length - 1] ?? "";
+      stringPrevIndex = index - 1;
+      while (stringPrevIndex >= 0 && /\s/.test(source[stringPrevIndex]))
+        stringPrevIndex--;
+    } else if (char === "{" || char === "[") stack.push(char);
     else if (char === "}" || char === "]") stack.pop();
   }
-  let text = value.trim();
+  let text = source;
   if (escaped) text = text.slice(0, -1);
-  if (inString) text += '"';
+  if (inString) {
+    text += '"';
+    lastString = {
+      start: stringStart,
+      end: text.length - 1,
+      frame: stringFrame,
+      prevIndex: stringPrevIndex,
+    };
+  }
+  if (
+    lastString &&
+    lastString.frame === "{" &&
+    (source[lastString.prevIndex] === "{" ||
+      source[lastString.prevIndex] === ",") &&
+    text.slice(lastString.end + 1).trim() === ""
+  ) {
+    text = text.slice(
+      0,
+      source[lastString.prevIndex] === ","
+        ? lastString.prevIndex
+        : lastString.start,
+    );
+  }
   text = text.replace(/,\s*$/, "");
   if (text.endsWith(":")) text += "null";
   text = text.replace(/,\s*([}\]])/g, "$1");
-  return text + stack.reverse().map((char) => (char === "{" ? "}" : "]")).join("");
+  return (
+    text +
+    stack
+      .reverse()
+      .map((char) => (char === "{" ? "}" : "]"))
+      .join("")
+  );
+}
+
+function normalizeWriteCapabilities(raw: unknown): unknown {
+  const entries = typeof raw === "string" ? [raw] : raw;
+  if (!Array.isArray(entries)) return entries;
+  const known = new Set<string>([
+    ...WRITE_CAPABILITIES,
+    ...Object.keys(WRITE_CAPABILITY_ALIASES),
+  ]);
+  const normalized: unknown[] = [];
+  for (const entry of entries) {
+    if (typeof entry !== "string") {
+      normalized.push(entry);
+      continue;
+    }
+    for (const part of entry.split(/[,;]+/)) {
+      const tokens = part
+        .trim()
+        .toLowerCase()
+        .split(/[\s-]+/)
+        .filter(Boolean);
+      let index = 0;
+      while (index < tokens.length) {
+        let matched = "";
+        for (let end = tokens.length; end > index; end--) {
+          const candidate = tokens.slice(index, end).join("_");
+          if (known.has(candidate)) {
+            matched = candidate;
+            index = end;
+            break;
+          }
+        }
+        if (matched) normalized.push(matched);
+        else normalized.push(tokens[index++]);
+      }
+    }
+  }
+  return normalized;
+}
+
+function isCompleteTaskInput(task: any): boolean {
+  return Boolean(
+    task &&
+    typeof task === "object" &&
+    !Array.isArray(task) &&
+    (plainPlanText(task.description) || plainPlanText(task.objective)),
+  );
 }
 
 function taskList(value: unknown): any[] {
@@ -125,7 +222,9 @@ function taskCheck(value: any, field: string): PlanTaskCheck | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value === "string") {
     const command = value.trim();
-    return /^(npm|pnpm|yarn|bun|node|python3?|pytest|go|cargo|make|bash|sh|git|grep|rg|ls|test)\b/.test(command)
+    return /^(npm|pnpm|yarn|bun|node|python3?|pytest|go|cargo|make|bash|sh|git|grep|rg|ls|test)\b/.test(
+      command,
+    )
       ? { command, exitCode: 0 }
       : undefined;
   }
@@ -239,11 +338,14 @@ function taskWriteBudget(value: any, field: string) {
     throw new Error(`The plan field "${field}" must be a write_budget object.`);
   }
   const contextTokens =
-    value.context_tokens ?? DEFAULT_WRITE_BUDGET.contextTokens;
-  const toolCalls = value.tool_calls ?? DEFAULT_WRITE_BUDGET.toolCalls;
+    value.context_tokens ??
+    value.contextTokens ??
+    DEFAULT_WRITE_BUDGET.contextTokens;
+  const toolCalls =
+    value.tool_calls ?? value.toolCalls ?? DEFAULT_WRITE_BUDGET.toolCalls;
   const timeSeconds =
-    value.time_seconds ?? DEFAULT_WRITE_BUDGET.timeSeconds;
-  const costUsd = value.cost_usd;
+    value.time_seconds ?? value.timeSeconds ?? DEFAULT_WRITE_BUDGET.timeSeconds;
+  const costUsd = value.cost_usd ?? value.costUsd;
   if (
     !Number.isInteger(contextTokens) ||
     contextTokens < 1 ||
@@ -274,6 +376,13 @@ function taskWriteBudget(value: any, field: string) {
 
 export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
   const tasksInput = taskList(args.tasks);
+  while (
+    tasksInput.length > 1 &&
+    !isCompleteTaskInput(tasksInput[tasksInput.length - 1]) &&
+    tasksInput.slice(0, -1).some(isCompleteTaskInput)
+  ) {
+    tasksInput.pop();
+  }
   if (tasksInput.length === 0) {
     throw new Error("A plan must contain at least one task.");
   }
@@ -291,7 +400,9 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         : rawExecution;
     const aliasedExecution =
       typeof normalizedExecution === "string"
-        ? /(^|_)(research|reviewer|review|read_only|readonly|inspect|audit)(_|$)/.test(normalizedExecution)
+        ? /(^|_)(research|reviewer|review|read_only|readonly|inspect|audit)(_|$)/.test(
+            normalizedExecution,
+          )
           ? "research"
           : /(^|_)(write|writer|isolated)(_|$)/.test(normalizedExecution)
             ? "write"
@@ -299,15 +410,26 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
               ? "agent"
               : normalizedExecution
         : normalizedExecution;
-    const taskText = [task?.title, task?.name, task?.objective, task?.description]
+    const taskText = [
+      task?.title,
+      task?.name,
+      task?.objective,
+      task?.description,
+    ]
       .filter((value: unknown) => typeof value === "string")
       .join(" ");
     const readOnlyReview =
-      /\b(review|audit|inspect|analy[sz]e|research|discover|locate|identify|trace|investigate|standards|consolidate)\b/i.test(taskText) &&
-      !/\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate)\b/i.test(taskText);
+      /\b(review|audit|inspect|analy[sz]e|research|discover|locate|identify|trace|investigate|standards|consolidate)\b/i.test(
+        taskText,
+      ) &&
+      !/\b(implement|fix|edit|modify|update|refactor|add|remove|delete|create|write|change|rename|migrate)\b/i.test(
+        taskText,
+      );
     const hasWriteMetadata =
       task?.write_capabilities !== undefined ||
-      task?.write_budget !== undefined;
+      task?.writeCapabilities !== undefined ||
+      task?.write_budget !== undefined ||
+      task?.writeBudget !== undefined;
     const execution = readOnlyReview
       ? "research"
       : hasWriteMetadata
@@ -326,13 +448,11 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
     let writeBudget: PlanTask["writeBudget"];
     let risk: PlanTask["risk"];
     if (execution === "write") {
-      const raw = task?.write_capabilities;
+      const raw = task?.write_capabilities ?? task?.writeCapabilities;
       const provided =
         raw === undefined || raw === null || raw === ""
           ? [...DEFAULT_WRITE_CAPABILITIES]
-          : typeof raw === "string"
-            ? [raw]
-            : raw;
+          : normalizeWriteCapabilities(raw);
       if (
         !Array.isArray(provided) ||
         provided.some(
@@ -358,14 +478,25 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         writeCapabilities = [...DEFAULT_WRITE_CAPABILITIES];
       }
       writeBudget = taskWriteBudget(
-        task?.write_budget,
+        task?.write_budget ?? task?.writeBudget,
         `tasks[${index}].write_budget`,
       );
       const rawRisk =
         typeof task?.risk === "string"
           ? task.risk.trim().toLowerCase()
           : task?.risk;
-      risk = (["medium", "moderate", "med"].includes(rawRisk) ? "normal" : rawRisk) ?? "normal";
+      const riskPrefix =
+        typeof rawRisk === "string"
+          ? rawRisk.match(
+              /^(low|normal|high|medium|moderate|med)(?=$|[\s_-])/,
+            )?.[1]
+          : undefined;
+      risk =
+        (riskPrefix
+          ? ["medium", "moderate", "med"].includes(riskPrefix)
+            ? "normal"
+            : riskPrefix
+          : rawRisk) ?? "normal";
       if (risk !== "low" && risk !== "normal" && risk !== "high") {
         throw new Error(
           `The plan field "tasks[${index}].risk" must be low, normal, or high.`,
@@ -378,33 +509,35 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         : Array.isArray(task.dependencies)
           ? task.dependencies
           : [task.dependencies];
-    const dependencies: string[] = dependencyValues.flatMap((value: unknown) => {
-      const number =
-        typeof value === "number"
-          ? value
-          : typeof value === "string" && /^\d+$/.test(value.trim())
-            ? Number(value.trim())
-            : undefined;
-      if (number !== undefined) {
-        if (!Number.isInteger(number) || number < 1 || number > index) {
-          throw new Error(
-            `The plan field "tasks[${index}].dependencies" must list earlier task numbers only.`,
-          );
+    const dependencies: string[] = dependencyValues.flatMap(
+      (value: unknown) => {
+        const number =
+          typeof value === "number"
+            ? value
+            : typeof value === "string" && /^\d+$/.test(value.trim())
+              ? Number(value.trim())
+              : undefined;
+        if (number !== undefined) {
+          if (!Number.isInteger(number) || number < 1 || number > index) {
+            throw new Error(
+              `The plan field "tasks[${index}].dependencies" must list earlier task numbers only.`,
+            );
+          }
+          return [taskIds[number - 1] as string];
         }
-        return [taskIds[number - 1] as string];
-      }
-      if (typeof value === "string") {
-        const earlier = tasksInput
-          .slice(0, index)
-          .findIndex(
-            (candidate: any) =>
-              titleCandidate(candidate?.title) === titleCandidate(value) ||
-              candidate?.id === value,
-          );
-        if (earlier >= 0) return [taskIds[earlier] as string];
-      }
-      return [];
-    });
+        if (typeof value === "string") {
+          const earlier = tasksInput
+            .slice(0, index)
+            .findIndex(
+              (candidate: any) =>
+                titleCandidate(candidate?.title) === titleCandidate(value) ||
+                candidate?.id === value,
+            );
+          if (earlier >= 0) return [taskIds[earlier] as string];
+        }
+        return [];
+      },
+    );
     return {
       id: taskIds[index],
       title:
@@ -427,7 +560,9 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
         ? { dependencies: [...new Set(dependencies)] }
         : {}),
       ...(stringArray(
-        task?.acceptance_criteria ?? task?.acceptanceCriteria ?? task?.acceptance,
+        task?.acceptance_criteria ??
+          task?.acceptanceCriteria ??
+          task?.acceptance,
       ).length
         ? {
             acceptanceCriteria: stringArray(
@@ -445,7 +580,8 @@ export function buildPlanDocument(args: any, now = Date.now()): PlanDocument {
     id: uuidv4(),
     title,
     objective: plainPlanText(args.objective) ?? title,
-    summary: plainPlanText(args.summary) ?? plainPlanText(args.objective) ?? title,
+    summary:
+      plainPlanText(args.summary) ?? plainPlanText(args.objective) ?? title,
     tasks,
     risks: stringArray(args.risks),
     ...(stringArray(args.decisions).length
@@ -471,7 +607,11 @@ async function rejectUnknownNames(
     [
       ...selectActiveTools({
         ...state,
-        session: { ...state.session, mode: "agent", plan: state.session.plan ?? ({} as any) },
+        session: {
+          ...state.session,
+          mode: "agent",
+          plan: state.session.plan ?? ({} as any),
+        },
       } as any),
       ...state.config.config.tools.filter(
         (tool) =>
@@ -768,7 +908,9 @@ export const updatePlanImpl: ClientToolImpl = async (
     tasks.length > 0 && tasks.every((task) => task.status === "completed");
   const allTerminal =
     tasks.length > 0 &&
-    tasks.every((task) => task.status === "completed" || task.status === "blocked");
+    tasks.every(
+      (task) => task.status === "completed" || task.status === "blocked",
+    );
   const status = allCompleted
     ? "completed"
     : allTerminal

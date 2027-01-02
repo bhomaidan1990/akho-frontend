@@ -114,7 +114,8 @@ export const selectActiveTools = createSelector(
       );
       if (
         (tool.function.name === BuiltInToolNames.CreatePlan &&
-          (Boolean(plan?.validationSessionId) && plan?.validationSessionId === sessionId ||
+          ((Boolean(plan?.validationSessionId) &&
+            plan?.validationSessionId === sessionId) ||
             (currentTask && isSynthesisPlanTask(currentTask)))) ||
         (tool.function.name === BuiltInToolNames.DelegateResearch &&
           currentTask &&

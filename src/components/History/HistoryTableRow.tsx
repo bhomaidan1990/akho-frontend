@@ -137,7 +137,10 @@ export function HistoryTableRow({
       <td className="flex-1 cursor-pointer space-y-1">
         {editing ? (
           <div>
-            <Input id={`session-title-${sessionMetadata.sessionId}`} name={`session-title-${sessionMetadata.sessionId}`} autoComplete="off"
+            <Input
+              id={`session-title-${sessionMetadata.sessionId}`}
+              name={`session-title-${sessionMetadata.sessionId}`}
+              autoComplete="off"
               type="text"
               className="w-full"
               ref={(titleInput) => {

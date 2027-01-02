@@ -18,19 +18,23 @@ import { cancelToolCallThunk } from "./cancelToolCall";
 import { handleApplyStateUpdate } from "./handleApplyStateUpdate";
 import { runToolCallsInOrder } from "./toolCallScheduling";
 import {
-  budgetClientToolOutput,
-  budgetModelViewText,
   callToolById,
   canonicalToolCallKey,
   countUnchangedRepeats,
   duplicateRepeatOutput,
-  countIdenticalToolFailures,
   findUnchangedRepeat,
-  toolFailureSignature,
   isParallelSafeReadonlyCall,
   isProvenReadonlyCall,
   REPEATED_CALL_LIMIT,
 } from "./callToolById";
+import {
+  budgetClientToolOutput,
+  budgetModelViewText,
+} from "../../util/toolOutputBudget";
+import {
+  countIdenticalToolFailures,
+  toolFailureSignature,
+} from "../../util/toolCallState";
 
 const call = (
   id: string,
@@ -112,10 +116,7 @@ describe("countUnchangedRepeats", () => {
     const history = [
       user("plan it"),
       assistant(
-        withOutput(
-          call("a", "create_plan", { tasks: [] }, "errored"),
-          error,
-        ),
+        withOutput(call("a", "create_plan", { tasks: [] }, "errored"), error),
       ),
       assistant(
         withOutput(
@@ -1085,7 +1086,6 @@ describe("client tool abort", () => {
   });
 });
 
-
 describe("backend tool approval binding", () => {
   it("user approval registers exact session call tool args before tools/call", async () => {
     const next = call(
@@ -1100,14 +1100,19 @@ describe("backend tool approval binding", () => {
       content: { contextItems: [] },
     } as any);
     await store.dispatch(
-      callToolById({ toolCallId: "approve-1", deferStreamResponse: true }) as any,
+      callToolById({
+        toolCallId: "approve-1",
+        deferStreamResponse: true,
+      }) as any,
     );
     const types = request.mock.calls.map(([type]) => type);
     expect(types.indexOf("tools/approve")).toBeGreaterThanOrEqual(0);
     expect(types.indexOf("tools/approve")).toBeLessThan(
       types.indexOf("tools/call"),
     );
-    const approve = request.mock.calls[types.indexOf("tools/approve")][1] as any;
+    const approve = request.mock.calls[
+      types.indexOf("tools/approve")
+    ][1] as any;
     expect(approve).toEqual({
       sessionId: (store.getState() as RootState).session.id,
       toolCallId: "approve-1",
@@ -1149,7 +1154,10 @@ describe("web activity final assignment", () => {
       { query: "akho" },
       "generated",
     );
-    const { store, request } = storeWith([user("search"), assistant(generated)]);
+    const { store, request } = storeWith([
+      user("search"),
+      assistant(generated),
+    ]);
     request.mockImplementation(async (type: string) => {
       if (type === "tools/call") {
         return {

@@ -28,7 +28,7 @@ import { isSessionInCurrentWorkspace } from "../../redux/util/sessionWorkspace";
 import { getFontSize, getPlatform } from "../../util";
 import { ROUTES } from "../../util/navigation";
 import ConfirmationDialog from "../dialogs/ConfirmationDialog";
-import { Button } from "../ui";
+import { Button } from "../ui/Button";
 import { HistoryTableRow } from "./HistoryTableRow";
 import { groupSessionsByDate, parseDate } from "./util";
 
@@ -212,7 +212,10 @@ export function History() {
       className="flex flex-1 flex-col overflow-auto overflow-x-hidden px-3"
     >
       <div className="relative my-2 mt-4 flex justify-center space-x-2">
-        <input id="history-search" name="history-search" autoComplete="off"
+        <input
+          id="history-search"
+          name="history-search"
+          autoComplete="off"
           className="flex-1 rounded-md border border-none bg-vsc-input-background py-1 pl-2 pr-8 text-sm text-vsc-foreground outline-none focus:outline-none"
           ref={searchInputRef}
           placeholder="Search past sessions (titles and messages)"

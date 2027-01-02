@@ -81,7 +81,9 @@ describe("CompactionNotice", () => {
 
   it("returns at the next level after it was dismissed", async () => {
     const { store, user } = await setup(0.6);
-    await user.click(screen.getByRole("button", { name: "Close notification" }));
+    await user.click(
+      screen.getByRole("button", { name: "Close notification" }),
+    );
     act(() => {
       store.dispatch(setContextPercentage(0.65));
     });

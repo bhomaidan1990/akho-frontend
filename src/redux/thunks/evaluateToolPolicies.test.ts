@@ -408,7 +408,6 @@ describe("evaluateToolPolicy durable audit gate (slice 3D)", () => {
   });
 });
 
-
 describe("repairDelegateToolCall", () => {
   it("repairs tiny budget and inactive capability, and falls back deterministically on invalid plan", () => {
     const active = [
@@ -476,7 +475,12 @@ describe("repairDelegateToolCall", () => {
             kind: "read",
             writeCapabilities: [],
             risk: "high",
-            budget: { contextTokens: 40000, toolCalls: 9, timeSeconds: 240, costUsd: 1.5 },
+            budget: {
+              contextTokens: 40000,
+              toolCalls: 9,
+              timeSeconds: 240,
+              costUsd: 1.5,
+            },
             status: "pending",
             mode: "read-only",
           },
@@ -485,7 +489,9 @@ describe("repairDelegateToolCall", () => {
       ["ls", "grep_search", "read_file"],
     );
     expect(repaired.errors).toEqual([]);
-    expect(repaired.repairs.join(" ")).toContain("investigation plus independent evidence verification");
+    expect(repaired.repairs.join(" ")).toContain(
+      "investigation plus independent evidence verification",
+    );
     const subtasks = repaired.plan!.subtasks;
     expect(subtasks).toHaveLength(2);
     expect(subtasks[0]).toMatchObject({
@@ -499,7 +505,12 @@ describe("repairDelegateToolCall", () => {
       kind: "read",
       writeCapabilities: [],
       risk: "high",
-      budget: { contextTokens: 40000, toolCalls: 9, timeSeconds: 240, costUsd: 1.5 },
+      budget: {
+        contextTokens: 40000,
+        toolCalls: 9,
+        timeSeconds: 240,
+        costUsd: 1.5,
+      },
       mode: "read-only",
     });
     expect(subtasks[1].id).toBe("only-task-verify");
@@ -508,7 +519,10 @@ describe("repairDelegateToolCall", () => {
     expect(subtasks[1].context).toContain("Original context packet");
     expect(subtasks[1].files).toEqual(["src/a.ts"]);
     expect(subtasks[1].acceptanceCriteria).toEqual(["Cite exact evidence"]);
-    expect(subtasks[1].requiredReadCapabilities).toEqual(["read_file", "grep_search"]);
+    expect(subtasks[1].requiredReadCapabilities).toEqual([
+      "read_file",
+      "grep_search",
+    ]);
     expect(subtasks[1].budget).toEqual(subtasks[0].budget);
     expect(subtasks[1].kind).toBe("read");
     expect(subtasks[1].writeCapabilities).toEqual([]);
@@ -526,11 +540,16 @@ describe("repairDelegateToolCall", () => {
       "investigation-verify",
     ]);
     expect(empty.plan!.subtasks[0].objective).toBe("Review the codebase");
-    expect(empty.plan!.subtasks[1].objective).toContain("Independently verify evidence");
+    expect(empty.plan!.subtasks[1].objective).toContain(
+      "Independently verify evidence",
+    );
     for (const task of empty.plan!.subtasks) {
       expect(task.kind).toBe("read");
       expect(task.writeCapabilities).toEqual([]);
-      expect(task.requiredReadCapabilities).toEqual(["grep_search", "read_file"]);
+      expect(task.requiredReadCapabilities).toEqual([
+        "grep_search",
+        "read_file",
+      ]);
     }
 
     const escalated = repairDecompositionPlan(
@@ -587,5 +606,4 @@ describe("repairDelegateToolCall", () => {
     expect(write.plan).toBeUndefined();
     expect(write.errors.join(" ")).toContain("writeCapabilities");
   });
-
 });

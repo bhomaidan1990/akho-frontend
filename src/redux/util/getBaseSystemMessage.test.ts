@@ -115,10 +115,14 @@ test("Chat gets context guidance for available read-only tools", () => {
 });
 
 test("Plan mode guidance derives from center settings, non-mutating by default, hands off through PLAN.md", () => {
-  const message = getBaseSystemMessage("plan", {} as ModelDescription, [lsTool]);
+  const message = getBaseSystemMessage("plan", {} as ModelDescription, [
+    lsTool,
+  ]);
   expect(message).toContain("Read and plan artifact tools are available");
   expect(message).toContain("implementation write tools are unavailable");
-  expect(message).toContain("Read-classified tools of a trusted, enabled, connected MCP server are active by default");
+  expect(message).toContain(
+    "Read-classified tools of a trusted, enabled, connected MCP server are active by default",
+  );
   expect(message).toContain("PLAN.md");
   expect(message).toContain("fresh Agent session");
   expect(message).toContain("selected permission mode");
@@ -127,17 +131,31 @@ test("Plan mode guidance derives from center settings, non-mutating by default, 
   expect(message).toContain("If nothing is open, ask nothing");
 });
 test("Chat mode defaults to read tools by center settings", () => {
-  const message = getBaseSystemMessage("chat", {} as ModelDescription, [lsTool]);
+  const message = getBaseSystemMessage("chat", {} as ModelDescription, [
+    lsTool,
+  ]);
   expect(message).toContain("read tools only");
   expect(message).toContain("selected permission mode");
   expect(message).not.toContain("Shell/terminal execution");
 });
 test("center override changes system guidance", () => {
   const model = {} as ModelDescription;
-  expect(getBaseSystemMessage("chat", model, [lsTool], undefined, { chat: ["read", "write"] })).toContain("Read and write tools are available");
-  expect(getBaseSystemMessage("plan", model, [lsTool], undefined, { plan: ["read"] })).toContain("read tools only");
-  expect(getBaseSystemMessage("agent", model, [lsTool])).toContain("create_plan");
-  expect(getBaseSystemMessage("background", model, [lsTool])).toContain("create_plan");
+  expect(
+    getBaseSystemMessage("chat", model, [lsTool], undefined, {
+      chat: ["read", "write"],
+    }),
+  ).toContain("Read and write tools are available");
+  expect(
+    getBaseSystemMessage("plan", model, [lsTool], undefined, {
+      plan: ["read"],
+    }),
+  ).toContain("read tools only");
+  expect(getBaseSystemMessage("agent", model, [lsTool])).toContain(
+    "create_plan",
+  );
+  expect(getBaseSystemMessage("background", model, [lsTool])).toContain(
+    "create_plan",
+  );
 });
 
 test.each([

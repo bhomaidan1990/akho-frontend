@@ -211,9 +211,11 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
               <ModelSelectionListbox
                 selectedProvider={selectedProvider}
                 setSelectedProvider={(val: DisplayInfo) => {
-                  const match = [...popularProviders, ...otherProviders, ...legacyProviders].find(
-                    (provider) => provider.title === val.title,
-                  );
+                  const match = [
+                    ...popularProviders,
+                    ...otherProviders,
+                    ...legacyProviders,
+                  ].find((provider) => provider.title === val.title);
                   if (match) {
                     setSelectedProvider(match);
                   }
@@ -334,15 +336,16 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                     API key
                   </label>
                   <form onSubmit={(event) => event.preventDefault()}>
-<Input autoComplete="off"
-                    id="apiKey"
-                    className={
-                      apiKeyWarning ? "w-full border-warning" : "w-full"
-                    }
-                    type="password"
-                    placeholder={`Enter your ${selectedProvider.title} API key`}
-                    {...formMethods.register("apiKey")}
-                  />
+                    <Input
+                      autoComplete="off"
+                      id="apiKey"
+                      className={
+                        apiKeyWarning ? "w-full border-warning" : "w-full"
+                      }
+                      type="password"
+                      placeholder={`Enter your ${selectedProvider.title} API key`}
+                      {...formMethods.register("apiKey")}
+                    />
                   </form>
                   {apiKeyWarning && (
                     <span className="mt-1 block text-xs text-warning">
@@ -387,7 +390,8 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                       <label className="mb-1 block text-sm font-medium">
                         {field.label}
                       </label>
-                      <Input autoComplete="off"
+                      <Input
+                        autoComplete="off"
                         id={field.key}
                         className="w-full"
                         defaultValue={field.defaultValue}

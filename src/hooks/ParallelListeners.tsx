@@ -43,7 +43,11 @@ import {
   dismissUserNoticeByDedupeKey,
   setUserNotice,
 } from "../redux/slices/sessionSlice";
-import { setDialogMessage, setShowDialog, setTTSActive } from "../redux/slices/uiSlice";
+import {
+  setDialogMessage,
+  setShowDialog,
+  setTTSActive,
+} from "../redux/slices/uiSlice";
 import ConfirmationDialog from "../components/dialogs/ConfirmationDialog";
 
 import {
@@ -70,15 +74,13 @@ import {
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
-import { isPlanOnlyRequest, shouldAutoStartPlan } from "../util/planAssessment";
+import {
+  isPlanOnlyRequest,
+  shouldAutoStartPlan,
+  trackAutoStartedPlan,
+} from "../util/planAssessment";
 
-const hostRoles = [
-  "chat",
-  "edit",
-  "apply",
-  "autocomplete",
-  "embed",
-] as const;
+const hostRoles = ["chat", "edit", "apply", "autocomplete", "embed"] as const;
 
 const selectHostModelState = createSelector(
   [
@@ -517,11 +519,33 @@ function ParallelListeners() {
     const key = sessionId + ":" + plan!.id + ":" + plan!.createdAt;
     if (autoStartedPlanRef.current.has(key)) return;
     autoStartedPlanRef.current.add(key);
+    if (plan!.currentTaskId) {
+      dispatch(setPlan({ ...plan!, currentTaskId: undefined }));
+    }
     if (sessionMode === "plan") dispatch(setMode("agent"));
-    void dispatch(
-      startPlanImplementation({ silentDuplicate: true, source: "auto" }),
+    const planId = plan!.id;
+    void trackAutoStartedPlan(
+      autoStartedPlanRef.current,
+      key,
+      dispatch(
+        startPlanImplementation({ silentDuplicate: true, source: "auto" }),
+      ).unwrap(),
+      () => {
+        const state = store.getState();
+        const current = state.session.plan;
+        return (
+          !current ||
+          current.id !== planId ||
+          !shouldAutoStartPlan(
+            current,
+            state.session.mode,
+            state.session.isStreaming,
+            needsPlanApproval(current, state.session.id),
+          )
+        );
+      },
     );
-  }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
+  }, [dispatch, isStreaming, plan, sessionId, sessionMode, store]);
   useEffect(() => {
     if (isEmbeddedHost()) {
       ideMessenger.post("host/modeState", { mode: sessionMode });
@@ -543,7 +567,9 @@ function ParallelListeners() {
           needsPlanApproval(plan, state.session.id),
         )
       ) {
-        void dispatch(startPlanImplementation({ silentDuplicate: true, source: "auto" }));
+        void dispatch(
+          startPlanImplementation({ silentDuplicate: true, source: "auto" }),
+        );
         return;
       }
       dispatch(setMode("agent"));
@@ -580,7 +606,9 @@ function ParallelListeners() {
           if (needsPlanApproval(currentPlan, state.session.id)) {
             await dispatch(approveChangedPlan());
           } else {
-            await dispatch(startPlanImplementation({ explicitRetry: true, source: "host" })).unwrap();
+            await dispatch(
+              startPlanImplementation({ explicitRetry: true, source: "host" }),
+            ).unwrap();
           }
         }
       } catch (error) {

@@ -28,9 +28,9 @@ import { CopyIconButton } from "../../components/gui/CopyIconButton";
 import { NewSessionButton } from "../../components/mainInput/belowMainInput/NewSessionButton";
 import ThinkingBlockPeek from "../../components/mainInput/belowMainInput/ThinkingBlockPeek";
 import ContinueInputBox from "../../components/mainInput/ContinueInputBox";
-import { useOnboardingCard } from "../../components/OnboardingCard";
+import { useOnboardingCard } from "../../components/OnboardingCard/hooks/useOnboardingCard";
 import RunDetails from "../../components/ContextXray/RunDetails";
-import StepContainer from "../../components/StepContainer";
+import StepContainer from "../../components/StepContainer/StepContainer";
 import {
   ChangesPanel,
   EditedFilesCard,
@@ -1025,8 +1025,8 @@ export function Chat() {
             className="mx-3 my-1 flex items-center gap-2 rounded-lg border border-solid border-vsc-input-border bg-vsc-input-background px-3 py-1.5 text-sm"
           >
             <span className="font-medium">
-              {pendingFiles} {pendingFiles === 1 ? "file" : "files"} changed · pending{" "}
-              {pendingFiles === 1 ? "file" : "files"}
+              {pendingFiles} {pendingFiles === 1 ? "file" : "files"} changed ·
+              pending {pendingFiles === 1 ? "file" : "files"}
             </span>
             <span className="flex-1" />
             <button
