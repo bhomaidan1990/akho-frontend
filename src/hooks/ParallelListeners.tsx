@@ -485,7 +485,7 @@ function ParallelListeners() {
   }, [ideMessenger, sessionId, plan, isStreaming]);
 
   const sessionMode = useAppSelector((store) => store.session.mode);
-  const autoStartedPlanRef = useRef<string | undefined>(undefined);
+  const autoStartedPlanRef = useRef<Set<string>>(new Set());
   const cancelledPlanRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (
@@ -514,13 +514,12 @@ function ParallelListeners() {
     ) {
       return;
     }
-    const key =
-      sessionId + ":" + plan!.id + ":" + plan!.createdAt + ":" + plan!.status;
-    if (autoStartedPlanRef.current === key) return;
-    autoStartedPlanRef.current = key;
+    const key = sessionId + ":" + plan!.id + ":" + plan!.createdAt;
+    if (autoStartedPlanRef.current.has(key)) return;
+    autoStartedPlanRef.current.add(key);
     if (sessionMode === "plan") dispatch(setMode("agent"));
     void dispatch(
-      startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" }),
+      startPlanImplementation({ silentDuplicate: true, source: "auto" }),
     );
   }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
@@ -537,12 +536,14 @@ function ParallelListeners() {
       const plan = state.session.plan;
       if (
         state.session.mode === "plan" &&
-        plan &&
-        plan.tasks.length > 0 &&
-        plan.tasks.some((task) => task.status !== "completed") &&
-        !state.session.isStreaming
+        shouldAutoStartPlan(
+          plan,
+          state.session.mode,
+          state.session.isStreaming,
+          needsPlanApproval(plan, state.session.id),
+        )
       ) {
-        void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" }));
+        void dispatch(startPlanImplementation({ silentDuplicate: true, source: "auto" }));
         return;
       }
       dispatch(setMode("agent"));

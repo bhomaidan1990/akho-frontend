@@ -49,6 +49,7 @@ import {
   planJudgePrompt,
   planTaskResumeAction,
   readyResearchBatch,
+  researchRepairAllowed,
   reconcilePlanSynthesisTasks,
   reconcileReadOnlySalvagePlan,
   isStaleSynthesisTask,
@@ -816,6 +817,19 @@ describe("Plan research dispatch", () => {
     expect(mapped.get("task-1")?.result).toContain("No worker result");
     expect(mapped.get("task-2")?.status).toBe("blocked");
     expect(mapped.get("task-2")?.result).toContain("duplicate entries");
+    const stale = { ...worker("task-1"), attempt: 1, status: "blocked", result: { ...worker("task-1").result, status: "blocked", blockers: ["old"] } };
+    const latest = { ...worker("task-1"), attempt: 2 };
+    const reconciled = mapPlanResearchWorkerResults(researchPlan.tasks, { runId: "run-3", createdAt: 1, workers: [latest, stale] } as any);
+    expect(reconciled.get("task-1")?.status).toBe("completed");
+  });
+
+  it("auto repairs blocked failed partial and missing worker outcomes without manual Resume", () => {
+    for (const reason of ["Worker ended with status blocked.", "Worker result status was failed.", "Worker result status was partial: missing evidence", "Worker result status was missing.", "capacity unavailable"]) {
+      expect(researchRepairAllowed(reason, false, 1)).toBe(true);
+    }
+    expect(researchRepairAllowed("dispatch denied by policy", false, 1)).toBe(false);
+    expect(researchRepairAllowed("Worker ended with status blocked.", true, 1)).toBe(false);
+    expect(researchRepairAllowed("Worker ended with status blocked.", false, 3)).toBe(false);
   });
 
   it("preserves independently verified tasks when another task fails aggregate verification", () => {
@@ -1446,7 +1460,7 @@ describe("startPlanImplementation", () => {
     expect(session().plan?.status).toBe("completed");
   });
 
-  it("persists partial research failure and never starts dependent or later tasks", async () => {
+  it("auto repairs partial research failure twice, persists blocked, and never starts dependent or later tasks", async () => {
     const { config, files, messenger, session, start, store } = setup(
       undefined,
       false,
@@ -1497,7 +1511,7 @@ describe("startPlanImplementation", () => {
 
     await start();
 
-    expect(dispatches).toHaveLength(1);
+    expect(dispatches).toHaveLength(3);
     expect(session().plan?.tasks.map((task) => task.status)).toEqual([
       "completed",
       "blocked",
