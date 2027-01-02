@@ -3,21 +3,27 @@ import { IdeMessenger } from "./IdeMessenger";
 
 class MockSocket {
   static instances: MockSocket[] = [];
+  static CONNECTING = 0;
   static OPEN = 1;
+  static CLOSED = 3;
   readyState = 0;
   sent: any[] = [];
   onopen: (() => void) | null = null;
   onmessage: ((event: { data: string }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((event?: { code?: number }) => void) | null = null;
+  onerror: ((event: unknown) => void) | null = null;
   constructor(public url: string) {
     MockSocket.instances.push(this);
   }
   send(text: string) {
     this.sent.push(JSON.parse(text));
   }
-  close() {
+  close(code = 1006) {
     this.readyState = 3;
-    this.onclose?.();
+    this.onclose?.({ code });
+  }
+  error() {
+    this.onerror?.(new Event("error"));
   }
   open() {
     this.readyState = 1;
@@ -57,6 +63,7 @@ beforeEach(() => {
 
 afterEach(() => {
   messenger?.close();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -240,5 +247,134 @@ describe("IdeMessenger workspace isolation", () => {
     expect(states).toContain("open");
     messenger.close();
     window.removeEventListener("akho/connection", onConnection);
+  });
+});
+
+describe("IdeMessenger WebSocket hardening", () => {
+  it("refused connection settles queued request and does not replay it", async () => {
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    const resultPromise = messenger.request("getIdeInfo", undefined);
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+    vi.useFakeTimers();
+    MockSocket.instances[0].error();
+    MockSocket.instances[0].close();
+    await expect(resultPromise).resolves.toMatchObject({ status: "error" });
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(MockSocket.instances.length).toBe(2);
+    MockSocket.instances[1].open();
+    expect(MockSocket.instances[1].sent).toEqual([]);
+  });
+
+  it("handshake timeout closes the socket and schedules reconnect", async () => {
+    vi.useFakeTimers();
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(MockSocket.instances.length).toBe(1);
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(MockSocket.instances[0].readyState).toBe(3);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(MockSocket.instances.length).toBe(2);
+  });
+
+  it("disconnect settles pending request, drops non-idempotent queue, replays latest state once", async () => {
+    await setup();
+    const resultPromise = messenger.request("getIdeInfo", undefined);
+    vi.useFakeTimers();
+    socket.close();
+    await expect(resultPromise).resolves.toMatchObject({ status: "error" });
+    messenger.post("rejectDiff", {} as any, "reject-1");
+    messenger.post(
+      "config/updateSelectedModel",
+      { model: "old" } as any,
+      "model-1",
+    );
+    messenger.post(
+      "config/updateSelectedModel",
+      { model: "new" } as any,
+      "model-2",
+    );
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(MockSocket.instances.length).toBe(2);
+    MockSocket.instances[1].open();
+    expect(MockSocket.instances[1].sent).toHaveLength(1);
+    expect(MockSocket.instances[1].sent[0]).toMatchObject({
+      messageType: "config/updateSelectedModel",
+      messageId: "model-2",
+      data: { model: "new" },
+    });
+  });
+
+  it("disconnect ends a pending stream with an error", async () => {
+    await setup();
+    const collect = (async () => {
+      for await (const _next of messenger.streamRequest(
+        "llm/streamChat",
+        {} as any,
+      )) {
+        // No chunks expected.
+      }
+    })();
+    await vi.waitFor(() => expect(socket.sent.length).toBe(1));
+    socket.close();
+    await expect(collect).rejects.toThrow(/connection/i);
+  });
+
+  it("close settles pending request and prevents reconnect", async () => {
+    await setup();
+    const resultPromise = messenger.request("getIdeInfo", undefined);
+    messenger.close();
+    await expect(resultPromise).resolves.toMatchObject({ status: "error" });
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(MockSocket.instances.length).toBe(1);
+  });
+
+  it("workspace switch settles old pending work and does not replay old queue", async () => {
+    await setup();
+    const resultPromise = messenger.request("getIdeInfo", undefined);
+    socket.close();
+    messenger.post("rejectDiff", {} as any, "old-workspace-reject");
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "akho/workspace", workspaceId: "ws2" },
+        origin: window.location.origin,
+      }),
+    );
+    await expect(resultPromise).resolves.toMatchObject({ status: "error" });
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(2));
+    const live = MockSocket.instances[1];
+    expect(live.url).toContain("workspace=ws2");
+    live.open();
+    expect(live.sent).toEqual([]);
+  });
+
+  it("duplicate queued messageId replays only once", async () => {
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    messenger.post("getIdeInfo", undefined, "dup-1");
+    messenger.post("getIdeInfo", undefined, "dup-1");
+    await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
+    MockSocket.instances[0].open();
+    expect(MockSocket.instances[0].sent).toHaveLength(1);
+  });
+
+  it("bounded reconnect attempts reach failed state", async () => {
+    const states: string[] = [];
+    const onConnection = (event: Event) =>
+      states.push((event as CustomEvent).detail.state);
+    window.addEventListener("akho/connection", onConnection);
+    vi.useFakeTimers();
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(MockSocket.instances.length).toBe(1);
+    for (let i = 0; i < 12; i++) {
+      const current = MockSocket.instances[MockSocket.instances.length - 1];
+      current.error();
+      current.close();
+      await vi.advanceTimersByTimeAsync(15000);
+    }
+    window.removeEventListener("akho/connection", onConnection);
+    expect(states).toContain("reconnecting");
+    expect(states).toContain("failed");
+    expect(MockSocket.instances.length).toBeLessThanOrEqual(9);
   });
 });
