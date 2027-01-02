@@ -198,8 +198,10 @@ export function shouldAutoStartPlan(
   if (needsApproval && !autonomous) return false;
   if (autonomous) {
     if (mode !== "agent" && mode !== "plan") return false;
-    if (!plan.tasks.length || isPlanOnlyRequest(plan.originalRequest)) return false;
-    if (!["draft", "approved", "in_progress", "partial"].includes(plan.status)) return false;
+    if (!plan.tasks.length || isPlanOnlyRequest(plan.originalRequest))
+      return false;
+    if (!["draft", "approved", "in_progress", "partial"].includes(plan.status))
+      return false;
     const incomplete = plan.tasks.filter((task) => task.status !== "completed");
     if (!incomplete.length) return false;
     return incomplete.some((task) => (task.attempts ?? 0) < 3);

@@ -838,7 +838,12 @@ export function buildResearchDispatchArguments(
   plan: PlanDocument,
   tasks: PlanTask[],
   activeToolNames?: Iterable<string>,
-  options?: { resume?: boolean; explicitRetry?: boolean; runId?: string; minContextTokens?: number },
+  options?: {
+    resume?: boolean;
+    explicitRetry?: boolean;
+    runId?: string;
+    minContextTokens?: number;
+  },
 ): Record<string, unknown> {
   // Backend explicit resume retries only non-completed subtasks and
   // merges preserved evidence. An explicit Resume of one pending,
@@ -2724,7 +2729,14 @@ async function runPlanImplementation(
                 plan,
                 dispatchTasks,
                 registryActiveToolNames(getState()),
-                { resume: resumeDispatch, explicitRetry, runId: backendRunId, minContextTokens: resolveWorkerMinContextTokens(getState().config.config).tokens },
+                {
+                  resume: resumeDispatch,
+                  explicitRetry,
+                  runId: backendRunId,
+                  minContextTokens: resolveWorkerMinContextTokens(
+                    getState().config.config,
+                  ).tokens,
+                },
               ),
             ),
             internalOptions: {

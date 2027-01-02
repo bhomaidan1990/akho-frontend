@@ -26,7 +26,11 @@ import {
 import { getPlanCheckAttempts } from "../../../util/clientTools/planCheck";
 import { setLocalStorage } from "../../../util/localStorage";
 import { resolvePlanSwitchPreference } from "../../../util/planSuggestion";
-import { resolveWorkerMinContextTokens, WORKER_MIN_CONTEXT_TOKENS_MAX, WORKER_MIN_CONTEXT_TOKENS_MIN } from "@akho/contracts/subagents/decompositionPlan";
+import {
+  resolveWorkerMinContextTokens,
+  WORKER_MIN_CONTEXT_TOKENS_MAX,
+  WORKER_MIN_CONTEXT_TOKENS_MIN,
+} from "@akho/contracts/subagents/decompositionPlan";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { UserSetting } from "../components/UserSetting";
 
@@ -192,7 +196,9 @@ export function UserSettingsSection() {
   const subagentsMaxWriters =
     config.experimental?.subagentsMaxWriters ?? orchestration?.writerLimit ?? 2;
   const workerMinContext = resolveWorkerMinContextTokens(config);
-  const [workerMinContextDraft, setWorkerMinContextDraft] = useState<number | undefined>(undefined);
+  const [workerMinContextDraft, setWorkerMinContextDraft] = useState<
+    number | undefined
+  >(undefined);
   const onlyUseSystemMessageTools =
     config.experimental?.onlyUseSystemMessageTools ?? false;
   const codebaseToolCallingOnly =
@@ -495,7 +501,11 @@ export function UserSettingsSection() {
                   max={WORKER_MIN_CONTEXT_TOKENS_MAX}
                   onChange={(value) => {
                     setWorkerMinContextDraft(value);
-                    if (Number.isSafeInteger(value) && value >= WORKER_MIN_CONTEXT_TOKENS_MIN && value <= WORKER_MIN_CONTEXT_TOKENS_MAX) {
+                    if (
+                      Number.isSafeInteger(value) &&
+                      value >= WORKER_MIN_CONTEXT_TOKENS_MIN &&
+                      value <= WORKER_MIN_CONTEXT_TOKENS_MAX
+                    ) {
                       handleUpdate({ workerMinContextTokens: value });
                     }
                   }}

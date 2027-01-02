@@ -488,7 +488,9 @@ function ParallelListeners() {
   }, [ideMessenger, sessionId, plan, isStreaming]);
 
   const sessionMode = useAppSelector((store) => store.session.mode);
-  const autonomous = useAppSelector((store) => store.ui?.permissionMode === "autonomous");
+  const autonomous = useAppSelector(
+    (store) => store.ui?.permissionMode === "autonomous",
+  );
   const autoStartedPlanRef = useRef<Set<string>>(new Set());
   const cancelledPlanRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -520,8 +522,17 @@ function ParallelListeners() {
       return;
     }
     const key =
-      sessionId + ":" + plan!.id + ":" + plan!.createdAt + ":" + plan!.status + ":" +
-      plan!.tasks.map((task) => task.id + "=" + task.status + ":" + (task.attempts ?? 0)).join(",");
+      sessionId +
+      ":" +
+      plan!.id +
+      ":" +
+      plan!.createdAt +
+      ":" +
+      plan!.status +
+      ":" +
+      plan!.tasks
+        .map((task) => task.id + "=" + task.status + ":" + (task.attempts ?? 0))
+        .join(",");
     if (autoStartedPlanRef.current.has(key)) return;
     if (
       !claimAutoStartPlan(

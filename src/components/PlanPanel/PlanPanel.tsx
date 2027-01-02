@@ -235,7 +235,9 @@ export function PlanPanel() {
   const plan = useAppSelector((state) => state.session.plan);
   const sessionId = useAppSelector((state) => state.session.id);
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
-  const autonomous = useAppSelector((state) => state.ui?.permissionMode === "autonomous");
+  const autonomous = useAppSelector(
+    (state) => state.ui?.permissionMode === "autonomous",
+  );
   const ideMessenger = useContext(IdeMessengerContext);
   const [isStarting, setIsStarting] = useState(false);
   const [openError, setOpenError] = useState<string | undefined>(undefined);
@@ -269,7 +271,8 @@ export function PlanPanel() {
         );
   const showAction =
     !autonomous &&
-    !isStreaming && (waitsForApproval || plan.status === "draft" || resumable);
+    !isStreaming &&
+    (waitsForApproval || plan.status === "draft" || resumable);
   const actionLabel = waitsForApproval
     ? "Continue"
     : plan.status === "in_progress" ||

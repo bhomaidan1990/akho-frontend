@@ -499,7 +499,9 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
       ? `required ctx ${fmtTokens(required)}`
       : "required ctx not reported by backend",
     budget !== undefined ? `configured ctx ${fmtTokens(budget)}` : undefined,
-    allocated !== undefined ? `allocated ctx ${fmtTokens(allocated)}` : undefined,
+    allocated !== undefined
+      ? `allocated ctx ${fmtTokens(allocated)}`
+      : undefined,
     modelContext !== undefined
       ? `model ctx ${fmtTokens(modelContext)}`
       : undefined,
@@ -575,9 +577,7 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
               ? `ctx unknown used / ${fmtTokens(served)}`
               : "ctx unknown allocated"}
         </span>
-        {served !== undefined &&
-        used !== undefined &&
-        percent !== undefined ? (
+        {served !== undefined && used !== undefined && percent !== undefined ? (
           <span
             className="h-1.5 min-w-12 flex-1 overflow-hidden rounded bg-gray-500/25"
             role="progressbar"

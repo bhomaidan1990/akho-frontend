@@ -27,7 +27,9 @@ export function ModeSelect() {
   const plan = useAppSelector((store) => store.session.plan);
   const isStreaming = useAppSelector((store) => store.session.isStreaming);
   const sessionId = useAppSelector((store) => store.session.id);
-  const autonomous = useAppSelector((store) => store.ui?.permissionMode === "autonomous");
+  const autonomous = useAppSelector(
+    (store) => store.ui?.permissionMode === "autonomous",
+  );
 
   const { mainEditor } = useMainEditor();
   const metaKeyLabel = useMemo(() => {
@@ -49,7 +51,11 @@ export function ModeSelect() {
       )
     ) {
       void dispatch(
-        startPlanImplementation({ silentDuplicate: true, source: "auto", explicitRetry: autonomous }),
+        startPlanImplementation({
+          silentDuplicate: true,
+          source: "auto",
+          explicitRetry: autonomous,
+        }),
       );
       return;
     }
