@@ -43,22 +43,29 @@ export function resolveAutoCompactSettings(
 }
 
 // Recompute share against current effective window, stored percent goes stale.
+export function estimateContextPercentage(args: {
+  history: { content?: unknown }[];
+  currentWindow: number | undefined;
+}): number | undefined {
+  if (!args.currentWindow || args.currentWindow <= 0) return undefined;
+  const chars = args.history.reduce((sum, message) => {
+    if (typeof message.content === "string") return sum + message.content.length;
+    try { return sum + JSON.stringify(message.content ?? "").length; } catch { return sum; }
+  }, 0);
+  return Math.ceil(chars / 4) / args.currentWindow;
+}
+
 export function shouldAutoCompact(args: {
   contextPercentage: number | undefined;
   settings: AutoCompactSettings;
   historyLength: number;
   messagesSinceSummary: number;
 }): boolean {
-  if (!args.settings.enabled) {
-    return false;
-  }
-  if (args.contextPercentage === undefined) {
-    return false;
-  }
-  if (args.historyLength < 4 || args.messagesSinceSummary < 4) {
-    return false;
-  }
-  return args.contextPercentage >= args.settings.threshold;
+  if (!args.settings.enabled || args.contextPercentage === undefined) return false;
+  if (args.contextPercentage < args.settings.threshold) return false;
+  const critical = Math.max(args.settings.threshold, 0.95);
+  if (args.contextPercentage >= critical) return args.historyLength >= 2;
+  return args.historyLength >= 4 && args.messagesSinceSummary >= 4;
 }
 
 export function effectiveContextPercentage(args: {
@@ -85,6 +92,10 @@ export function effectiveContextPercentage(args: {
       (breakdown.outputReserve ?? 0);
     return required / currentWindow;
   }
+  if (breakdown?.contextLength && currentWindow && breakdown.contextLength !== currentWindow && args.storedPercentage !== undefined) {
+    return (args.storedPercentage * breakdown.contextLength) / currentWindow;
+  }
+  if (breakdown && !currentWindow) return undefined;
   return args.storedPercentage;
 }
 
@@ -153,16 +164,23 @@ export function summarizeToolOutputText(
 export interface SummarizeOldToolOutputsResult {
   messages: ChatMessage[];
   summarizedCount: number;
+  preservedEvidenceCount: number;
+  omittedChars: number;
   originalChars: number;
   summarizedChars: number;
 }
 
+function isEvidenceMessage(message: ChatMessage): boolean {
+  const m = message.metadata;
+  return m?.contextRequired === true || m?.reviewDiff === true || m?.evidence === true || m?.planEvidence === true || m?.workerResult === true || m?.verifiedEvidence === true;
+}
+
 export function summarizeOldToolOutputs(
   messages: ChatMessage[],
-  options?: { keepRecent?: number; maxChars?: number },
+  options?: { keepRecent?: number; maxChars?: number; maxTokens?: number },
 ): SummarizeOldToolOutputsResult {
   const keepRecent = options?.keepRecent ?? KEEP_RECENT_TOOL_OUTPUTS;
-  const maxChars = options?.maxChars ?? OLD_TOOL_OUTPUT_MAX_CHARS;
+  const maxChars = options?.maxTokens ? options.maxTokens * 4 : options?.maxChars ?? OLD_TOOL_OUTPUT_MAX_CHARS;
 
   const toolIndexes = messages
     .map((m, i) => (m.role === "tool" ? i : -1))
@@ -172,17 +190,13 @@ export function summarizeOldToolOutputs(
   );
 
   let summarizedCount = 0;
+  let preservedEvidenceCount = 0;
+  let omittedChars = 0;
   let originalChars = 0;
   let summarizedChars = 0;
   const out = messages.map((message, i) => {
-    if (
-      !summarizable.has(i) ||
-      message.metadata?.contextRequired === true ||
-      message.metadata?.reviewDiff === true ||
-      typeof message.content !== "string"
-    ) {
-      return message;
-    }
+    if (!summarizable.has(i) || typeof message.content !== "string") return message;
+    if (isEvidenceMessage(message)) { preservedEvidenceCount++; return message; }
     if (message.content.length <= maxChars) {
       return message;
     }
@@ -190,8 +204,9 @@ export function summarizeOldToolOutputs(
     summarizedCount++;
     originalChars += message.content.length;
     summarizedChars += summarized.length;
+    omittedChars += Math.max(0, message.content.length - summarized.length);
     return { ...message, content: summarized };
   });
 
-  return { messages: out, summarizedCount, originalChars, summarizedChars };
+  return { messages: out, summarizedCount, preservedEvidenceCount, omittedChars, originalChars, summarizedChars };
 }

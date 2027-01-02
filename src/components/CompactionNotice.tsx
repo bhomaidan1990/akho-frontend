@@ -2,13 +2,13 @@ import { resolveAutoCompactSettings } from "@akho/contracts/util/compactionPolic
 import { useEffect, useRef, useState } from "react";
 import { useAppSelector } from "../redux/hooks";
 import { RootState } from "../redux/store";
-import { shouldAutoCompactBeforeSend } from "../redux/thunks/compactBeforeSend";
+import { currentContextPercentage, shouldAutoCompactBeforeSend } from "../redux/thunks/compactBeforeSend";
 import { useCompactConversation } from "../util/compactConversation";
 
 type Tone = "info" | "warning" | "success" | "error";
 
 function selectRemainingPercent(state: RootState): number | undefined {
-  const { contextPercentage } = state.session;
+  const contextPercentage = currentContextPercentage(state);
   const settings = resolveAutoCompactSettings(state.config.config.experimental);
   if (!settings.enabled || contextPercentage === undefined) {
     return undefined;
@@ -121,7 +121,7 @@ export default function CompactionNotice() {
       <span>
         {remaining === 0
           ? "Auto-compact runs before your next message."
-          : `${remaining}% of context left until auto-compact.`}
+          : `${remaining}% of context left until auto-compact (estimate when provider metrics are missing).`}
       </span>
       {!isStreaming && (
         <button

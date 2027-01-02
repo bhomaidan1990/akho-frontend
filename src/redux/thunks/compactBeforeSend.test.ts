@@ -171,3 +171,19 @@ describe("auto-compact denominator follows the current effective window", () => 
     expect(shouldAutoCompactBeforeSend(smaller)).toBe(true);
   });
 });
+
+describe("auto-compact missing metrics and early heavy sessions", () => {
+  it("estimates from history when percentage and breakdown are missing", () => {
+    const s = { session: { history: Array.from({length:4},()=>({message:{role:"tool",content:"x".repeat(30000)},contextItems:[]})) }, config:{config:{selectedModelByRole:{chat:{effectiveContextLength:32768}}}}} as any;
+    expect(currentContextPercentage(s)).toBeGreaterThan(0.8);
+    expect(shouldAutoCompactBeforeSend(s)).toBe(true);
+  });
+  it("compacts a short tool-heavy session at critical pressure", () => {
+    const s = { session: { contextPercentage:0.96, history:[{},{}] }, config:{config:{}}} as any;
+    expect(shouldAutoCompactBeforeSend(s)).toBe(true);
+  });
+  it("does not compact short session below critical pressure", () => {
+    const s = { session: { contextPercentage:0.85, history:[{},{}] }, config:{config:{}}} as any;
+    expect(shouldAutoCompactBeforeSend(s)).toBe(false);
+  });
+});
