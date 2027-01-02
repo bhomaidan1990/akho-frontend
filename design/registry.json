@@ -59,9 +59,9 @@
       "approvedTargets": 8,
       "canonicalTotal": 67,
       "deferred": 1,
-      "dropped": 2,
+      "dropped": 1,
       "entries": 55,
-      "mapped": 57,
+      "mapped": 58,
       "skipped": 7
     },
     "deltaBoard": "25 Delta actual vs approved Design Fixed",

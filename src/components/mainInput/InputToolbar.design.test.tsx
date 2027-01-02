@@ -270,7 +270,7 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     expect(output).toContain("visualRegression=PASS");
     expect(output).toContain("external=OBSOLETE");
     expect(output).toContain(
-      "dispositioned=67/67 mapped=57 skipped=7 deferred=1 dropped=2",
+      "dispositioned=67/67 mapped=58 skipped=7 deferred=1 dropped=1",
     );
     expect(output).toContain(
       "freshness=export-time-only-not-continuous-penpot-monitoring",

@@ -211,7 +211,18 @@ export function PermissionsSection() {
         )}
       </section>
 
-      <ComputerControlConsent capability={computerCapability} />
+      <ComputerControlConsent
+        capability={computerCapability}
+        sessionId={sessionId}
+        client={async (request) => {
+          const result = await ideMessenger.request(
+            "computer-control/consent",
+            request,
+          );
+          if (result.status !== "success") throw new Error(result.error);
+          return result.content;
+        }}
+      />
       <section>
         <h3 className="m-0 text-base font-semibold">Remembered rules</h3>
         <p className="mb-3 mt-1">

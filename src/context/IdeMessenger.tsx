@@ -23,7 +23,27 @@ export type ManagedPlanFileProtocol = {
   deleteManagedPlanFile: [{ path: string }, void];
 };
 
-export type FrontendProtocol = FromWebviewProtocol & ManagedPlanFileProtocol;
+export type ComputerControlConsentRequest = {
+  action: "grant" | "revoke" | "status";
+  sessionId: string;
+  capability: "computer_control";
+};
+export type ComputerControlConsentResult = {
+  consented: boolean;
+  sessionId: string;
+  capability: "computer_control";
+  leaseId?: string;
+  expiresAt?: number;
+};
+export type ComputerControlConsentProtocol = {
+  "computer-control/consent": [
+    ComputerControlConsentRequest,
+    ComputerControlConsentResult,
+  ];
+};
+export type FrontendProtocol = FromWebviewProtocol &
+  ManagedPlanFileProtocol &
+  ComputerControlConsentProtocol;
 
 export interface IIdeMessenger {
   post<T extends keyof FrontendProtocol>(
