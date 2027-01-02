@@ -893,8 +893,8 @@ export function Chat() {
       {!desktop && showSessionTabs !== false && !isInEdit && (
         <TabBar ref={tabsRef} />
       )}
-      {!desktop && !isInEdit && <BackgroundRuns />}
-      {!desktop && !isInEdit && panel === "Task" && <PlanPanel />}
+      {!isInEdit && <BackgroundRuns />}
+      {!isInEdit && panel === "Task" && <PlanPanel />}
       {!desktop && !isInEdit && <ChangesPanel />}
       {panel === "Task" && widget}
       {panel === "Review" && (
@@ -939,7 +939,6 @@ export function Chat() {
           // Design page 1: Edited card sits between tool rows and the
           // final assistant reply, not below it.
           const editedBeforeLast =
-            desktop &&
             last?.message.role === "assistant" &&
             !last.toolCallStates?.length;
           return (
@@ -1000,7 +999,7 @@ export function Chat() {
                   ))}
                 </div>
               ))}
-              {desktop && !editedBeforeLast && (
+              {!editedBeforeLast && (
                 <EditedFilesCard onReview={() => setPanel("Review")} />
               )}
             </>
@@ -1018,7 +1017,7 @@ export function Chat() {
             Jump to bottom
           </button>
         )}
-        {desktop && !isInEdit && panel !== "Review" && pendingFiles > 0 && (
+        {!isInEdit && panel !== "Review" && pendingFiles > 0 && (
           <div
             role="status"
             data-testid="changes-strip"

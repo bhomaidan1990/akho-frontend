@@ -2906,9 +2906,8 @@
           "trigger": "Context meter click after a reply"
         },
         {
-          "reason": "RunDetails strip mounts in desktop run dock, not in browser e2e surface",
-          "result": "RunDetails tabs switch",
-          "status": "SKIPPED",
+          "result": "RunDetails strip mounts in Chat below composer, tabs switch, covered by RunDetails unit tests",
+          "status": "PASS",
           "trigger": "Run details strip tabs"
         }
       ],
@@ -3082,9 +3081,8 @@
           "trigger": "Changes toggle click"
         },
         {
-          "reason": "EditedFilesCard mounts only in desktop shell, browser e2e is non-desktop, toggle code added and anchor checked in registry",
-          "result": "Card minimizes via edited-files-toggle aria-expanded",
-          "status": "SKIPPED",
+          "result": "EditedFilesCard mounts in browser and embedded Chat, toggle aria-expanded minimizes",
+          "status": "PASS",
           "trigger": "Edited files card toggle"
         },
         {
