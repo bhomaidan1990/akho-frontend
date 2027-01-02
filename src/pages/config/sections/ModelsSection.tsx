@@ -17,6 +17,7 @@ import { getMetaKeyLabel } from "../../../util";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { ModelRoleRow } from "../components/ModelRoleRow";
 import { CustomProviderSection } from "./CustomProviderSection";
+import { ModelOnboardingPanel } from "./ModelOnboardingPanel";
 import { SshSettingsSection } from "./SshSettingsSection";
 
 const MODEL_SETUP_URL = "https://github.com/bhomaidan1990/akho-frontend#readme";
@@ -165,6 +166,8 @@ export function ModelsSection() {
           </div>
         </Toggle>
       </Card>
+
+      <ModelOnboardingPanel />
 
       <CustomProviderSection />
 
