@@ -121,6 +121,34 @@ describe("buildProviderDashboard", () => {
     expect(dashboard.orphanUsage).toEqual([]);
   });
 
+  it("keeps selected card identity across Instance slug rename", () => {
+    const before = model({
+      title: "Qwen Coder",
+      displayName: "Qwen Coder",
+      slug: "qwen-old",
+      provider: "openai",
+      model: "qwen-old",
+      endpoint: "http://127.0.0.1:8888/v1",
+      instanceUuid: "uuid-1",
+    } as Partial<ModelDescription> & Pick<ModelDescription, "title">);
+    const renamed = {
+      ...before,
+      title: "Qwen Renamed",
+      displayName: "Qwen Renamed",
+      slug: "qwen-new",
+      model: "qwen-new",
+    };
+    const dashboard = buildProviderDashboard({
+      modelsByRole: { ...emptyRoles, chat: [renamed], edit: [before] },
+      selectedChatModel: before,
+      usage: [],
+    });
+    expect(dashboard.totals.models).toBe(1);
+    expect(dashboard.routing[0].isSelectedChat).toBe(true);
+    expect(dashboard.routing[0].identityKey).toContain("uuid-1");
+    expect(dashboard.routing[0].title).toContain("qwen-new");
+  });
+
   it("puts LlamaRack first and legacy Ollama last in groups and routing", () => {
     const dashboard = buildProviderDashboard({
       modelsByRole: {

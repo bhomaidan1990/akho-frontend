@@ -200,6 +200,21 @@ describe("endpoint plus Instance UUID identity", () => {
     expect(modelDisplayName(before)).not.toContain("openai-local");
   });
 
+
+  it("shows display name plus slug when slug is only the model id", () => {
+    const { slug: _slug, ...noSlugField } = renamed;
+    expect(modelDisplayName(noSlugField)).toBe(
+      "Qwen Coder Renamed · qwen-coder-new",
+    );
+  });
+
+  it("stale pre-rename slug key does not resolve to the renamed model", () => {
+    expect(resolveModelSelection([renamed], "qwen-coder-old")).toBeUndefined();
+    expect(
+      resolveModelSelection([renamed], modelSelectionKey(before)),
+    ).toBe(renamed);
+  });
+
   it("tolerates slug-only persisted key only when unambiguous", () => {
     expect(resolveModelSelection([renamed], "qwen-coder-new")).toBe(renamed);
     const twin = { ...renamed, instanceUuid: "uuid-2" };

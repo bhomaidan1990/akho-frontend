@@ -19,6 +19,7 @@ import {
 import { defaultOnboardingCardState } from "../../components/OnboardingCard/utils";
 import { OnboardingCardState } from "../../components/OnboardingCard/OnboardingCard";
 import { getLocalStorage, LocalStorageKey } from "../../util/localStorage";
+import { instanceIdentityKey } from "@akho/contracts/llm/modelSelection";
 
 export type RulePolicy = "on" | "off";
 
@@ -124,12 +125,16 @@ export const DEFAULT_UI_SLICE: UIState = {
 };
 
 export function reasoningSettingKey(model: {
+  endpoint?: string;
+  instanceUuid?: string;
   title: string;
   provider: string;
   model: string;
   apiBase?: string;
   originName?: string;
 }): string {
+  const instance = instanceIdentityKey(model);
+  if (instance) return instance;
   return JSON.stringify([
     model.provider,
     model.model,

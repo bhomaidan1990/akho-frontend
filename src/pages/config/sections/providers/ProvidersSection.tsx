@@ -143,7 +143,7 @@ function ProviderCard({
       <ul className="m-0 mt-2 list-none space-y-1 p-0">
         {group.models.map((model) => (
           <li
-            key={`${model.title}\n${model.model}`}
+            key={model.identityKey}
             className="flex flex-wrap items-center gap-2 text-xs"
           >
             <span className="font-medium">{model.title}</span>
@@ -408,7 +408,7 @@ export function ProvidersSection() {
           <ol className="m-0 mt-2 list-none space-y-1 p-0">
             {dashboard.routing.map((model, index) => (
               <li
-                key={`${model.title}\n${model.model}\n${model.apiBase ?? ""}`}
+                key={model.identityKey}
                 className="flex flex-wrap items-center gap-2 text-xs"
               >
                 <span className="w-5 text-right text-description-muted">
