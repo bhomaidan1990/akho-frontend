@@ -27,6 +27,8 @@ export const workerStatusSchema = z.enum([
   "blocked",
   "interrupted",
   "partial",
+  "verifying",
+  "unknown",
 ]);
 export type WorkerStatus = z.infer<typeof workerStatusSchema>;
 
@@ -47,7 +49,7 @@ export const TERMINAL_WORKER_STATUSES: ReadonlySet<WorkerStatus> = new Set([
  * a late result can never overwrite a cancelled or timed out worker.
  */
 const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
-  queued: ["running", "cancelling", "cancelled", "interrupted", "blocked"],
+  queued: ["running", "cancelling", "cancelled", "interrupted", "blocked", "unknown"],
   running: [
     "cancelling",
     "completed",
@@ -58,7 +60,11 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
     "blocked",
     "interrupted",
     "partial",
+    "verifying",
+    "unknown",
   ],
+  verifying: ["completed", "failed", "blocked", "interrupted", "unknown", "cancelling"],
+  unknown: ["queued", "running", "verifying", "completed", "failed", "blocked", "interrupted", "cancelled"],
   cancelling: ["cancelled", "timed_out", "failed", "interrupted"],
   completed: [],
   failed: [],
@@ -436,10 +442,12 @@ export function parseWorkerResult(
     Array.isArray(value)
       ? value.slice(0, maxItems).map((item) => capStr(item, maxChars))
       : [];
-  // A model may honestly declare blocked or failed, never a
+  // A model may honestly declare blocked, failed, or partial, never a
   // terminal state owned by the orchestrator such as cancelled.
   const declaredStatus =
-    record.status === "blocked" || record.status === "failed"
+    record.status === "blocked" ||
+    record.status === "failed" ||
+    record.status === "partial"
       ? record.status
       : status;
   const normalized = {
@@ -744,6 +752,7 @@ export interface WorkerSnapshot {
   };
   /** Execution attempt, 1-based. Retry creates a new attempt (442). */
   attempt?: number;
+  attemptId?: string;
   /** Owning run for this worker when a snapshot merges parallel runs. */
   runId?: string;
   /** Decomposition subtask id when this worker runs a plan subtask. */

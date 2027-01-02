@@ -39,6 +39,8 @@ const STATUS_LABEL: Record<WorkerStatus, string> = {
   blocked: "Blocked",
   interrupted: "Interrupted",
   partial: "Partial",
+  verifying: "Verifying",
+  unknown: "Unknown",
 };
 
 function statusColor(status: WorkerStatus): string {
@@ -53,7 +55,10 @@ function statusColor(status: WorkerStatus): string {
     case "budget_exhausted":
       return "text-red-500";
     case "partial":
+    case "verifying":
       return "text-yellow-500";
+    case "unknown":
+      return "text-red-500";
     case "cancelled":
     case "interrupted":
     case "queued":
@@ -274,7 +279,7 @@ function blockedEvidence(worker: WorkerSnapshot): string[] {
     );
 }
 
-function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
+export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
   if (worker.status !== "completed") return worker.status;
   const result = worker.result;
   if (
@@ -302,30 +307,114 @@ function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
   return "completed";
 }
 
-function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
-  const rank: Record<WorkerStatus, number> = {
-    blocked: 6,
-    failed: 6,
-    partial: 6,
-    timed_out: 5,
-    budget_exhausted: 5,
-    interrupted: 4,
-    cancelled: 4,
-    cancelling: 3,
-    running: 3,
-    queued: 2,
-    completed: 1,
+function reconciliationStatus(worker: WorkerSnapshot): WorkerStatus {
+  return workerDisplayStatus(worker);
+}
+
+const TERMINAL_DISPLAY_STATUSES = new Set<WorkerStatus>([
+  "completed",
+  "failed",
+  "cancelled",
+  "timed_out",
+  "budget_exhausted",
+  "blocked",
+  "interrupted",
+  "partial",
+]);
+
+function monotonicAccepts(current: WorkerStatus, candidate: WorkerStatus): boolean {
+  if (candidate === current) return true;
+  if (TERMINAL_DISPLAY_STATUSES.has(current)) {
+    return (
+      current === "completed" &&
+      (candidate === "blocked" || candidate === "failed" || candidate === "partial")
+    );
+  }
+  if (TERMINAL_DISPLAY_STATUSES.has(candidate)) {
+    return !(current === "cancelling" && candidate === "completed");
+  }
+  if (candidate === "cancelling") return current !== "cancelling";
+  if (current === "cancelling") return false;
+  if (candidate === "unknown") return current === "queued" || current === "running";
+  const rank: Partial<Record<WorkerStatus, number>> = {
+    queued: 0,
+    unknown: 1,
+    running: 2,
+    verifying: 3,
   };
+  return (rank[candidate] ?? 0) >= (rank[current] ?? 0);
+}
+
+function preserveBlockers(
+  kept: WorkerSnapshot,
+  other: WorkerSnapshot,
+): WorkerSnapshot {
+  const blockers = [
+    ...new Set([
+      ...(kept.result?.blockers ?? []),
+      ...(other.result?.blockers ?? []),
+    ]),
+  ];
+  if (
+    !blockers.length ||
+    JSON.stringify(blockers) === JSON.stringify(kept.result?.blockers ?? [])
+  ) {
+    return kept;
+  }
+  return {
+    ...kept,
+    result: kept.result
+      ? { ...kept.result, blockers }
+      : other.result
+        ? { ...other.result, blockers }
+        : kept.result,
+  };
+}
+
+export function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
   const byKey = new Map<string, WorkerSnapshot>();
   for (const worker of workers) {
-    const key = `${worker.runId ?? ""}\n${worker.workerId}`;
-    const existing = byKey.get(key);
-    if (
-      !existing ||
-      rank[workerDisplayStatus(worker)] >=
-        rank[workerDisplayStatus(existing)]
+    const key = worker.runId
+      ? [worker.runId, worker.workerId].join("\n")
+      : [
+          "no-run",
+          worker.workerId,
+          worker.attemptId ?? "",
+          worker.startedAt ?? "",
+          worker.objective ?? worker.title,
+        ].join("\n");
+    const current = byKey.get(key);
+    if (!current) {
+      byKey.set(key, worker);
+      continue;
+    }
+    const attemptDelta = (worker.attempt ?? 1) - (current.attempt ?? 1);
+    if (attemptDelta > 0) {
+      byKey.set(key, preserveBlockers(worker, current));
+    } else if (attemptDelta < 0) {
+      byKey.set(key, preserveBlockers(current, worker));
+    } else if (
+      worker.attemptId &&
+      current.attemptId &&
+      worker.attemptId !== current.attemptId
     ) {
       byKey.set(key, worker);
+    } else {
+      const accepts =
+        !(
+          reconciliationStatus(current) === reconciliationStatus(worker) &&
+          current.status !== worker.status
+        ) &&
+        monotonicAccepts(
+          reconciliationStatus(current),
+          reconciliationStatus(worker),
+        );
+      byKey.set(
+        key,
+        accepts
+          ? preserveBlockers(worker, current)
+          : preserveBlockers(current, worker),
+      );
     }
   }
   return [...byKey.values()];

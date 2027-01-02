@@ -756,12 +756,36 @@ export function formatResearchTaskForWorker(
   return buildResearchTaskPacket(plan, task, index, activeToolNames).prompt;
 }
 
+export function planResearchRunId(
+  plan: PlanDocument,
+  tasks: PlanTask[],
+  attempt: number,
+): string {
+  const identity = JSON.stringify([
+    plan.id,
+    plan.objective,
+    tasks.map((task) => [
+      task.id,
+      task.title,
+      task.description,
+      task.files,
+      task.acceptanceCriteria ?? [],
+    ]),
+  ]);
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < identity.length; index++) {
+    hash ^= identity.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return `plan-research-${plan.id}-${hash.toString(16).padStart(8, "0")}-${tasks[0]?.id ?? "task"}-${attempt}`;
+}
+
 /** Build the existing Phase A contract from ready PlanDocument tasks. */
 export function buildResearchDispatchArguments(
   plan: PlanDocument,
   tasks: PlanTask[],
   activeToolNames?: Iterable<string>,
-  options?: { resume?: boolean; explicitRetry?: boolean },
+  options?: { resume?: boolean; explicitRetry?: boolean; runId?: string },
 ): Record<string, unknown> {
   // Backend explicit resume retries only non-completed subtasks and
   // merges preserved evidence. An explicit Resume of one pending,
@@ -800,8 +824,9 @@ export function buildResearchDispatchArguments(
     };
   });
 
-  if (workerTasks.length > 1 || resume) {
+  if (workerTasks.length > 1 || resume || options?.runId) {
     return {
+      ...(options?.runId ? { runId: options.runId } : {}),
       ...(resume ? { resume: true } : {}),
       plan: {
         schemaVersion: 1,
@@ -832,6 +857,7 @@ export function buildResearchDispatchArguments(
   }
 
   return {
+    ...(options?.runId ? { runId: options.runId } : {}),
     tasks: workerTasks.map(({ task, packet }) => ({
       workerId: task.id,
       title: task.title.slice(0, 80),
@@ -1028,6 +1054,132 @@ export interface PlanResearchTaskOutcome {
   status: "completed" | "blocked";
   result: string;
   researchResult?: WorkerResult;
+}
+
+export interface BackendPlanExecutionRecord {
+  id: string;
+  objective?: string;
+  status: string;
+  attempt?: number;
+  attemptId?: string;
+  result?: WorkerResult;
+  decisionReason?: string;
+  waitingReason?: string;
+}
+
+export interface BackendPlanExecutionSnapshot {
+  found: boolean;
+  runId?: string;
+  planVersion?: number;
+  settled?: boolean;
+  records?: BackendPlanExecutionRecord[];
+}
+
+function validBackendWorkerResult(value: unknown): WorkerResult | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const result = value as Record<string, unknown>;
+  const strings = (candidate: unknown): candidate is string[] =>
+    Array.isArray(candidate) && candidate.every((entry) => typeof entry === "string");
+  if (
+    typeof result.status !== "string" ||
+    typeof result.summary !== "string" ||
+    !Array.isArray(result.findings) ||
+    !strings(result.filesRead) ||
+    !strings(result.blockers)
+  ) {
+    return undefined;
+  }
+  const findingsValid = result.findings.every((finding) => {
+    if (!finding || typeof finding !== "object" || Array.isArray(finding)) return false;
+    const entry = finding as Record<string, unknown>;
+    return (
+      typeof entry.claim === "string" &&
+      Array.isArray(entry.evidence) &&
+      entry.evidence.every(
+        (evidence) =>
+          !!evidence &&
+          typeof evidence === "object" &&
+          !Array.isArray(evidence) &&
+          typeof (evidence as Record<string, unknown>).path === "string",
+      )
+    );
+  });
+  return findingsValid ? (value as WorkerResult) : undefined;
+}
+
+function backendResultHasEvidence(result: WorkerResult | undefined): boolean {
+  return Boolean(
+    result &&
+      (result.filesRead.some((path) => path.trim().length > 0) ||
+        result.findings.some((finding) =>
+          finding.evidence.some((evidence) => evidence.path.trim().length > 0),
+        )),
+  );
+}
+
+/** Reconcile only a settled backend-owned run. Missing, ambiguous, or
+ * non-completed records remain blocked; they are never inferred complete. */
+export function mapBackendPlanExecutionRecords(
+  tasks: PlanTask[],
+  snapshot: BackendPlanExecutionSnapshot | undefined,
+): Map<string, PlanResearchTaskOutcome> | undefined {
+  if (!snapshot?.found || !snapshot.settled) return undefined;
+  const updates = new Map<string, PlanResearchTaskOutcome>();
+  const records = Array.isArray(snapshot.records) ? snapshot.records : [];
+  for (const task of tasks) {
+    const matches = records.filter(
+      (record) => record && typeof record === "object" && record.id === task.id,
+    );
+    if (matches.length !== 1) {
+      updates.set(task.id, {
+        status: "blocked",
+        result: matches.length === 0
+          ? `Backend plan run settled without a record for task "${task.id}".`
+          : `Backend plan run contains duplicate records for task "${task.id}".`,
+      });
+      continue;
+    }
+    const record = matches[0];
+    const result = validBackendWorkerResult(record.result);
+    const malformedResult = record.result !== undefined && !result;
+    const expectedObjective =
+      task.title && task.description
+        ? `${task.title}: ${task.description}`.length <= DECOMPOSITION_CAPS.objectiveChars
+          ? `${task.title}: ${task.description}`
+          : task.title.trim().slice(0, DECOMPOSITION_CAPS.objectiveChars)
+        : undefined;
+    const objectiveMismatch = Boolean(
+      record.objective && expectedObjective && record.objective !== expectedObjective,
+    );
+    const completed =
+      !objectiveMismatch &&
+      record.status === "completed" &&
+      result?.status === "completed" &&
+      result.blockers.length === 0 &&
+      backendResultHasEvidence(result);
+    updates.set(task.id, {
+      status: completed ? "completed" : "blocked",
+      result: [
+        result?.summary,
+        ...(result?.blockers ?? []).map((blocker) => `Blocker: ${blocker}`),
+        record.decisionReason,
+        record.waitingReason,
+        objectiveMismatch
+          ? "Backend record objective does not match this plan task; stale cross-plan evidence was not applied."
+          : undefined,
+        malformedResult
+          ? "Backend record contains a malformed typed worker result."
+          : !result
+            ? "Backend record contains no typed worker result with evidence."
+            : result.status === "completed" && !backendResultHasEvidence(result)
+              ? "Backend record completed without file evidence."
+              : undefined,
+        record.status !== "completed" ? `Backend task status: ${record.status}.` : undefined,
+      ].filter(Boolean).join("\n").slice(0, 3000),
+      ...(result ? { researchResult: result } : {}),
+    });
+  }
+  return updates;
 }
 
 export function researchRepairAllowed(
@@ -1296,17 +1448,74 @@ export interface PlanWriteDispatchState {
   };
   applyOutcome?: PlanTaskWriteApplyState;
   snapshotNeeded: boolean;
+  backendPlanOutcome?: BackendPlanExecutionInspection["kind"];
+  backendPlanError?: string;
 }
 
+export type BackendPlanExecutionInspection =
+  | { kind: "found"; snapshot: BackendPlanExecutionSnapshot }
+  | { kind: "not-found" }
+  | { kind: "unsupported"; error: string }
+  | { kind: "error"; error: string };
+
+export async function inspectBackendPlanExecution(
+  ideMessenger: IIdeMessenger,
+  runId: string,
+): Promise<BackendPlanExecutionInspection> {
+  let response;
+  try {
+    response = await ideMessenger.request("subagents/planExecution", { runId });
+  } catch (error) {
+    return {
+      kind: "error",
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+  if (response.status !== "success") {
+    const error =
+      response.status === "error"
+        ? response.error
+        : "Unable to inspect the backend plan execution.";
+    return /unknown (message|handler|method)|no handler|not implemented|unsupported/i.test(error)
+      ? { kind: "unsupported", error }
+      : { kind: "error", error };
+  }
+  const content = response.content as BackendPlanExecutionSnapshot | undefined;
+  if (!content || typeof content.found !== "boolean") {
+    return { kind: "error", error: "Backend plan execution response was malformed." };
+  }
+  if (!content.found) return { kind: "not-found" };
+  if (content.records !== undefined && !Array.isArray(content.records)) {
+    return { kind: "error", error: "Backend plan execution records were malformed." };
+  }
+  return { kind: "found", snapshot: content };
+}
+
+export function backendPlanRecordStatus(
+  snapshot: { found: boolean; records?: { id: string; status: string }[] } | undefined,
+  taskId: string,
+): string | undefined {
+  if (!snapshot?.found || !Array.isArray(snapshot.records)) return undefined;
+  const matches = snapshot.records.filter(
+    (record) => record && typeof record === "object" && record.id === taskId,
+  );
+  if (matches.length > 1) return "blocked";
+  return matches[0]?.status;
+}
+
+// Write recovery: backend planExecution snapshot is authoritative for
+// parent status, recoveredWriteRuns owns worktree apply state. Inspect
+// both before any redispatch, a found parent or child means no new run.
 export async function inspectPlanWriteDispatch(
   ideMessenger: IIdeMessenger,
   dispatchId: string,
   taskId: string,
   childRunId: string,
 ): Promise<PlanWriteDispatchState> {
-  const [response, recoveredResponse] = await Promise.all([
+  const [response, recoveredResponse, backendPlan] = await Promise.all([
     ideMessenger.request("subagents/workerEvents", { afterSeq: 0 }),
     ideMessenger.request("subagents/recoveredWriteRuns", {}),
+    inspectBackendPlanExecution(ideMessenger, dispatchId),
   ]);
   if (response.status !== "success") {
     throw new Error(
@@ -1363,10 +1572,20 @@ export async function inspectPlanWriteDispatch(
     outcome === "conflict"
       ? outcome
       : undefined;
+  const backendSnapshot =
+    backendPlan.kind === "found" ? backendPlan.snapshot : undefined;
+  const backendStatus = backendPlanRecordStatus(backendSnapshot, taskId);
+  const backendInspectionFailed = backendPlan.kind === "error";
   return {
-    parentFound: !!parentRun,
-    parentWorkerFound: !!parentWorker,
-    parentWorkerStatus: parentWorker?.status,
+    parentFound: !!parentRun || !!backendSnapshot?.found || backendInspectionFailed,
+    parentWorkerFound:
+      !!parentWorker || backendStatus !== undefined || backendInspectionFailed,
+    parentWorkerStatus:
+      backendStatus ?? parentWorker?.status ?? (backendInspectionFailed ? "unknown" : undefined),
+    backendPlanOutcome: backendPlan.kind,
+    ...(backendPlan.kind === "error" || backendPlan.kind === "unsupported"
+      ? { backendPlanError: backendPlan.error }
+      : {}),
     parentWorkerRunId,
     childRunStarted:
       !!childRun ||
@@ -2151,6 +2370,78 @@ async function runPlanImplementation(
           ),
         };
       });
+      const recoveredBackendUpdates = new Map<string, PlanResearchTaskOutcome>();
+      const blockedBackendUpdates = new Map<string, PlanResearchTaskOutcome>();
+      const dispatchIdByTask = new Map<string, string>();
+      const dispatchTaskIds = new Set<string>(
+        tasksToRun
+          .filter((candidate) => explicitRetry || !candidate.dispatchId)
+          .map((candidate) => candidate.id),
+      );
+      let backendRunUnknown = false;
+      if (!explicitRetry) {
+        const existingGroups = new Map<string, PlanTask[]>();
+        for (const candidate of tasksToRun) {
+          if (!candidate.dispatchId) continue;
+          existingGroups.set(candidate.dispatchId, [
+            ...(existingGroups.get(candidate.dispatchId) ?? []),
+            candidate,
+          ]);
+        }
+        for (const [runId, group] of existingGroups) {
+          const inspection = await inspectBackendPlanExecution(
+            extra.ideMessenger,
+            runId,
+          );
+          if (inspection.kind === "found" && inspection.snapshot.settled) {
+            const mapped = mapBackendPlanExecutionRecords(group, inspection.snapshot);
+            for (const candidate of group) {
+              dispatchIdByTask.set(candidate.id, runId);
+              const outcome = mapped?.get(candidate.id);
+              if (outcome) recoveredBackendUpdates.set(candidate.id, outcome);
+            }
+          } else if (inspection.kind === "found") {
+            backendRunUnknown = true;
+            for (const candidate of group) {
+              dispatchIdByTask.set(candidate.id, runId);
+              blockedBackendUpdates.set(candidate.id, {
+                status: "blocked",
+                result:
+                  "The backend still owns this research run and has not settled it. No duplicate dispatch was started. Use Resume after it settles to consume the backend result.",
+              });
+            }
+          } else if (inspection.kind === "not-found") {
+            for (const candidate of group) dispatchTaskIds.add(candidate.id);
+          } else {
+            backendRunUnknown = true;
+            for (const candidate of group) {
+              dispatchIdByTask.set(candidate.id, runId);
+              blockedBackendUpdates.set(candidate.id, {
+                status: "blocked",
+                result:
+                  inspection.kind === "unsupported"
+                    ? `The connected backend does not support backend plan execution inspection (${inspection.error}). No duplicate dispatch was started. Update the backend so the gap-H stack is deployed, then use Resume.`
+                    : `Could not inspect the existing backend research run; no duplicate dispatch was started: ${inspection.error}. Fix the backend connection, then use Resume.`,
+              });
+            }
+          }
+        }
+      }
+      const dispatchTasks = tasksToRun.filter((candidate) =>
+        dispatchTaskIds.has(candidate.id),
+      );
+      const backendRunId = dispatchTasks.length
+        ? planResearchRunId(
+            plan,
+            dispatchTasks,
+            Math.max(...dispatchTasks.map((candidate) => candidate.attempts ?? 0)) + 1,
+          )
+        : undefined;
+      if (backendRunId) {
+        for (const candidate of dispatchTasks) {
+          dispatchIdByTask.set(candidate.id, backendRunId);
+        }
+      }
       plan = {
         ...plan,
         tasks: plan.tasks.map((candidate) => {
@@ -2161,8 +2452,10 @@ async function runPlanImplementation(
             ? {
                 ...candidate,
                 status: "in_progress" as const,
-                attempts: (candidate.attempts ?? 0) + 1,
-                dispatchId: `plan-${plan.id}-${candidate.id}-${(candidate.attempts ?? 0) + 1}`,
+                attempts: dispatchTaskIds.has(candidate.id)
+                  ? (candidate.attempts ?? 0) + 1
+                  : (candidate.attempts ?? 1),
+                dispatchId: dispatchIdByTask.get(candidate.id) ?? candidate.dispatchId,
                 contextBudget: dispatch.contextBudget,
               }
             : candidate;
@@ -2205,50 +2498,52 @@ async function runPlanImplementation(
 
       let streamError: unknown;
       try {
-        const resumeDispatch =
-          (explicitRetry &&
-            tasksToRun.length === 1 &&
-            tasksToRun[0].status !== "completed") ||
-          (tasksToRun.every(
-            (candidate) =>
-              candidate.status !== "completed" &&
-              candidate.status !== "in_progress",
-          ) &&
-            tasksToRun.some(
+        if (dispatchTasks.length && backendRunId) {
+          const resumeDispatch =
+            (explicitRetry &&
+              dispatchTasks.length === 1 &&
+              dispatchTasks[0].status !== "completed") ||
+            (dispatchTasks.every(
               (candidate) =>
-                candidate.status === "blocked" || (candidate.attempts ?? 0) > 0,
-            ));
-        const directToolCall = {
-          name: BuiltInToolNames.DelegateResearch,
-          arguments: JSON.stringify(
-            buildResearchDispatchArguments(
-              plan,
-              tasksToRun,
-              registryActiveToolNames(getState()),
-              { resume: resumeDispatch, explicitRetry },
+                candidate.status !== "completed" &&
+                candidate.status !== "in_progress",
+            ) &&
+              dispatchTasks.some(
+                (candidate) =>
+                  candidate.status === "blocked" || (candidate.attempts ?? 0) > 0,
+              ));
+          const directToolCall = {
+            name: BuiltInToolNames.DelegateResearch,
+            arguments: JSON.stringify(
+              buildResearchDispatchArguments(
+                plan,
+                dispatchTasks,
+                registryActiveToolNames(getState()),
+                { resume: resumeDispatch, explicitRetry, runId: backendRunId },
+              ),
             ),
-          ),
-          internalOptions: {
-            waitForCompletion: true,
-            ...(resumeDispatch ? { retryFailedWorkers: true } : {}),
-          },
-        };
-        await dispatch(
-          streamResponseThunk({
-            editorState: {
-              type: "doc",
-              content: [
-                textParagraph(
-                  `Dispatching ${tasksToRun.length} approved read-only research task(s) through the worker fleet.`,
-                ),
-              ],
+            internalOptions: {
+              waitForCompletion: true,
+              ...(resumeDispatch ? { retryFailedWorkers: true } : {}),
             },
-            modifiers: {},
-            hiddenFromDisplay: true,
-            directToolCall,
-            suppressToolContinuation: true,
-          }),
-        ).unwrap();
+          };
+          await dispatch(
+            streamResponseThunk({
+              editorState: {
+                type: "doc",
+                content: [
+                  textParagraph(
+                    `Dispatching ${dispatchTasks.length} approved read-only research task(s) through the worker fleet.`,
+                  ),
+                ],
+              },
+              modifiers: {},
+              hiddenFromDisplay: true,
+              directToolCall,
+              suppressToolContinuation: true,
+            }),
+          ).unwrap();
+        }
       } catch (error) {
         streamError = error;
         const reason = `The research dispatch did not settle: ${error instanceof Error ? error.message : String(error)}. No worker result will be treated as complete.`;
@@ -2282,15 +2577,23 @@ async function runPlanImplementation(
       if (!owns(taskSessionId)) return;
 
       const after = getState().session;
-      let researchFailed = !!streamError;
+      let researchFailed = !!streamError || blockedBackendUpdates.size > 0;
       let failureReason = streamError
         ? `research dispatch error: ${streamError instanceof Error ? streamError.message : String(streamError)}`
-        : "";
-      const updates = new Map<string, PlanResearchTaskOutcome>();
-      let settledSnapshotRunId: string | undefined;
-      let settledWithoutSnapshot = false;
+        : ([...blockedBackendUpdates.values()][0]?.result ?? "");
+      const updates = new Map<string, PlanResearchTaskOutcome>([
+        ...recoveredBackendUpdates,
+        ...blockedBackendUpdates,
+      ]);
+      let settledWithoutSnapshot = backendRunUnknown;
+      for (const outcome of recoveredBackendUpdates.values()) {
+        if (outcome.status !== "completed") {
+          researchFailed = true;
+          failureReason ||= outcome.result;
+        }
+      }
 
-      if (workerToolAvailable && !streamError) {
+      if (dispatchTasks.length && workerToolAvailable && !streamError) {
         const calls = after.history
           .filter((item) => !item.displayOnly)
           .flatMap((item) => item.toolCallStates ?? []);
@@ -2299,7 +2602,11 @@ async function runPlanImplementation(
             call.toolCall.function.name === BuiltInToolNames.DelegateResearch,
         );
         const snapshot = researchWorkerSnapshots(delegateCall);
-        settledSnapshotRunId = snapshot?.runId;
+        if (snapshot?.runId) {
+          for (const candidate of dispatchTasks) {
+            dispatchIdByTask.set(candidate.id, snapshot.runId);
+          }
+        }
         settledWithoutSnapshot =
           delegateCall?.status === "done" &&
           !snapshot &&
@@ -2331,7 +2638,7 @@ async function runPlanImplementation(
               `Research run verification is ${snapshot.verificationOutcome}.`;
           }
           for (const [taskId, outcome] of mapPlanResearchWorkerResults(
-            tasksToRun,
+            dispatchTasks,
             snapshot,
           )) {
             updates.set(taskId, outcome);
@@ -2379,8 +2686,8 @@ async function runPlanImplementation(
                 ...candidate,
                 status: update.status,
                 result: update.result,
-                ...(settledSnapshotRunId
-                  ? { dispatchId: settledSnapshotRunId }
+                ...(dispatchIdByTask.get(candidate.id)
+                  ? { dispatchId: dispatchIdByTask.get(candidate.id) }
                   : {}),
                 ...(update.judge ? { judge: update.judge } : {}),
                 ...(update.researchResult
@@ -2765,7 +3072,7 @@ async function runPlanImplementation(
         return;
       }
 
-      if (explicitRetry && evidence.parentFound && !evidence.childRunStarted) {
+      if (explicitRetry && evidence.parentFound && !evidence.childRunStarted && evidence.backendPlanOutcome !== "error") {
         const nextAttempt = Math.max(1, (task.attempts ?? 1) + 1);
         plan = {
           ...plan,
