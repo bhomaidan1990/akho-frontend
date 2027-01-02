@@ -96,6 +96,12 @@ describe("SshSettingsSection", () => {
     expect(await screen.findByText("SSH Settings")).toBeInTheDocument();
     expect(screen.getByText("ai-pc@ai-pc")).toBeInTheDocument();
     expect(screen.getByText("Key saved")).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(
+      "LLAMARACK_INFERENCE_API_KEY",
+    );
+    expect(document.body.textContent).toContain(
+      "Connect obtains the key automatically over SSH",
+    );
     expect(screen.getByText("No key saved")).toBeInTheDocument();
     expect(
       screen.getByText("No API key is used for legacy Ollama machines."),

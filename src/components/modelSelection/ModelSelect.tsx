@@ -58,6 +58,9 @@ export interface SshMachineRow {
   state: "connecting" | "connected" | "offline" | "failed" | "disconnected";
   detail?: string;
   approvalUrl?: string;
+  provider?: string;
+  needsInferenceKey?: boolean;
+  secretStoreRecoveryRequired?: boolean;
 }
 
 export function approvalUrlFrom(text?: string): string | undefined {
@@ -66,7 +69,11 @@ export function approvalUrlFrom(text?: string): string | undefined {
 
 interface SshMachineBridge {
   list(): Promise<SshMachineRow[]>;
-  setConnected(id: string, connected: boolean): Promise<SshMachineRow[]>;
+  setConnected(
+    id: string,
+    connected: boolean,
+    inferenceApiKey?: string,
+  ): Promise<SshMachineRow[]>;
 }
 
 interface SshHostStatus {
@@ -81,6 +88,8 @@ interface SshHostStatus {
   detail?: string;
   error?: string;
   approvalUrl?: string;
+  needsInferenceKey?: boolean;
+  secretStoreRecoveryRequired?: boolean;
   displayName?: string;
   label?: string;
   models?: unknown[];
@@ -154,6 +163,13 @@ function sshRowsFromHosts(hosts: SshHostStatus[]): SshMachineRow[] {
               : `Connected, ${host.models?.length ?? 0} models`
             : "Disconnected, 0 models"),
         approvalUrl: host.approvalUrl,
+        provider: host.provider,
+        needsInferenceKey:
+          Boolean(host.needsInferenceKey) &&
+          !host.secretStoreRecoveryRequired &&
+          !connected,
+        secretStoreRecoveryRequired:
+          Boolean(host.secretStoreRecoveryRequired) && !connected,
       };
     });
 }
@@ -219,7 +235,7 @@ export function createHttpSshMachineBridge(
     async list() {
       return sshRowsFromHosts(await hosts());
     },
-    async setConnected(id, connected) {
+    async setConnected(id, connected, inferenceApiKey) {
       const host =
         cachedHosts?.find((entry) => entry.host === id) ??
         (await hosts()).find((entry) => entry.host === id);
@@ -241,12 +257,22 @@ export function createHttpSshMachineBridge(
             provider: host.provider,
             remotePort: host.remotePort,
             ...(connected ? { save: true } : {}),
+            ...(connected && inferenceApiKey
+              ? { inferenceApiKey }
+              : {}),
           }),
         },
         60000,
         connected ? "SSH connect" : "SSH disconnect",
       );
       const body = await res.json().catch(() => ({}));
+      if (
+        connected &&
+        body?.connected !== true &&
+        (body?.needsInferenceKey || body?.secretStoreRecoveryRequired)
+      ) {
+        return sshRowsFromHosts(await hosts());
+      }
       if (connected && body?.connected !== true) {
         const approval = body?.approvalUrl
           ? ` Tailscale approval needed: ${body.approvalUrl}`
@@ -369,8 +395,8 @@ export function createSshMachineBridge(
       });
       return listInFlight;
     },
-    async setConnected(id, connected) {
-      const rows = await http.setConnected(id, connected);
+    async setConnected(id, connected, inferenceApiKey) {
+      const rows = await http.setConnected(id, connected, inferenceApiKey);
       httpRows = rows;
       httpAt = Date.now();
       return rows;
@@ -498,16 +524,107 @@ export function DeviceRow({
   );
 }
 
+
+
+export function SshSecretStoreRecoveryNotice({
+  machine,
+}: {
+  machine: SshMachineRow;
+}) {
+  return (
+    <div
+      role="alert"
+      className="my-1 rounded border border-red-400/60 px-2 py-1.5 text-[11px]"
+    >
+      Secret store recovery required before connecting {machine.label}: saved
+      keys cannot be decrypted, and Akho preserved the encrypted secret files
+      instead of overwriting them. Restore the matching secrets.key beside
+      secrets.json, or restart Akho with the original AKHO_TOKEN, then connect
+      again. Entering a new key will not fix this state.
+    </div>
+  );
+}
+
+export function SshKeyEntry({
+  machine,
+  busy,
+  onSubmitKey,
+}: {
+  machine: SshMachineRow;
+  busy?: boolean;
+  onSubmitKey: (machine: SshMachineRow, inferenceApiKey: string) => void;
+}) {
+  const [value, setValue] = useState("");
+  const providerLabel =
+    machine.provider === "llama.cpp" ? "llama.cpp" : "LlamaRack";
+  const submit = () => {
+    const key = value.trim();
+    if (!key) return;
+    setValue("");
+    onSubmitKey(machine, key);
+  };
+  return (
+    <div className="my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">
+      <p className="m-0">
+        {providerLabel} on {machine.label} needs an inference API key. Create
+        or copy one in {providerLabel} on {machine.label}
+        {machine.provider === "llama.cpp" ? "" : " under API keys"}, paste it
+        here, and Akho will save it for this machine and connect. This also
+        replaces a saved key that no longer works.
+      </p>
+      <div className="mt-1.5 flex items-center gap-2">
+        <input
+          id={`ssh-inference-key-${machine.id}`}
+          name={`ssh-inference-key-${machine.id}`}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label={`${machine.label} inference API key`}
+          placeholder="Paste inference API key"
+          value={value}
+          disabled={busy}
+          onMouseDown={(e) => e.stopPropagation()}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") submit();
+          }}
+          className="h-8 min-w-0 flex-1 rounded-md border border-solid border-input-border bg-background px-2 text-xs text-foreground"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={busy || !value.trim()}
+          aria-label={`Save key and connect ${machine.label}`}
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            submit();
+          }}
+        >
+          Save key and connect
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function SshMachineRows({
   machines,
   busyId,
   error,
   onToggle,
+  onSubmitKey,
 }: {
   machines: SshMachineRow[];
   busyId?: string;
   error?: string;
   onToggle: (machine: SshMachineRow) => void;
+  onSubmitKey?: (machine: SshMachineRow, inferenceApiKey: string) => void;
 }) {
   if (!machines.length && !error) return null;
   return (
@@ -548,6 +665,27 @@ export function SshMachineRows({
           </DeviceRow>
         );
       })}
+      {machines.map((machine) =>
+        machine.secretStoreRecoveryRequired &&
+        machine.state !== "connected" ? (
+          <SshSecretStoreRecoveryNotice
+            key={`recovery-${machine.id}`}
+            machine={machine}
+          />
+        ) : null,
+      )}
+      {machines.map((machine) =>
+        machine.needsInferenceKey &&
+        machine.state !== "connected" &&
+        onSubmitKey ? (
+          <SshKeyEntry
+            key={`key-entry-${machine.id}`}
+            machine={machine}
+            busy={busyId === machine.id}
+            onSubmitKey={onSubmitKey}
+          />
+        ) : null,
+      )}
       {machines.map((machine) => {
         const url =
           machine.state === "connected"
@@ -751,7 +889,7 @@ function ModelSelect() {
     };
   }, []);
 
-  async function onToggleMachine(machine: SshMachineRow) {
+  async function onToggleMachine(machine: SshMachineRow, inferenceApiKey?: string) {
     if (machineBusyId) {
       setOpen(true);
       setMachineError(
@@ -773,8 +911,12 @@ function ModelSelect() {
     setMachineError(undefined);
     setDismissedApproval(undefined);
     try {
-      const wasConnected = machine.state === "connected";
-      const rows = await bridge.setConnected(machine.id, !wasConnected);
+      const wasConnected = machine.state === "connected" && !inferenceApiKey;
+      const rows = await bridge.setConnected(
+        machine.id,
+        !wasConnected,
+        inferenceApiKey,
+      );
       machinesKeyRef.current = JSON.stringify(rows);
       setMachines(rows);
       const row = rows.find((entry) => entry.id === machine.id);
@@ -1410,6 +1552,19 @@ function ModelSelect() {
                                 Approve in Tailscale
                               </a>
                             </div>
+                          )}
+                          {machine.secretStoreRecoveryRequired &&
+                            !connected && (
+                              <SshSecretStoreRecoveryNotice machine={machine} />
+                            )}
+                          {machine.needsInferenceKey && !connected && (
+                            <SshKeyEntry
+                              machine={machine}
+                              busy={connecting}
+                              onSubmitKey={(row, key) =>
+                                void onToggleMachine(row, key)
+                              }
+                            />
                           )}
                           <ul className="m-0 list-none p-0">
                             {models.map(renderOption)}

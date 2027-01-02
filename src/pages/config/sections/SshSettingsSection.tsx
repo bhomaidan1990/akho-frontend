@@ -172,10 +172,11 @@ export function SshSettingsSection() {
         <div>
           <h3 className="m-0 text-sm font-semibold">SSH Settings</h3>
           <p className="m-0 mt-1 text-xs text-description-muted">
-            Per-machine inference API keys for SSH machines. Keys are write-only
-            here and stored in the encrypted credential store under the secret
-            name shown for each machine. The value is never shown again, logged,
-            or written to plaintext config. Leave a key empty when the machine
+            Per-machine inference API keys for SSH machines. Connect obtains
+            the key automatically over SSH when possible, so manual entry here
+            is optional. Keys are write-only here and stored in the encrypted
+            credential store. The value is never shown again, logged, or
+            written to plaintext config. Leave a key empty when the machine
             needs no authentication.
           </p>
         </div>
@@ -233,14 +234,10 @@ export function SshSettingsSection() {
 
               {row.secretName ? (
                 <>
-                  <span className="font-mono text-[11px] text-description-muted">
-                    {row.secretName}
-                  </span>
                   {nameTooLong ? (
                     <p className="m-0 text-xs text-error" role="alert">
-                      This machine name makes a secret name longer than the
-                      credential store allows, so a key cannot be saved for it
-                      here.
+                      This machine name is too long for the credential store,
+                      so a key cannot be saved for it here.
                     </p>
                   ) : (
                     <div className="flex flex-wrap items-center gap-2">
