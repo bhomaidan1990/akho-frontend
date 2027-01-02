@@ -62,14 +62,43 @@ export interface IIdeMessenger {
   ide: IDE;
 }
 
+const HANDSHAKE_TIMEOUT_MS = 10000;
+const MAX_RECONNECT_ATTEMPTS = 8;
+const REPLAYABLE_MESSAGE_TYPES = new Set([
+  "abort",
+  "config/updateSelectedModel",
+  "config/updateSharedConfig",
+  "diagnostics/setMode",
+]);
+const LATEST_STATE_MESSAGE_TYPES = new Set([
+  "config/updateSelectedModel",
+  "config/updateSharedConfig",
+  "diagnostics/setMode",
+]);
+
+type ConnectionState =
+  "connecting" | "open" | "reconnecting" | "closed" | "failed";
+type QueueEntry = {
+  text: string;
+  messageType: string;
+  messageId: string;
+  onDrop?: (reason: string) => void;
+};
+
 export class IdeMessenger implements IIdeMessenger {
   ide: IDE;
   private socket: WebSocket | undefined;
-  private queue: string[] = [];
-  private reconnectMs = 1000;
+  private queue: QueueEntry[] = [];
   private closed = false;
   private connecting = false;
-  private reconnectAfterClose = false;
+  private attemptCount = 0;
+  private state: ConnectionState = "closed";
+  private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private handshakeTimer: ReturnType<typeof setTimeout> | undefined;
+  private pending = new Map<string, (reason: string) => void>();
+  private generation = 0;
+  private hasOpened = false;
+  private windowHandler: ((event: MessageEvent) => void) | undefined;
 
   constructor(private configOverride?: RuntimeConfig) {
     this.ide = new MessageIde(
@@ -83,7 +112,7 @@ export class IdeMessenger implements IIdeMessenger {
       () => {},
     );
     if (typeof window !== "undefined") {
-      window.addEventListener("message", (event) => {
+      this.windowHandler = (event) => {
         if (event.origin !== window.location.origin) return;
         const data = event.data;
         if (data?.type === "akho/chat" && data.messageType) {
@@ -107,25 +136,113 @@ export class IdeMessenger implements IIdeMessenger {
           ...(this.configOverride ?? {}),
           workspaceId: data.workspaceId,
         };
-        if (this.socket && this.socket.readyState !== WebSocket.CLOSED) {
-          this.reconnectAfterClose = true;
-          this.socket.close();
-        } else {
-          void this.connect();
-        }
-      });
+        this.switchWorkspace();
+      };
+      window.addEventListener("message", this.windowHandler);
     }
     void this.connect();
   }
 
   close() {
     this.closed = true;
-    this.reconnectAfterClose = false;
-    this.socket?.close();
+    this.generation++;
+    this.clearTimers();
+    this.settlePending("Connection closed");
+    this.dropQueue("Connection closed");
+    const socket = this.socket;
+    this.socket = undefined;
+    if (socket) {
+      this.detach(socket);
+      socket.close();
+    }
+    if (this.windowHandler && typeof window !== "undefined") {
+      window.removeEventListener("message", this.windowHandler);
+      this.windowHandler = undefined;
+    }
+    this.setState("closed");
+  }
+
+  private switchWorkspace() {
+    this.hasOpened = false;
+    this.generation++;
+    this.attemptCount = 0;
+    this.clearTimers();
+    this.settlePending("Workspace changed");
+    this.dropQueue("Workspace changed");
+    const socket = this.socket;
+    this.socket = undefined;
+    if (socket) {
+      this.detach(socket);
+      socket.close();
+    }
+    void this.connect();
+  }
+
+  private setState(state: ConnectionState) {
+    this.state = state;
+    if (typeof window === "undefined") return;
+    window.dispatchEvent(
+      new CustomEvent("akho/connection", {
+        detail: { state, attempt: this.attemptCount },
+      }),
+    );
+  }
+
+  private clearTimers() {
+    clearTimeout(this.reconnectTimer);
+    clearTimeout(this.handshakeTimer);
+    this.reconnectTimer = undefined;
+    this.handshakeTimer = undefined;
+  }
+
+  private detach(socket: WebSocket) {
+    socket.onopen = null;
+    socket.onmessage = null;
+    socket.onclose = null;
+    socket.onerror = null;
+  }
+
+  private settlePending(reason: string) {
+    const pending = [...this.pending.values()];
+    this.pending.clear();
+    for (const settle of pending) settle(reason);
+  }
+
+  private dropQueue(reason: string, keepReplayable = false) {
+    const kept: QueueEntry[] = [];
+    for (const entry of this.queue) {
+      if (keepReplayable && REPLAYABLE_MESSAGE_TYPES.has(entry.messageType)) {
+        kept.push(entry);
+      } else if (entry.onDrop) {
+        entry.onDrop(reason);
+      } else {
+        console.error(`Dropped queued ${entry.messageType} message: ${reason}`);
+      }
+    }
+    this.queue = kept;
+  }
+
+  private scheduleReconnect() {
+    if (this.closed) return;
+    if (this.attemptCount >= MAX_RECONNECT_ATTEMPTS) {
+      this.dropQueue("Connection failed");
+      this.setState("failed");
+      return;
+    }
+    this.attemptCount++;
+    this.setState("reconnecting");
+    const delay = Math.min(1000 * 2 ** (this.attemptCount - 1), 10000);
+    this.reconnectTimer = setTimeout(
+      () => {
+        this.reconnectTimer = undefined;
+        void this.connect();
+      },
+      delay + Math.random() * delay * 0.3,
+    );
   }
 
   private async connect() {
-    if (this.connecting) return;
+    if (this.closed || this.connecting) return;
     if (
       this.socket &&
       (this.socket.readyState === WebSocket.CONNECTING ||
@@ -135,25 +252,55 @@ export class IdeMessenger implements IIdeMessenger {
     }
     this.connecting = true;
     try {
-      await this.connectOnce();
+      let generation: number;
+      do {
+        generation = this.generation;
+        await this.connectOnce(generation);
+      } while (generation !== this.generation && !this.closed);
+    } catch {
+      if (!this.closed) {
+        this.dropQueue("Connection failed", true);
+        this.setState("closed");
+        this.scheduleReconnect();
+      }
     } finally {
       this.connecting = false;
     }
   }
 
-  private async connectOnce() {
-    const config = this.configOverride ?? (await loadRuntimeConfig());
+  private async connectOnce(generation: number) {
+    let config = this.configOverride;
+    if (!config) {
+      let configTimer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        config = await Promise.race([
+          loadRuntimeConfig(),
+          new Promise<RuntimeConfig>((resolve) => {
+            configTimer = setTimeout(() => resolve({}), HANDSHAKE_TIMEOUT_MS);
+          }),
+        ]);
+      } finally {
+        clearTimeout(configTimer);
+      }
+    }
     const backendUrl = (config.backendUrl ?? "").replace(/\/$/, "");
     let workspaceId = config.workspaceId || undefined;
+    const fetchController = new AbortController();
+    const fetchTimer = setTimeout(
+      () => fetchController.abort(),
+      HANDSHAKE_TIMEOUT_MS,
+    );
     try {
-      const res = await fetch(`${backendUrl}/api/workspaces`);
+      const res = await fetch(`${backendUrl}/api/workspaces`, {
+        signal: fetchController.signal,
+      });
       if (res.ok) {
         const body = await res.json();
         const workspaces = body.workspaces ?? [];
         const entry = workspaceId
           ? workspaces.find((w: any) => w.id === workspaceId)
           : workspaces[0];
-        if (entry) {
+        if (entry && generation === this.generation) {
           workspaceId = entry.id;
           window.workspacePaths = [entry.hostPath ?? entry.path];
           window.windowId = entry.id;
@@ -161,8 +308,16 @@ export class IdeMessenger implements IIdeMessenger {
       }
     } catch {
       // Backend may still accept the socket with its default workspace.
+    } finally {
+      clearTimeout(fetchTimer);
     }
-    if (this.closed || typeof window === "undefined") return;
+    if (
+      this.closed ||
+      generation !== this.generation ||
+      typeof window === "undefined"
+    ) {
+      return;
+    }
     const base = backendUrl
       ? backendUrl.replace(/^http/, "ws")
       : `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}`;
@@ -171,13 +326,55 @@ export class IdeMessenger implements IIdeMessenger {
       : "";
     const socket = new WebSocket(`${base}/ws${query}`);
     this.socket = socket;
+    this.setState("connecting");
+    let opened = false;
+    let settled = false;
+    const fail = (reason: string) => {
+      if (settled || this.socket !== socket) return;
+      settled = true;
+      clearTimeout(this.handshakeTimer);
+      this.handshakeTimer = undefined;
+      this.socket = undefined;
+      this.detach(socket);
+      socket.close();
+      if (opened) this.settlePending("Connection lost");
+      this.dropQueue(reason, true);
+      this.setState("closed");
+      this.scheduleReconnect();
+    };
+    this.handshakeTimer = setTimeout(() => {
+      if (!opened) fail("WebSocket handshake timed out");
+    }, HANDSHAKE_TIMEOUT_MS);
     socket.onopen = () => {
-      if (this.socket !== socket) return;
-      window.dispatchEvent(
-        new CustomEvent("akho/connection", { detail: { state: "open" } }),
-      );
-      this.reconnectMs = 1000;
-      for (const text of this.queue.splice(0)) socket.send(text);
+      if (this.socket !== socket || this.closed) return;
+      opened = true;
+      clearTimeout(this.handshakeTimer);
+      this.handshakeTimer = undefined;
+      this.attemptCount = 0;
+      this.setState("open");
+      const reconnected = this.hasOpened;
+      this.hasOpened = true;
+      for (const entry of this.queue.splice(0)) {
+        if (reconnected && !REPLAYABLE_MESSAGE_TYPES.has(entry.messageType)) {
+          if (entry.onDrop) entry.onDrop("Connection lost");
+          else {
+            console.error(
+              `Dropped queued ${entry.messageType} message: Connection lost`,
+            );
+          }
+          continue;
+        }
+        try {
+          socket.send(entry.text);
+        } catch {
+          if (entry.onDrop) entry.onDrop("Connection lost");
+          else {
+            console.error(
+              `Dropped queued ${entry.messageType} message: Connection lost`,
+            );
+          }
+        }
+      }
     };
     socket.onmessage = (event) => {
       if (this.socket !== socket) return;
@@ -195,21 +392,11 @@ export class IdeMessenger implements IIdeMessenger {
       }
       window.dispatchEvent(new MessageEvent("message", { data: msg }));
     };
+    socket.onerror = () => {
+      if (!opened) fail("WebSocket connection failed");
+    };
     socket.onclose = () => {
-      if (this.socket !== socket) return;
-      window.dispatchEvent(
-        new CustomEvent("akho/connection", { detail: { state: "closed" } }),
-      );
-      this.socket = undefined;
-      if (this.closed) return;
-      if (this.reconnectAfterClose) {
-        this.reconnectAfterClose = false;
-        void this.connect();
-        return;
-      }
-      const wait = this.reconnectMs;
-      this.reconnectMs = Math.min(this.reconnectMs * 2, 10000);
-      setTimeout(() => void this.connect(), wait);
+      fail(opened ? "Connection lost" : "WebSocket connection failed");
     };
   }
 
@@ -217,6 +404,7 @@ export class IdeMessenger implements IIdeMessenger {
     messageType: string,
     data: any,
     messageId: string = uuidv4(),
+    onDrop?: (reason: string) => void,
   ) {
     const msg: Message & { schemaVersion: number } = {
       messageId,
@@ -235,9 +423,36 @@ export class IdeMessenger implements IIdeMessenger {
       return;
     }
     if (this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(text);
-    } else {
-      this.queue.push(text);
+      try {
+        this.socket.send(text);
+      } catch {
+        onDrop?.("Connection lost");
+        if (!onDrop) {
+          console.error(`Dropped ${messageType} message: Connection lost`);
+        }
+      }
+      return;
+    }
+    if (this.closed) {
+      onDrop?.("Connection closed");
+      if (!onDrop) {
+        console.error(`Dropped ${messageType} message: Connection closed`);
+      }
+      return;
+    }
+    if (this.queue.some((entry) => entry.messageId === messageId)) {
+      onDrop?.("Duplicate queued message");
+      return;
+    }
+    if (LATEST_STATE_MESSAGE_TYPES.has(messageType)) {
+      this.queue = this.queue.filter(
+        (entry) => entry.messageType !== messageType,
+      );
+    }
+    this.queue.push({ text, messageType, messageId, onDrop });
+    if (this.state === "failed") {
+      this.attemptCount = 0;
+      void this.connect();
     }
   }
 
@@ -247,21 +462,11 @@ export class IdeMessenger implements IIdeMessenger {
     messageId?: string,
     attempt: number = 0,
   ) {
+    void attempt;
     try {
       this._postToIde(messageType, data, messageId);
     } catch (error) {
-      if (attempt < 5) {
-        console.log(`Attempt ${attempt} failed. Retrying...`);
-        setTimeout(
-          () => this.post(messageType, data, messageId, attempt + 1),
-          Math.pow(2, attempt) * 1000,
-        );
-      } else {
-        console.error(
-          "Max attempts reached. Message could not be sent.",
-          error,
-        );
-      }
+      console.error(`Message ${messageType} could not be sent.`, error);
     }
   }
 
@@ -281,11 +486,22 @@ export class IdeMessenger implements IIdeMessenger {
     const messageId = uuidv4();
 
     return new Promise((resolve) => {
+      let settled = false;
       const settle = (result: WebviewSingleMessage<FrontendProtocol[T][1]>) => {
+        if (settled) return;
+        settled = true;
+        this.pending.delete(messageId);
         signal?.removeEventListener("abort", cancel);
         window.removeEventListener("message", handler);
         resolve(result);
       };
+      const settleError = (error: string) =>
+        settle({
+          done: true,
+          status: "error",
+          error,
+        } as WebviewSingleMessage<FrontendProtocol[T][1]>);
+      this.pending.set(messageId, settleError);
       const cancelled = {
         done: true,
         status: "error",
@@ -309,7 +525,7 @@ export class IdeMessenger implements IIdeMessenger {
       window.addEventListener("message", handler);
 
       signal?.addEventListener("abort", cancel, { once: true });
-      this.post(messageType, data, messageId);
+      this._postToIde(messageType, data, messageId, settleError);
     });
   }
 
@@ -367,6 +583,9 @@ export class IdeMessenger implements IIdeMessenger {
       }
     };
     window.addEventListener("message", handler);
+    this.pending.set(messageId, (reason) => {
+      error = reason;
+    });
 
     let abortAt: number | undefined;
     const handleAbort = () => {
@@ -376,7 +595,9 @@ export class IdeMessenger implements IIdeMessenger {
     cancelToken?.addEventListener("abort", handleAbort);
 
     try {
-      this.post(messageType, data, messageId);
+      this._postToIde(messageType, data, messageId, (reason) => {
+        error = reason;
+      });
       while (!done) {
         if (error) {
           throw new Error(error);
@@ -404,6 +625,7 @@ export class IdeMessenger implements IIdeMessenger {
       }
       return returnVal;
     } finally {
+      this.pending.delete(messageId);
       window.removeEventListener("message", handler);
       cancelToken?.removeEventListener("abort", handleAbort);
     }
