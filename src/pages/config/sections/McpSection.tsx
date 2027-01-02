@@ -51,6 +51,7 @@ import { ToolPolicyItem } from "../components/ToolPolicyItem";
 import { mcpOAuthAction } from "./mcpOAuth";
 import { mcpPresetRowState } from "./mcpPresetRow";
 import { mcpToolPinningState, planToolPolicyRename } from "./mcpPinning";
+import { swarmToolInventory } from "./swarmToolInventory";
 import { duplicateToolNames, MCP_ACCESS_TOOLS } from "./ToolsSection";
 
 /**
@@ -413,6 +414,7 @@ export function McpSection() {
   const [searchParams] = useSearchParams();
   const dispatch = useAppDispatch();
   const toolSettings = useAppSelector((state) => state.ui.toolSettings);
+  const permissionMode = useAppSelector((state) => state.ui.permissionMode);
   const approvedToolDefinitions = useAppSelector(
     (state) => state.ui.approvedToolDefinitions,
   );
@@ -1316,6 +1318,33 @@ export function McpSection() {
                       <h4 className="my-0 mb-1 text-xs font-semibold text-description">
                         Tools
                       </h4>
+                      {(() => {
+                        const inventory = swarmToolInventory(
+                          server.name,
+                          server.tools.map((tool) => tool.name),
+                          permissionMode,
+                          server.status === "connected",
+                        );
+                        return inventory.isSwarm ? (
+                          <div
+                            className="mb-2 space-y-1 text-xs text-description"
+                            data-testid="swarm-tool-inventory"
+                          >
+                            <div>
+                              delegate_task:{" "}
+                              {inventory.delegateTask ? "present" : "missing"} ·
+                              spawn_agent_task:{" "}
+                              {inventory.spawnAgentTask ? "present" : "missing"}
+                            </div>
+                            {inventory.spawnDisabledReason && (
+                              <div className="text-warning">
+                                {inventory.spawnDisabledReason}
+                              </div>
+                            )}
+                            <div>{inventory.autoLabel}</div>
+                          </div>
+                        ) : null;
+                      })()}
                       {server.tools.length === 0 ? (
                         <p className="text-xs italic text-description">
                           {server.status === "connected"

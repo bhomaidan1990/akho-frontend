@@ -60,6 +60,66 @@ function checkLabel({ check, checkResult }: PlanTask): string {
   return "not verified";
 }
 
+export function taskHasVerifiedEvidence(task: PlanTask): boolean {
+  return !!task.researchResult?.findings.some((finding) =>
+    finding.evidence.some((evidence) => evidence.verified === true),
+  );
+}
+
+export function effectiveTaskStatus(task: PlanTask): PlanTaskStatus {
+  if (
+    task.status === "completed" &&
+    task.researchResult &&
+    !taskHasVerifiedEvidence(task)
+  ) {
+    return "blocked";
+  }
+  return task.status;
+}
+
+export function buildActHandoff(plan: PlanDocument) {
+  const verified: string[] = [];
+  const blocked: string[] = [];
+  const truncated: string[] = [];
+  for (const task of plan.tasks) {
+    const result = task.researchResult;
+    for (const finding of result?.findings ?? []) {
+      for (const evidence of finding.evidence) {
+        if (evidence.verified === true) {
+          verified.push(
+            `${task.title}: ${evidence.path}${evidence.line ? `:${evidence.line}` : ""} ${evidence.observation}`,
+          );
+        }
+      }
+    }
+    if (effectiveTaskStatus(task) === "blocked") {
+      const reasons = [
+        ...(result?.blockers ?? []),
+        ...(task.status === "completed" &&
+        result &&
+        !taskHasVerifiedEvidence(task)
+          ? [
+              "completed claim has no verified evidence, tools/files/evidence provenance is empty or unverified",
+            ]
+          : []),
+        ...(!result && task.result ? [task.result] : []),
+      ];
+      blocked.push(
+        `${task.title}: ${reasons.join("; ") || "blocked, no evidence retained"}`,
+      );
+    }
+    if (result?.truncated) {
+      truncated.push(
+        `${task.title}: worker result truncated by shared result budget`,
+      );
+    }
+    for (const section of task.contextBudget?.truncatedSections ?? []) {
+      truncated.push(`${task.title}: context section truncated: ${section}`);
+    }
+  }
+  return { verified, blocked, truncated };
+}
+
 export function buildPlanPanelState(
   sessionId: string,
   plan: PlanDocument | undefined,
@@ -101,7 +161,9 @@ export function buildPlanPanelState(
     !isStarting;
   return {
     sessionId,
-    completed: plan.tasks.filter((task) => task.status === "completed").length,
+    completed: plan.tasks.filter(
+      (task) => effectiveTaskStatus(task) === "completed",
+    ).length,
     total: plan.tasks.length,
     tasks: plan.tasks.map((task) => ({
       id: task.id,
@@ -180,8 +242,9 @@ export function PlanPanel() {
   }
 
   const completedTasks = plan.tasks.filter(
-    (task) => task.status === "completed",
+    (task) => effectiveTaskStatus(task) === "completed",
   ).length;
+  const handoff = buildActHandoff(plan);
   const waitsForApproval = needsPlanApproval(plan, sessionId);
   const canStartImplementation =
     !isStreaming &&
@@ -324,15 +387,15 @@ export function PlanPanel() {
             <div className="flex items-center gap-2">
               <span
                 aria-hidden="true"
-                className={`h-2.5 w-2.5 flex-none rounded-full border-2 border-solid ${STATUS_DOT_CLASS[task.status]}`}
+                className={`h-2.5 w-2.5 flex-none rounded-full border-2 border-solid ${STATUS_DOT_CLASS[effectiveTaskStatus(task)]}`}
               />
               <span className="min-w-0 flex-1 text-xs text-foreground [overflow-wrap:anywhere]">
                 {task.title}
               </span>
               <span
-                className={`flex-none text-2xs font-semibold ${STATUS_TEXT_CLASS[task.status]}`}
+                className={`flex-none text-2xs font-semibold ${STATUS_TEXT_CLASS[effectiveTaskStatus(task)]}`}
               >
-                {STATUS_LABELS[task.status]}
+                {STATUS_LABELS[effectiveTaskStatus(task)]}
               </span>
             </div>
             {task.checkResult?.review && (
@@ -365,6 +428,37 @@ export function PlanPanel() {
           </li>
         ))}
       </ul>
+      {(handoff.verified.length > 0 ||
+        handoff.blocked.length > 0 ||
+        handoff.truncated.length > 0) && (
+        <details
+          className="mt-2 text-2xs text-description"
+          data-testid="act-handoff"
+        >
+          <summary className="cursor-pointer">
+            Act handoff: {handoff.verified.length} verified,{" "}
+            {handoff.blocked.length} blocked
+            {handoff.truncated.length
+              ? `, ${handoff.truncated.length} truncated`
+              : ""}
+          </summary>
+          {handoff.verified.map((line) => (
+            <div key={line} className="ml-3 mt-1">
+              Verified: {line}
+            </div>
+          ))}
+          {handoff.blocked.map((line) => (
+            <div key={line} className="ml-3 mt-1 text-warning">
+              Blocked: {line}
+            </div>
+          ))}
+          {handoff.truncated.map((line) => (
+            <div key={line} className="ml-3 mt-1 text-warning">
+              Truncated: {line}
+            </div>
+          ))}
+        </details>
+      )}
       {!isStreaming && !isStarting && !canStartImplementation && showAction && (
         <p className="m-0 mt-1 text-2xs text-error">
           Plan needs a title, objective, summary and task details in PLAN.md.

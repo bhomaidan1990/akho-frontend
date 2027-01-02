@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { Input } from "../../../components";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
+import { useLegacyOllamaEnabled } from "../../../components/modelSelection/providerPriority";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 
 /**
@@ -54,6 +55,7 @@ const ERROR_LABELS: Record<string, string> = {
 
 export function CustomProviderSection() {
   const ideMessenger = useContext(IdeMessengerContext);
+  const [legacyOllamaEnabled] = useLegacyOllamaEnabled();
   const [name, setName] = useState("");
   const [apiBase, setApiBase] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -77,7 +79,15 @@ export function CustomProviderSection() {
       undefined,
     );
     if (response.status === "success" && response.content) {
-      setProviders(response.content);
+      setProviders(
+        legacyOllamaEnabled
+          ? response.content
+          : response.content.filter(
+              (provider) =>
+                !/ollama/i.test(provider.name) &&
+                !/:11434(\/|$)/.test(provider.apiBase),
+            ),
+      );
     }
   }
 
