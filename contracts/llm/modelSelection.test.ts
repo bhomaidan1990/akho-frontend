@@ -3,6 +3,7 @@ import {
   cleanModelLabel,
   isPlaceholderModelAlias,
   modelDisplayName,
+  modelIdentityKey,
   modelSelectionKey,
   resolveModelSelection,
 } from "./modelSelection";
@@ -150,11 +151,13 @@ describe("model identity", () => {
   it("distinguishes same model instances by endpoint identity", () => {
     const first = { title: "Same", model: "same", origin: "ssh" as const, originName: "gpu-box", apiBase: "http://127.0.0.1:41001/v1" };
     const second = { ...first, apiBase: "http://127.0.0.1:41002/v1" };
-    expect(modelSelectionKey(first)).not.toBe(modelSelectionKey(second));
-    expect(resolveModelSelection([first, second], modelSelectionKey(second))).toBe(second);
+    expect(modelSelectionKey(first)).toBe(modelSelectionKey(second));
+    expect(modelIdentityKey(first)).not.toBe(modelIdentityKey(second));
+    expect(resolveModelSelection([first, second], modelIdentityKey(second))).toBe(second);
+    expect(resolveModelSelection([first, second], modelSelectionKey(second))).toBeUndefined();
     const localFirst = { title: "Same", model: "same", origin: "local" as const, apiBase: "http://127.0.0.1:42001/v1" };
     const localSecond = { ...localFirst, apiBase: "http://127.0.0.1:42002/v1" };
-    expect(modelSelectionKey(localFirst)).not.toBe(modelSelectionKey(localSecond));
-    expect(resolveModelSelection([localFirst, localSecond], modelSelectionKey(localSecond))).toBe(localSecond);
+    expect(modelIdentityKey(localFirst)).not.toBe(modelIdentityKey(localSecond));
+    expect(resolveModelSelection([localFirst, localSecond], modelIdentityKey(localSecond))).toBe(localSecond);
   });
 });
