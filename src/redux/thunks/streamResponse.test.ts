@@ -7,12 +7,8 @@ import {
 } from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
-import {
-  resolveToolAuthorization,
-  resolveWebSearchQuery,
-  streamNormalInput,
-  WEB_SEARCH_GROUNDING_INSTRUCTION,
-} from "./streamNormalInput";
+import { resolveWebSearchQuery, streamNormalInput, WEB_SEARCH_GROUNDING_INSTRUCTION } from "./streamNormalInput";
+import { resolveToolAuthorization } from "@akho/contracts/tools/permissions/permissionModes";
 import { streamResponseThunk } from "./streamResponse";
 
 // Mock external dependencies only - let selectors run naturally

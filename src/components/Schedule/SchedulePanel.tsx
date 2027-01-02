@@ -24,7 +24,8 @@ import {
 
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import { ConfigHeader } from "../../pages/config/components/ConfigHeader";
-import { Button, Card } from "../ui";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 
 const field =
   "mt-1 block box-border min-h-9 w-full min-w-0 rounded-lg border border-solid border-description bg-input px-2.5 py-1.5 text-sm font-normal text-input-foreground placeholder:text-description [&:not([type])]:!border-description";

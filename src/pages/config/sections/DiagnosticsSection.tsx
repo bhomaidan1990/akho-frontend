@@ -8,7 +8,7 @@ import type {
 } from "@akho/contracts/contracts/diagnostics";
 import { useCallback, useContext, useEffect, useState } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
-import { Button } from "../../../components/ui";
+import { Button } from "../../../components/ui/Button";
 import { ConfigHeader } from "../components/ConfigHeader";
 import { buildRunReport } from "../../../components/PlanPanel/runReport";
 import { useAppSelector } from "../../../redux/hooks";

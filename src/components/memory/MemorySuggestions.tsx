@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { loadMemorySuggestions } from "../../redux/thunks/memory";
-import { Button, Card } from "../ui";
+import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
 import { SourceChatLink } from "./SourceChatLink";
 
 export function MemorySuggestions({

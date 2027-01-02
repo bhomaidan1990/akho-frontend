@@ -27,7 +27,8 @@ import {
   TailscaleApprovalModal,
   validatedTailscaleApprovalUrl,
 } from "../TailscaleApprovalModal";
-import { Button, useFontSize } from "../ui";
+import { Button } from "../ui/Button";
+import { useFontSize } from "../ui/font";
 import { LegacyOllamaToggle } from "./LegacyOllamaToggle";
 import { ModelLocationBadge } from "./ModelLocationBadge";
 import { classifyModelLocation } from "./modelLocation";

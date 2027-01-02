@@ -13,7 +13,9 @@ import {
 } from "@akho/contracts/llm/modelSelection";
 import type { OrchestrationRuntimeState } from "@akho/contracts/subagents/orchestrationRuntime";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Card, Toggle, useFontSize } from "../../../components/ui";
+import { Card } from "../../../components/ui/Card";
+import { Toggle } from "../../../components/ui/Toggle";
+import { useFontSize } from "../../../components/ui/font";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { updateConfig } from "../../../redux/slices/configSlice";

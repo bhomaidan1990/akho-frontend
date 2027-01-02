@@ -17,20 +17,9 @@ import { cancelStream } from "./cancelStream";
 import { cancelToolCallThunk } from "./cancelToolCall";
 import { handleApplyStateUpdate } from "./handleApplyStateUpdate";
 import { runToolCallsInOrder } from "./toolCallScheduling";
-import {
-  budgetClientToolOutput,
-  budgetModelViewText,
-  callToolById,
-  canonicalToolCallKey,
-  countUnchangedRepeats,
-  duplicateRepeatOutput,
-  countIdenticalToolFailures,
-  findUnchangedRepeat,
-  toolFailureSignature,
-  isParallelSafeReadonlyCall,
-  isProvenReadonlyCall,
-  REPEATED_CALL_LIMIT,
-} from "./callToolById";
+import { callToolById, canonicalToolCallKey, countUnchangedRepeats, duplicateRepeatOutput, findUnchangedRepeat, isParallelSafeReadonlyCall, isProvenReadonlyCall, REPEATED_CALL_LIMIT } from "./callToolById";
+import { budgetClientToolOutput, budgetModelViewText } from "../../util/toolOutputBudget";
+import { countIdenticalToolFailures, toolFailureSignature } from "../../util/toolCallState";
 
 const call = (
   id: string,

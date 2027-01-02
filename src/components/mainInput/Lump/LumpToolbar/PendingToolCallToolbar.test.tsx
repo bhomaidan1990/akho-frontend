@@ -11,7 +11,7 @@ import {
   createMockStore,
   getEmptyRootState,
 } from "../../../../util/test/mockStore";
-import { MainEditorProvider } from "../../TipTapEditor";
+import { MainEditorProvider } from "../../TipTapEditor/MainEditorProvider";
 import {
   PendingToolCallToolbar,
   ToolCallApprovalButtons,

@@ -13,7 +13,7 @@ import { needsPlanApproval } from "../../util/clientTools/planCheck";
 import { getFontSize, getMetaKeyLabel, isEmbeddedHost } from "../../util";
 import { ToolTip } from "../gui/Tooltip";
 import { useMainEditor } from "../mainInput/TipTapEditor/MainEditorProvider";
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "../ui";
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "../ui/Listbox";
 import { ModeIcon } from "./ModeIcon";
 
 export function ModeSelect() {

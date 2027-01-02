@@ -6,7 +6,7 @@ import { AppDispatch } from "../../../../redux/store";
 import SlashCommandDropdown from "../../SlashCommandDropdown";
 import { ComboBoxItem, ComboBoxItemType } from "../../types";
 import { TIPPY_DIV_ID } from "../constants";
-import { SlashCommand } from "../extensions";
+import { SlashCommand } from "../extensions/SlashCommand";
 
 function getSuggestion(
   items: (props: { query: string }) => Promise<ComboBoxItem[]>,

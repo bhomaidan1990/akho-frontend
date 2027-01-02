@@ -252,7 +252,6 @@ export function ToolRail() {
       });
     }
     // orderKey is read for the snapshot, not a trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latestSearch]);
 
   useEffect(() => {

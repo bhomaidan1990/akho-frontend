@@ -16,13 +16,8 @@ import {
   providerDisplayLabel,
   useLegacyOllamaEnabled,
 } from "../../../components/modelSelection/providerPriority";
-import {
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-  Transition,
-} from "../../../components/ui";
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "../../../components/ui/Listbox";
+import { Transition } from "../../../components/ui/Transition";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { fontSize } from "../../../util";
 

@@ -10,7 +10,8 @@ import {
 } from "@akho/contracts";
 import { ctxItemToRifWithContents } from "../../../../util/contextItemRange";
 import { getUriDescription } from "@akho/contracts/util/uri";
-import { CodeBlock, PromptBlock } from "../extensions";
+import { CodeBlock } from "../extensions/CodeBlock/CodeBlock";
+import { PromptBlock } from "../extensions/Prompt/PromptBlock";
 
 function resolvePromptBlock(p: JSONContent): string | undefined {
   return p.attrs?.item.name;

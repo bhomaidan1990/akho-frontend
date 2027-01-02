@@ -66,7 +66,6 @@ export function WebSearchSection() {
   useEffect(() => {
     void refreshStatus();
     // Status is refreshed after save/connect actions below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const locked = Boolean(status?.environmentOverride);

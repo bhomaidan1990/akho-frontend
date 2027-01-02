@@ -2,7 +2,8 @@ import type { ProviderModelUsage } from "@akho/contracts/contracts/providerUsage
 import { cleanModelLabel } from "@akho/contracts/llm/modelSelection";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ModelLocationBadge } from "../../../../components/modelSelection/ModelLocationBadge";
-import { Button, Card } from "../../../../components/ui";
+import { Button } from "../../../../components/ui/Button";
+import { Card } from "../../../../components/ui/Card";
 import { IdeMessengerContext } from "../../../../context/IdeMessenger";
 import { useAppSelector } from "../../../../redux/hooks";
 import { ConfigHeader } from "../../components/ConfigHeader";

@@ -6,7 +6,7 @@ import {
   SetCodeToEditPayload,
 } from "@akho/contracts";
 import { stripImages } from "@akho/contracts/util/messageContent";
-import { resolveEditorContent } from "../../components/mainInput/TipTapEditor";
+import { resolveEditorContent } from "../../components/mainInput/TipTapEditor/utils/resolveEditorContent";
 import {
   clearCodeToEdit,
   INITIAL_EDIT_APPLY_STATE,

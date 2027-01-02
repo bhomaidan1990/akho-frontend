@@ -11,7 +11,8 @@ import {
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import Alert from "../../../components/gui/Alert";
-import { Button, Card } from "../../../components/ui";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import {
   addPermissionRule,

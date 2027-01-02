@@ -28,12 +28,6 @@ import {
   CLIENT_TOOL_RESULT_CHAR_CAP,
 } from "../../util/toolOutputBudget";
 
-export {
-  budgetClientToolOutput,
-  budgetModelViewText,
-  CLIENT_TOOL_ERROR_CHAR_CAP,
-  CLIENT_TOOL_RESULT_CHAR_CAP,
-};
 import { reportDiagnostic } from "../../util/diagnostics";
 import {
   countIdenticalToolFailures,
@@ -41,7 +35,6 @@ import {
   isEditTool,
   toolFailureSignature,
 } from "../../util/toolCallState";
-export { countIdenticalToolFailures, toolFailureSignature };
 import {
   selectApplyStateByToolCallId,
   selectCurrentToolCalls,

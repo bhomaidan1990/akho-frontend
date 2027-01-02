@@ -1,6 +1,6 @@
 import { OnboardingModes } from "@akho/contracts/protocol/core";
 import { useNavigate } from "react-router-dom";
-import { OnboardingCardState } from "..";
+import { OnboardingCardState } from "../OnboardingCard";
 import { useAppDispatch, useAppSelector } from "../../../redux/hooks";
 import { selectSelectedChatModel } from "../../../redux/slices/configSlice";
 import {

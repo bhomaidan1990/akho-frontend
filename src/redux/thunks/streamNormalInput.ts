@@ -21,7 +21,6 @@ import {
   BuiltInToolNames,
 } from "@akho/contracts/tools/builtIn";
 
-export { resolveToolAuthorization };
 import { normalizeToMessageParts } from "@akho/contracts/util/messageContent";
 import { describeCompileContextError } from "../../util/errorAnalysis";
 import { editorText } from "../../util/renameExecutionRequest";

@@ -65,7 +65,6 @@ import { saveCurrentSession, selectChatModelForProfile } from "./session";
 import { streamResponseThunk } from "./streamResponse";
 import { selectActiveTools } from "../selectors/selectActiveTools";
 
-export { findPlanRequest } from "../../util/planRequest";
 
 /** Central registry read capabilities: active by default, removed only
  * when the user disabled the tool or excluded its group in Settings.

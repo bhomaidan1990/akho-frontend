@@ -52,7 +52,6 @@ export function mcpToolPinningState(
   return { functionName, state: "ask-first", label: "Ask first" };
 }
 
-export { toolDefinition };
 
 export interface ToolPolicyRenamePlan {
   moves: { from: string; to: string }[];

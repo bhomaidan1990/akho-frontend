@@ -1,6 +1,6 @@
-import { ConversationStarterCards } from "../../components/ConversationStarters";
+import { ConversationStarterCards } from "../../components/ConversationStarters/ConversationStarterCards";
 import { MemorySuggestions } from "../../components/memory/MemorySuggestions";
-import { OnboardingCard } from "../../components/OnboardingCard";
+import { OnboardingCard } from "../../components/OnboardingCard/OnboardingCard";
 import { useAppSelector } from "../../redux/hooks";
 
 export interface EmptyChatBodyProps {

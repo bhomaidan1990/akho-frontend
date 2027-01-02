@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from "react";
 import { Input } from "../../../components";
-import { Button, Card } from "../../../components/ui";
+import { Button } from "../../../components/ui/Button";
+import { Card } from "../../../components/ui/Card";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 
 /**
@@ -82,7 +83,6 @@ export function CustomProviderSection() {
 
   useEffect(() => {
     void refreshProviders();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function resetForm() {
