@@ -62,7 +62,7 @@ function Stats({
     return file.created ? (
       <span className="text-success">new</span>
     ) : (
-      <span className="text-[#44546e] dark:text-[#aeb8c8]">
+      <span className="text-description-muted">
         {file.diffCount} {file.diffCount === 1 ? "change" : "changes"}
       </span>
     );
@@ -105,7 +105,7 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
     <section
       aria-label="Edited files"
       data-testid="edited-files-card"
-      className="mx-4 my-2 rounded-xl border border-solid border-vsc-input-border bg-[#f1f3f8] text-[#172033] dark:bg-[#10131a] dark:text-[#e6e9ef]"
+      className="mx-4 my-2 rounded-xl border border-solid border-vsc-input-border bg-card text-foreground"
     >
       <div className="flex items-center gap-2 px-4 py-2.5">
         <PencilSquareIcon
@@ -116,13 +116,11 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
           type="button"
           data-testid="edited-files-toggle"
           aria-expanded={expanded}
-          aria-label={
-            expanded
-              ? `Edited ${files.length} ${files.length === 1 ? "file" : "files"}, minimize edited files`
-              : `Edited ${files.length} ${files.length === 1 ? "file" : "files"}, expand edited files`
-          }
+          aria-label={`Edited ${files.length} ${
+            files.length === 1 ? "file" : "files"
+          }, ${expanded ? "minimize" : "expand"} edited files`}
           onClick={() => setExpanded((value) => !value)}
-          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-inherit"
+          className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-foreground"
         >
           Edited {files.length} {files.length === 1 ? "file" : "files"}
         </button>
@@ -130,7 +128,7 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
         <button
           type="button"
           onClick={onReview}
-          className="cursor-pointer border-0 bg-transparent text-xs font-medium text-[#0b5cad] hover:underline dark:text-[#7db3f0]"
+          className="cursor-pointer border-0 bg-transparent text-xs text-link hover:underline"
         >
           {applyStates.some((state) => state.status === "done")
             ? "Review changes"
@@ -151,7 +149,7 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
                 {getUriPathBasename(file.filepath)}
               </span>
               <Stats file={file} />
-              <span className="text-xs text-[#44546e] dark:text-[#aeb8c8]">
+              <span className="text-xs text-description-muted">
                 {fileStatus(file)}
               </span>
             </div>
@@ -467,7 +465,7 @@ export function ChangesPanel({
                           : `Change ${index + 1}`}
                       </span>
                       <Stats file={transaction} />
-                      <span className="text-xs text-[#44546e] dark:text-[#aeb8c8]">
+                      <span className="text-xs text-description-muted">
                         {fileStatus(transaction)}
                       </span>
                       {canOpen(transaction) && (

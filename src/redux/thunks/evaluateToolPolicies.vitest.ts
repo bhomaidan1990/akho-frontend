@@ -40,7 +40,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
       { request } as any,
@@ -66,7 +73,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     // Direct mode: only the MCP tool itself is active; the model emitted
     // the bare MCP tool name, repaired to call_mcp_tool.
@@ -226,7 +240,14 @@ describe("MCP invocation tool policies", () => {
       const request = vi.fn(async (method: string, params: any) => ({
         status: "success",
         content:
-          method === "audit/append" ? params : { policy: params.basePolicy },
+          method === "audit/append"
+            ? {
+                ...params,
+                hash: "f".repeat(64),
+                seq: 1,
+                prevHash: "0".repeat(64),
+              }
+            : { policy: params.basePolicy },
       }));
       const result = await evaluateToolPolicy(
         { request } as any,
@@ -292,7 +313,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
       { request } as any,
@@ -320,7 +348,14 @@ describe("MCP invocation tool policies", () => {
       const request = vi.fn(async (method: string, params: any) => ({
         status: "success",
         content:
-          method === "audit/append" ? params : { policy: params.basePolicy },
+          method === "audit/append"
+            ? {
+                ...params,
+                hash: "f".repeat(64),
+                seq: 1,
+                prevHash: "0".repeat(64),
+              }
+            : { policy: params.basePolicy },
       }));
       const evaluate = (approvedDefinition: string) =>
         evaluateToolPolicy(
@@ -351,7 +386,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const changedTool = {
       ...targetTool(),
@@ -380,7 +422,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const changedTool = {
       ...targetTool(),
@@ -407,7 +456,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const terminalTool = {
       type: "function" as const,
@@ -444,7 +500,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const terminalTool = {
       type: "function" as const,
@@ -491,7 +554,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const terminalTool = {
       type: "function" as const,
@@ -536,7 +606,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
       { request } as any,
@@ -556,7 +633,14 @@ describe("MCP invocation tool policies", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const shell = {
       type: "function" as const,
@@ -718,7 +802,14 @@ describe("pre-approval MCP argument validation (issue 438)", () => {
     vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
   const wrapperCall = (toolName: string, args: any) =>
     ({
@@ -1180,7 +1271,14 @@ describe("permission modes integration", () => {
     vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
   const builtIn = (name: string, defaultToolPolicy: string, readonly = false) =>
     ({
@@ -1319,7 +1417,14 @@ describe("permission modes integration", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
       { request } as any,
@@ -1350,7 +1455,14 @@ describe("permission modes integration", () => {
     const request = vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
     const mcpTool = (name: string) => ({
       type: "function" as const,
@@ -2104,7 +2216,14 @@ describe("session recovery approval (issue 440)", () => {
     vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
   const call = () =>
     ({
@@ -2235,7 +2354,14 @@ describe("session recovery binding and denial coherence", () => {
     vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
   it("computes a binding and validates init arguments before approval", async () => {
     const metadata = {
@@ -2340,7 +2466,14 @@ describe("MCP capability gate before approval (issue 446)", () => {
     vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
 
   it("denies image-output MCP tools pre-approval for non-vision without describer, even Always allow", async () => {
@@ -2523,7 +2656,14 @@ describe("tool-call repair gaps (issue 427)", () => {
     vi.fn(async (method: string, params: any) => ({
       status: "success",
       content:
-        method === "audit/append" ? params : { policy: params.basePolicy },
+        method === "audit/append"
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
+          : { policy: params.basePolicy },
     }));
   const otherServerTool = () => ({
     ...targetTool(),

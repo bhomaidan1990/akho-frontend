@@ -12,6 +12,7 @@ function hashPart(input: string, seed: number): string {
 export function phaseBWriteWorkerRunId(
   parentDispatchId: string,
   taskId: string,
+  attempt = 1,
 ): string {
   if (
     typeof parentDispatchId !== "string" ||
@@ -25,6 +26,11 @@ export function phaseBWriteWorkerRunId(
   ) {
     throw new Error("Write-worker task id is invalid.");
   }
-  const tuple = `${parentDispatchId}\0${taskId}`;
+  if (!Number.isSafeInteger(attempt) || attempt < 1)
+    throw new Error("Write-worker attempt is invalid.");
+  const tuple =
+    attempt === 1
+      ? `${parentDispatchId}\0${taskId}`
+      : `${parentDispatchId}\0${taskId}\0attempt:${attempt}`;
   return `write-${HASH_SEEDS.map((seed) => hashPart(tuple, seed)).join("")}`;
 }

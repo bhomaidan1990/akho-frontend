@@ -1935,7 +1935,7 @@ describe("startPlanImplementation", () => {
       session().plan!.tasks[3],
       3,
     );
-    expect(packet).toContain("Verified task-1");
+    expect(packet).toContain("Finding for task-1");
     expect(packet).toContain("Blocked dependency results");
     expect(packet).toContain("Qwen VRAM allocation failed with 503");
     expect(session().plan?.tasks[0].dispatchId).toBe(
@@ -3829,6 +3829,89 @@ describe("Plan to Act review regressions", () => {
     expect(packet).not.toContain("fetch_url_content");
     expect(packet).not.toContain("Skills: review");
     expect(packet).not.toContain("PLANNING NOTES");
+  });
+
+  it("synthesis context allowlists dependency verified evidence only", () => {
+    const synthesisPlan: PlanDocument = {
+      ...richPlan,
+      tasks: [
+        {
+          id: "dep",
+          title: "Dependency",
+          description: "Inspect",
+          files: [],
+          status: "completed",
+          result: "dependency transcript secret",
+          researchResult: {
+            schemaVersion: 1,
+            status: "completed",
+            summary: "dependency summary secret",
+            findings: [
+              {
+                claim: "verified claim",
+                evidence: [
+                  {
+                    path: "src/settings.ts",
+                    line: 3,
+                    observation: "verified observation",
+                    verified: true,
+                  },
+                  {
+                    path: "src/secret.ts",
+                    observation: "unverified secret observation",
+                  },
+                ],
+              },
+              {
+                claim: "unverified claim secret",
+                evidence: [
+                  {
+                    path: "src/other.ts",
+                    observation: "unverified only",
+                  },
+                ],
+              },
+            ],
+            filesRead: ["src/settings.ts", "src/secret.ts"],
+            blockers: [],
+            toolsCalled: [],
+          } as any,
+        },
+        {
+          id: "unrelated",
+          title: "Unrelated",
+          description: "Docs",
+          files: [],
+          status: "completed",
+          result: "unrelated transcript secret",
+        },
+        {
+          id: "rejected",
+          title: "Rejected",
+          description: "No",
+          files: [],
+          status: "blocked",
+          result: "rejected secret result",
+        },
+        {
+          id: "synth",
+          title: "Synthesize findings",
+          description: "Synthesize dependency evidence",
+          files: [],
+          status: "pending",
+          dependencies: ["dep", "rejected"],
+        },
+      ],
+    };
+    const packet = formatTaskForImplementation(
+      synthesisPlan,
+      synthesisPlan.tasks[3],
+      3,
+    );
+    expect(packet).toContain("verified claim");
+    expect(packet).toContain("verified observation");
+    expect(packet).not.toContain("secret");
+    expect(packet).not.toContain("unverified only");
   });
 
   it("measures packet budget with session, dependency count and source breakdown", () => {
