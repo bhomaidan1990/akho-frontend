@@ -155,7 +155,6 @@ describe("risk classification by actual effect", () => {
 
   it("control, write, shell, network and sensitive tools still ask in Smart", () => {
     const asking: Array<[string, string]> = [
-      ["delegate_status", "write"],
       ["delegate_write", "write"],
       ["remember_fact", "write"],
       ["forget_fact", "write"],

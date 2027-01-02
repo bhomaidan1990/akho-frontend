@@ -2,7 +2,10 @@ import { resolveAutoCompactSettings } from "@akho/contracts/util/compactionPolic
 import { useEffect, useRef, useState } from "react";
 import { useAppSelector } from "../redux/hooks";
 import { RootState } from "../redux/store";
-import { currentContextPercentage, shouldAutoCompactBeforeSend } from "../redux/thunks/compactBeforeSend";
+import {
+  currentContextPercentage,
+  shouldAutoCompactBeforeSend,
+} from "../redux/thunks/compactBeforeSend";
 import { useCompactConversation } from "../util/compactConversation";
 
 type Tone = "info" | "warning" | "success" | "error";

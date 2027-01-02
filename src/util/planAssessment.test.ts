@@ -7,6 +7,7 @@ import {
   explainAgentRoute,
   fallbackComplexityAssessment,
   shouldAutoExecutePlanRequest,
+  claimAutoStartPlan,
   shouldAutoStartPlan,
   trackAutoStartedPlan,
   freshPromptReplacesPlan,
@@ -496,5 +497,18 @@ describe("shouldAutoStartPlan", () => {
     expect(shouldAutoStartPlan(plan("approved"), "chat", false, false)).toBe(
       false,
     );
+  });
+});
+
+describe("claimAutoStartPlan reload guard", () => {
+  it("claims once across reload, new plan key allowed", () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    };
+    expect(claimAutoStartPlan(storage, "s:p:1")).toBe(true);
+    expect(claimAutoStartPlan(storage, "s:p:1")).toBe(false);
+    expect(claimAutoStartPlan(storage, "s:p:2")).toBe(true);
   });
 });

@@ -2,7 +2,9 @@ import type { ContinueErrorReason } from "./errors.js";
 
 export const KNOWN_SECRET_FORMATS: RegExp[] = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/g,
-  /\bsk-(ant-)?[A-Za-z0-9_-]{8,}\b/g,
+  /\bsk-(?:proj-|ant-(?:api\d+-)?)?[A-Za-z0-9_-]{8,}\b/g,
+  /\bxapp-[A-Za-z0-9-]{8,}\b/g,
+  /\b(?:npm_|pypi-|dop_v1_|sk_live_|rk_live_)[A-Za-z0-9_-]{8,}\b/g,
   /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{8,}\b/g,
   /\bgithub_pat_[A-Za-z0-9_]{8,}\b/g,
   /\bAKIA[0-9A-Z]{16}\b/g,
@@ -12,23 +14,23 @@ export const KNOWN_SECRET_FORMATS: RegExp[] = [
 
 const PRIVATE_KEY_BLOCK =
   /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
-const PROVIDER_KEY = /\b(?:glpat-|hf_|gsk_|AIza)[A-Za-z0-9_-]{16,}/g;
+const PROVIDER_KEY =
+  /\b(?:glpat-|hf_|gsk_|AIza|xoxe\.xox[bp]-)[A-Za-z0-9_.-]{16,}/g;
 const URL_CREDENTIALS = /(:\/\/)[^\s/:@]+:[^\s/@]+@/g;
 const AUTH_SCHEME = /\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi;
 const ASSIGNMENT =
-  /((?:api[_-]?key|access[_-]?key|private[_-]?key|token|secret|password|passwd|authorization|cookie)\\*["']?\s*[:=]\s*)(?:\\*"[^"]*"|'[^']*'|[^\s"',;})\]]+)/gi;
+  /((?:api[_-]?key|access[_-]?key|private[_-]?key|accountkey|sharedaccesskey|client[_-]?secret|token|secret|password|passwd|authorization|cookie)\\*["']?\s*[:=]\s*)(?:\\*"[^"]*"|'[^']*'|[^\s"',;})\]]+)/gi;
 
 export function redactSecrets(text: string): string {
   let out = text
     .replace(PRIVATE_KEY_BLOCK, "[redacted]")
     .replace(URL_CREDENTIALS, "$1[redacted]@")
     .replace(AUTH_SCHEME, "$1 [redacted]")
-    .replace(ASSIGNMENT, "$1[redacted]")
     .replace(PROVIDER_KEY, "[redacted]");
   for (const pattern of KNOWN_SECRET_FORMATS) {
     out = out.replace(pattern, "[redacted]");
   }
-  return out;
+  return out.replace(ASSIGNMENT, "$1[redacted]");
 }
 
 export type ErrorCategory =

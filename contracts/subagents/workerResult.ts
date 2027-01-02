@@ -63,8 +63,8 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
     "verifying",
     "unknown",
   ],
-  verifying: ["completed", "failed", "blocked", "interrupted", "unknown", "cancelling"],
-  unknown: ["queued", "running", "verifying", "completed", "failed", "blocked", "interrupted", "cancelled"],
+  verifying: ["completed", "failed", "blocked", "interrupted", "cancelling"],
+  unknown: ["queued", "running", "verifying", "failed", "blocked", "interrupted", "cancelled"],
   cancelling: ["cancelled", "timed_out", "failed", "interrupted"],
   completed: [],
   failed: [],
@@ -76,6 +76,10 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
   partial: [],
 };
 
+export function workerResultIsComplete(status: WorkerStatus): boolean {
+  return status === "completed";
+}
+
 export function canTransitionWorker(
   from: WorkerStatus,
   to: WorkerStatus,
@@ -83,15 +87,6 @@ export function canTransitionWorker(
   return LEGAL_TRANSITIONS[from].includes(to);
 }
 
-export function transitionWorker(
-  from: WorkerStatus,
-  to: WorkerStatus,
-): WorkerStatus {
-  if (!canTransitionWorker(from, to)) {
-    throw new Error(`Illegal worker transition: ${from} -> ${to}`);
-  }
-  return to;
-}
 
 export const RESULT_CAPS = {
   summaryChars: 1200,
@@ -171,22 +166,6 @@ export const workerResultSchema = z.object({
 });
 export type WorkerResult = z.infer<typeof workerResultSchema>;
 
-export function emptyWorkerResult(
-  status: WorkerResultStatus,
-  summary: string,
-  blockers: string[] = [],
-): WorkerResult {
-  return {
-    schemaVersion: WORKER_RESULT_SCHEMA_VERSION,
-    status,
-    summary: summary.slice(0, RESULT_CAPS.summaryChars),
-    findings: [],
-    filesRead: [],
-    blockers: blockers
-      .slice(0, RESULT_CAPS.maxBlockers)
-      .map((blocker) => blocker.slice(0, RESULT_CAPS.blockerChars)),
-  };
-}
 
 function truncateText(
   value: string,
@@ -250,7 +229,10 @@ export function capWorkerResult(input: WorkerResult): WorkerResult {
     JSON.stringify(result).length > RESULT_CAPS.resultChars &&
     result.findings.length > 0
   ) {
-    if (!trimOneFinding(result)) break;
+    if (!trimOneFinding(result)) {
+      truncated = true;
+      break;
+    }
     truncated = true;
   }
   while (
@@ -283,49 +265,11 @@ function trimOneFinding(result: WorkerResult): boolean {
       break;
     }
   }
-  if (index === -1 && result.findings.length > 1) {
-    index = result.findings.length - 1;
-  }
   if (index === -1) return false;
   result.findings.splice(index, 1);
   return true;
 }
 
-/** Cap the combined payload returned to the parent, visibly. */
-export function capTotalResults(results: WorkerResult[]): WorkerResult[] {
-  const capped = results.map(capWorkerResult);
-  const size = (result: WorkerResult) => JSON.stringify(result).length;
-  let total = capped.reduce((sum, result) => sum + size(result), 0);
-  // Fair allocation: always trim the currently largest result, so one
-  // task cannot keep its full budget while a later task loses every
-  // finding to the shared cap.
-  while (total > RESULT_CAPS.totalResultChars) {
-    const candidates = capped
-      .filter((result) => result.findings.length > 0)
-      .sort((a, b) => size(b) - size(a));
-    let trimmed = false;
-    for (const result of candidates) {
-      const before = size(result);
-      if (trimOneFinding(result)) {
-        result.truncated = true;
-        total -= before - size(result);
-        trimmed = true;
-        break;
-      }
-    }
-    if (!trimmed) {
-      const withFiles = capped
-        .filter((result) => result.filesRead.length > 0)
-        .sort((a, b) => size(b) - size(a))[0];
-      if (!withFiles) break;
-      const before = size(withFiles);
-      withFiles.filesRead.pop();
-      withFiles.truncated = true;
-      total -= before - size(withFiles);
-    }
-  }
-  return capped;
-}
 
 /**
  * Extract the first balanced JSON object from model text. Handles code

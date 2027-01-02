@@ -9,7 +9,7 @@ import {
   setPlan,
 } from "../../redux/slices/sessionSlice";
 import { renderWithProviders } from "../../util/test/render";
-import { buildPlanPanelState, PlanPanel } from "./PlanPanel";
+import { buildActHandoff, buildPlanPanelState, PlanPanel } from "./PlanPanel";
 
 const plan = (overrides: Partial<PlanDocument> = {}): PlanDocument => ({
   id: "plan-1",
@@ -480,4 +480,82 @@ it("disables delete while streaming, not for a stale in-progress task", async ()
   expect(
     screen.getByRole("button", { name: "Delete plan Rename port" }),
   ).toBeDisabled();
+});
+
+it("Act handoff shows verified, blocked empty evidence, and truncation", async () => {
+  const doc = plan({
+    tasks: [
+      {
+        id: "task-1",
+        title: "Research A",
+        description: "Research",
+        files: [],
+        status: "completed",
+        execution: "research",
+        researchResult: {
+          schemaVersion: 1,
+          status: "completed",
+          summary: "done",
+          findings: [
+            {
+              claim: "A exists",
+              evidence: [
+                {
+                  path: "src/a.ts",
+                  line: 3,
+                  observation: "seen",
+                  verified: true,
+                },
+              ],
+            },
+          ],
+          filesRead: ["src/a.ts"],
+          blockers: [],
+          truncated: true,
+        },
+      },
+      {
+        id: "task-2",
+        title: "Research B",
+        description: "Research",
+        files: [],
+        status: "completed",
+        execution: "research",
+        contextBudget: {
+          sessionId: "s1",
+          packetChars: 10,
+          estimatedTokens: 3,
+          dependencyResults: 1,
+          truncatedSections: ["plan context"],
+          sources: {
+            originalRequest: 0,
+            objective: 1,
+            decisions: 0,
+            dependencies: 1,
+            task: 1,
+          },
+        },
+        researchResult: {
+          schemaVersion: 1,
+          status: "completed",
+          summary: "claimed",
+          findings: [],
+          filesRead: [],
+          blockers: [],
+        },
+      },
+    ],
+  });
+  expect(buildActHandoff(doc).verified[0]).toContain("src/a.ts:3");
+  expect(buildActHandoff(doc).blocked[0]).toContain("no verified evidence");
+  expect(buildActHandoff(doc).truncated).toHaveLength(2);
+  const { store } = await renderWithProviders(<PlanPanel />);
+  await act(async () => {
+    store.dispatch(setPlan(doc));
+  });
+  expect(screen.getByText("Plan 1 of 2 done")).toBeInTheDocument();
+  expect(screen.getByTestId("act-handoff")).toHaveTextContent(
+    "1 verified, 1 blocked, 2 truncated",
+  );
+  expect(screen.getByText("Blocked")).toBeInTheDocument();
 });

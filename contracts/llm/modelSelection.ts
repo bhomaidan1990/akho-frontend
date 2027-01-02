@@ -25,12 +25,51 @@ export interface ModelIdentityInput {
   modelContextTokens?: number | null;
   unavailable?: boolean;
   uniqueId?: string | null;
+  instanceUuid?: string | null;
+  instance_uuid?: string | null;
+  instanceId?: string | null;
+  displayName?: string | null;
+  slug?: string | null;
+  endpoint?: string | null;
   metadata?: Record<string, unknown> | null;
   details?: Record<string, unknown> | null;
 }
 
 const PLACEHOLDER_RE = /^fleet(?:[-_\s]?[a-z0-9]+)?$/i;
 const PLACEHOLDER_TOKEN_RE = /\bfleet(?:[-_][a-z0-9]+|\s+[a-z0-9])\b/gi;
+const LEGACY_ALIAS_RE = /^(?:generic[-_ ]?)?(?:openai[-_ ]?local|local[-_ ]?openai|openai[-_ ]?compatible[-_ ]?local)$/i;
+
+export function isLegacyModelAlias(value?: string | null): boolean {
+  return LEGACY_ALIAS_RE.test((value ?? "").trim());
+}
+
+export function instanceUuidOf(input: ModelIdentityInput): string | undefined {
+  const value = metaValue(input, ["instanceUuid", "instance_uuid", "instanceId"]);
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+export function endpointOf(input: ModelIdentityInput): string | undefined {
+  const raw = String(metaValue(input, ["endpoint", "apiBase"]) ?? "").trim();
+  if (!raw) return undefined;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `http://${raw}`);
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return raw.replace(/\/$/, "");
+  }
+}
+
+export function instanceIdentityKey(input: ModelIdentityInput): string | undefined {
+  const uuid = instanceUuidOf(input);
+  const endpoint = endpointOf(input);
+  return uuid && endpoint
+    ? `instance:${encodeURIComponent(endpoint)}:${encodeURIComponent(uuid)}`
+    : undefined;
+}
 
 export function isPlaceholderModelAlias(
   value?: string | null,
@@ -57,7 +96,7 @@ export function cleanModelLabel(
     .replace(/\(\s+/g, "(")
     .replace(/\s+\)/g, ")")
     .trim();
-  if (!text || isPlaceholderModelAlias(text)) return undefined;
+  if (!text || isPlaceholderModelAlias(text) || isLegacyModelAlias(text)) return undefined;
   if (!text.includes(" ") && /-ctx\d+/.test(text) && /-r\d+$/.test(text)) {
     return undefined;
   }
@@ -332,6 +371,18 @@ export function modelDisplayName(
 ): string {
   const includeOrigin = options?.includeOrigin ?? false;
   const includeContext = options?.includeContext ?? true;
+  const explicitDisplay = cleanModelLabel(
+    String(metaValue(input, ["displayName"]) ?? ""),
+  );
+  const explicitSlug = cleanModelLabel(
+    String(metaValue(input, ["slug"]) ?? ""),
+  );
+  if (explicitDisplay && explicitSlug && explicitDisplay !== explicitSlug) {
+    const origin = includeOrigin ? originLabel(input) : undefined;
+    return origin
+      ? `${explicitDisplay} \u00b7 ${explicitSlug} \u00b7 ${origin}`
+      : `${explicitDisplay} \u00b7 ${explicitSlug}`;
+  }
   const name = baseDisplayName(input, includeOrigin, includeContext);
   const peers = options?.peers;
   if (!peers || peers.length < 2) return name;
@@ -364,31 +415,26 @@ export function modelDisplayName(
   return `${name} · instance ${ordinal > 0 ? ordinal : duplicates.length}`;
 }
 
-export function modelSelectionKey(model: {
-  title?: string | null;
-  model: string;
-  origin?: string | null;
-  originName?: string | null;
-  apiBase?: string | null;
-  uniqueId?: string | null;
-}): string {
-  const base =
-    model.origin === "ssh"
-      ? `ssh:${model.originName ?? ""}:${model.model}`
-      : model.title && !isPlaceholderModelAlias(model.title)
-        ? model.title
-        : model.model;
-  return base;
+export function modelSelectionKey(
+  model: ModelIdentityInput & { model: string },
+): string {
+  const instance = instanceIdentityKey(model);
+  if (instance) return instance;
+  const slug = cleanModelLabel(model.slug ?? undefined) ?? model.model;
+  return model.origin === "ssh"
+    ? `ssh:${model.originName ?? ""}:${slug}`
+    : model.title &&
+        !isPlaceholderModelAlias(model.title) &&
+        !isLegacyModelAlias(model.title)
+      ? model.title
+      : slug;
 }
 
-export function modelIdentityKey(model: {
-  title?: string | null;
-  model: string;
-  origin?: string | null;
-  originName?: string | null;
-  apiBase?: string | null;
-  uniqueId?: string | null;
-}): string {
+export function modelIdentityKey(
+  model: ModelIdentityInput & { model: string },
+): string {
+  const instance = instanceIdentityKey(model);
+  if (instance) return instance;
   const identity = [
     model.uniqueId ? `uniqueId=${encodeURIComponent(model.uniqueId)}` : "",
     model.apiBase ? `apiBase=${encodeURIComponent(model.apiBase)}` : "",
@@ -402,6 +448,10 @@ export function resolveModelSelection<
 >(models: readonly T[], persisted?: string | null): T | undefined {
   const key = (persisted ?? "").trim();
   if (!key || !models.length) return undefined;
+  if (key.startsWith("instance:")) {
+    const matches = models.filter((model) => instanceIdentityKey(model) === key);
+    return matches.length === 1 ? matches[0] : undefined;
+  }
   const available = (list: readonly T[]) =>
     list.find((model) => !model.unavailable) ?? list[0];
   const exactIdentity = models.filter((model) => modelIdentityKey(model) === key);
@@ -454,9 +504,13 @@ export function resolveModelSelection<
   const exactTitle = models.filter((model) => model.title === baseKey);
   if (exactTitle.length) return available(exactTitle);
   const exactModel = models.filter(
-    (model) => model.model === baseKey || model.modelId === baseKey,
+    (model) =>
+      model.model === baseKey || model.modelId === baseKey || model.slug === baseKey,
   );
-  if (exactModel.length) return available(exactModel);
+  if (exactModel.length) {
+    const identities = new Set(exactModel.map(modelIdentityKey));
+    return identities.size === 1 ? available(exactModel) : undefined;
+  }
   if (!isPlaceholderModelAlias(baseKey)) return undefined;
   const aliasMatches = models.filter(
     (model) =>

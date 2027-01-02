@@ -154,11 +154,15 @@ export function StepContainerPreToolbar({
   useEffect(() => {
     const getRelativeFilepathUri = async () => {
       if (relativeFilepath) {
-        const resolvedUri = await inferResolvedUriFromRelativePath(
-          relativeFilepath,
-          ideMessenger.ide,
-        );
-        setRelativeFilepathUri(resolvedUri);
+        try {
+          const resolvedUri = await inferResolvedUriFromRelativePath(
+            relativeFilepath,
+            ideMessenger.ide,
+          );
+          setRelativeFilepathUri(resolvedUri);
+        } catch {
+          setRelativeFilepathUri(null);
+        }
         setFilepathResolutionAttempted(true);
       }
     };

@@ -40,8 +40,7 @@ export function sanitizeAssistantText(text: string): string {
     // Fragment left when a marker was split across chunks or parts:
     // the first piece ended in a partial marker, this piece starts
     // with the rest of it.
-    .replace(/^CALLS\][A-Za-z0-9_.-]*\]/, "")
-    .replace(/^TOOL_CALLS\][A-Za-z0-9_.-]*\]/, "")
+    .replace(/^(?:CALLS|_CALLS|L_CALLS|LL_CALLS|OOL_CALLS|TOOL_CALLS)\][A-Za-z0-9_.-]*\]/, "")
     .replace(/^tool\]/, "")
     // Partial marker at the end of a chunk or stored message.
     .replace(
@@ -89,12 +88,19 @@ export function sanitizeAssistantText(text: string): string {
   // when it carries a call identity, the same keys the streaming
   // parser accepts. Ordinary JSON examples stay verbatim. A
   // truncated payload counts only with a call identity hint.
-  const callKeys = ["name", "tool_name", "TOOL_NAME", "server_id"];
-  const hasCallKeys = (value: unknown): boolean =>
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    callKeys.some((key) => Object.prototype.hasOwnProperty.call(value, key));
+  const hasCallKeys = (value: unknown): boolean => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return false;
+    }
+    const record = value as Record<string, unknown>;
+    const identity = ["name", "tool_name", "TOOL_NAME"].some(
+      (key) => typeof record[key] === "string" && record[key] !== "",
+    );
+    const payload = ["arguments", "args", "input", "parameters", "server_id"].some(
+      (key) => key in record,
+    );
+    return identity && payload;
+  };
   const isToolCallPayload = (at: number, end: number): boolean => {
     try {
       const parsed: unknown = JSON.parse(out.slice(at, end));
@@ -102,8 +108,10 @@ export function sanitizeAssistantText(text: string): string {
         ? parsed.length > 0 && parsed.every(hasCallKeys)
         : hasCallKeys(parsed);
     } catch {
-      return /"(?:name|tool_name|TOOL_NAME|server_id)"\s*:/.test(
-        out.slice(at, end),
+      const text = out.slice(at, end);
+      return (
+        /"(?:name|tool_name|TOOL_NAME)"\s*:/.test(text) &&
+        /"(?:arguments|args|input|parameters|server_id)"\s*:/.test(text)
       );
     }
   };

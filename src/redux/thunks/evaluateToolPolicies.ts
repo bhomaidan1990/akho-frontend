@@ -1347,11 +1347,7 @@ export async function evaluateToolPolicy(
   let permissionDecision = decidePermission(permissionInput);
   if (
     indeterminateReasons.length > 0 &&
-    permissionDecision.policy === "allowedWithoutPermission" &&
-    !(
-      effectivePermissions.mode === "autonomous" &&
-      effectivePermissions.autonomousOptedIn
-    )
+    permissionDecision.policy === "allowedWithoutPermission"
   ) {
     permissionDecision = {
       ...permissionDecision,

@@ -36,6 +36,7 @@ export function findUriInDirs(
   }
   const uriPathParts = getCleanUriPath(uri).split("/");
 
+  let best: { dir: string; relativePath: string; depth: number } | undefined;
   for (const dir of dirUriCandidates) {
     const dirComps = URI.parse(dir);
 
@@ -43,7 +44,10 @@ export function findUriInDirs(
       throw new Error(`Invalid uri: ${dir}`);
     }
 
-    if (uriComps.scheme !== dirComps.scheme) {
+    if (
+      uriComps.scheme !== dirComps.scheme ||
+      (uriComps.host ?? "") !== (dirComps.host ?? "")
+    ) {
       continue;
     }
     // Can't just use startsWith because e.g.
@@ -61,17 +65,19 @@ export function findUriInDirs(
         allDirPartsMatch = false;
       }
     }
-    if (allDirPartsMatch) {
-      const relativePath = uriPathParts
-        .slice(dirPathParts.length)
-        .map(decodeURIComponent)
-        .join("/");
-      return {
-        uri,
-        relativePathOrBasename: relativePath,
-        foundInDir: dir,
+    if (allDirPartsMatch && dirPathParts.length > (best?.depth ?? -1)) {
+      best = {
+        dir,
+        depth: dirPathParts.length,
+        relativePath: uriPathParts
+          .slice(dirPathParts.length)
+          .map(decodeURIComponent)
+          .join("/"),
       };
     }
+  }
+  if (best) {
+    return { uri, relativePathOrBasename: best.relativePath, foundInDir: best.dir };
   }
   // Not found
   return {

@@ -196,7 +196,7 @@ export function summarizeOldToolOutputs(
   let summarizedChars = 0;
   const out = messages.map((message, i) => {
     if (!summarizable.has(i) || typeof message.content !== "string") return message;
-    if (isEvidenceMessage(message)) { preservedEvidenceCount++; return message; }
+    if (isEvidenceMessage(message) || /"verified"\s*:\s*true|evidence packet|worker result/i.test(message.content)) { preservedEvidenceCount++; return message; }
     if (message.content.length <= maxChars) {
       return message;
     }

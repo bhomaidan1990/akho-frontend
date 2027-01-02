@@ -61,11 +61,21 @@ export function assertCompactRequestSucceeded(result: any): void {
 export function currentContextPercentage(state: RootState): number | undefined {
   const model = state.config.config.selectedModelByRole?.chat;
   const currentWindow = model?.effectiveContextLength ?? model?.contextLength;
-  return effectiveContextPercentage({
-    storedPercentage: state.session.contextPercentage,
-    breakdown: state.session.contextBreakdown,
-    currentWindow,
-  }) ?? estimateContextPercentage({ history: state.session.history.flatMap((item) => [item.message, { content: item.conversationSummary ?? "" }, ...item.contextItems]), currentWindow });
+  return (
+    effectiveContextPercentage({
+      storedPercentage: state.session.contextPercentage,
+      breakdown: state.session.contextBreakdown,
+      currentWindow,
+    }) ??
+    estimateContextPercentage({
+      history: state.session.history.flatMap((item) => [
+        item.message,
+        { content: item.conversationSummary ?? "" },
+        ...item.contextItems,
+      ]),
+      currentWindow,
+    })
+  );
 }
 
 export function shouldAutoCompactBeforeSend(state: RootState): boolean {
