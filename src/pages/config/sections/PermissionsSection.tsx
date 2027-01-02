@@ -23,6 +23,7 @@ import {
   setPermissionMode,
 } from "../../../redux/slices/uiSlice";
 import { ConfigHeader } from "../components/ConfigHeader";
+import { ComputerControlConsent } from "./ComputerControlConsent";
 
 const MODE_DESCRIPTIONS: Record<PermissionMode, string> = {
   manual:
@@ -46,6 +47,11 @@ export function PermissionsSection() {
   const rules = useAppSelector((store) => store.ui.permissionRules ?? []);
   const auditLog = useAppSelector((store) => store.ui.permissionAuditLog);
   const sessionId = useAppSelector((store) => store.session.id);
+  const computerCapability = useAppSelector((store) =>
+    (store.config.config.tools ?? []).some(
+      (tool: any) => tool.name === "computer_control",
+    ),
+  );
   const optedIn = mode === "autonomous";
 
   const ideMessenger = useContext(IdeMessengerContext);
@@ -205,6 +211,7 @@ export function PermissionsSection() {
         )}
       </section>
 
+      <ComputerControlConsent capability={computerCapability} />
       <section>
         <h3 className="m-0 text-base font-semibold">Remembered rules</h3>
         <p className="mb-3 mt-1">

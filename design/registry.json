@@ -957,7 +957,7 @@
         "owner": "frontend",
         "pageName": "10 Missing surfaces (actual)",
         "required": true,
-        "status": "dropped"
+        "status": "mapped"
       },
       {
         "boardId": "338b56b2-071b-806c-8009-2987db557ece",
@@ -3566,10 +3566,13 @@
     {
       "browserTest": "e2e/designConformance.spec.ts",
       "classification": "missing-surface",
-      "codeChecks": [],
-      "component": null,
+      "codeChecks": [
+        "ComputerControlConsent",
+        "capability"
+      ],
+      "component": "src/pages/config/sections/ComputerControlConsent.tsx",
       "designId": "missing.computerControl.consent",
-      "domAnchor": "",
+      "domAnchor": "Computer control consent",
       "optionalReason": "missing-surface board, not a Belal approved-target; disposition is still required by the canonical inventory",
       "penpot": {
         "boardId": "338b56b2-071b-806c-8009-2987d63550da",
@@ -3582,16 +3585,15 @@
         "sourceFingerprint": "bd67564996402cb6ef031aa3e6b491711ac6c039ce86f28c4baed0f4bd0101e1"
       },
       "required": false,
-      "runtime": "external",
-      "skipReason": "Dropped by Belal bulk decision 2026-12-29, computer xdotool control removed in split, rebuild only if reopened as product decision",
+      "runtime": "renderer",
       "states": [
         "consent-off",
         "consent-active",
         "consent-expired"
       ],
-      "status": "dropped",
-      "surface": "desktop-shell",
-      "test": "e2e/designConformance.spec.ts",
+      "status": "mapped",
+      "surface": "settings",
+      "test": "src/pages/config/sections/ComputerControlConsent.test.tsx",
       "theme": "dark",
       "tokens": {
         "background": "#0f1115",
@@ -3600,9 +3602,9 @@
       },
       "transitions": [
         {
-          "reason": "Dropped by Belal bulk decision, split architecture removed computer xdotool control, no component in akho-frontend",
+          "reason": "Fail closed without backend capability, explicit consent, stop expires",
           "result": "Consent, active, stopped, expired states",
-          "status": "SKIPPED",
+          "status": "PASS",
           "trigger": "Computer control consent banner"
         }
       ],
