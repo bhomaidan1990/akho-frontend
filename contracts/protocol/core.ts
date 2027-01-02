@@ -617,7 +617,7 @@ export type ToCoreFromIdeOrWebviewProtocol = {
       planVersion?: number;
       settled?: boolean;
       repairTurns?: number;
-      records?: { id: string; objective: string; status: string; attempt: number; repairTurns: number; waitingReason?: string; decisionReason?: string }[];
+      records?: { id: string; objective: string; status: string; attempt: number; attemptId?: string; repairTurns: number; waitingReason?: string; decisionReason?: string; result?: import("../subagents/workerResult").WorkerResult }[];
       timeline?: { seq: number; type: string; workerId?: string; attemptId?: string; ts: number }[];
     },
   ];

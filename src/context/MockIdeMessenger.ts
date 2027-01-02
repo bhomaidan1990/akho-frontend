@@ -82,6 +82,7 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
     total: 0,
     verification: { ok: true, checked: 0 },
   },
+  "subagents/planExecution": { found: false },
   "subagents/getOrchestrationState": {
     availability: {
       researchWorkers: {

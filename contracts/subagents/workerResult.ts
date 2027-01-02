@@ -64,7 +64,7 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
     "unknown",
   ],
   verifying: ["completed", "failed", "blocked", "interrupted", "unknown", "cancelling"],
-  unknown: ["completed", "failed", "blocked", "interrupted", "cancelled"],
+  unknown: ["queued", "running", "verifying", "completed", "failed", "blocked", "interrupted", "cancelled"],
   cancelling: ["cancelled", "timed_out", "failed", "interrupted"],
   completed: [],
   failed: [],
@@ -752,6 +752,7 @@ export interface WorkerSnapshot {
   };
   /** Execution attempt, 1-based. Retry creates a new attempt (442). */
   attempt?: number;
+  attemptId?: string;
   /** Owning run for this worker when a snapshot merges parallel runs. */
   runId?: string;
   /** Decomposition subtask id when this worker runs a plan subtask. */

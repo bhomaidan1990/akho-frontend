@@ -308,18 +308,7 @@ export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
 }
 
 function reconciliationStatus(worker: WorkerSnapshot): WorkerStatus {
-  if (worker.status !== "completed") return worker.status;
-  if (
-    worker.result?.status === "blocked" ||
-    worker.result?.status === "failed" ||
-    worker.result?.status === "partial"
-  ) {
-    return worker.result.status;
-  }
-  if (worker.result?.blockers?.length || worker.verificationOutcome === "FAIL") {
-    return "blocked";
-  }
-  return "completed";
+  return workerDisplayStatus(worker);
 }
 
 const TERMINAL_DISPLAY_STATUSES = new Set<WorkerStatus>([
@@ -342,17 +331,16 @@ function monotonicAccepts(current: WorkerStatus, candidate: WorkerStatus): boole
     );
   }
   if (TERMINAL_DISPLAY_STATUSES.has(candidate)) {
-    return !(
-      candidate === "completed" &&
-      (current === "verifying" || current === "unknown" || current === "cancelling")
-    );
+    return !(current === "cancelling" && candidate === "completed");
   }
+  if (candidate === "cancelling") return current !== "cancelling";
+  if (current === "cancelling") return false;
+  if (candidate === "unknown") return current === "queued" || current === "running";
   const rank: Partial<Record<WorkerStatus, number>> = {
     queued: 0,
-    running: 1,
-    cancelling: 2,
-    unknown: 3,
-    verifying: 4,
+    unknown: 1,
+    running: 2,
+    verifying: 3,
   };
   return (rank[candidate] ?? 0) >= (rank[current] ?? 0);
 }
@@ -386,7 +374,15 @@ function preserveBlockers(
 export function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
   const byKey = new Map<string, WorkerSnapshot>();
   for (const worker of workers) {
-    const key = [worker.runId ?? "", worker.workerId].join("\n");
+    const key = worker.runId
+      ? [worker.runId, worker.workerId].join("\n")
+      : [
+          "no-run",
+          worker.workerId,
+          worker.attemptId ?? "",
+          worker.startedAt ?? "",
+          worker.objective ?? worker.title,
+        ].join("\n");
     const current = byKey.get(key);
     if (!current) {
       byKey.set(key, worker);
@@ -394,12 +390,25 @@ export function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
     }
     const attemptDelta = (worker.attempt ?? 1) - (current.attempt ?? 1);
     if (attemptDelta > 0) {
+      byKey.set(key, preserveBlockers(worker, current));
+    } else if (attemptDelta < 0) {
+      byKey.set(key, preserveBlockers(current, worker));
+    } else if (
+      worker.attemptId &&
+      current.attemptId &&
+      worker.attemptId !== current.attemptId
+    ) {
       byKey.set(key, worker);
-    } else if (attemptDelta === 0) {
-      const accepts = monotonicAccepts(
-        reconciliationStatus(current),
-        reconciliationStatus(worker),
-      );
+    } else {
+      const accepts =
+        !(
+          reconciliationStatus(current) === reconciliationStatus(worker) &&
+          current.status !== worker.status
+        ) &&
+        monotonicAccepts(
+          reconciliationStatus(current),
+          reconciliationStatus(worker),
+        );
       byKey.set(
         key,
         accepts
