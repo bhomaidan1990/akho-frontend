@@ -344,7 +344,7 @@ function monotonicAccepts(current: WorkerStatus, candidate: WorkerStatus): boole
   if (TERMINAL_DISPLAY_STATUSES.has(candidate)) {
     return !(
       candidate === "completed" &&
-      (current === "verifying" || current === "unknown")
+      (current === "verifying" || current === "unknown" || current === "cancelling")
     );
   }
   const rank: Partial<Record<WorkerStatus, number>> = {
@@ -387,7 +387,7 @@ function preserveBlockers(
 export function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
   const byKey = new Map<string, WorkerSnapshot>();
   for (const worker of workers) {
-    const key = [worker.runId ?? "", worker.workerId, worker.subtaskId ?? ""].join("\n");
+    const key = [worker.runId ?? "", worker.workerId].join("\n");
     const current = byKey.get(key);
     if (!current) {
       byKey.set(key, worker);

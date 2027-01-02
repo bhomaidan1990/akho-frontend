@@ -104,6 +104,7 @@ describe("typed worker result and monotonic reconciliation", () => {
       ["completed", "blocked", "blocked"],
       ["queued", "running", "running"],
       ["running", "verifying", "verifying"],
+      ["cancelling", "completed", "cancelling"],
     ];
     for (const [first, second, expected] of cases) {
       const a = row({ status: first, result: result(first === "completed" ? "completed" : first) });
