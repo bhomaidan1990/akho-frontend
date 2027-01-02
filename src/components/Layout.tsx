@@ -131,6 +131,15 @@ const Layout = () => {
 
   useEffect(() => {
     const handleKeyDown = (event: any) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        event.code === "Comma"
+      ) {
+        event.preventDefault();
+        navigate(ROUTES.CONFIG);
+        return;
+      }
       if (isMetaEquivalentKeyPressed(event) && event.code === "KeyC") {
         const selection = window.getSelection()?.toString();
         if (selection) {
@@ -146,7 +155,7 @@ const Layout = () => {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);
+  }, [navigate]);
 
   return (
     <LocalStorageProvider>

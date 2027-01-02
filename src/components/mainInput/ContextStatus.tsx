@@ -302,7 +302,7 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
       ? "bg-warning"
       : "bg-description";
 
-  const windowTokens = currentWindow ?? breakdown?.contextLength;
+  const windowTokens = breakdown?.contextLength ?? currentWindow;
   const requiredTokens = breakdown
     ? (breakdown.demandTokens ?? breakdown.totalTokens) +
       (breakdown.outputReserve ?? 0)
@@ -402,8 +402,8 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
             title={capacity}
             className={`shrink-0 whitespace-nowrap tabular-nums ${overWindow ? "text-error" : ""}`}
           >
-            {compactTokens.format(requiredTokens)} /{" "}
-            {compactTokens.format(windowTokens!)} ctx
+            {requiredTokens.toLocaleString("en")} /{" "}
+            {windowTokens!.toLocaleString("en")} ctx
           </span>
         ) : (
           <span>{percent}% context</span>

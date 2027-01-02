@@ -359,6 +359,9 @@ export function ToolCallDiv({
           onToggle={() => setOpen(!open)}
         />
         <div
+          hidden={!open}
+          aria-hidden={!open}
+          data-testid="tool-call-group-body"
           className={`overflow-y-auto transition-all duration-300 ease-in-out ${
             open ? "max-h-[50vh] opacity-100" : "max-h-0 opacity-0"
           }`}

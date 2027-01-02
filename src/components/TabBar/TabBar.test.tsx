@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import { RootState } from "../../redux/store";
@@ -12,7 +13,12 @@ describe("TabBar", () => {
     render(
       <Provider store={store}>
         <IdeMessengerContext.Provider value={mockIdeMessenger}>
-          <TabBar />
+          <MemoryRouter initialEntries={["/"]}>
+            <Routes>
+              <Route path="/" element={<TabBar />} />
+              <Route path="/config" element={<div>Settings page</div>} />
+            </Routes>
+          </MemoryRouter>
         </IdeMessengerContext.Provider>
       </Provider>,
     );
@@ -22,5 +28,7 @@ describe("TabBar", () => {
     expect(isOpen()).toBe(true);
     fireEvent.click(screen.getByTestId("tab-bar-history"));
     expect(isOpen()).toBe(false);
+    fireEvent.click(screen.getByTestId("tab-bar-settings"));
+    expect(screen.getByText("Settings page")).toBeTruthy();
   });
 });

@@ -3029,19 +3029,6 @@ async function runPlanImplementation(
             continue;
           }
         }
-        const partialSynthesis = plan.tasks.find(
-          (candidate) =>
-            candidate.status !== "completed" &&
-            tasksToRun.some((entry) =>
-              (candidate.dependencies ?? []).includes(entry.id),
-            ) &&
-            synthesisDependenciesSettled(plan, candidate),
-        );
-        if (partialSynthesis) {
-          plan = reconcilePlanSynthesisTasks(plan, explicitRetry).plan;
-          dispatch(setPlan(plan));
-          continue;
-        }
         const repairAllowed = tasksToRun.some((candidate) => {
           const current = plan.tasks.find((entry) => entry.id === candidate.id);
           return (
@@ -3053,6 +3040,23 @@ async function runPlanImplementation(
             )
           );
         });
+        const partialSynthesis =
+          repairAllowed &&
+          !plan.tasks.some((candidate) => candidate.status === "completed")
+            ? undefined
+            : plan.tasks.find(
+                (candidate) =>
+                  candidate.status !== "completed" &&
+                  tasksToRun.some((entry) =>
+                    (candidate.dependencies ?? []).includes(entry.id),
+                  ) &&
+                  synthesisDependenciesSettled(plan, candidate),
+              );
+        if (partialSynthesis) {
+          plan = reconcilePlanSynthesisTasks(plan, explicitRetry).plan;
+          dispatch(setPlan(plan));
+          continue;
+        }
         if (repairAllowed) {
           for (const candidate of tasksToRun) {
             const current = plan.tasks.find(
