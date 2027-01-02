@@ -5,6 +5,7 @@ import { ModelLocationBadge } from "../../../../components/modelSelection/ModelL
 import { Button } from "../../../../components/ui/Button";
 import { Card } from "../../../../components/ui/Card";
 import { IdeMessengerContext } from "../../../../context/IdeMessenger";
+import { useLegacyOllamaEnabled } from "../../../../components/modelSelection/providerPriority";
 import { useAppSelector } from "../../../../redux/hooks";
 import { ConfigHeader } from "../../components/ConfigHeader";
 import {
@@ -235,6 +236,7 @@ function ProviderCard({
 export function ProvidersSection() {
   const ideMessenger = useContext(IdeMessengerContext);
   const config = useAppSelector((state) => state.config.config);
+  const [legacyOllamaEnabled] = useLegacyOllamaEnabled();
   // null = not loaded / failed: usage is unknown, never shown as zero.
   const [usage, setUsage] = useState<ProviderModelUsage[] | null>(null);
   const [usageError, setUsageError] = useState(false);
@@ -272,8 +274,9 @@ export function ProvidersSection() {
         modelsByRole: config.modelsByRole,
         selectedChatModel: config.selectedModelByRole.chat,
         usage: usage ?? [],
+        legacyOllamaEnabled,
       }),
-    [config.modelsByRole, config.selectedModelByRole.chat, usage],
+    [config.modelsByRole, config.selectedModelByRole.chat, usage, legacyOllamaEnabled],
   );
   const usageKnown = usage !== null;
 

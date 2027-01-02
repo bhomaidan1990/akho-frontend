@@ -303,3 +303,14 @@ describe("PR36 WorkerRows review fixes", () => {
     );
   });
 });
+
+describe("empty evidence completed", () => {
+  it("summary only with empty tools files evidence displays blocked", () => {
+    const worker = {
+      workerId: "a", runId: "r1", title: "a", status: "completed",
+      toolsCalled: [], toolsAllowed: [],
+      result: { summary: "done", findings: [], filesRead: [], blockers: [] },
+    } as never;
+    expect(workerDisplayStatus(worker)).toBe("blocked");
+  });
+});
