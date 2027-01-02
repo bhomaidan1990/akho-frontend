@@ -1032,6 +1032,59 @@ export interface PlanResearchTaskOutcome {
   researchResult?: WorkerResult;
 }
 
+export interface BackendPlanExecutionSnapshot {
+  found: boolean;
+  settled?: boolean;
+  records?: Array<{
+    id: string;
+    status: string;
+    result?: WorkerResult;
+    decisionReason?: string;
+    waitingReason?: string;
+  }>;
+}
+
+/** Reconcile only a settled backend-owned run. Missing, ambiguous, or
+ * non-completed records remain blocked; they are never inferred complete. */
+export function mapBackendPlanExecutionRecords(
+  tasks: PlanTask[],
+  snapshot: BackendPlanExecutionSnapshot | undefined,
+): Map<string, PlanResearchTaskOutcome> | undefined {
+  if (!snapshot?.found || !snapshot.settled) return undefined;
+  const updates = new Map<string, PlanResearchTaskOutcome>();
+  for (const task of tasks) {
+    const matches = (snapshot.records ?? []).filter((record) => record.id === task.id);
+    if (matches.length !== 1) {
+      updates.set(task.id, {
+        status: "blocked",
+        result: matches.length === 0
+          ? `Backend plan run settled without a record for task "${task.id}".`
+          : `Backend plan run contains duplicate records for task "${task.id}".`,
+      });
+      continue;
+    }
+    const record = matches[0];
+    const result = record.result;
+    const completed =
+      record.status === "completed" &&
+      result?.status === "completed" &&
+      result.blockers.length === 0;
+    updates.set(task.id, {
+      status: completed ? "completed" : "blocked",
+      result: [
+        result?.summary,
+        ...(result?.blockers ?? []).map((blocker) => `Blocker: ${blocker}`),
+        record.decisionReason,
+        record.waitingReason,
+        !result ? "Backend record contains no typed worker result." : undefined,
+        record.status !== "completed" ? `Backend task status: ${record.status}.` : undefined,
+      ].filter(Boolean).join("\\n").slice(0, 3000),
+      ...(result ? { researchResult: result } : {}),
+    });
+  }
+  return updates;
+}
+
 export function researchRepairAllowed(
   failureReason: string,
   settledWithoutSnapshot: boolean,
@@ -2174,7 +2227,9 @@ async function runPlanImplementation(
           ),
         };
       });
-      const backendRunId = `plan-research-${plan.id}-${tasksToRun[0].id}-${(tasksToRun[0].attempts ?? 0) + 1}`;
+      const existingBackendRunId = !explicitRetry ? tasksToRun[0].dispatchId : undefined;
+      const backendRunId = existingBackendRunId ??
+        `plan-research-${plan.id}-${tasksToRun[0].id}-${(tasksToRun[0].attempts ?? 0) + 1}`;
       plan = {
         ...plan,
         tasks: plan.tasks.map((candidate) => {
@@ -2185,7 +2240,9 @@ async function runPlanImplementation(
             ? {
                 ...candidate,
                 status: "in_progress" as const,
-                attempts: (candidate.attempts ?? 0) + 1,
+                attempts: existingBackendRunId
+                  ? (candidate.attempts ?? 1)
+                  : (candidate.attempts ?? 0) + 1,
                 dispatchId: backendRunId,
                 contextBudget: dispatch.contextBudget,
               }
@@ -2228,7 +2285,44 @@ async function runPlanImplementation(
       }
 
       let streamError: unknown;
+      let recoveredBackendUpdates: Map<string, PlanResearchTaskOutcome> | undefined;
+      let backendRunUnknown = false;
+      if (existingBackendRunId) {
+        try {
+          const backendSnapshot = await inspectBackendPlanExecution(
+            extra.ideMessenger,
+            existingBackendRunId,
+          );
+          if (backendSnapshot?.found) {
+            if (backendSnapshot.settled) {
+              recoveredBackendUpdates = mapBackendPlanExecutionRecords(
+                tasksToRun,
+                backendSnapshot as BackendPlanExecutionSnapshot,
+              );
+            } else {
+              backendRunUnknown = true;
+              streamError = new Error(
+                "The backend still owns this research run and has not settled it. No duplicate dispatch was started.",
+              );
+            }
+          } else {
+            backendRunUnknown = true;
+            streamError = new Error(
+              "The previously dispatched research run is absent from the backend plan journal. Its outcome is unknown; no automatic redispatch was started.",
+            );
+          }
+        } catch (error) {
+          backendRunUnknown = true;
+          streamError = new Error(
+            `Could not inspect the existing backend research run; no duplicate dispatch was started: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
+      }
       try {
+        if (recoveredBackendUpdates || streamError) {
+          // A settled backend snapshot is consumed below; an unresolved
+          // prior run is held as unknown rather than dispatched again.
+        } else {
         const resumeDispatch =
           (explicitRetry &&
             tasksToRun.length === 1 &&
@@ -2273,6 +2367,7 @@ async function runPlanImplementation(
             suppressToolContinuation: true,
           }),
         ).unwrap();
+        }
       } catch (error) {
         streamError = error;
         const reason = `The research dispatch did not settle: ${error instanceof Error ? error.message : String(error)}. No worker result will be treated as complete.`;
@@ -2312,9 +2407,18 @@ async function runPlanImplementation(
         : "";
       const updates = new Map<string, PlanResearchTaskOutcome>();
       let settledSnapshotRunId: string | undefined;
-      let settledWithoutSnapshot = false;
+      let settledWithoutSnapshot = backendRunUnknown;
 
-      if (workerToolAvailable && !streamError) {
+      if (recoveredBackendUpdates) {
+        for (const [taskId, outcome] of recoveredBackendUpdates) {
+          updates.set(taskId, outcome);
+          if (outcome.status !== "completed") {
+            researchFailed = true;
+            failureReason ||= outcome.result;
+          }
+        }
+        settledSnapshotRunId = backendRunId;
+      } else if (workerToolAvailable && !streamError) {
         const calls = after.history
           .filter((item) => !item.displayOnly)
           .flatMap((item) => item.toolCallStates ?? []);
