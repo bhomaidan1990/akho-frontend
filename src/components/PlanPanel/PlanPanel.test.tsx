@@ -500,7 +500,12 @@ it("Act handoff shows verified, blocked empty evidence, and truncation", async (
             {
               claim: "A exists",
               evidence: [
-                { path: "src/a.ts", line: 3, observation: "seen", verified: true },
+                {
+                  path: "src/a.ts",
+                  line: 3,
+                  observation: "seen",
+                  verified: true,
+                },
               ],
             },
           ],
@@ -522,7 +527,13 @@ it("Act handoff shows verified, blocked empty evidence, and truncation", async (
           estimatedTokens: 3,
           dependencyResults: 1,
           truncatedSections: ["plan context"],
-          sources: { originalRequest: 0, objective: 1, decisions: 0, dependencies: 1, task: 1 },
+          sources: {
+            originalRequest: 0,
+            objective: 1,
+            decisions: 0,
+            dependencies: 1,
+            task: 1,
+          },
         },
         researchResult: {
           schemaVersion: 1,
@@ -543,6 +554,8 @@ it("Act handoff shows verified, blocked empty evidence, and truncation", async (
     store.dispatch(setPlan(doc));
   });
   expect(screen.getByText("Plan 1 of 2 done")).toBeInTheDocument();
-  expect(screen.getByTestId("act-handoff")).toHaveTextContent("1 verified, 1 blocked, 2 truncated");
+  expect(screen.getByTestId("act-handoff")).toHaveTextContent(
+    "1 verified, 1 blocked, 2 truncated",
+  );
   expect(screen.getByText("Blocked")).toBeInTheDocument();
 });

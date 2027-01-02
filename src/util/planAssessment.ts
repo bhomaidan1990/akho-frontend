@@ -690,9 +690,14 @@ export function claimAutoStartPlan(
   if (!storage) return true;
   try {
     const claimed = JSON.parse(storage.getItem(AUTO_START_CLAIM_KEY) ?? "[]");
-    const list = Array.isArray(claimed) ? claimed.filter((v) => typeof v === "string") : [];
+    const list = Array.isArray(claimed)
+      ? claimed.filter((v) => typeof v === "string")
+      : [];
     if (list.includes(key)) return false;
-    storage.setItem(AUTO_START_CLAIM_KEY, JSON.stringify([...list.slice(-49), key]));
+    storage.setItem(
+      AUTO_START_CLAIM_KEY,
+      JSON.stringify([...list.slice(-49), key]),
+    );
     return true;
   } catch {
     return true;

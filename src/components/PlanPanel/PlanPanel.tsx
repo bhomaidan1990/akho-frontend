@@ -95,15 +95,23 @@ export function buildActHandoff(plan: PlanDocument) {
     if (effectiveTaskStatus(task) === "blocked") {
       const reasons = [
         ...(result?.blockers ?? []),
-        ...(task.status === "completed" && result && !taskHasVerifiedEvidence(task)
-          ? ["completed claim has no verified evidence, tools/files/evidence provenance is empty or unverified"]
+        ...(task.status === "completed" &&
+        result &&
+        !taskHasVerifiedEvidence(task)
+          ? [
+              "completed claim has no verified evidence, tools/files/evidence provenance is empty or unverified",
+            ]
           : []),
         ...(!result && task.result ? [task.result] : []),
       ];
-      blocked.push(`${task.title}: ${reasons.join("; ") || "blocked, no evidence retained"}`);
+      blocked.push(
+        `${task.title}: ${reasons.join("; ") || "blocked, no evidence retained"}`,
+      );
     }
     if (result?.truncated) {
-      truncated.push(`${task.title}: worker result truncated by shared result budget`);
+      truncated.push(
+        `${task.title}: worker result truncated by shared result budget`,
+      );
     }
     for (const section of task.contextBudget?.truncatedSections ?? []) {
       truncated.push(`${task.title}: context section truncated: ${section}`);
@@ -153,7 +161,9 @@ export function buildPlanPanelState(
     !isStarting;
   return {
     sessionId,
-    completed: plan.tasks.filter((task) => effectiveTaskStatus(task) === "completed").length,
+    completed: plan.tasks.filter(
+      (task) => effectiveTaskStatus(task) === "completed",
+    ).length,
     total: plan.tasks.length,
     tasks: plan.tasks.map((task) => ({
       id: task.id,
@@ -421,19 +431,31 @@ export function PlanPanel() {
       {(handoff.verified.length > 0 ||
         handoff.blocked.length > 0 ||
         handoff.truncated.length > 0) && (
-        <details className="mt-2 text-2xs text-description" data-testid="act-handoff">
+        <details
+          className="mt-2 text-2xs text-description"
+          data-testid="act-handoff"
+        >
           <summary className="cursor-pointer">
-            Act handoff: {handoff.verified.length} verified, {handoff.blocked.length} blocked
-            {handoff.truncated.length ? `, ${handoff.truncated.length} truncated` : ""}
+            Act handoff: {handoff.verified.length} verified,{" "}
+            {handoff.blocked.length} blocked
+            {handoff.truncated.length
+              ? `, ${handoff.truncated.length} truncated`
+              : ""}
           </summary>
           {handoff.verified.map((line) => (
-            <div key={line} className="ml-3 mt-1">Verified: {line}</div>
+            <div key={line} className="ml-3 mt-1">
+              Verified: {line}
+            </div>
           ))}
           {handoff.blocked.map((line) => (
-            <div key={line} className="ml-3 mt-1 text-warning">Blocked: {line}</div>
+            <div key={line} className="ml-3 mt-1 text-warning">
+              Blocked: {line}
+            </div>
           ))}
           {handoff.truncated.map((line) => (
-            <div key={line} className="ml-3 mt-1 text-warning">Truncated: {line}</div>
+            <div key={line} className="ml-3 mt-1 text-warning">
+              Truncated: {line}
+            </div>
           ))}
         </details>
       )}

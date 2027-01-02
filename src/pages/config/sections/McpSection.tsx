@@ -1326,12 +1326,20 @@ export function McpSection() {
                           server.status === "connected",
                         );
                         return inventory.isSwarm ? (
-                          <div className="mb-2 space-y-1 text-xs text-description" data-testid="swarm-tool-inventory">
+                          <div
+                            className="mb-2 space-y-1 text-xs text-description"
+                            data-testid="swarm-tool-inventory"
+                          >
                             <div>
-                              delegate_task: {inventory.delegateTask ? "present" : "missing"} · spawn_agent_task: {inventory.spawnAgentTask ? "present" : "missing"}
+                              delegate_task:{" "}
+                              {inventory.delegateTask ? "present" : "missing"} ·
+                              spawn_agent_task:{" "}
+                              {inventory.spawnAgentTask ? "present" : "missing"}
                             </div>
                             {inventory.spawnDisabledReason && (
-                              <div className="text-warning">{inventory.spawnDisabledReason}</div>
+                              <div className="text-warning">
+                                {inventory.spawnDisabledReason}
+                              </div>
                             )}
                             <div>{inventory.autoLabel}</div>
                           </div>

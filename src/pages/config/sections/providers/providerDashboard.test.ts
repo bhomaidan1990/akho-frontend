@@ -167,7 +167,8 @@ describe("buildProviderDashboard", () => {
           }),
         ],
       },
-      usage: [], legacyOllamaEnabled: true,
+      usage: [],
+      legacyOllamaEnabled: true,
     });
     expect(dashboard.groups[0].health).toEqual({
       kind: "incomplete",
@@ -228,14 +229,23 @@ describe("legacy Ollama default visibility", () => {
     const models = {
       ...emptyRoles,
       chat: [
-        model({ title: "Legacy", provider: "ollama", model: "a", apiBase: "http://localhost:11434/v1" }),
+        model({
+          title: "Legacy",
+          provider: "ollama",
+          model: "a",
+          apiBase: "http://localhost:11434/v1",
+        }),
         model({ title: "Rack", provider: "llamarack", model: "c" }),
       ],
     };
     const def = buildProviderDashboard({ modelsByRole: models, usage: [] });
     expect(def.groups.map((g) => g.provider)).toEqual(["llamarack"]);
     expect(def.routing.map((m) => m.title)).toEqual(["Rack"]);
-    const legacy = buildProviderDashboard({ modelsByRole: models, usage: [], legacyOllamaEnabled: true });
+    const legacy = buildProviderDashboard({
+      modelsByRole: models,
+      usage: [],
+      legacyOllamaEnabled: true,
+    });
     expect(legacy.groups.map((g) => g.provider)).toContain("ollama");
   });
 });

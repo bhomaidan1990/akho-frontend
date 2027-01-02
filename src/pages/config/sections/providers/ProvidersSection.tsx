@@ -276,7 +276,12 @@ export function ProvidersSection() {
         usage: usage ?? [],
         legacyOllamaEnabled,
       }),
-    [config.modelsByRole, config.selectedModelByRole.chat, usage, legacyOllamaEnabled],
+    [
+      config.modelsByRole,
+      config.selectedModelByRole.chat,
+      usage,
+      legacyOllamaEnabled,
+    ],
   );
   const usageKnown = usage !== null;
 
