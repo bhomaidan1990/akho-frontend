@@ -17,3 +17,41 @@ describe("backend authoritative worker rows gap-H", () => {
     expect(dedupeWorkers([first, latest])).toEqual([latest]);
   });
 });
+
+describe("attempt dedup latest backend attempt wins", () => {
+  const row = (patch: Record<string, unknown>) =>
+    ({ workerId: "a", runId: "r1", title: "a", ...patch }) as never;
+  it("collapses duplicate attempts to the highest attempt regardless of order", () => {
+    const stale = row({ status: "completed", attempt: 1 });
+    const latest = row({ status: "verifying", attempt: 2 });
+    expect(dedupeWorkers([latest, stale])).toEqual([latest]);
+    expect(dedupeWorkers([stale, latest])).toEqual([latest]);
+  });
+  it("stale completed cannot override newer verifying unknown or blocked", () => {
+    for (const status of ["verifying", "unknown", "blocked"]) {
+      const newer = row({ status, attempt: 2 });
+      const stale = row({ status: "completed", attempt: 1 });
+      expect(dedupeWorkers([newer, stale])).toEqual([newer]);
+      expect(workerDisplayStatus(dedupeWorkers([newer, stale])[0])).toBe(status);
+    }
+  });
+  it("same attempt completed copy cannot override verifying unknown or blocked", () => {
+    for (const status of ["verifying", "unknown", "blocked"]) {
+      const current = row({ status, attempt: 1 });
+      const stale = row({ status: "completed", attempt: 1 });
+      expect(dedupeWorkers([current, stale])).toEqual([current]);
+    }
+  });
+  it("verification FAIL displays Blocked never Completed", () => {
+    const worker = row({
+      status: "completed",
+      verificationOutcome: "FAIL",
+      result: { summary: "done", findings: [], blockers: [] },
+    });
+    expect(workerDisplayStatus(worker)).toBe("blocked");
+  });
+  it("unknown and verifying never display Completed", () => {
+    expect(workerDisplayStatus(row({ status: "unknown" }))).toBe("unknown");
+    expect(workerDisplayStatus(row({ status: "verifying" }))).toBe("verifying");
+  });
+});
