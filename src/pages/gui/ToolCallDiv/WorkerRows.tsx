@@ -280,6 +280,9 @@ function blockedEvidence(worker: WorkerSnapshot): string[] {
 }
 
 export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
+  if (worker.status === "completed" && worker.verificationOutcome === "FAIL") {
+    return "blocked";
+  }
   if (worker.status === "completed") {
     const hasEvidence = Boolean(
       worker.result?.summary?.trim() ||
@@ -295,9 +298,22 @@ export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
 
 export function dedupeWorkers(workers: WorkerSnapshot[]): WorkerSnapshot[] {
   const byKey = new Map<string, WorkerSnapshot>();
+  const guarded = new Set(["verifying", "unknown", "blocked"]);
   for (const worker of workers) {
-    byKey.set(`${worker.runId ?? ""}
-${worker.workerId}`, worker);
+    const key = [worker.runId ?? "", worker.workerId].join("\n");
+    const current = byKey.get(key);
+    if (!current) {
+      byKey.set(key, worker);
+      continue;
+    }
+    const attemptDelta = (worker.attempt ?? 1) - (current.attempt ?? 1);
+    if (attemptDelta > 0) {
+      byKey.set(key, worker);
+    } else if (attemptDelta === 0) {
+      const staleCompleted =
+        worker.status === "completed" && guarded.has(current.status);
+      if (!staleCompleted) byKey.set(key, worker);
+    }
   }
   return [...byKey.values()];
 }
