@@ -351,10 +351,9 @@ function monotonicAccepts(current: WorkerStatus, candidate: WorkerStatus): boole
     queued: 0,
     running: 1,
     cancelling: 2,
-    verifying: 3,
     unknown: 3,
+    verifying: 4,
   };
-  if (current === "unknown" && candidate === "verifying") return false;
   return (rank[candidate] ?? 0) >= (rank[current] ?? 0);
 }
 
