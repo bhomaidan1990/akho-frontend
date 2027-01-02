@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import styled from "styled-components";
 import { defaultBorderRadius, vscForeground } from "..";
-import { VscThemeContext } from "../../context/VscTheme";
+import { SyntaxThemeContext } from "../../context/SyntaxTheme";
 
 export const generateThemeStyles = (theme: any) => {
   return Object.keys(theme)
@@ -30,6 +30,6 @@ const StyledPre = styled.pre<{ theme: any }>`
 `;
 
 export const SyntaxHighlightedPre = (props: any) => {
-  const currentTheme = useContext(VscThemeContext);
+  const currentTheme = useContext(SyntaxThemeContext);
   return <StyledPre {...props} theme={currentTheme.theme} />;
 };

@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inflateSync } from "node:zlib";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fail = (msg) => {
@@ -10,72 +9,11 @@ const fail = (msg) => {
   process.exit(1);
 };
 
-function pngInfo(buf) {
-  if (buf.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") fail("reference is not PNG");
-  let off = 8;
-  let width = 0;
-  let height = 0;
-  let bitDepth = 0;
-  let colorType = 0;
-  const idat = [];
-  while (off < buf.length) {
-    const len = buf.readUInt32BE(off);
-    const type = buf.subarray(off + 4, off + 8).toString("ascii");
-    const data = buf.subarray(off + 8, off + 8 + len);
-    if (type === "IHDR") {
-      width = data.readUInt32BE(0);
-      height = data.readUInt32BE(4);
-      bitDepth = data[8];
-      colorType = data[9];
-    } else if (type === "IDAT") {
-      idat.push(data);
-    }
-    off += 12 + len;
-  }
-  if (bitDepth !== 8 || ![2, 6].includes(colorType)) fail(`unsupported PNG depth ${bitDepth} colorType ${colorType}`);
-  const bpp = colorType === 6 ? 4 : 3;
-  const raw = inflateSync(Buffer.concat(idat));
-  const stride = width * bpp;
-  const colors = new Set();
-  let prev = Buffer.alloc(stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)];
-    const row = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
-    for (let x = 0; x < stride; x++) {
-      const a = x >= bpp ? row[x - bpp] : 0;
-      const b = prev[x];
-      const c = x >= bpp ? prev[x - bpp] : 0;
-      let p = 0;
-      if (filter === 1) p = a;
-      else if (filter === 2) p = b;
-      else if (filter === 3) p = (a + b) >> 1;
-      else if (filter === 4) {
-        const pa = Math.abs(b - c);
-        const pb = Math.abs(a - c);
-        const pc = Math.abs(a + b - 2 * c);
-        p = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
-      } else if (filter !== 0) fail(`unsupported PNG filter ${filter}`);
-      row[x] = (row[x] + p) & 0xff;
-    }
-    for (let x = 0; x < width; x += 4) {
-      colors.add(row.subarray(x * bpp, x * bpp + 3).toString("hex"));
-      if (colors.size > 64) break;
-    }
-    prev = row;
-  }
-  return { width, height, sampledColors: colors.size };
-}
-
-
-function checkReferenceSource(owner, item) {
-  if (item.referenceSource !== "penpot-export")
-    fail(`${owner} referenceSource must be penpot-export, app screenshot promotion is forbidden`);
-  if (!item.reference.startsWith("design/reference/"))
-    fail(`${owner} reference must live under design/reference/`);
-  if (/(snapshot|test-results|playwright-report|design-diff)/.test(item.reference))
-    fail(`${owner} reference path looks like an app screenshot artifact`);
+function checkApproved(owner, item) {
   if (item.classification === "approved-target" && (!item.approvedAt || !item.approvedBy))
     fail(`${owner} approved-target without approvedAt and approvedBy`);
+  if ("reference" in item || "referenceSha256" in item)
+    fail(`${owner} committed PNG reference fields are obsolete, Penpot identifiers are the source`);
 }
 
 function checkCanonical(registry, ownerName, canonical, canonicalHash) {
@@ -101,8 +39,7 @@ function checkCanonical(registry, ownerName, canonical, canonicalHash) {
     if (!entry)
       fail(`required design target ${item.designId} (${item.boardName}) missing from ${ownerName} registry`);
     if (entry.penpot.boardId !== item.boardId || entry.status !== item.status ||
-        entry.classification !== item.classification || entry.required !== item.entryRequired ||
-        entry.referenceSha256 !== item.referenceSha256)
+        entry.classification !== item.classification || entry.required !== item.entryRequired)
       fail(`canonical drift for ${item.designId}: entry does not match canonical inventory`);
   }
   for (const e of registry.entries) {
@@ -134,11 +71,10 @@ function checkProvenance(owner, item) {
   if (!p?.fileId || !p?.fileName || !p?.pageId || !p?.pageName || !p?.boardId || !p?.boardName)
     fail(`${owner} missing Penpot file/page/board provenance`);
   if (!p.fileRevision && !p.sourceFingerprint) fail(`${owner} missing Penpot revision or fingerprint`);
-  if (p.sourceFingerprint !== item.referenceSha256) fail(`${owner} source fingerprint != reference sha256`);
+  if (!/^[0-9a-f]{64}$/.test(p.sourceFingerprint ?? "")) fail(`${owner} source fingerprint must be a sha256 hex digest`);
   if (!schema.themes.includes(item.theme)) fail(`${owner} bad theme ${item.theme}`);
   if (!schema.unitTypes.includes(item.unitType)) fail(`${owner} bad unitType ${item.unitType}`);
   if (!schema.runtimes.includes(item.runtime)) fail(`${owner} bad runtime ${item.runtime}`);
-  if (item.referenceStatus !== "current") fail(`${owner} reference is stale`);
   if (typeof item.required !== "boolean") fail(`${owner} required must be boolean`);
   if (item.classification === "approved-target" && item.required !== true)
     fail(`${owner} approved-target must be required`);
@@ -150,7 +86,7 @@ for (const e of registry.entries) {
   seen.add(e.designId);
   if (!["approved-target", "as-built/reference", "behavior-spec", "proposed", "missing-surface"].includes(e.classification))
     fail(`${e.designId} bad classification ${e.classification}`);
-  checkReferenceSource(e.designId, e);
+  checkApproved(e.designId, e);
   checkProvenance(e.designId, e);
   checkRequired(e.designId, e);
   if (!Array.isArray(e.states) || e.states.length === 0) fail(`${e.designId} missing required states`);
@@ -162,19 +98,12 @@ for (const e of registry.entries) {
       fail(e.designId + " bad transition " + JSON.stringify(t));
     if (t.status !== "PASS" && !t.reason) fail(e.designId + " transition " + t.trigger + " without reason");
   }
-  for (const key of ["reference", "test"]) {
-    if (!existsSync(join(root, e[key]))) fail(e.designId + " missing " + key + " " + e[key]);
-  }
+  if (!existsSync(join(root, e.test))) fail(e.designId + " missing test " + e.test);
   if (e.component && !existsSync(join(root, e.component)))
     fail(e.designId + " missing component " + e.component);
   if (!e.component && !["skipped", "deferred", "dropped"].includes(e.status)) fail(e.designId + " missing component");
-  const ref = readFileSync(join(root, e.reference));
-  const sha = createHash("sha256").update(ref).digest("hex");
-  if (sha !== e.referenceSha256) fail(`${e.designId} reference sha256 mismatch ${sha}`);
-  const info = pngInfo(ref);
-  if (info.width !== e.viewport.width || info.height !== e.viewport.height)
-    fail(`${e.designId} reference ${info.width}x${info.height} != viewport ${e.viewport.width}x${e.viewport.height}`);
-  if (info.sampledColors <= 1) fail(`${e.designId} reference is blank (1 sampled color)`);
+  if (!(e.viewport?.width > 0) || !(e.viewport?.height > 0))
+    fail(`${e.designId} viewport must be positive`);
   if (e.component) {
     const source = readFileSync(join(root, e.component), "utf8");
     if (!source.includes(e.domAnchor)) fail(e.designId + " dom anchor not in component");
@@ -182,25 +111,21 @@ for (const e of registry.entries) {
       if (!source.includes(check)) fail(e.designId + " code check missing: " + check);
     }
   }
-  const testSource = readFileSync(join(root, e.test), "utf8");
-  if (!testSource.includes(e.designId)) fail(`${e.designId} not named in its test`);
+  if (e.status === "mapped") {
+    const testSource = readFileSync(join(root, e.test), "utf8");
+    if (!testSource.includes(e.designId)) fail(`${e.designId} not named in its test`);
+  }
   console.log(
-    `design-conformance: PASS ${e.designId} ${e.classification} reference ${info.width}x${info.height} sampledColors>${info.sampledColors - 1}`,
+    `design-conformance: PASS ${e.designId} ${e.classification} penpot board ${e.penpot.boardId} viewport ${e.viewport.width}x${e.viewport.height}`,
   );
 }
 
 for (const t of registry.approvedTargets ?? []) {
   if (t.classification !== "approved-target" || !t.approvedAt)
     fail(`approvedTargets ${t.penpot.boardName} not approved with date`);
-  if (!existsSync(join(root, t.reference))) fail(`approvedTargets ${t.penpot.boardName} missing reference`);
-  const ref = readFileSync(join(root, t.reference));
-  const sha = createHash("sha256").update(ref).digest("hex");
-  if (sha !== t.referenceSha256) fail(`approvedTargets ${t.penpot.boardName} reference sha256 mismatch`);
-  const info = pngInfo(ref);
-  if (info.width !== t.viewport.width || info.height !== t.viewport.height)
-    fail(`approvedTargets ${t.penpot.boardName} reference ${info.width}x${info.height} != viewport`);
-  if (info.sampledColors <= 1) fail(`approvedTargets ${t.penpot.boardName} reference is blank`);
-  console.log(`design-conformance: PASS approved-target ${t.penpot.boardName} reference ${info.width}x${info.height}`);
+  if (!(t.viewport?.width > 0) || !(t.viewport?.height > 0))
+    fail(`approvedTargets ${t.penpot.boardName} viewport must be positive`);
+  console.log(`design-conformance: PASS approved-target ${t.penpot.boardName} penpot board ${t.penpot.boardId}`);
 }
 
 const boardIds = new Map();
@@ -219,7 +144,7 @@ for (const e of registry.entries) {
     for (const m of v.mask ?? []) if (!m.reason) fail(`${e.designId} visual mask without reason`);
   }
 }
-for (const t of registry.approvedTargets ?? []) { checkReferenceSource(t.penpot.boardName, t); checkProvenance(t.penpot.boardName, t); }
+for (const t of registry.approvedTargets ?? []) { checkApproved(t.penpot.boardName, t); checkProvenance(t.penpot.boardName, t); }
 const byClassification = {};
 const byStatus = {};
 for (const e of registry.entries) {

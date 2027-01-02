@@ -8,7 +8,7 @@ import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { readImageTool } from "@akho/contracts/tools/definitions/readImage";
 import { useState } from "react";
 import { useAppSelector } from "../../../redux/hooks";
-import { isDesktopShell } from "../../../util";
+import { isEmbeddedHost } from "../../../util";
 import {
   buildRunActivity,
   classifyTool,
@@ -159,7 +159,7 @@ export function ToolCallDiv({
         : undefined;
     if (checkCommand !== undefined) {
       return (
-        <div className={isDesktopShell() ? "" : "flex flex-col px-1"}>
+        <div className={isEmbeddedHost() ? "" : "flex flex-col px-1"}>
           <RunTerminalCommand
             command={checkCommand}
             toolCallState={toolCallState}
@@ -208,7 +208,7 @@ export function ToolCallDiv({
       functionName === BuiltInToolNames.RunTerminalCommand
     ) {
       return (
-        <div className={isDesktopShell() ? "" : "flex flex-col px-1"}>
+        <div className={isEmbeddedHost() ? "" : "flex flex-col px-1"}>
           <FunctionSpecificToolCallDiv
             toolCallState={toolCallState}
             historyIndex={historyIndex}
@@ -232,7 +232,7 @@ export function ToolCallDiv({
     );
   };
 
-  if (isDesktopShell()) {
+  if (isEmbeddedHost()) {
     // Design page 1: file edits are represented by the Edited card +
     // Changes panel, not per-edit tool rows. Keep the row only while it
     // needs the user (permission) or failed/was canceled.

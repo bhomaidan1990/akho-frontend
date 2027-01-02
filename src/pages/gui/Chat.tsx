@@ -70,13 +70,12 @@ import {
   saveCurrentSession,
 } from "../../redux/thunks/session";
 import { streamResponseThunk } from "../../redux/thunks/streamResponse";
-import { isDesktopShell, isMetaEquivalentKeyPressed } from "../../util";
+import { isEmbeddedHost, isMetaEquivalentKeyPressed } from "../../util";
 import { ToolCallDiv } from "./ToolCallDiv";
 
 import { useStore } from "react-redux";
 import FeedbackDialog from "../../components/dialogs/FeedbackDialog";
 
-import { DeprecationBanner } from "../../components/DeprecationBanner";
 import { FatalErrorIndicator } from "../../components/config/FatalErrorNotice";
 import InlineErrorMessage from "../../components/mainInput/InlineErrorMessage";
 import CompactionNotice from "../../components/CompactionNotice";
@@ -494,7 +493,7 @@ export function Chat() {
   const hasInlineError = useAppSelector(
     (state) => !!state.session.inlineErrorMessage,
   );
-  const desktop = isDesktopShell();
+  const desktop = isEmbeddedHost();
   const inSettings = useLocation().pathname === ROUTES.CONFIG;
   const mainTextInputRef = useRef<HTMLInputElement>(null);
   const stepsDivRef = useRef<HTMLDivElement>(null);
@@ -916,7 +915,6 @@ export function Chat() {
         hidden={panel !== "Task"}
         className={`pt-[8px] ${showScrollbar ? "thin-scrollbar" : "no-scrollbar"} ${desktop || history.length > 0 ? "min-h-0 flex-1 overflow-y-scroll" : "shrink-0"}`}
       >
-        <DeprecationBanner dismissable={true} />
         <WorkspaceSwitchNotice />
         {desktop && history.length === 0 && (
           <EmptyChatBody showOnboardingCard={onboardingCard.show} />

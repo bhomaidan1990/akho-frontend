@@ -717,7 +717,7 @@ export function UserSettingsSection() {
                   <UserSetting
                     type="toggle"
                     title="Only use system message tools"
-                    description=" Continue will not attempt to use native tool calling and will only use system message tools."
+                    description=" Akho will not attempt to use native tool calling and will only use system message tools."
                     value={onlyUseSystemMessageTools}
                     onChange={(value) =>
                       handleUpdate({ onlyUseSystemMessageTools: value })
@@ -773,7 +773,7 @@ export function UserSettingsSection() {
                   <UserSetting
                     type="number"
                     title="Local model requests at once"
-                    description="Chats that use the same local server wait for each other above this number. LlamaRack / llama.cpp is preferred; Ollama is legacy and deprecated."
+                    description="Chats that use the same local server wait for each other above this number. LlamaRack / llama.cpp is the local server."
                     value={getLocalRequestLimit(config.ui)}
                     onChange={(value) =>
                       handleUpdate({ localRequestLimit: value })

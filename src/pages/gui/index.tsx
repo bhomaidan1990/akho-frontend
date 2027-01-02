@@ -6,7 +6,7 @@ const History = lazy(() =>
   })),
 );
 import { useAppSelector } from "../../redux/hooks";
-import { isDesktopShell } from "../../util";
+import { isEmbeddedHost } from "../../util";
 import { Chat } from "./Chat";
 
 export default function GUI() {
@@ -15,7 +15,7 @@ export default function GUI() {
     <div className="flex min-h-0 w-screen flex-row overflow-x-hidden">
       <aside
         data-testid="history-panel"
-        className={`no-scrollbar min-h-0 w-96 max-w-[50%] overflow-y-auto border-0 border-r border-solid border-vsc-input-border ${isHistoryOpen ? "flex" : isDesktopShell() ? "hidden" : "hidden 4xl:flex"}`}
+        className={`no-scrollbar min-h-0 w-96 max-w-[50%] overflow-y-auto border-0 border-r border-solid border-vsc-input-border ${isHistoryOpen ? "flex" : isEmbeddedHost() ? "hidden" : "hidden 4xl:flex"}`}
       >
         <Suspense fallback={null}>
           <History />
@@ -25,7 +25,7 @@ export default function GUI() {
         data-testid="chat-main"
         className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col"
       >
-        {!isDesktopShell() && <h1 className="sr-only">Chat</h1>}
+        {!isEmbeddedHost() && <h1 className="sr-only">Chat</h1>}
         <Chat />
       </main>
     </div>

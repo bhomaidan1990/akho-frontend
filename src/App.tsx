@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, RouterProvider, createMemoryRouter } from "react-router-dom";
 import Layout from "./components/Layout";
-import { VscThemeProvider } from "./context/VscTheme";
+import { SyntaxThemeProvider } from "./context/SyntaxTheme";
 import ParallelListeners from "./hooks/ParallelListeners";
 import ErrorPage from "./pages/error";
 import Chat from "./pages/gui";
@@ -62,14 +62,14 @@ const router = createMemoryRouter([
 */
 function App() {
   return (
-    <VscThemeProvider>
+    <SyntaxThemeProvider>
       <Suspense fallback={null}>
         <MainEditorProvider>
           <RouterProvider router={router} />
         </MainEditorProvider>
       </Suspense>
       <ParallelListeners />
-    </VscThemeProvider>
+    </SyntaxThemeProvider>
   );
 }
 

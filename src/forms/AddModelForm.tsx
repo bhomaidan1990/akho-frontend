@@ -27,10 +27,6 @@ interface AddModelFormProps {
   onDone: () => void;
 }
 
-const MODEL_PROVIDERS_URL =
-  "https://docs.continue.dev/customize/model-providers";
-const CONTINUE_SETUP_URL = "https://docs.continue.dev/setup/overview";
-
 export function AddModelForm({ onDone }: AddModelFormProps) {
   const [selectedProvider, setSelectedProvider] = useState<ProviderInfo>(
     providers["llama.cpp"]!,
@@ -224,24 +220,12 @@ export function AddModelForm({ onDone }: AddModelFormProps) {
                 }}
                 topOptions={popularProviders}
                 otherOptions={otherProviders}
-                legacyOptions={legacyProviders}
+                legacyOptions={legacyEnabled ? legacyProviders : []}
                 searchPlaceholder="Search providers..."
               />
               <div className="mt-2 rounded-md border border-solid border-border px-2 py-2">
                 <LegacyOllamaToggle />
               </div>
-              <span className="mt-1 block text-xs text-description-muted">
-                Don't see your provider?{" "}
-                <a
-                  className="cursor-pointer text-inherit underline hover:text-inherit"
-                  onClick={() =>
-                    ideMessenger.post("openUrl", MODEL_PROVIDERS_URL)
-                  }
-                >
-                  Click here
-                </a>{" "}
-                to view the full list
-              </span>
             </div>
 
             {selectedProvider.downloadUrl && (

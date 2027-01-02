@@ -5,7 +5,7 @@ import { renderWithProviders } from "../../util/test/render";
 import ConfigPage from "./index";
 
 beforeEach(() => {
-  vi.stubGlobal("isDesktopShell", true);
+  vi.stubGlobal("isEmbeddedHost", true);
 });
 
 afterEach(() => {

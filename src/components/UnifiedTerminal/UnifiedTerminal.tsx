@@ -9,7 +9,7 @@ import { ToolCallMeta } from "../../pages/gui/ToolCallDiv/ToolCallMeta";
 import { useAppDispatch } from "../../redux/hooks";
 import { cancelToolCall } from "../../redux/slices/sessionSlice";
 import { moveTerminalProcessToBackground } from "../../redux/thunks/moveTerminalProcessToBackground";
-import { getFontSize, isDesktopShell } from "../../util";
+import { getFontSize, isEmbeddedHost } from "../../util";
 import { ToolCallApprovalButtons } from "../mainInput/Lump/LumpToolbar/PendingToolCallToolbar";
 import { CopyButton } from "../StyledMarkdownPreview/StepContainerPreToolbar/CopyButton";
 import { RunInTerminalButton } from "../StyledMarkdownPreview/StepContainerPreToolbar/RunInTerminalButton";
@@ -436,7 +436,7 @@ export function UnifiedTerminalCommand({
     return content;
   }, [command, output, hasOutput]);
 
-  if (isDesktopShell()) {
+  if (isEmbeddedHost()) {
     const callStatus = toolCallState?.status;
     const awaitingRun =
       callStatus === "generated" || callStatus === "generating";

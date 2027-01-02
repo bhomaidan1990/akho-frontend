@@ -1,7 +1,7 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { ApplyState, ApplyToFilePayload } from "@akho/contracts";
 import { EDIT_MODE_STREAM_ID } from "@akho/contracts/edit/constants";
-import { isDesktopShell } from "../../util";
+import { isEmbeddedHost } from "../../util";
 import {
   budgetToolOutputForModel,
   CLIENT_TOOL_ERROR_CHAR_CAP,
@@ -59,7 +59,7 @@ export const handleApplyStateUpdate = createAsyncThunk<
       if (
         applyState.status === "done" &&
         applyState.filepath &&
-        isDesktopShell()
+        isEmbeddedHost()
       ) {
         extra.ideMessenger.post("showFile", {
           filepath: applyState.filepath,
@@ -256,7 +256,7 @@ export const applyForEditTool = createAsyncThunk<
   try {
     const response = await extra.ideMessenger.request(
       "applyToFile",
-      isDesktopShell()
+      isEmbeddedHost()
         ? { ...payload, sessionId: getState().session.id }
         : payload,
     );

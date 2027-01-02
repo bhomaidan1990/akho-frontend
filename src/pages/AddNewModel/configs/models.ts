@@ -307,7 +307,6 @@ export const models: { [key: string]: ModelPackage } = {
       },
     ],
     providerOptions: [
-      "ollama",
       "lmstudio",
       "together",
       "llama.cpp",
@@ -354,7 +353,7 @@ export const models: { [key: string]: ModelPackage } = {
         },
       },
     ],
-    providerOptions: ["ollama", "groq", "llama.cpp"],
+    providerOptions: ["groq", "llama.cpp"],
     isOpenSource: true,
   },
   deepseek: {
@@ -387,7 +386,7 @@ export const models: { [key: string]: ModelPackage } = {
         },
       },
     ],
-    providerOptions: ["ollama", "lmstudio", "llama.cpp"],
+    providerOptions: ["lmstudio", "llama.cpp"],
     isOpenSource: true,
   },
   deepseekChatApi: {
@@ -601,7 +600,6 @@ export const models: { [key: string]: ModelPackage } = {
     ],
     icon: "mistral.png",
     providerOptions: [
-      "ollama",
       "lmstudio",
       "together",
       "ovhcloud",
@@ -647,7 +645,6 @@ export const models: { [key: string]: ModelPackage } = {
       },
     ],
     providerOptions: [
-      "ollama",
       "lmstudio",
       "together",
       "llama.cpp",
@@ -756,7 +753,7 @@ export const models: { [key: string]: ModelPackage } = {
       contextLength: 8192,
     },
     icon: "meta.png",
-    providerOptions: ["ollama", "groq", "llama.cpp", "nebius"],
+    providerOptions: ["groq", "llama.cpp", "nebius"],
     isOpenSource: false,
   },
   llama323bChat: {
@@ -769,7 +766,7 @@ export const models: { [key: string]: ModelPackage } = {
       contextLength: 8192,
     },
     icon: "meta.png",
-    providerOptions: ["ollama", "groq", "llama.cpp", "together"],
+    providerOptions: ["groq", "llama.cpp", "together"],
     isOpenSource: false,
   },
   llama3211bChat: {
@@ -782,7 +779,7 @@ export const models: { [key: string]: ModelPackage } = {
       contextLength: 8192,
     },
     icon: "meta.png",
-    providerOptions: ["ollama", "groq", "llama.cpp", "together"],
+    providerOptions: ["groq", "llama.cpp", "together"],
     isOpenSource: false,
   },
   llama3290bChat: {
@@ -795,7 +792,7 @@ export const models: { [key: string]: ModelPackage } = {
       contextLength: 8192,
     },
     icon: "meta.png",
-    providerOptions: ["ollama", "groq", "llama.cpp"],
+    providerOptions: ["groq", "llama.cpp"],
     isOpenSource: false,
   },
   llama3Chat: {
@@ -825,7 +822,6 @@ export const models: { [key: string]: ModelPackage } = {
       },
     ],
     providerOptions: [
-      "ollama",
       "lmstudio",
       "together",
       "ovhcloud",
@@ -844,7 +840,7 @@ export const models: { [key: string]: ModelPackage } = {
       contextLength: 20_000,
       title: "Granite Code",
     },
-    providerOptions: ["ollama", "lmstudio", "llama.cpp", "replicate"],
+    providerOptions: ["lmstudio", "llama.cpp", "replicate"],
     icon: "ibm.png",
     isOpenSource: true,
     dimensions: [
@@ -903,7 +899,7 @@ export const models: { [key: string]: ModelPackage } = {
         },
       },
     ],
-    providerOptions: ["ollama", "lmstudio", "llama.cpp", "replicate"],
+    providerOptions: ["lmstudio", "llama.cpp", "replicate"],
     isOpenSource: true,
   },
   phindCodeLlama: {
@@ -915,7 +911,7 @@ export const models: { [key: string]: ModelPackage } = {
       model: "phind-codellama-34b",
       contextLength: 4096,
     },
-    providerOptions: ["ollama", "lmstudio", "llama.cpp", "replicate"],
+    providerOptions: ["lmstudio", "llama.cpp", "replicate"],
     isOpenSource: true,
   },
   codestral: {
@@ -2488,7 +2484,7 @@ export const models: { [key: string]: ModelPackage } = {
       contextLength: 128_000,
     },
     icon: "gemini.png",
-    providerOptions: ["ollama"],
+    providerOptions: ["llama.cpp"],
     isOpenSource: true,
   },
   phi3mini: {

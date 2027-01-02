@@ -34,7 +34,7 @@ import { cancelToolCallThunk } from "../src/redux/thunks/cancelToolCall";
 import { streamResponseThunk } from "../src/redux/thunks/streamResponse";
 import { getTerminalCommand } from "../src/util/toolCallState";
 import { AST_GREP_HINT, isAstGrepSearch } from "./astGrep";
-import { startEngine } from "./engine";
+import { resolveEnginePath, startEngine } from "./engine";
 import { buildRawPrompt, parseFileBlocks } from "./raw";
 import {
   readClaim,
@@ -57,7 +57,7 @@ const astGrep = env.BENCHMARK_AST_GREP === "on";
 const selectedTasks = env.BENCHMARK_TASKS?.split(",");
 const outputDir = resolve(
   import.meta.dirname,
-  "../../../artifacts/agent-benchmark",
+  "../artifacts/agent-benchmark",
   new Date().toISOString().replaceAll(":", "-"),
 );
 
@@ -162,7 +162,7 @@ async function runTask(
   mode: string,
   repeat: number,
 ): Promise<RunResult> {
-  const root = mkdtempSync(join(tmpdir(), "continue-benchmark-"));
+  const root = mkdtempSync(join(tmpdir(), "akho-benchmark-"));
   const workspace = join(root, "workspace");
   const globalDir = join(root, "global");
   mkdirSync(workspace);
@@ -398,9 +398,17 @@ function describeGpu(): string {
   }
 }
 
-function desktopVersion(): string {
-  const path = resolve(import.meta.dirname, "../../../desktop/package.json");
-  return JSON.parse(readFileSync(path, "utf8")).version;
+function backendVersion(): string {
+  const backendDir = resolve(resolveEnginePath(), "../..");
+  const { version } = JSON.parse(
+    readFileSync(join(backendDir, "package.json"), "utf8"),
+  );
+  try {
+    const commit = git(backendDir, "rev-parse", "--short", "HEAD").trim();
+    return `${version} (${commit})`;
+  } catch {
+    return version;
+  }
 }
 
 function savedResults(root: string): SavedResults[] {
@@ -436,7 +444,7 @@ describe("agent baseline", () => {
             .replace("ast-grep ", "")
         : "off",
       "allowed commands": allowedCommands.join(", "),
-      release: desktopVersion(),
+      release: backendVersion(),
       commit: git(import.meta.dirname, "rev-parse", "HEAD").trim(),
       cpu: cpus()[0].model,
       gpu: describeGpu(),

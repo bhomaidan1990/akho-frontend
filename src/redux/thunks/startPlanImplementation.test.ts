@@ -152,7 +152,7 @@ function setup(
     files.has(filepath);
   messenger.responseHandlers["readFile"] = async ({ filepath }) =>
     files.get(filepath) ?? "";
-  messenger.responseHandlers["writeFile"] = async ({ path, contents }) => {
+  messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
     files.set(path, contents);
   };
   const saved = new Map<string, Session>();
@@ -503,6 +503,39 @@ describe("Plan research dispatch", () => {
       "writes, and nested delegation are unavailable",
     );
     expect(args.tasks[0].prompt).toContain("nested delegation");
+  });
+
+  it("explicit Resume uses plan shape with resume true for one pending, blocked, or stale in-progress research task, never completed", () => {
+    for (const status of ["pending", "blocked", "in_progress"] as const) {
+      const task: PlanTask = { ...researchPlan.tasks[0], status, attempts: 0 };
+      const args = buildResearchDispatchArguments(
+        { ...researchPlan, tasks: [task] },
+        [task],
+        undefined,
+        { resume: true, explicitRetry: true },
+      ) as any;
+      expect(args.resume).toBe(true);
+      expect(args.tasks).toBeUndefined();
+      expect(args.plan.subtasks).toHaveLength(1);
+      expect(args.plan.subtasks[0].id).toBe("task-1");
+    }
+    const pending: PlanTask = { ...researchPlan.tasks[0], status: "pending", attempts: 0 };
+    const notExplicit = buildResearchDispatchArguments(
+      { ...researchPlan, tasks: [pending] },
+      [pending],
+      undefined,
+      { resume: true },
+    ) as any;
+    expect(notExplicit.resume).toBeUndefined();
+    expect(notExplicit.tasks).toHaveLength(1);
+    const completed: PlanTask = { ...researchPlan.tasks[0], status: "completed", attempts: 1 };
+    const completedArgs = buildResearchDispatchArguments(
+      { ...researchPlan, tasks: [completed] },
+      [completed],
+      undefined,
+      { resume: true, explicitRetry: true },
+    ) as any;
+    expect(completedArgs.resume).toBeUndefined();
   });
 
   it("explains serial, capacity-limited, parallel, and queued Plan research dispatch", () => {
@@ -1495,10 +1528,12 @@ describe("startPlanImplementation", () => {
     enableResearchWorkers(config, store);
     store.dispatch(setPlan({ ...plan, originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.", tasks }));
     const packets: string[] = [];
+    let synthesisTurns = 0;
     messenger.llmStreamChat = async function* (data: any) {
       packets.push(JSON.stringify(data));
       const current = session();
       if (current.plan?.currentTaskId === "task-4") {
+        synthesisTurns += 1;
         store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((task) => task.id === "task-4" ? { ...task, status: "completed" as const, result: "Synthesized verified frontend and backend evidence; docs blocked by VRAM 503." } : task) }));
       }
       yield [{ role: "assistant", content: "Synthesis done." }] as any;
@@ -1616,8 +1651,10 @@ describe("startPlanImplementation", () => {
     expect(markdown).toContain("- [x] Review frontend");
     expect(markdown).toContain("- [ ] Review docs");
     expect(markdown).toContain("- [x] Cross-review");
-    // Resume retries only the blocked docs task. Completed research and
-    // completed synthesis are never redispatched.
+    // Resume retries only the blocked docs task as research. The
+    // completed synthesis was based on blocked docs, so it reruns once
+    // as coordinator after docs completes, never as research.
+    const synthesisTurnsBeforeResume = synthesisTurns;
     await start();
     expect(dispatches).toBe(2);
     expect(dispatchedBatches).toEqual([
@@ -1632,9 +1669,11 @@ describe("startPlanImplementation", () => {
       "completed",
       "completed",
     ]);
+    expect(synthesisTurns).toBe(synthesisTurnsBeforeResume + 1);
+    expect(JSON.stringify(session().history) + JSON.stringify(request.mock.calls)).toContain("Verified task-3");
   });
 
-  it("restored partial notice Resume retries only blocked docs, not completed or synthesis", async () => {
+  it("restored partial notice Resume retries blocked docs and reruns stale synthesis once", async () => {
     const { config, files, messenger, session, store } = setup(undefined, false);
     const tasks: PlanTask[] = [
       { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend evidence." },
@@ -1671,8 +1710,16 @@ describe("startPlanImplementation", () => {
     );
     expect(session().plan?.status).toBe("partial");
     expect(session().userNotice?.title).toContain("3 of 4");
+    let synthesisTurns = 0;
     messenger.llmStreamChat = async function* () {
-      yield [{ role: "assistant", content: "Docs dispatch done." }] as any;
+      const current = session();
+      if (current.plan?.currentTaskId === "task-4") {
+        synthesisTurns += 1;
+        store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((task) => task.id === "task-4" ? { ...task, status: "completed" as const, result: "Final synthesis incorporating verified docs evidence." } : task) }));
+      } else if (current.plan?.tasks.every((task) => task.status === "completed")) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: "Synthesis done." }] as any;
       return undefined;
     };
     const batches: string[][] = [];
@@ -1688,12 +1735,52 @@ describe("startPlanImplementation", () => {
       .unwrap();
     expect(batches).toEqual([["task-3"]]);
     expect(dispatchedArgs[0].resume).toBe(true);
+    expect(synthesisTurns).toBe(1);
     expect(session().plan?.tasks.map((task) => task.status)).toEqual([
       "completed",
       "completed",
       "completed",
       "completed",
     ]);
+    expect(session().plan?.tasks[3].result).toContain("incorporating verified docs");
+  });
+
+  it("explicit Resume research rejection with completed synthesis terminalizes partial truthfully once", async () => {
+    const { config, files, messenger, session, store } = setup(undefined, false);
+    const tasks: PlanTask[] = [
+      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend evidence." },
+      { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend evidence." },
+      { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 6, dispatchId: "run-old", result: "Docs blocked earlier." },
+      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized frontend and backend; docs blocked." },
+    ];
+    enableResearchWorkers(config, store);
+    store.dispatch(setPlan({ ...plan, id: "30913c1c", status: "partial", originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.", tasks }));
+    let dispatches = 0;
+    messenger.responseHandlers["tools/call"] = async () => {
+      dispatches += 1;
+      return { contextItems: [{ name: "Delegate Research", description: "Rejected", content: JSON.stringify({ workersStarted: 0, notice: "invalid decomposition: a single subtask cannot be decomposed; no worker result", status: "failed" }) }] } as any;
+    };
+    await store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap();
+    expect(dispatches).toBe(1);
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual(["completed", "completed", "blocked", "completed"]);
+    expect(session().plan?.tasks[2].attempts).toBe(7);
+    expect(session().plan?.status).toBe("partial");
+    expect(session().userNotice?.title).toContain("partially completed");
+    expect(session().userNotice?.title).not.toContain("stopped at research task");
+    expect(session().userNotice?.message).not.toContain("Later tasks were not started");
+    const markdown = [...files.values()].at(-1) ?? "";
+    expect(markdown).toContain('"status":"partial"');
+    expect(markdown).toContain("\nStatus: partial\n");
+    // A repeated host or auto start for the same settled partial plan
+    // must not burn another attempt. A human Resume still can.
+    await store.dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "host" })).unwrap();
+    await store.dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" })).unwrap();
+    expect(dispatches).toBe(1);
+    expect(session().plan?.tasks[2].attempts).toBe(7);
+    await store.dispatch(startPlanImplementation({ explicitRetry: true, source: "human" })).unwrap();
+    expect(dispatches).toBe(2);
+    expect(session().plan?.tasks[2].attempts).toBe(8);
+    expect(session().plan?.status).toBe("partial");
   });
 
   it("Resume retries blocked dependency once, partial snapshot synthesis settles partial and stops streaming", async () => {
@@ -1820,7 +1907,7 @@ describe("startPlanImplementation", () => {
         ],
       } as any;
     };
-    messenger.responseHandlers["writeFile"] = async ({ path, contents }) => {
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
       if (workerSettled) {
         throw new Error("PLAN.md disk full");
       }
@@ -1900,13 +1987,18 @@ describe("startPlanImplementation", () => {
     await start();
 
     expect(dispatches).toHaveLength(1);
-    expect(dispatches[0].internalOptions).toEqual({ waitForCompletion: true });
+    expect(dispatches[0].internalOptions).toEqual({
+      waitForCompletion: true,
+      retryFailedWorkers: true,
+    });
     const args = JSON.parse(dispatches[0].toolCall.function.arguments);
-    expect(args.tasks).toHaveLength(1);
-    expect(args.tasks[0].workerId).toBe("task-2");
-    expect(args.tasks.some((task: any) => task.workerId === "task-1")).toBe(
-      false,
-    );
+    expect(args.resume).toBe(true);
+    expect(args.tasks).toBeUndefined();
+    expect(args.plan.subtasks).toHaveLength(1);
+    expect(args.plan.subtasks[0].id).toBe("task-2");
+    expect(
+      args.plan.subtasks.some((task: any) => task.id === "task-1"),
+    ).toBe(false);
     expect(session().plan?.tasks.map((task) => task.status)).toEqual([
       "completed",
       "completed",
@@ -2507,7 +2599,7 @@ describe("startPlanImplementation", () => {
       }),
     );
     let writes = 0;
-    messenger.responseHandlers["writeFile"] = async ({ path, contents }) => {
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
       writes++;
       if (writes >= 3) throw new Error("disk full");
       files.set(path, contents);
@@ -2872,9 +2964,9 @@ describe("Plan to Act review regressions", () => {
           return result;
         };
       } else if (phase === "write") {
-        const write = messenger.responseHandlers["writeFile"];
+        const write = messenger.responseHandlers["writeManagedPlanFile"];
         let switched = false;
-        messenger.responseHandlers["writeFile"] = async (args: any) => {
+        messenger.responseHandlers["writeManagedPlanFile"] = async (args: any) => {
           await write!(args);
           if (!switched) {
             switched = true;
@@ -2939,8 +3031,8 @@ describe("Plan to Act review regressions", () => {
     store.dispatch(
       setPlan({ ...plan, status: "draft", planningSessionId: "planning" }),
     );
-    const write = messenger.responseHandlers["writeFile"];
-    messenger.responseHandlers["writeFile"] = async (args: any) => {
+    const write = messenger.responseHandlers["writeManagedPlanFile"];
+    messenger.responseHandlers["writeManagedPlanFile"] = async (args: any) => {
       await write!(args);
       store.dispatch(
         newSession({
@@ -3273,6 +3365,24 @@ describe("plan synthesis coordinator", () => {
     ]);
     expect(JSON.stringify(session().plan?.tasks)).not.toMatch(/Address flagged|Proceed deployment/);
     expect(session().isStreaming).toBe(false);
+  });
+
+  it("explicit Resume reruns completed synthesis that disclosed a now completed dependency, ordinary start does not", async () => {
+    const stale = synthesisPlan();
+    stale.tasks[3] = { ...stale.tasks[3], status: "completed", execution: "agent", result: "Synthesized frontend and backend; tests blocked. Blocked dependency disclosed." };
+    const ordinary = setup();
+    ordinary.store.dispatch(setPlan(stale));
+    const ordinaryStream = vi.spyOn(ordinary.messenger, "llmStreamChat");
+    await ordinary.store.dispatch(startPlanImplementation()).unwrap();
+    expect(ordinaryStream).not.toHaveBeenCalled();
+    expect(ordinary.session().plan?.tasks[3].result).toContain("tests blocked");
+    const resumed = setup();
+    resumed.store.dispatch(setPlan(stale));
+    await resumed.start();
+    expect(resumed.session().plan?.tasks[3].status).toBe("completed");
+    expect(resumed.session().plan?.tasks[3].result ?? "").not.toContain("tests blocked");
+    expect(resumed.session().plan?.tasks[3].attempts).toBe(3);
+    expect(resumed.session().plan?.tasks.slice(0, 3).map((task) => task.attempts)).toEqual([1, 1, 1]);
   });
 
   it("Resume reruns only synthesis as read-only agent reusing dependency results", async () => {

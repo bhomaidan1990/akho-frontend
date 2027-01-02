@@ -29,7 +29,7 @@ test("should render input box", async () => {
 
 describe("desktop task views", () => {
   beforeEach(() => {
-    vi.stubGlobal("isDesktopShell", true);
+    vi.stubGlobal("isEmbeddedHost", true);
   });
   afterEach(() => {
     vi.unstubAllGlobals();

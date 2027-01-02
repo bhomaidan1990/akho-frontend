@@ -14,7 +14,7 @@ const item = (id: string, role: "user" | "assistant", content: string) => ({
 });
 
 test("collapses every reply and keeps a running turn open", async () => {
-  vi.stubGlobal("isDesktopShell", true);
+  vi.stubGlobal("isEmbeddedHost", true);
   const { store } = await renderWithProviders(<Chat />);
   await act(async () => {
     store.dispatch(
@@ -55,7 +55,7 @@ test("collapses every reply and keeps a running turn open", async () => {
 });
 
 test("folds attachments in the pinned prompt until asked", async () => {
-  vi.stubGlobal("isDesktopShell", true);
+  vi.stubGlobal("isEmbeddedHost", true);
   const { store } = await renderWithProviders(<Chat />);
   await act(async () => {
     store.dispatch(

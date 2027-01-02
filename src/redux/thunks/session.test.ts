@@ -421,7 +421,7 @@ describe("terminal plan restore", () => {
     });
     store.mockIdeMessenger.responseHandlers["fileExists"] = async () => true;
     store.mockIdeMessenger.responseHandlers["readFile"] = async () => stale;
-    store.mockIdeMessenger.responseHandlers["writeFile"] = async (data: any) => {
+    store.mockIdeMessenger.responseHandlers["writeManagedPlanFile"] = async (data: any) => {
       writes.push(data);
     };
     store.mockIdeMessenger.responseHandlers["tools/call"] = async () => {

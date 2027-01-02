@@ -80,6 +80,7 @@
     "context/getSymbolsForFiles",
     "conversation/compact",
     "copyText",
+    "deleteManagedPlanFile",
     "devdata/log",
     "diagnostics/diagnose",
     "diagnostics/dismiss",
@@ -260,7 +261,8 @@
     "webSearch/connect",
     "webSearch/getStatus",
     "webSearch/setKey",
-    "writeFile"
+    "writeFile",
+    "writeManagedPlanFile"
   ],
   "protocols": {
     "internal/protocol/core.ts": [
@@ -401,6 +403,7 @@
     "internal/protocol/ide.ts": [
       "browser/cancel",
       "browser/request",
+      "deleteManagedPlanFile",
       "didChangeActiveTextEditor",
       "fileExists",
       "getAvailableThreads",
@@ -438,7 +441,8 @@
       "showToast",
       "showVirtualFile",
       "subprocess",
-      "writeFile"
+      "writeFile",
+      "writeManagedPlanFile"
     ],
     "internal/protocol/ideWebview.ts": [
       "acceptDiff",

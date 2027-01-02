@@ -2133,10 +2133,10 @@ export type ContinueRcJson = Partial<SerializedContinueConfig> & {
 };
 
 export interface Config {
-  /** If set to true, Continue will collect anonymous usage data to improve the product. If set to false, we will collect nothing. Read here to learn more: https://docs.continue.dev/telemetry */
+  /** If set to true, Akho may collect anonymous usage data to improve the product. If set to false, nothing is collected. */
   allowAnonymousTelemetry?: boolean;
   /** Each entry in this array will originally be a JSONModelDescription, the same object from your config.json.
-   * Continue will do the rest of the work to construct prompt templates, handle context items, prune context, etc.
+   * Akho will do the rest of the work to construct prompt templates, handle context items, prune context, etc.
    */
   models: JSONModelDescription[];
   /** A system message to be followed by all of your models */
@@ -2149,15 +2149,15 @@ export interface Config {
   slashCommands?: SlashCommandWithSource[];
   // Legacy entries are stripped on load and otherwise ignored.
   contextProviders?: unknown;
-  /** If set to true, Continue will not index your codebase for retrieval */
+  /** If set to true, Akho will not index your codebase for retrieval */
   disableIndexing?: boolean;
-  /** If set to true, Continue will not make extra requests to the LLM to generate a summary title of each session. */
+  /** If set to true, Akho will not make extra requests to the LLM to generate a summary title of each session. */
   disableSessionTitles?: boolean;
   /** An optional token to identify a user. Not used by Continue unless you write custom coniguration that requires such a token */
   userToken?: string;
-  /** The provider used to calculate embeddings. If left empty, Continue will use the bundled transformers.js embedder from the bundled manifest */
+  /** The provider used to calculate embeddings. If left empty, Akho will use the bundled transformers.js embedder from the bundled manifest */
   embeddingsProvider?: EmbeddingsProviderDescription;
-  /** The model that Continue will use for tab autocompletions. */
+  /** The model that Akho will use for tab autocompletions. */
   tabAutocompleteModel?: JSONModelDescription | JSONModelDescription[];
   /** Options for tab autocomplete */
   tabAutocompleteOptions?: Partial<TabAutocompleteOptions>;
