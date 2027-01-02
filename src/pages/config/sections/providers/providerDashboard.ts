@@ -5,7 +5,10 @@ import type {
   ProviderUsageDay,
 } from "@akho/contracts/contracts/providerUsage";
 import { LLMConfigurationStatuses } from "@akho/contracts/llm/constants";
-import { modelDisplayName } from "@akho/contracts/llm/modelSelection";
+import {
+  instanceIdentityKey,
+  modelDisplayName,
+} from "@akho/contracts/llm/modelSelection";
 import {
   classifyModelLocation,
   ModelLocation,
@@ -48,6 +51,7 @@ export const PROVIDER_DASHBOARD_ROLES: ModelRole[] = [
 ];
 
 export interface DashboardModel {
+  identityKey: string;
   title: string;
   provider: string;
   model: string;
@@ -118,13 +122,11 @@ export interface ProviderDashboard {
   usageAmbiguous: boolean;
 }
 
-function modelKey(m: {
-  provider: string;
-  model: string;
-  apiBase?: string;
-  title: string;
-}): string {
-  return `${m.provider}\n${m.model}\n${m.apiBase ?? ""}\n${m.title}`;
+function modelKey(m: ModelDescription): string {
+  return (
+    instanceIdentityKey(m) ??
+    `${m.provider}\n${m.model}\n${m.apiBase ?? ""}\n${m.title}`
+  );
 }
 
 function usageKey(provider: string, model: string): string {
@@ -210,6 +212,7 @@ export function buildProviderDashboard(input: {
         matchedUsageKeys.add(key);
       }
       deduped.set(key, {
+        identityKey: key,
         title: modelDisplayName(m, {
           peers: Object.values(input.modelsByRole).flat(),
         }),

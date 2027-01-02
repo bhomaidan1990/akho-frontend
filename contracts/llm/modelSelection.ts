@@ -374,9 +374,11 @@ export function modelDisplayName(
   const explicitDisplay = cleanModelLabel(
     String(metaValue(input, ["displayName"]) ?? ""),
   );
-  const explicitSlug = cleanModelLabel(
-    String(metaValue(input, ["slug"]) ?? ""),
-  );
+  const explicitSlug =
+    cleanModelLabel(String(metaValue(input, ["slug"]) ?? "")) ??
+    (instanceUuidOf(input)
+      ? cleanModelLabel(input.model ?? input.modelId)
+      : undefined);
   if (explicitDisplay && explicitSlug && explicitDisplay !== explicitSlug) {
     const origin = includeOrigin ? originLabel(input) : undefined;
     return origin

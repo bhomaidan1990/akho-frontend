@@ -1,6 +1,7 @@
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/24/outline";
 import { ModelDescription } from "@akho/contracts";
 import {
+  instanceIdentityKey,
   modelDisplayName,
   resolveModelSelection,
 } from "@akho/contracts/llm/modelSelection";
@@ -66,6 +67,8 @@ const ModelRoleSelector = ({
     ? models.findIndex(
         (m) =>
           m === selectedModel ||
+          (instanceIdentityKey(selectedModel) !== undefined &&
+            instanceIdentityKey(m) === instanceIdentityKey(selectedModel)) ||
           (m.model === selectedModel.model &&
             m.origin === selectedModel.origin &&
             m.originName === selectedModel.originName &&

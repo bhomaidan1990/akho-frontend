@@ -4,6 +4,29 @@ import {
 } from "@akho/contracts/config/yaml-schema/browser";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { BrowserSerializedContinueConfig } from "@akho/contracts";
+import { instanceIdentityKey } from "@akho/contracts/llm/modelSelection";
+
+function rebindSelectedByInstance(
+  previous: BrowserSerializedContinueConfig,
+  next: BrowserSerializedContinueConfig,
+): BrowserSerializedContinueConfig {
+  const selectedModelByRole = { ...next.selectedModelByRole };
+  for (const role of Object.keys(selectedModelByRole) as Array<
+    keyof typeof selectedModelByRole
+  >) {
+    const before = previous.selectedModelByRole[role];
+    const key = before ? instanceIdentityKey(before) : undefined;
+    if (!key) continue;
+    const current = selectedModelByRole[role];
+    if (current && instanceIdentityKey(current) !== key) continue;
+    const matches = (next.modelsByRole[role] ?? []).filter(
+      (model) => instanceIdentityKey(model) === key,
+    );
+    if (matches.length === 1) selectedModelByRole[role] = matches[0];
+    else if (current && matches.length === 0) selectedModelByRole[role] = null;
+  }
+  return { ...next, selectedModelByRole };
+}
 
 export type ConfigState = {
   configError: ConfigValidationError[] | undefined;
@@ -66,7 +89,7 @@ export const configSlice = createSlice({
       if (!config) {
         state.config = EMPTY_CONFIG;
       } else {
-        state.config = config;
+        state.config = rebindSelectedByInstance(state.config, config);
       }
       state.loading = false;
     },
@@ -74,7 +97,7 @@ export const configSlice = createSlice({
       state,
       { payload: config }: PayloadAction<BrowserSerializedContinueConfig>,
     ) => {
-      state.config = config;
+      state.config = rebindSelectedByInstance(state.config, config);
     },
     setConfigLoading: (state, { payload: loading }: PayloadAction<boolean>) => {
       state.loading = loading;

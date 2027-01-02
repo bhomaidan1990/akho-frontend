@@ -46,6 +46,25 @@ describe("buildDashboardMetrics", () => {
     expect(metrics.providers).toBe(2);
   });
 
+  it("counts renamed Instance once by endpoint and UUID", () => {
+    const base = {
+      title: "Qwen",
+      provider: "openai",
+      underlyingProviderName: "openai",
+      model: "qwen-old",
+      endpoint: "http://127.0.0.1:8888/v1",
+      instanceUuid: "uuid-1",
+    };
+    const metrics = buildDashboardMetrics({
+      modelsByRole: {
+        chat: [base],
+        edit: [{ ...base, title: "Qwen Renamed", model: "qwen-new" }],
+      },
+      mcpServers: [],
+    });
+    expect(metrics.configuredModels).toBe(1);
+  });
+
   it("summarizes MCP states without inferring unavailable states", () => {
     const metrics = buildDashboardMetrics({
       modelsByRole: {},

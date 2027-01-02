@@ -1,4 +1,5 @@
 import type { BrowserSerializedContinueConfig } from "@akho/contracts";
+import { instanceIdentityKey } from "@akho/contracts/llm/modelSelection";
 
 export interface DashboardStatusSource {
   status: string;
@@ -37,7 +38,10 @@ export function buildDashboardMetrics(
         continue;
       }
 
-      modelKeys.add(`${provider}\n${modelName}\n${model.apiBase ?? ""}`);
+      modelKeys.add(
+        instanceIdentityKey(model) ??
+          `${provider}\n${modelName}\n${model.apiBase ?? ""}`,
+      );
       providers.add(provider);
     }
   }
