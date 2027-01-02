@@ -54,6 +54,12 @@ describe("attempt dedup latest backend attempt wins", () => {
     expect(workerDisplayStatus(row({ status: "unknown" }))).toBe("unknown");
     expect(workerDisplayStatus(row({ status: "verifying" }))).toBe("verifying");
   });
+  it("verifying wins over a later unknown snapshot for the same attempt", () => {
+    const verifying = row({ status: "verifying", attempt: 1 });
+    const unknown = row({ status: "unknown", attempt: 1 });
+    expect(dedupeWorkers([verifying, unknown])).toEqual([verifying]);
+    expect(dedupeWorkers([unknown, verifying])).toEqual([verifying]);
+  });
 });
 
 describe("typed worker result and monotonic reconciliation", () => {
