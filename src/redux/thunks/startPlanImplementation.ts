@@ -373,6 +373,23 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
       )
     : [];
   const readOnlySynthesis = isReadOnlySynthesisTask(plan, task);
+  const prior = plan.tasks
+    .slice(0, index)
+    .filter(
+      (candidate) =>
+        !dependencyIds.has(candidate.id) &&
+        (candidate.status === "completed" || candidate.status === "blocked"),
+    );
+  const priorText = prior
+    .map((candidate) =>
+      candidate.researchResult
+        ? formatResearchDependencyResult(candidate)
+        : `- [${candidate.status}] ${candidate.title}${candidate.result ? `: ${candidate.result}` : ": no evidence retained"}`,
+    )
+    .join("\n");
+  const priorPacket = prior.length
+    ? `Accumulated prior plan evidence (verified and blocked, recheck historical claims):\n${priorText.slice(0, 8000)}${priorText.length > 8000 ? `\n[explicit truncation: ${priorText.length - 8000} chars omitted from prior evidence packet]` : ""}`
+    : "";
   return {
     dependencies,
     previousAttempt: previousJudgeSteering(task),
@@ -392,7 +409,7 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
         ].join("\n")
       : "",
     dependencyResults:
-      dependencies.length || blockedDependencies.length
+      priorPacket || dependencies.length || blockedDependencies.length
         ? [
             ...(dependencies.length
               ? [
@@ -404,6 +421,7 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
                   ),
                 ]
               : []),
+            ...(priorPacket ? [priorPacket] : []),
             ...(blockedDependencies.length
               ? [
                   "Blocked dependency results (disclose these blockers, do not claim their missing evidence):",

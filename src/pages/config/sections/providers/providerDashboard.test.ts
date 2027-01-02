@@ -73,6 +73,7 @@ describe("buildProviderDashboard", () => {
     const dashboard = buildProviderDashboard({
       modelsByRole: { ...emptyRoles, chat: [local, cloud, tunnel] },
       selectedChatModel: cloud,
+      legacyOllamaEnabled: true,
       usage: [
         usage({
           provider: "ollama",
@@ -131,6 +132,7 @@ describe("buildProviderDashboard", () => {
         ],
       },
       usage: [],
+      legacyOllamaEnabled: true,
     });
     expect(dashboard.groups.map((g) => g.provider)).toEqual([
       "llamarack",
@@ -166,6 +168,7 @@ describe("buildProviderDashboard", () => {
         ],
       },
       usage: [],
+      legacyOllamaEnabled: true,
     });
     expect(dashboard.groups[0].health).toEqual({
       kind: "incomplete",
@@ -189,6 +192,7 @@ describe("buildProviderDashboard", () => {
         chat: [embed],
         embed: [embed],
       },
+      legacyOllamaEnabled: true,
       usage: [usage({ provider: "groq", model: "removed-model", requests: 3 })],
     });
     expect(dashboard.totals.models).toBe(1);
@@ -217,5 +221,31 @@ describe("buildProviderDashboard", () => {
     });
     expect(JSON.stringify(dashboard)).not.toContain("sk-should-never-appear");
     expect(dashboard.groups[0].keyStatusLabel).toBe("Key stored");
+  });
+});
+
+describe("legacy Ollama default visibility", () => {
+  it("hides Ollama by default and shows LlamaRack, opt-in shows legacy", () => {
+    const models = {
+      ...emptyRoles,
+      chat: [
+        model({
+          title: "Legacy",
+          provider: "ollama",
+          model: "a",
+          apiBase: "http://localhost:11434/v1",
+        }),
+        model({ title: "Rack", provider: "llamarack", model: "c" }),
+      ],
+    };
+    const def = buildProviderDashboard({ modelsByRole: models, usage: [] });
+    expect(def.groups.map((g) => g.provider)).toEqual(["llamarack"]);
+    expect(def.routing.map((m) => m.title)).toEqual(["Rack"]);
+    const legacy = buildProviderDashboard({
+      modelsByRole: models,
+      usage: [],
+      legacyOllamaEnabled: true,
+    });
+    expect(legacy.groups.map((g) => g.provider)).toContain("ollama");
   });
 });

@@ -65,3 +65,75 @@ export const CLIENT_TOOLS_IMPLS = [
   BuiltInToolNames.CreatePlan,
   BuiltInToolNames.UpdatePlan,
 ];
+
+export const EXCLUDED_BUILT_IN_TOOLS = [
+  BuiltInToolNames.ViewRepoMap,
+  BuiltInToolNames.ViewSubdirectory,
+] as const;
+
+export const SERVER_TOOLS_IMPLS = [
+  BuiltInToolNames.ReadFile,
+  BuiltInToolNames.ReadFileRange,
+  BuiltInToolNames.ReadCurrentlyOpenFile,
+  BuiltInToolNames.CreateNewFile,
+  BuiltInToolNames.RenameFile,
+  BuiltInToolNames.RunTerminalCommand,
+  BuiltInToolNames.TerminalSession,
+  BuiltInToolNames.InteractiveTerminal,
+  BuiltInToolNames.GrepSearch,
+  BuiltInToolNames.FileGlobSearch,
+  BuiltInToolNames.SearchWeb,
+  BuiltInToolNames.ViewDiff,
+  BuiltInToolNames.LSTool,
+  BuiltInToolNames.CreateRuleBlock,
+  BuiltInToolNames.RequestRule,
+  BuiltInToolNames.FetchUrlContent,
+  BuiltInToolNames.CodebaseTool,
+  BuiltInToolNames.ReadSkill,
+  BuiltInToolNames.SearchSkills,
+  BuiltInToolNames.InstallSkill,
+  BuiltInToolNames.SearchMcpTools,
+  BuiltInToolNames.CallMcpTool,
+  BuiltInToolNames.RememberFact,
+  BuiltInToolNames.RecallMemory,
+  BuiltInToolNames.ForgetFact,
+  BuiltInToolNames.SearchSessions,
+  BuiltInToolNames.ReadImage,
+  BuiltInToolNames.ExpandToolOutput,
+  BuiltInToolNames.LoadTools,
+  BuiltInToolNames.DelegateResearch,
+  BuiltInToolNames.DelegateWrite,
+  BuiltInToolNames.DelegateStatus,
+  BuiltInToolNames.BrowserListTabs,
+  BuiltInToolNames.BrowserReadPage,
+  BuiltInToolNames.BrowserReadCursor,
+  BuiltInToolNames.BrowserWait,
+  BuiltInToolNames.BrowserScroll,
+  BuiltInToolNames.BrowserClick,
+  BuiltInToolNames.BrowserFill,
+  BuiltInToolNames.BrowserSelect,
+  BuiltInToolNames.BrowserSetChecked,
+  BuiltInToolNames.BrowserPressKey,
+  BuiltInToolNames.BrowserActionPlan,
+  BuiltInToolNames.BrowserSubmitForm,
+  BuiltInToolNames.BrowserReadConsole,
+  BuiltInToolNames.BrowserRunJavaScript,
+];
+
+export function validateBuiltInToolRegistry(
+  client: readonly string[] = CLIENT_TOOLS_IMPLS,
+  server: readonly string[] = SERVER_TOOLS_IMPLS,
+): string[] {
+  const all = Object.values(BuiltInToolNames).filter(
+    (name) =>
+      !EXCLUDED_BUILT_IN_TOOLS.includes(
+        name as (typeof EXCLUDED_BUILT_IN_TOOLS)[number],
+      ),
+  );
+  const seen = [...client, ...server];
+  return [
+    ...all.filter((name) => !seen.includes(name)).map((name) => `missing:${name}`),
+    ...seen.filter((name) => !all.includes(name as BuiltInToolNames)).map((name) => `extra:${name}`),
+    ...seen.filter((name, index) => seen.indexOf(name) !== index).map((name) => `duplicate:${name}`),
+  ];
+}

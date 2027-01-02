@@ -45,7 +45,7 @@ export const TOOL_SETTINGS: Record<string, ToolSetting> = {
   expand_tool_output: { access: "read", risk: "read" },
   load_tools: { access: "read", risk: "read" },
   delegate_research: { access: "read", risk: "read" },
-  delegate_status: { access: "read", risk: "write" },
+  delegate_status: { access: "read", risk: "read" },
   browser_list_tabs: { access: "read", risk: "read" },
   browser_read_page: { access: "read", risk: "read" },
   browser_read_cursor: { access: "read", risk: "read" },

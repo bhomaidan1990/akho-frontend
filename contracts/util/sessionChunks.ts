@@ -117,6 +117,11 @@ export class SessionTransfers {
       throw new Error("Invalid session chunk");
     }
     this.pruneExpired();
+    for (const [id, other] of this.saves) {
+      if (id !== transferId && other.sessionId === sessionId) {
+        throw new Error("Concurrent session save in progress; retry shortly");
+      }
+    }
     let entry = this.saves.get(transferId);
     if (entry && entry.sessionId !== sessionId) {
       throw new Error("Session chunk transfer belongs to another session");

@@ -134,8 +134,6 @@ export function deduplicateArray<T>(
   return result;
 }
 
-export type TODO = any;
-
 export function dedent(strings: TemplateStringsArray, ...values: any[]) {
   let raw = "";
   for (let i = 0; i < strings.length; i++) {

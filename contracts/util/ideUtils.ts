@@ -31,7 +31,7 @@ export async function resolveRelativePathInDir(
   Same as above but in this case the relative path does not need to exist (e.g. file to be created, etc)
   Checks closes match with the dirs, path segment by segment
   and based on which workspace has the closest matching path, returns resolved URI
-  If no meaninful path match just concatenates to first dir's uri
+  Ambiguous multi-root paths fail closed instead of picking the first dir
 */
 export async function inferResolvedUriFromRelativePath(
   _relativePath: string,
@@ -82,10 +82,18 @@ export async function inferResolvedUriFromRelativePath(
   // Sometimes the model will decide to only output the base name or small number of path parts
   // in which case we shouldn't create a new file if it matches the current file
   const activeFile = await ide.getCurrentFile();
-  if (activeFile && activeFile.path.endsWith(relativePath)) {
+  if (
+    activeFile &&
+    (activeFile.path === relativePath ||
+      activeFile.path.endsWith(`/${relativePath}`))
+  ) {
     return activeFile.path;
   }
 
-  // If no unique match found, use the first directory
+  if (dirs.length > 1) {
+    throw new Error(
+      `inferResolvedUriFromRelativePath: ambiguous path ${relativePath} across ${dirs.length} workspace dirs`,
+    );
+  }
   return joinPathsToUri(dirs[0], relativePath);
 }
