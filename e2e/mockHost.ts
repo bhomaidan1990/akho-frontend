@@ -200,6 +200,16 @@ export async function installMockHost(
                 contextPercentage: 0.1,
               };
               break;
+            case "audit/append": {
+              const { sessionId: _sessionId, ...entry } = message.data;
+              content = {
+                ...entry,
+                seq: 1,
+                prevHash: "0".repeat(64),
+                hash: "f".repeat(64),
+              };
+              break;
+            }
             case "tools/evaluatePolicy":
               content = {
                 policy: message.data.basePolicy,

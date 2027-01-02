@@ -105,7 +105,7 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
     <section
       aria-label="Edited files"
       data-testid="edited-files-card"
-      className="mx-4 my-2 rounded-xl border border-solid border-vsc-input-border bg-[#f1f3f8] dark:bg-[#10131a]"
+      className="mx-4 my-2 rounded-xl border border-solid border-vsc-input-border bg-card text-foreground"
     >
       <div className="flex items-center gap-2 px-4 py-2.5">
         <PencilSquareIcon
@@ -116,9 +116,9 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
           type="button"
           data-testid="edited-files-toggle"
           aria-expanded={expanded}
-          aria-label={
-            expanded ? "Minimize edited files" : "Expand edited files"
-          }
+          aria-label={`Edited ${files.length} ${
+            files.length === 1 ? "file" : "files"
+          }, ${expanded ? "minimize" : "expand"} edited files`}
           onClick={() => setExpanded((value) => !value)}
           className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-foreground"
         >
