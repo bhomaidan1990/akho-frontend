@@ -61,3 +61,15 @@ test("fetch uses the Penpot RPC shape and token header", async () => {
   assert.equal(seen.init.headers.authorization, "Token secret");
   assert.deepEqual(JSON.parse(seen.init.body), { id: "file-1" });
 });
+
+test("rejects missing and invalid revisions", () => {
+  const missing = structuredClone(file);
+  delete missing.revn;
+  assert.match(validatePenpotFile(registry, missing).join(" "), /missing or invalid/);
+  const invalid = structuredClone(file);
+  invalid.revn = "91";
+  assert.match(validatePenpotFile(registry, invalid).join(" "), /missing or invalid/);
+  const badRegistry = structuredClone(registry);
+  delete badRegistry.approvedTargets[0].penpot.fileRevision;
+  assert.match(validatePenpotFile(badRegistry, file).join(" "), /registry fileRevision missing is invalid/);
+});

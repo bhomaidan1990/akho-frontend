@@ -15,9 +15,20 @@ export function validatePenpotFile(registry, file) {
   const [fileId] = fileIds;
   if (file?.id !== fileId) errors.push(`file id ${file?.id ?? "missing"} != registry ${fileId}`);
   const revision = file?.revn ?? file?.revision ?? file?.data?.revn;
-  const expectedRevision = targets[0]?.fileRevision;
-  if (revision !== undefined && expectedRevision !== undefined && revision < expectedRevision) {
-    errors.push(`file revision ${revision} is behind registry ${expectedRevision}`);
+  for (const target of targets) {
+    if (!Number.isInteger(target.fileRevision) || target.fileRevision <= 0) {
+      errors.push(`${target.boardName}: registry fileRevision ${target.fileRevision ?? "missing"} is invalid`);
+    }
+  }
+  if (!Number.isInteger(revision) || revision <= 0) {
+    errors.push(`file revision ${revision ?? "missing"} is missing or invalid`);
+  } else {
+    const expectedRevision = Math.max(
+      ...targets.map((t) => (Number.isInteger(t.fileRevision) ? t.fileRevision : 0)),
+    );
+    if (revision < expectedRevision) {
+      errors.push(`file revision ${revision} is behind registry ${expectedRevision}`);
+    }
   }
   const pages = file?.data?.pagesIndex ?? file?.pagesIndex ?? {};
   for (const target of targets) {
