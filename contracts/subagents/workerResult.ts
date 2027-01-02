@@ -63,8 +63,8 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
     "verifying",
     "unknown",
   ],
-  verifying: ["completed", "failed", "blocked", "interrupted", "unknown", "cancelling"],
-  unknown: ["queued", "running", "verifying", "completed", "failed", "blocked", "interrupted", "cancelled"],
+  verifying: ["completed", "failed", "blocked", "interrupted", "cancelling"],
+  unknown: ["queued", "running", "verifying", "failed", "blocked", "interrupted", "cancelled"],
   cancelling: ["cancelled", "timed_out", "failed", "interrupted"],
   completed: [],
   failed: [],
@@ -75,6 +75,10 @@ const LEGAL_TRANSITIONS: Record<WorkerStatus, readonly WorkerStatus[]> = {
   interrupted: [],
   partial: [],
 };
+
+export function workerResultIsComplete(status: WorkerStatus): boolean {
+  return status === "completed";
+}
 
 export function canTransitionWorker(
   from: WorkerStatus,
@@ -225,7 +229,10 @@ export function capWorkerResult(input: WorkerResult): WorkerResult {
     JSON.stringify(result).length > RESULT_CAPS.resultChars &&
     result.findings.length > 0
   ) {
-    if (!trimOneFinding(result)) break;
+    if (!trimOneFinding(result)) {
+      truncated = true;
+      break;
+    }
     truncated = true;
   }
   while (
@@ -257,9 +264,6 @@ function trimOneFinding(result: WorkerResult): boolean {
       index = i;
       break;
     }
-  }
-  if (index === -1 && result.findings.length > 1) {
-    index = result.findings.length - 1;
   }
   if (index === -1) return false;
   result.findings.splice(index, 1);

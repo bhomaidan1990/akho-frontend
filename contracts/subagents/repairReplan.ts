@@ -463,6 +463,10 @@ export type ReplanProposalResult =
     }
   | { ok: false; errors: string[] };
 
+export function costIncreaseRequiresApproval(currentCostUsd: number | undefined, proposedCostUsd: number | undefined): boolean {
+  return proposedCostUsd === undefined || (currentCostUsd !== undefined && proposedCostUsd > currentCostUsd);
+}
+
 function originNeedsApproval(
   currentOrigin: string | undefined,
   proposedOrigin: string | undefined,

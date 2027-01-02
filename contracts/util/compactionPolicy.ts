@@ -178,6 +178,7 @@ export function summarizeOldToolOutputs(
     if (
       !summarizable.has(i) ||
       message.metadata?.contextRequired === true ||
+      /"verified"\s*:\s*true|evidence packet|worker result/i.test(typeof message.content === "string" ? message.content : "") ||
       message.metadata?.reviewDiff === true ||
       typeof message.content !== "string"
     ) {

@@ -4,7 +4,13 @@ import {
   canTransitionWorker,
   parseWorkerResult,
   parseWorkerRunSnapshot,
+  capWorkerResult,
+  workerResultIsComplete,
 } from "@akho/contracts/subagents/workerResult";
+import { buildReadOnlyWorkerPrompt } from "@akho/contracts/subagents/workerPrompt";
+import { costIncreaseRequiresApproval } from "@akho/contracts/subagents/repairReplan";
+import { summarizeOldToolOutputs } from "@akho/contracts/util/compactionPolicy";
+import { SessionTransfers } from "@akho/contracts/util/sessionChunks";
 import { dedupeWorkers, workerDisplayStatus } from "./WorkerRows";
 
 describe("backend authoritative worker rows gap-H", () => {
@@ -301,5 +307,48 @@ describe("PR36 WorkerRows review fixes", () => {
     expect(workerDisplayStatus(dedupeWorkers([empty, running])[0])).toBe(
       "blocked",
     );
+  });
+});
+
+describe("contract bugs issue 65", () => {
+  it("unknown cannot complete and verifying cannot regress to unknown, partial incomplete", () => {
+    expect(canTransitionWorker("unknown", "completed")).toBe(false);
+    expect(canTransitionWorker("verifying", "unknown")).toBe(false);
+    expect(workerResultIsComplete("partial")).toBe(false);
+    expect(workerResultIsComplete("completed")).toBe(true);
+  });
+  it("trimming never deletes verified findings", () => {
+    const finding = (n: number) => ({ claim: `c${n}` + "x".repeat(590), evidence: [{ path: `f${n}.ts`, observation: "o".repeat(390), verified: true }] });
+    const capped = capWorkerResult({ schemaVersion: 1, status: "partial", summary: "s", findings: Array.from({length: 12}, (_, i) => finding(i)), filesRead: [], blockers: [] });
+    expect(capped.findings.length).toBe(12);
+    expect(capped.truncated).toBe(true);
+  });
+  it("unknown proposed cost requires approval", () => {
+    expect(costIncreaseRequiresApproval(1, undefined)).toBe(true);
+    expect(costIncreaseRequiresApproval(undefined, undefined)).toBe(true);
+    expect(costIncreaseRequiresApproval(2, 1)).toBe(false);
+    expect(costIncreaseRequiresApproval(1, 2)).toBe(true);
+  });
+  it("prompt reports actual budget and explicit omitted chars", () => {
+    const built = buildReadOnlyWorkerPrompt({ overallObjective: "o", taskId: "t", taskObjective: "x", context: "y".repeat(5000), acceptanceCriteria: ["a"], requiredReadCapabilities: ["read_file"], maxChars: 1000 });
+    expect(built.ok).toBe(true);
+    if (built.ok) {
+      expect(built.promptChars).toBeLessThanOrEqual(1000);
+      expect(built.truncatedChars).toBeGreaterThan(4000);
+      expect(built.prompt).toContain("TRUNCATED:");
+      expect(built.mandatoryChars).toBeGreaterThan(0);
+    }
+  });
+  it("compaction keeps verified evidence tool outputs", () => {
+    const msg = (content: string) => ({ role: "tool", content } as never);
+    const messages = [msg("evidence packet " + '"verified":true ' + "x".repeat(3000)), msg("a"), msg("b"), msg("c"), msg("d"), msg("e")];
+    const out = summarizeOldToolOutputs(messages as never);
+    expect((out.messages[0] as {content:string}).content).toContain("x".repeat(100));
+  });
+  it("concurrent session saves for same session are rejected", () => {
+    const t = new SessionTransfers();
+    const chunk = { index: 0, count: 2, data: "x".repeat(1_000_000) };
+    t.addChunk("s1", "a", chunk);
+    expect(() => t.addChunk("s1", "b", chunk)).toThrow(/Concurrent/);
   });
 });
