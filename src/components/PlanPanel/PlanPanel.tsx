@@ -125,6 +125,7 @@ export function buildPlanPanelState(
   plan: PlanDocument | undefined,
   isStreaming: boolean,
   isStarting = false,
+  autonomous = false,
 ): PlanPanelState {
   if (!plan) {
     return {
@@ -156,6 +157,7 @@ export function buildPlanPanelState(
             task.status !== "in_progress" || isStaleSynthesisTask(plan, task),
         );
   const showAction =
+    !autonomous &&
     (waitsForApproval || plan.status === "draft" || resumable) &&
     !isStreaming &&
     !isStarting;
@@ -233,6 +235,9 @@ export function PlanPanel() {
   const plan = useAppSelector((state) => state.session.plan);
   const sessionId = useAppSelector((state) => state.session.id);
   const isStreaming = useAppSelector((state) => state.session.isStreaming);
+  const autonomous = useAppSelector(
+    (state) => state.ui?.permissionMode === "autonomous",
+  );
   const ideMessenger = useContext(IdeMessengerContext);
   const [isStarting, setIsStarting] = useState(false);
   const [openError, setOpenError] = useState<string | undefined>(undefined);
@@ -265,7 +270,9 @@ export function PlanPanel() {
             task.status !== "in_progress" || isStaleSynthesisTask(plan, task),
         );
   const showAction =
-    !isStreaming && (waitsForApproval || plan.status === "draft" || resumable);
+    !autonomous &&
+    !isStreaming &&
+    (waitsForApproval || plan.status === "draft" || resumable);
   const actionLabel = waitsForApproval
     ? "Continue"
     : plan.status === "in_progress" ||

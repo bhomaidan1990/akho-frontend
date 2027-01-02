@@ -404,6 +404,68 @@ describe("shouldAutoStartPlan", () => {
       ),
     ).toBe(false);
   });
+  it("Autonomous auto-proceeds partial, blocked, approval and stale synthesis, bounded by attempts, plan-only excluded", () => {
+    expect(shouldAutoStartPlan(plan("draft"), "plan", false, true, true)).toBe(
+      true,
+    );
+    expect(
+      shouldAutoStartPlan(
+        plan("partial", {
+          tasks: [
+            { id: "t1", status: "blocked", attempts: 1, dispatchId: "d1" },
+          ],
+        }),
+        "agent",
+        false,
+        false,
+        true,
+      ),
+    ).toBe(true);
+    expect(
+      shouldAutoStartPlan(
+        plan("in_progress", {
+          tasks: [{ id: "t1", status: "in_progress", attempts: 2 }],
+        }),
+        "agent",
+        false,
+        false,
+        true,
+      ),
+    ).toBe(true);
+    expect(
+      shouldAutoStartPlan(
+        plan("partial", {
+          tasks: [{ id: "t1", status: "blocked", attempts: 3 }],
+        }),
+        "agent",
+        false,
+        false,
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        plan("draft", {
+          originalRequest: "Create a plan only, do not execute",
+        }),
+        "plan",
+        false,
+        false,
+        true,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        plan("partial", {
+          tasks: [{ id: "t1", status: "blocked", attempts: 1 }],
+        }),
+        "agent",
+        false,
+        false,
+        false,
+      ),
+    ).toBe(false);
+  });
   it("releases the auto-start key on rejection and duplicate no-run, keeps it after a real run", async () => {
     const rejected = new Set(["k1"]);
     await trackAutoStartedPlan(

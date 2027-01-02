@@ -16,6 +16,7 @@ import {
   activeReadCapabilities,
   READ_CAPABILITIES,
   DECOMPOSITION_CAPS,
+  resolveWorkerMinContextTokens,
   workerContextBudget,
 } from "@akho/contracts/subagents/decompositionPlan";
 import {
@@ -837,7 +838,12 @@ export function buildResearchDispatchArguments(
   plan: PlanDocument,
   tasks: PlanTask[],
   activeToolNames?: Iterable<string>,
-  options?: { resume?: boolean; explicitRetry?: boolean; runId?: string },
+  options?: {
+    resume?: boolean;
+    explicitRetry?: boolean;
+    runId?: string;
+    minContextTokens?: number;
+  },
 ): Record<string, unknown> {
   // Backend explicit resume retries only non-completed subtasks and
   // merges preserved evidence. An explicit Resume of one pending,
@@ -902,6 +908,7 @@ export function buildResearchDispatchArguments(
           budget: {
             contextTokens: workerContextBudget(
               Math.ceil(packet.prompt.length / 4) + 600,
+              options?.minContextTokens,
             ),
             toolCalls: 12,
             timeSeconds: 300,
@@ -2722,7 +2729,14 @@ async function runPlanImplementation(
                 plan,
                 dispatchTasks,
                 registryActiveToolNames(getState()),
-                { resume: resumeDispatch, explicitRetry, runId: backendRunId },
+                {
+                  resume: resumeDispatch,
+                  explicitRetry,
+                  runId: backendRunId,
+                  minContextTokens: resolveWorkerMinContextTokens(
+                    getState().config.config,
+                  ).tokens,
+                },
               ),
             ),
             internalOptions: {
@@ -4336,14 +4350,17 @@ export const startPlanImplementation = createAsyncThunk<
       dispatch(
         setUserNotice({
           message:
-            "Plan implementation is already running for this plan. The duplicate dispatch was not started; wait for the current run to settle, then use Resume for an explicit retry.",
+            getState().ui?.permissionMode === "autonomous"
+              ? "Plan implementation is already running for this plan. The duplicate dispatch was not started; the running plan continues automatically."
+              : "Plan implementation is already running for this plan. The duplicate dispatch was not started; wait for the current run to settle, then use Resume for an explicit retry.",
         }),
       );
       throw new Error("Plan implementation is already running for this plan.");
     }
     const source = arg?.source ?? "human";
     const startPlan = getState().session.plan;
-    if (source !== "human" && startPlan) {
+    const autonomous = getState().ui?.permissionMode === "autonomous";
+    if (source !== "human" && startPlan && !(autonomous && source === "auto")) {
       const terminalPartial =
         startPlan.tasks.length > 0 &&
         startPlan.tasks.every(

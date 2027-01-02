@@ -390,6 +390,9 @@ it("builds bottom panel state scoped to the session", () => {
   expect(buildPlanPanelState("planning", staleSynthesis, true)).toMatchObject({
     showAction: false,
   });
+  expect(
+    buildPlanPanelState("planning", staleSynthesis, false, false, true),
+  ).toMatchObject({ showAction: false });
   expect(buildPlanPanelState("session-b", undefined, false)).toMatchObject({
     sessionId: "session-b",
     completed: 0,
