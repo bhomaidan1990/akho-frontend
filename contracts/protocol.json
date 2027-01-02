@@ -59,6 +59,7 @@
     "browser/request",
     "cancelApply",
     "chatDescriber/describe",
+    "computer-control/consent",
     "config/addCustomProviderModel",
     "config/addGlobalRule",
     "config/addLocalWorkspaceBlock",
@@ -493,6 +494,7 @@
     ],
     "protocol/core.ts": [
       "browser/audit",
+      "computer-control/consent",
       "files/smallEdit",
       "secrets/setEnv"
     ]
