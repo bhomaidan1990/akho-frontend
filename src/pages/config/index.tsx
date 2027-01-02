@@ -83,7 +83,10 @@ function ConfigPage() {
   return (
     <div className="flex h-full flex-row overflow-hidden">
       {/* Vertical Sidebar - full height */}
-      <nav aria-label="Settings" className="flex w-12 flex-shrink-0 flex-col border-0 bg-chrome md:w-[220px]">
+      <nav
+        aria-label="Settings"
+        className="flex w-12 flex-shrink-0 flex-col border-0 bg-chrome md:w-[220px]"
+      >
         <div className="flex flex-1 flex-col overflow-y-auto border-b-0 border-l-0 border-r border-t-0 border-solid border-r-border p-2 text-xs">
           {topTabSections.map((section) => (
             <React.Fragment key={section.id}>
@@ -111,7 +114,6 @@ function ConfigPage() {
               className={section.className}
             />
           ))}
-
         </div>
       </nav>
 
@@ -132,8 +134,13 @@ function ConfigPage() {
         </div>
 
         {/* Tab Content for larger screens (md and above) */}
-        <div className="thin-scrollbar relative hidden min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain sm:block" tabIndex={0}>
-          <div className="space-y-6 bg-background px-6 py-6">{section?.component}</div>
+        <div
+          className="thin-scrollbar relative hidden min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain sm:block"
+          tabIndex={0}
+        >
+          <div className="space-y-6 bg-background px-6 py-6">
+            {section?.component}
+          </div>
         </div>
       </main>
     </div>

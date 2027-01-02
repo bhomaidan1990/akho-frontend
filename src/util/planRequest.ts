@@ -1,7 +1,6 @@
 import { ChatHistoryItem } from "@akho/contracts";
 import { renderChatMessage } from "@akho/contracts/util/messageContent";
 
-
 export function plainPlanText(value: unknown): string | undefined {
   if (Array.isArray(value)) {
     const parts = value

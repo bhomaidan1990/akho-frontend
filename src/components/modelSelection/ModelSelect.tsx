@@ -453,7 +453,8 @@ function SshConnectButton({
   );
 }
 
-export type DeviceTone = "local" | "connected" | "disconnected" | "offline" | "cloud";
+export type DeviceTone =
+  "local" | "connected" | "disconnected" | "offline" | "cloud";
 const DEVICE_TONES: Record<DeviceTone, string> = {
   local: "border-green-400/70 bg-green-500/15 text-green-100",
   connected: "border-green-400/70 bg-green-500/15 text-green-100",
@@ -530,10 +531,20 @@ export function SshMachineRows({
             key={machine.id}
             label={machine.label}
             status={status}
-            tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"}
+            tone={
+              connected
+                ? "connected"
+                : machine.state === "offline" || machine.state === "failed"
+                  ? "offline"
+                  : "disconnected"
+            }
             testId={`ssh-machine-${machine.id}`}
           >
-            <SshConnectButton machine={machine} connecting={connecting} onToggle={onToggle} />
+            <SshConnectButton
+              machine={machine}
+              connecting={connecting}
+              onToggle={onToggle}
+            />
           </DeviceRow>
         );
       })}
@@ -635,7 +646,10 @@ function ModelOption({
     >
       <div className="flex w-full items-center justify-between gap-5">
         <div className="flex min-w-0 items-center gap-2 py-0.5">
-          <CubeIcon className="h-3.5 w-3.5 shrink-0 text-description" aria-hidden="true" />
+          <CubeIcon
+            className="h-3.5 w-3.5 shrink-0 text-description"
+            aria-hidden="true"
+          />
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {option.title}
             {providerDisplayLabel(option.provider) && (
@@ -925,7 +939,11 @@ function ModelSelect() {
     const candidate = pickDefaultModel(visibleModels, { legacyEnabled });
     if (!candidate) {
       if (
-        blockedLegacySelection(visibleSelectedModel, visibleModels, legacyEnabled)
+        blockedLegacySelection(
+          visibleSelectedModel,
+          visibleModels,
+          legacyEnabled,
+        )
       ) {
         const key = `blocked:${modelSelectionKey(visibleSelectedModel)}`;
         if (autoSelectRef.current !== key) {
@@ -971,19 +989,18 @@ function ModelSelect() {
       (model: any) => !model.unavailable && model.model !== "AUTODETECT",
     );
     setOptions(
-      optionModels
-        .map((model) => {
-          return {
-            value: modelIdentityKey(model),
-            title: modelSelectTitle(model, optionModels),
-            provider: model.provider ?? model.underlyingProviderName,
-            apiBase: model.apiBase,
-            origin: model.origin,
-            originName: model.originName,
-            hasKey: model.hasKey,
-            sourceFile: model.sourceFile,
-          };
-        }),
+      optionModels.map((model) => {
+        return {
+          value: modelIdentityKey(model),
+          title: modelSelectTitle(model, optionModels),
+          provider: model.provider ?? model.underlyingProviderName,
+          apiBase: model.apiBase,
+          origin: model.origin,
+          originName: model.originName,
+          hasKey: model.hasKey,
+          sourceFile: model.sourceFile,
+        };
+      }),
     );
   }, [allModels, machines]);
 
@@ -1064,10 +1081,11 @@ function ModelSelect() {
     : 0;
   const hasNoModels = allModels?.length === 0;
   const onlyLegacyModels =
-    options.length > 0 && sortedOptions.length === 0 && legacyOptions.length > 0;
+    options.length > 0 &&
+    sortedOptions.length === 0 &&
+    legacyOptions.length > 0;
   const selectedTitleBase =
-    modelSelectTitle(visibleSelectedModel, allModels ?? []) ||
-    "Select model";
+    modelSelectTitle(visibleSelectedModel, allModels ?? []) || "Select model";
   const selectedTitle =
     visibleSelectedModel &&
     isLegacyOllamaProvider(
@@ -1115,8 +1133,7 @@ function ModelSelect() {
   const approvalMachine = machines.find(
     (machine) =>
       machine.state !== "connected" &&
-      (approvalUrlFrom(machine.approvalUrl) ||
-        approvalUrlFrom(machine.detail)),
+      (approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail)),
   );
   const approvalUrl = approvalMachine
     ? approvalUrlFrom(approvalMachine.approvalUrl) ||
@@ -1124,63 +1141,85 @@ function ModelSelect() {
     : approvalUrlFrom(machineError);
 
   return (
-      <div ref={rootRef} className="relative flex min-w-0 max-w-full flex-1" title={selectedTitle}>
-        {approvalUrl && dismissedApproval !== approvalUrl && (
-          <TailscaleApprovalModal
-            machineLabel={approvalMachine?.label ?? "SSH machine"}
-            approvalUrl={approvalUrl}
-            retrying={
-              approvalMachine
-                ? machineBusyId === approvalMachine.id
-                : false
+    <div
+      ref={rootRef}
+      className="relative flex min-w-0 max-w-full flex-1"
+      title={selectedTitle}
+    >
+      {approvalUrl && dismissedApproval !== approvalUrl && (
+        <TailscaleApprovalModal
+          machineLabel={approvalMachine?.label ?? "SSH machine"}
+          approvalUrl={approvalUrl}
+          retrying={
+            approvalMachine ? machineBusyId === approvalMachine.id : false
+          }
+          onDismiss={() => setDismissedApproval(approvalUrl)}
+          onRetry={
+            approvalMachine
+              ? () => void onRetryMachine(approvalMachine)
+              : undefined
+          }
+        />
+      )}
+      <button
+        type="button"
+        data-testid="model-select-button"
+        ref={buttonRef}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={visibleSelectedModel ? undefined : "Select model"}
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={onButtonKeyDown}
+        className="m-0 flex w-full min-w-0 flex-1 cursor-pointer flex-row items-center gap-1 border border-solid border-border bg-vsc-input-background px-1 py-0.5 text-left text-foreground"
+      >
+        {visibleSelectedModel && (
+          <ModelLocationBadge
+            provider={
+              visibleSelectedModel.provider ??
+              visibleSelectedModel.underlyingProviderName
             }
-            onDismiss={() => setDismissedApproval(approvalUrl)}
-            onRetry={
-              approvalMachine
-                ? () => void onRetryMachine(approvalMachine)
-                : undefined
-            }
+            apiBase={visibleSelectedModel.apiBase}
+            modelTitle={selectedTitle}
+            origin={visibleSelectedModel.origin}
+            originName={visibleSelectedModel.originName}
           />
         )}
-        <button
-          type="button"
-          data-testid="model-select-button"
-          ref={buttonRef}
-          aria-haspopup="listbox"
-          aria-expanded={open}
-          aria-label={visibleSelectedModel ? undefined : "Select model"}
-          onClick={() => setOpen((v) => !v)}
-          onKeyDown={onButtonKeyDown}
-          className="m-0 flex w-full min-w-0 flex-1 cursor-pointer flex-row items-center gap-1 border border-solid border-border bg-vsc-input-background px-1 py-0.5 text-left text-foreground"
+        <span className="min-w-0 flex-1 truncate">{selectedTitle}</span>
+        {visibleSelectedModel && (
+          <span className="sr-only">, select model</span>
+        )}
+        <ChevronDownIcon
+          className="hidden h-2 w-2 flex-shrink-0 hover:brightness-110 min-[200px]:flex"
+          aria-hidden="true"
+        />
+      </button>
+      {legacyBlockedNotice && !legacyEnabled && (
+        <span
+          role="alert"
+          className="absolute left-0 top-full z-[200001] mt-1 w-64 rounded border border-solid border-yellow-400/60 bg-vsc-input-background px-2 py-1 text-[11px] text-foreground shadow-md"
         >
-          {visibleSelectedModel && (
-            <ModelLocationBadge
-              provider={
-                visibleSelectedModel.provider ??
-                visibleSelectedModel.underlyingProviderName
-              }
-              apiBase={visibleSelectedModel.apiBase}
-              modelTitle={selectedTitle}
-              origin={visibleSelectedModel.origin}
-              originName={visibleSelectedModel.originName}
-            />
-          )}
-          <span className="min-w-0 flex-1 truncate">{selectedTitle}</span>
-          {visibleSelectedModel && <span className="sr-only">, select model</span>}
-          <ChevronDownIcon
-            className="hidden h-2 w-2 flex-shrink-0 hover:brightness-110 min-[200px]:flex"
-            aria-hidden="true"
-          />
-        </button>
-        {legacyBlockedNotice && !legacyEnabled && (
-          <span role="alert" className="absolute left-0 top-full z-[200001] mt-1 w-64 rounded border border-solid border-yellow-400/60 bg-vsc-input-background px-2 py-1 text-[11px] text-foreground shadow-md">
-            Legacy Ollama model selection blocked. Enable legacy Ollama or
-            connect LlamaRack / llama.cpp.
-          </span>
-        )}
-        {open && (
-        <div data-testid="model-select-popover" onMouseDown={(e) => e.stopPropagation()} onMouseUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()} className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md" style={{ left: popoverLeft, width: popoverWidth, maxHeight: popoverMaxHeight, [openUp ? "bottom" : "top"]: "calc(100% + 4px)" }}>
-          <div className="flex items-center justify-between px-1.5 py-1" onMouseDown={(e) => e.preventDefault()}>
+          Legacy Ollama model selection blocked. Enable legacy Ollama or connect
+          LlamaRack / llama.cpp.
+        </span>
+      )}
+      {open && (
+        <div
+          data-testid="model-select-popover"
+          onMouseDown={(e) => e.stopPropagation()}
+          onMouseUp={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+          className="no-scrollbar absolute z-[200000] flex w-auto min-w-0 max-w-none flex-col overflow-auto rounded-lg border border-solid border-border bg-vsc-input-background shadow-md"
+          style={{
+            left: popoverLeft,
+            width: popoverWidth,
+            maxHeight: popoverMaxHeight,
+            [openUp ? "bottom" : "top"]: "calc(100% + 4px)",
+          }}
+        >
+          <div
+            className="flex items-center justify-between px-1.5 py-1"
+            onMouseDown={(e) => e.preventDefault()}
+          >
             <span className="text-xs font-medium text-description">Models</span>
             <div className="flex items-center gap-0.5">
               <Button
@@ -1199,12 +1238,19 @@ function ModelSelect() {
             </div>
           </div>
           {machineError && (
-            <SshMachineRows machines={[]} error={machineError} onToggle={onToggleMachine} />
+            <SshMachineRows
+              machines={[]}
+              error={machineError}
+              onToggle={onToggleMachine}
+            />
           )}
           {legacyBlockedNotice && !legacyEnabled && (
-            <div role="alert" className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">
-              Legacy Ollama selection was cleared. Connect LlamaRack /
-              llama.cpp or enable legacy Ollama below.
+            <div
+              role="alert"
+              className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]"
+            >
+              Legacy Ollama selection was cleared. Connect LlamaRack / llama.cpp
+              or enable legacy Ollama below.
             </div>
           )}
           {isConfigLoading ? (
@@ -1214,31 +1260,62 @@ function ModelSelect() {
             </div>
           ) : hasNoModels ? (
             <div className="px-2 py-4 text-center text-sm text-description-muted">
-              No LlamaRack / llama.cpp models discovered yet. Connect a
-              machine or add a server.
+              No LlamaRack / llama.cpp models discovered yet. Connect a machine
+              or add a server.
             </div>
           ) : onlyLegacyModels ? (
             <div className="px-2 py-4 text-center text-sm text-description-muted">
-              No LlamaRack / llama.cpp models discovered yet. Only legacy
-              Ollama models are available.
+              No LlamaRack / llama.cpp models discovered yet. Only legacy Ollama
+              models are available.
             </div>
           ) : null}
-          <ul role="listbox" aria-label="Models" aria-activedescendant={`model-option-${activeIndex}`} className="no-scrollbar m-0 list-none overflow-y-auto p-0">
+          <ul
+            role="listbox"
+            aria-label="Models"
+            aria-activedescendant={`model-option-${activeIndex}`}
+            className="no-scrollbar m-0 list-none overflow-y-auto p-0"
+          >
             {!isConfigLoading &&
               (() => {
-                const indexed = sortedOptions.map((option, idx) => ({ option, idx }));
+                const indexed = sortedOptions.map((option, idx) => ({
+                  option,
+                  idx,
+                }));
                 const kindOf = (option: Option) =>
                   option.origin === "ssh"
                     ? "ssh"
-                    : classifyModelLocation(option.provider, option.apiBase, option.title, option.origin, option.originName).kind;
-                const local = indexed.filter(({ option }) => ["local", "unknown"].includes(kindOf(option)));
-                const cloud = indexed.filter(({ option }) => ["cloud", "remote"].includes(kindOf(option)));
-                const sshModels = indexed.filter(({ option }) => kindOf(option) === "ssh");
+                    : classifyModelLocation(
+                        option.provider,
+                        option.apiBase,
+                        option.title,
+                        option.origin,
+                        option.originName,
+                      ).kind;
+                const local = indexed.filter(({ option }) =>
+                  ["local", "unknown"].includes(kindOf(option)),
+                );
+                const cloud = indexed.filter(({ option }) =>
+                  ["cloud", "remote"].includes(kindOf(option)),
+                );
+                const sshModels = indexed.filter(
+                  ({ option }) => kindOf(option) === "ssh",
+                );
                 const machineLabels = new Set(machines.map((m) => m.label));
-                const extraMachines: SshMachineRow[] = [...new Set(sshModels.map(({ option }) => option.originName || "SSH"))]
+                const extraMachines: SshMachineRow[] = [
+                  ...new Set(
+                    sshModels.map(({ option }) => option.originName || "SSH"),
+                  ),
+                ]
                   .filter((label) => !machineLabels.has(label))
-                  .map((label) => ({ id: `ssh-${label}`, label, state: "connected" as const }));
-                const renderOption = ({ option, idx }: (typeof indexed)[number]) => (
+                  .map((label) => ({
+                    id: `ssh-${label}`,
+                    label,
+                    state: "connected" as const,
+                  }));
+                const renderOption = ({
+                  option,
+                  idx,
+                }: (typeof indexed)[number]) => (
                   <ModelOption
                     option={option}
                     idx={idx}
@@ -1247,7 +1324,10 @@ function ModelSelect() {
                     isActive={idx === activeIndex}
                     onSelect={selectModel}
                     onActivate={setActiveIndex}
-                    isSelected={!!selectedModel && option.value === modelIdentityKey(selectedModel)}
+                    isSelected={
+                      !!selectedModel &&
+                      option.value === modelIdentityKey(selectedModel)
+                    }
                   />
                 );
                 return (
@@ -1255,43 +1335,108 @@ function ModelSelect() {
                     {local.length > 0 && (
                       <>
                         <li role="presentation" key="local-pc">
-                          <DeviceRow label="This PC" status={local.some(({ option }) => isPreferredLocalProvider(option.provider)) ? "Local, connected, LlamaRack / llama.cpp first" : "Local, connected"} tone="local" testId="local-pc" />
+                          <DeviceRow
+                            label="This PC"
+                            status={
+                              local.some(({ option }) =>
+                                isPreferredLocalProvider(option.provider),
+                              )
+                                ? "Local, connected, LlamaRack / llama.cpp first"
+                                : "Local, connected"
+                            }
+                            tone="local"
+                            testId="local-pc"
+                          />
                         </li>
                         {local.map(renderOption)}
                       </>
                     )}
                     {[...machines, ...extraMachines].map((machine) => {
                       const connected = machine.state === "connected";
-                      const models = connected ? sshModels.filter(({ option }) => (option.originName || "SSH") === machine.label) : [];
-                      const connecting = machine.state === "connecting" || machineBusyId === machine.id;
+                      const models = connected
+                        ? sshModels.filter(
+                            ({ option }) =>
+                              (option.originName || "SSH") === machine.label,
+                          )
+                        : [];
+                      const connecting =
+                        machine.state === "connecting" ||
+                        machineBusyId === machine.id;
                       const status = machineStatus(machine, connecting);
-                      const approval = connected ? undefined : approvalUrlFrom(machine.approvalUrl) || approvalUrlFrom(machine.detail);
+                      const approval = connected
+                        ? undefined
+                        : approvalUrlFrom(machine.approvalUrl) ||
+                          approvalUrlFrom(machine.detail);
                       return (
-                        <li role="presentation" key={machine.id} onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); }}>
-                          <DeviceRow label={machine.label} status={status} tone={connected ? "connected" : machine.state === "offline" || machine.state === "failed" ? "offline" : "disconnected"} testId={`ssh-machine-${machine.id}`}>
-                            <SshConnectButton machine={machine} connecting={connecting} onToggle={(row) => void onToggleMachine(row)} />
+                        <li
+                          role="presentation"
+                          key={machine.id}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                          }}
+                        >
+                          <DeviceRow
+                            label={machine.label}
+                            status={status}
+                            tone={
+                              connected
+                                ? "connected"
+                                : machine.state === "offline" ||
+                                    machine.state === "failed"
+                                  ? "offline"
+                                  : "disconnected"
+                            }
+                            testId={`ssh-machine-${machine.id}`}
+                          >
+                            <SshConnectButton
+                              machine={machine}
+                              connecting={connecting}
+                              onToggle={(row) => void onToggleMachine(row)}
+                            />
                           </DeviceRow>
                           {approval && (
-                            <div role="alert" className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">
+                            <div
+                              role="alert"
+                              className="mx-1 my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]"
+                            >
                               Tailscale approval needed for {machine.label}:{" "}
-                              <a href={approval} target="_blank" rel="noreferrer" className="font-semibold text-yellow-300 underline">Approve in Tailscale</a>
+                              <a
+                                href={approval}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="font-semibold text-yellow-300 underline"
+                              >
+                                Approve in Tailscale
+                              </a>
                             </div>
                           )}
-                          <ul className="m-0 list-none p-0">{models.map(renderOption)}</ul>
+                          <ul className="m-0 list-none p-0">
+                            {models.map(renderOption)}
+                          </ul>
                         </li>
                       );
                     })}
                     {cloud.length > 0 && (
                       <>
                         <li role="presentation" key="cloud">
-                          <DeviceRow label="Cloud" status="Hosted models" tone="cloud" testId="cloud-models" />
+                          <DeviceRow
+                            label="Cloud"
+                            status="Hosted models"
+                            tone="cloud"
+                            testId="cloud-models"
+                          />
                         </li>
                         {cloud.map(renderOption)}
                       </>
                     )}
                     {legacyEnabled && legacyOptions.length > 0 && (
                       <>
-                        <li role="presentation" key="legacy-ollama" className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-description">
+                        <li
+                          role="presentation"
+                          key="legacy-ollama"
+                          className="px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-description"
+                        >
                           Legacy providers (deprecated)
                         </li>
                         {legacyOptions.map((option, legacyIdx) => (
@@ -1301,7 +1446,10 @@ function ModelSelect() {
                             key={`legacy-${option.value}`}
                             showMissingApiKeyMsg={option.hasKey === false}
                             onSelect={selectModel}
-                            isSelected={!!selectedModel && option.value === modelIdentityKey(selectedModel)}
+                            isSelected={
+                              !!selectedModel &&
+                              option.value === modelIdentityKey(selectedModel)
+                            }
                           />
                         ))}
                       </>
@@ -1330,15 +1478,18 @@ function ModelSelect() {
             </div>
           )}
           {!isConfigLoading && (
-            <div className="flex items-center justify-start border-t border-solid border-border p-2 text-description" onMouseDown={(e) => e.preventDefault()}>
+            <div
+              className="flex items-center justify-start border-t border-solid border-border p-2 text-description"
+              onMouseDown={(e) => e.preventDefault()}
+            >
               <span className="block" style={{ fontSize: tinyFont }}>
                 <code>{getMetaKeyLabel()}'</code> to toggle model
               </span>
             </div>
           )}
         </div>
-        )}
-      </div>
+      )}
+    </div>
   );
 }
 

@@ -66,7 +66,10 @@ export default function Dashboard() {
   const hasMcpAttention = metrics.failedMcpServers > 0;
 
   return (
-    <main data-testid="dashboard-main" className="h-full min-h-0 overflow-y-auto">
+    <main
+      data-testid="dashboard-main"
+      className="h-full min-h-0 overflow-y-auto"
+    >
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 p-4 sm:p-6">
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
@@ -190,11 +193,12 @@ export default function Dashboard() {
                   ? `${modelDisplayName(selectedChatModel, { includeOrigin: true })} · ${selectedChatModel.provider}`
                   : "No chat model selected"}
               </p>
-              {selectedChatModel && cleanModelLabel(selectedChatModel.model) && (
-                <p className="mb-0 mt-1 break-all text-xs text-description-muted">
-                  {cleanModelLabel(selectedChatModel.model)}
-                </p>
-              )}
+              {selectedChatModel &&
+                cleanModelLabel(selectedChatModel.model) && (
+                  <p className="mb-0 mt-1 break-all text-xs text-description-muted">
+                    {cleanModelLabel(selectedChatModel.model)}
+                  </p>
+                )}
             </div>
           </DashboardPanel>
 

@@ -578,7 +578,12 @@ describe("activity metrics and web activity", () => {
 
   it("assigns a usage-only chunk after a tool result to the turn assistant without an empty message", () => {
     const toolItem = {
-      message: { role: "tool", content: "result", toolCallId: "call-web", id: "t1" },
+      message: {
+        role: "tool",
+        content: "result",
+        toolCallId: "call-web",
+        id: "t1",
+      },
       contextItems: [],
     };
     const next = sessionSlice.reducer(
@@ -659,7 +664,12 @@ describe("activity metrics and web activity", () => {
 
   it("attaches an interrupted prompt log to the turn assistant and copies metrics onto its message", () => {
     const toolItem = {
-      message: { role: "tool", content: "result", toolCallId: "call-web", id: "t1" },
+      message: {
+        role: "tool",
+        content: "result",
+        toolCallId: "call-web",
+        id: "t1",
+      },
       contextItems: [],
     };
     const log = {
@@ -778,17 +788,60 @@ describe("sessionSlice clearDanglingMessages composer restore", () => {
 
 describe("sessionSlice terminal plan restore", () => {
   const exactTasks = [
-    { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-30913c1c", result: "Verified frontend evidence." },
-    { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-30913c1c", result: "Verified backend evidence." },
-    { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-30913c1c", result: "No evidence located" },
-    { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized verified frontend and backend evidence; docs blocked: No evidence located." },
+    {
+      id: "task-1",
+      title: "Review frontend with file evidence",
+      description: "Review frontend. Do not edit files.",
+      files: [],
+      status: "completed",
+      execution: "research",
+      attempts: 1,
+      dispatchId: "run-30913c1c",
+      result: "Verified frontend evidence.",
+    },
+    {
+      id: "task-2",
+      title: "Review backend with file evidence",
+      description: "Review backend. Do not edit files.",
+      files: [],
+      status: "completed",
+      execution: "research",
+      attempts: 1,
+      dispatchId: "run-30913c1c",
+      result: "Verified backend evidence.",
+    },
+    {
+      id: "task-3",
+      title: "Review docs with file evidence",
+      description: "Review docs. Do not edit files.",
+      files: [],
+      status: "blocked",
+      execution: "research",
+      attempts: 1,
+      dispatchId: "run-30913c1c",
+      result: "No evidence located",
+    },
+    {
+      id: "task-4",
+      title: "Cross-review, challenge, and synthesize findings",
+      description:
+        "Synthesize verified findings and disclose blockers. Do not edit files.",
+      files: [],
+      status: "completed",
+      execution: "agent",
+      dependencies: ["task-1", "task-2", "task-3"],
+      result:
+        "Synthesized verified frontend and backend evidence; docs blocked: No evidence located.",
+    },
   ];
   const exactPlan = (overrides: Record<string, unknown> = {}) => ({
     id: "30913c1c",
     title: "Coordinator fleet plan",
-    objective: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+    objective:
+      "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
     summary: "Collective decomposition.",
-    originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+    originalRequest:
+      "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
     status: "in_progress",
     createdAt: 1,
     updatedAt: 1,
@@ -818,7 +871,9 @@ describe("sessionSlice terminal plan restore", () => {
     expect(restored.userNotice?.title).toContain("3 of 4");
     expect(restored.userNotice?.progressDone).toBe(3);
     expect(restored.userNotice?.progressTotal).toBe(4);
-    expect(restored.userNotice?.details).toContain("Review docs with file evidence");
+    expect(restored.userNotice?.details).toContain(
+      "Review docs with file evidence",
+    );
     expect(restored.userNotice?.details).toContain("No evidence located");
     expect(restored.userNotice?.message).toContain("Resume");
   });
@@ -858,7 +913,10 @@ describe("sessionSlice terminal plan restore", () => {
     expect(restored.plan?.status).toBe("in_progress");
     const decided = sessionSlice.reducer(
       restored,
-      sessionSlice.actions.setPlan({ ...validating, status: "completed" } as any),
+      sessionSlice.actions.setPlan({
+        ...validating,
+        status: "completed",
+      } as any),
     );
     expect(decided.plan?.status).toBe("completed");
   });

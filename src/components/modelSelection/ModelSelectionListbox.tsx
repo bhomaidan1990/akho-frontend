@@ -5,7 +5,12 @@ import {
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "../ui/Listbox";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from "../ui/Listbox";
 import { Transition } from "../ui/Transition";
 import { DisplayInfo } from "../../pages/AddNewModel/configs/models";
 
@@ -145,7 +150,10 @@ function ModelSelectionListbox({
             <div className="sticky top-0 border-b border-border p-2">
               <div className="flex items-center rounded border border-border bg-background pl-2">
                 <MagnifyingGlassIcon className="h-4 w-4 text-description-muted" />
-                <input id="model-search" name="model-search" autoComplete="off"
+                <input
+                  id="model-search"
+                  name="model-search"
+                  autoComplete="off"
                   type="text"
                   placeholder={searchPlaceholder}
                   value={searchQuery}
@@ -274,7 +282,10 @@ function ModelSelectionListbox({
                                 <span className="text-xs">{option.title}</span>
                               </div>
                               {selected && (
-                                <CheckIcon className="h-3 w-3" aria-hidden="true" />
+                                <CheckIcon
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
                               )}
                             </>
                           )}

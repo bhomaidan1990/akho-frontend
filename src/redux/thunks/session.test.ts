@@ -367,17 +367,107 @@ describe("large session IPC chunking", () => {
 
 describe("context window identity", () => {
   it("new session resets meter and records provider usage on plan task budget", () => {
-    const plan: any = { id: "p1", title: "t", objective: "o", summary: "s", risks: [], testStrategy: [], status: "in_progress", createdAt: 1, updatedAt: 1, currentTaskId: "t1", tasks: [{ id: "t1", title: "a", description: "d", files: [], status: "in_progress", contextBudget: { sessionId: "s2", contextWindowId: "ctx-2", packetChars: 400, estimatedTokens: 700, dependencyResults: 0, sources: { originalRequest: 0, objective: 0, decisions: 0, dependencies: 0, task: 400 } } }] };
-    const dirty: any = { ...INITIAL_SESSION_STATE, id: "s1", contextPercentage: 0.9, contextBreakdown: { totalTokens: 9000 } };
-    const next: any = sessionSlice.reducer(dirty, newSession({ sessionId: "s2", title: "x", workspaceDirectory: "/w", history: [], mode: "agent", plan, contextWindowId: "ctx-2" } as any));
+    const plan: any = {
+      id: "p1",
+      title: "t",
+      objective: "o",
+      summary: "s",
+      risks: [],
+      testStrategy: [],
+      status: "in_progress",
+      createdAt: 1,
+      updatedAt: 1,
+      currentTaskId: "t1",
+      tasks: [
+        {
+          id: "t1",
+          title: "a",
+          description: "d",
+          files: [],
+          status: "in_progress",
+          contextBudget: {
+            sessionId: "s2",
+            contextWindowId: "ctx-2",
+            packetChars: 400,
+            estimatedTokens: 700,
+            dependencyResults: 0,
+            sources: {
+              originalRequest: 0,
+              objective: 0,
+              decisions: 0,
+              dependencies: 0,
+              task: 400,
+            },
+          },
+        },
+      ],
+    };
+    const dirty: any = {
+      ...INITIAL_SESSION_STATE,
+      id: "s1",
+      contextPercentage: 0.9,
+      contextBreakdown: { totalTokens: 9000 },
+    };
+    const next: any = sessionSlice.reducer(
+      dirty,
+      newSession({
+        sessionId: "s2",
+        title: "x",
+        workspaceDirectory: "/w",
+        history: [],
+        mode: "agent",
+        plan,
+        contextWindowId: "ctx-2",
+      } as any),
+    );
     expect(next.contextPercentage).toBeUndefined();
     expect(next.contextBreakdown).toBeUndefined();
-    expect(next.contextWindow).toMatchObject({ id: "ctx-2", sessionId: "s2", planId: "p1", taskId: "t1", seedEstimatedTokens: 700 });
-    const used: any = sessionSlice.reducer(next, recordContextWindowUsage({ sessionId: "s2", contextWindowId: "ctx-2", promptTokens: 650, completionTokens: 50 }));
-    const used2: any = sessionSlice.reducer(used, recordContextWindowUsage({ sessionId: "s2", contextWindowId: "ctx-2", promptTokens: 900, completionTokens: 20 }));
-    expect(used2.contextWindow).toMatchObject({ startPromptTokens: 650, endPromptTokens: 900, promptTokens: 1550, completionTokens: 70, usageSource: "provider" });
-    expect(used2.plan.tasks[0].contextBudget).toMatchObject({ startPromptTokens: 650, endPromptTokens: 900, usageSource: "provider" });
-    const stale: any = sessionSlice.reducer(used2, recordContextWindowUsage({ sessionId: "s1", contextWindowId: "ctx-1", promptTokens: 9999, completionTokens: 1 }));
+    expect(next.contextWindow).toMatchObject({
+      id: "ctx-2",
+      sessionId: "s2",
+      planId: "p1",
+      taskId: "t1",
+      seedEstimatedTokens: 700,
+    });
+    const used: any = sessionSlice.reducer(
+      next,
+      recordContextWindowUsage({
+        sessionId: "s2",
+        contextWindowId: "ctx-2",
+        promptTokens: 650,
+        completionTokens: 50,
+      }),
+    );
+    const used2: any = sessionSlice.reducer(
+      used,
+      recordContextWindowUsage({
+        sessionId: "s2",
+        contextWindowId: "ctx-2",
+        promptTokens: 900,
+        completionTokens: 20,
+      }),
+    );
+    expect(used2.contextWindow).toMatchObject({
+      startPromptTokens: 650,
+      endPromptTokens: 900,
+      promptTokens: 1550,
+      completionTokens: 70,
+      usageSource: "provider",
+    });
+    expect(used2.plan.tasks[0].contextBudget).toMatchObject({
+      startPromptTokens: 650,
+      endPromptTokens: 900,
+      usageSource: "provider",
+    });
+    const stale: any = sessionSlice.reducer(
+      used2,
+      recordContextWindowUsage({
+        sessionId: "s1",
+        contextWindowId: "ctx-1",
+        promptTokens: 9999,
+        completionTokens: 1,
+      }),
+    );
     expect(stale.contextWindow.endPromptTokens).toBe(900);
   });
 });
@@ -386,17 +476,57 @@ describe("terminal plan restore", () => {
   it("rewrites stale PLAN.md header and Status to partial on load without dispatching tasks", async () => {
     (window as any).workspacePaths = ["/workspace"];
     const tasks = [
-      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend." },
-      { id: "task-2", title: "Review backend with file evidence", description: "Review backend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend." },
-      { id: "task-3", title: "Review docs with file evidence", description: "Review docs.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "No evidence located" },
-      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized with docs blocker." },
+      {
+        id: "task-1",
+        title: "Review frontend with file evidence",
+        description: "Review frontend.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified frontend.",
+      },
+      {
+        id: "task-2",
+        title: "Review backend with file evidence",
+        description: "Review backend.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified backend.",
+      },
+      {
+        id: "task-3",
+        title: "Review docs with file evidence",
+        description: "Review docs.",
+        files: [],
+        status: "blocked",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "No evidence located",
+      },
+      {
+        id: "task-4",
+        title: "Cross-review, challenge, and synthesize findings",
+        description: "Synthesize findings.",
+        files: [],
+        status: "completed",
+        execution: "agent",
+        dependencies: ["task-1", "task-2", "task-3"],
+        result: "Synthesized with docs blocker.",
+      },
     ] as any;
     const plan = {
       id: "30913c1c",
       title: "Coordinator fleet plan",
       objective: "Review frontend, backend, docs separately, do not edit.",
       summary: "Collective decomposition.",
-      originalRequest: "Review frontend, backend, docs separately, do not edit.",
+      originalRequest:
+        "Review frontend, backend, docs separately, do not edit.",
       status: "in_progress",
       createdAt: 1,
       updatedAt: 1,
@@ -421,16 +551,23 @@ describe("terminal plan restore", () => {
     });
     store.mockIdeMessenger.responseHandlers["fileExists"] = async () => true;
     store.mockIdeMessenger.responseHandlers["readFile"] = async () => stale;
-    store.mockIdeMessenger.responseHandlers["writeManagedPlanFile"] = async (data: any) => {
+    store.mockIdeMessenger.responseHandlers["writeManagedPlanFile"] = async (
+      data: any,
+    ) => {
       writes.push(data);
     };
     store.mockIdeMessenger.responseHandlers["tools/call"] = async () => {
       toolCalls++;
       return { contextItems: [] };
     };
-    await store.dispatch(
-      loadSession({ sessionId: "reloaded-session", saveCurrentSession: false }),
-    ).unwrap();
+    await store
+      .dispatch(
+        loadSession({
+          sessionId: "reloaded-session",
+          saveCurrentSession: false,
+        }),
+      )
+      .unwrap();
     const session = (store.getState() as any).session;
     expect(session.plan?.status).toBe("partial");
     expect(session.userNotice?.title).toContain("3 of 4");

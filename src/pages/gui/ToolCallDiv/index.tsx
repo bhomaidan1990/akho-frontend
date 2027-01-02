@@ -132,9 +132,7 @@ export function ToolCallDiv({
     const functionName = toolCallState.toolCall.function?.name;
     const tool =
       availableTools.find((tool) => functionName === tool.function.name) ??
-      (functionName === BuiltInToolNames.ReadImage
-        ? readImageTool
-        : undefined);
+      (functionName === BuiltInToolNames.ReadImage ? readImageTool : undefined);
     const icon =
       functionName && tool?.toolCallIcon
         ? getIconByName(tool.toolCallIcon)

@@ -103,7 +103,10 @@ export function ManualDelegationControl() {
           </span>
           <label className={labelClass}>
             Worker type
-            <select id="manual-delegation-kind" name="manual-delegation-kind" autoComplete="off"
+            <select
+              id="manual-delegation-kind"
+              name="manual-delegation-kind"
+              autoComplete="off"
               data-testid="manual-delegation-kind"
               className={fieldClass}
               value={kind}
@@ -127,7 +130,10 @@ export function ManualDelegationControl() {
           )}
           <label className={labelClass}>
             Objective
-            <input id="manual-delegation-objective" name="manual-delegation-objective" autoComplete="off"
+            <input
+              id="manual-delegation-objective"
+              name="manual-delegation-objective"
+              autoComplete="off"
               data-testid="manual-delegation-objective"
               className={fieldClass}
               value={objective}
@@ -138,7 +144,10 @@ export function ManualDelegationControl() {
           </label>
           <label className={labelClass}>
             Task instructions
-            <textarea id="manual-delegation-instructions" name="manual-delegation-instructions" autoComplete="off"
+            <textarea
+              id="manual-delegation-instructions"
+              name="manual-delegation-instructions"
+              autoComplete="off"
               data-testid="manual-delegation-instructions"
               className={fieldClass}
               rows={4}
@@ -152,7 +161,10 @@ export function ManualDelegationControl() {
             {kind === "write"
               ? "Claimed files (required, one workspace relative path per line, backend blocks edits outside this claim)"
               : "Files (one workspace relative path per line, optional)"}
-            <textarea id="manual-delegation-files" name="manual-delegation-files" autoComplete="off"
+            <textarea
+              id="manual-delegation-files"
+              name="manual-delegation-files"
+              autoComplete="off"
               data-testid="manual-delegation-files"
               className={fieldClass}
               rows={2}
@@ -163,7 +175,10 @@ export function ManualDelegationControl() {
           </label>
           <label className={labelClass}>
             Acceptance criteria
-            <textarea id="manual-delegation-acceptance" name="manual-delegation-acceptance" autoComplete="off"
+            <textarea
+              id="manual-delegation-acceptance"
+              name="manual-delegation-acceptance"
+              autoComplete="off"
               data-testid="manual-delegation-acceptance"
               className={fieldClass}
               rows={2}

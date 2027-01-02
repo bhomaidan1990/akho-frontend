@@ -18,7 +18,6 @@ import protocol from "../../contracts/protocol.json";
 import { createContext } from "react";
 import { v4 as uuidv4 } from "uuid";
 
-
 export type ManagedPlanFileProtocol = {
   writeManagedPlanFile: [{ path: string; contents: string }, void];
   deleteManagedPlanFile: [{ path: string }, void];
@@ -185,7 +184,9 @@ export class IdeMessenger implements IIdeMessenger {
         return;
       }
       if (msg.messageType === "akho/hello" && msg.data?.workspace) {
-        window.workspacePaths = [msg.data.workspace.hostPath ?? msg.data.workspace.path];
+        window.workspacePaths = [
+          msg.data.workspace.hostPath ?? msg.data.workspace.path,
+        ];
         window.windowId = msg.data.workspace.id;
       }
       window.dispatchEvent(new MessageEvent("message", { data: msg }));
@@ -289,7 +290,9 @@ export class IdeMessenger implements IIdeMessenger {
       };
       const handler = (event: any) => {
         if (isTrustedMessage(event) && event.data.messageId === messageId) {
-          settle(event.data.data as WebviewSingleMessage<FrontendProtocol[T][1]>);
+          settle(
+            event.data.data as WebviewSingleMessage<FrontendProtocol[T][1]>,
+          );
         }
       };
       if (signal?.aborted) {
@@ -421,9 +424,8 @@ export function sharedIdeMessenger(): IdeMessenger {
   return sharedMessenger;
 }
 
-export const IdeMessengerContext = createContext<IIdeMessenger>(
-  sharedIdeMessenger(),
-);
+export const IdeMessengerContext =
+  createContext<IIdeMessenger>(sharedIdeMessenger());
 
 export const IdeMessengerProvider: React.FC<{
   children: React.ReactNode;

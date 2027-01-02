@@ -7,7 +7,11 @@ import {
 } from "@akho/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { createMockStore, getEmptyRootState } from "../../util/test/mockStore";
-import { resolveWebSearchQuery, streamNormalInput, WEB_SEARCH_GROUNDING_INSTRUCTION } from "./streamNormalInput";
+import {
+  resolveWebSearchQuery,
+  streamNormalInput,
+  WEB_SEARCH_GROUNDING_INSTRUCTION,
+} from "./streamNormalInput";
 import { resolveToolAuthorization } from "@akho/contracts/tools/permissions/permissionModes";
 import { streamResponseThunk } from "./streamResponse";
 
@@ -108,7 +112,6 @@ beforeEach(() => {
   mockGetBaseSystemMessage.mockReturnValue("You are a helpful assistant.");
 });
 
-
 describe("sender tool authorization contract", () => {
   it("resolves mode access and effective tools from central settings", () => {
     const auth = resolveToolAuthorization({
@@ -117,7 +120,12 @@ describe("sender tool authorization contract", () => {
       autonomousOptInSessionId: "s1",
       toolSettings: { delegate_research: "disabled" },
       permissionRules: [
-        { id: "1", toolName: "delegate_research", decision: "deny", createdAt: 1 },
+        {
+          id: "1",
+          toolName: "delegate_research",
+          decision: "deny",
+          createdAt: 1,
+        },
         { id: "2", toolName: "read_file", decision: "allow", createdAt: 1 },
       ],
       toolModeAccess: { chat: ["read", "write"] },
@@ -134,8 +142,13 @@ describe("sender tool authorization contract", () => {
   });
   it("selected Autonomous mode opts in every session", () => {
     const auth = resolveToolAuthorization({
-      sessionId: "s1", permissionMode: "autonomous", autonomousOptInSessionId: "other",
-      toolSettings: {}, permissionRules: [], toolModeAccess: {}, requestTools: [],
+      sessionId: "s1",
+      permissionMode: "autonomous",
+      autonomousOptInSessionId: "other",
+      toolSettings: {},
+      permissionRules: [],
+      toolModeAccess: {},
+      requestTools: [],
     });
     expect(auth.autonomousOptedIn).toBe(true);
     expect(auth.delegateResearchPolicy).toBe("allowedWithPermission");
@@ -230,7 +243,11 @@ describe("streamResponseThunk", () => {
   it("simple prompt with invalid assessment stays single with no notice", async () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";
-    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "ask", suggestPlan: true };
+    state.config.config.ui = {
+      ...state.config.config.ui,
+      planSwitchPreference: "ask",
+      suggestPlan: true,
+    };
     const store = createMockStore(state);
     store.mockIdeMessenger.responses["llm/complete"] = "4";
     mockResolveEditorContent.mockResolvedValue({
@@ -239,12 +256,34 @@ describe("streamResponseThunk", () => {
       content: "What is 2+2? Answer with just the number.",
     });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
-    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "What is 2+2? Answer with just the number." }] }] }, modifiers: mockModifiers }) as any);
+    await store.dispatch(
+      streamResponseThunk({
+        editorState: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                {
+                  type: "text",
+                  text: "What is 2+2? Answer with just the number.",
+                },
+              ],
+            },
+          ],
+        },
+        modifiers: mockModifiers,
+      }) as any,
+    );
     expect((store.getState() as RootState).session.mode).toBe("agent");
     expect(stream.mock.calls[0][0].mode).toBe("agent");
     expect(stream.mock.calls[0][0].sessionId).toBe(state.session.id);
-    expect(stream.mock.calls[0][0].toolAuthorization?.effectiveTools).toBeDefined();
-    expect((store.getState() as RootState).session.planAssessment).toBeUndefined();
+    expect(
+      stream.mock.calls[0][0].toolAuthorization?.effectiveTools,
+    ).toBeDefined();
+    expect(
+      (store.getState() as RootState).session.planAssessment,
+    ).toBeUndefined();
     expect((store.getState() as RootState).session.userNotice).toBeUndefined();
     expect((store.getState() as RootState).session.userNotices).toEqual([]);
   });
@@ -253,11 +292,16 @@ describe("streamResponseThunk", () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";
     state.session.workspaceDirectory = "/workspace";
-    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "always", suggestPlan: true };
+    state.config.config.ui = {
+      ...state.config.config.ui,
+      planSwitchPreference: "always",
+      suggestPlan: true,
+    };
     const store = createMockStore(state);
     store.mockIdeMessenger.responses["llm/complete"] = "not json";
     store.mockIdeMessenger.responses.writeFile = undefined;
-    const content = "Review the frontend, backend, tests, and docs separately. Consolidate a prioritized report.";
+    const content =
+      "Review the frontend, backend, tests, and docs separately. Consolidate a prioritized report.";
     mockResolveEditorContent.mockResolvedValue({
       selectedContextItems: [],
       selectedCode: [],
@@ -265,7 +309,17 @@ describe("streamResponseThunk", () => {
     });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
     const request = vi.spyOn(store.mockIdeMessenger, "request");
-    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    await store.dispatch(
+      streamResponseThunk({
+        editorState: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: content }] },
+          ],
+        },
+        modifiers: mockModifiers,
+      }) as any,
+    );
     const session = (store.getState() as RootState).session;
     expect(session.mode).toBe("agent");
     expect(session.isStreaming).toBe(false);
@@ -278,14 +332,34 @@ describe("streamResponseThunk", () => {
     expect(session.plan?.markdownPath).toContain("PLAN.md");
     const tasks = session.plan!.tasks;
     expect(tasks.length).toBeGreaterThanOrEqual(3);
-    expect(tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
-    expect(tasks.at(-1)?.dependencies).toEqual([...new Set(tasks.slice(0, -1).map((task) => task.id))]);
-    const write = request.mock.calls.find(([name]) => name === "writeManagedPlanFile");
-    expect(write?.[1]).toMatchObject({ path: expect.stringContaining("PLAN.md") });
+    expect(
+      tasks.slice(0, -1).every((task) => task.execution === "research"),
+    ).toBe(true);
+    expect(tasks.at(-1)?.dependencies).toEqual([
+      ...new Set(tasks.slice(0, -1).map((task) => task.id)),
+    ]);
+    const write = request.mock.calls.find(
+      ([name]) => name === "writeManagedPlanFile",
+    );
+    expect(write?.[1]).toMatchObject({
+      path: expect.stringContaining("PLAN.md"),
+    });
     expect((write?.[1] as any).contents).toContain(tasks[0].title);
-    const notices = store.getActions().filter((action: any) => action.type === "session/setUserNotice" && action.payload).map((action: any) => action.payload.message);
-    expect(notices.some((message: string) => message.includes("PLAN.md"))).toBe(true);
-    expect(notices.some((message: string) => message.includes("Complexity assessment"))).toBe(false);
+    const notices = store
+      .getActions()
+      .filter(
+        (action: any) =>
+          action.type === "session/setUserNotice" && action.payload,
+      )
+      .map((action: any) => action.payload.message);
+    expect(notices.some((message: string) => message.includes("PLAN.md"))).toBe(
+      true,
+    );
+    expect(
+      notices.some((message: string) =>
+        message.includes("Complexity assessment"),
+      ),
+    ).toBe(false);
   });
 
   it("Plan mode multi-area review creates PLAN.md first without a model stream", async () => {
@@ -294,14 +368,31 @@ describe("streamResponseThunk", () => {
     state.session.workspaceDirectory = "/workspace";
     const store = createMockStore(state);
     store.mockIdeMessenger.responses.writeFile = undefined;
-    const content = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
-    mockResolveEditorContent.mockResolvedValue({ selectedContextItems: [], selectedCode: [], content });
+    const content =
+      "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content,
+    });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
     const request = vi.spyOn(store.mockIdeMessenger, "request");
-    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    await store.dispatch(
+      streamResponseThunk({
+        editorState: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: content }] },
+          ],
+        },
+        modifiers: mockModifiers,
+      }) as any,
+    );
     const session = (store.getState() as RootState).session;
     expect(stream).not.toHaveBeenCalled();
-    expect(request.mock.calls.some(([name]) => name === "llm/complete")).toBe(false);
+    expect(request.mock.calls.some(([name]) => name === "llm/complete")).toBe(
+      false,
+    );
     expect(session.plan?.status).toBe("draft");
     expect(session.plan?.markdownPath).toContain("PLAN.md");
     expect(session.plan?.tasks.map((task) => task.title)).toEqual([
@@ -310,11 +401,21 @@ describe("streamResponseThunk", () => {
       "Review docs with file evidence",
       "Cross-review, challenge, and synthesize findings",
     ]);
-    expect(session.plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(
+      session.plan?.tasks
+        .slice(0, -1)
+        .every((task) => task.execution === "research"),
+    ).toBe(true);
     expect(session.plan?.tasks.at(-1)?.execution).toBe("agent");
-    expect(session.plan?.tasks.at(-1)?.description).toContain("Do not edit files");
-    const write = request.mock.calls.find(([name]) => name === "writeManagedPlanFile");
-    expect((write?.[1] as any).contents).toContain("Review frontend with file evidence");
+    expect(session.plan?.tasks.at(-1)?.description).toContain(
+      "Do not edit files",
+    );
+    const write = request.mock.calls.find(
+      ([name]) => name === "writeManagedPlanFile",
+    );
+    expect((write?.[1] as any).contents).toContain(
+      "Review frontend with file evidence",
+    );
     expect((write?.[1] as any).contents).not.toContain("contextBudget");
   });
 
@@ -334,28 +435,90 @@ describe("streamResponseThunk", () => {
       planningSessionId: state.session.id,
       markdownPath: "/workspace/.continue/plans/c82a3fb4-stale/PLAN.md",
       tasks: [
-        { id: "old-1", title: "Review frontend with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4, dispatchId: "old-run", result: "invalid typed snapshot" },
-        { id: "old-2", title: "Review backend with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4, dispatchId: "old-run", result: "partial notice" },
-        { id: "old-3", title: "Review docs with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4, dispatchId: "old-run" },
-        { id: "old-4", title: "Cross-review, challenge, and synthesize findings", description: "Old", files: [], status: "pending", execution: "agent", dependencies: ["old-1", "old-2", "old-3"] },
+        {
+          id: "old-1",
+          title: "Review frontend with file evidence",
+          description: "Old",
+          files: [],
+          status: "blocked",
+          execution: "research",
+          attempts: 4,
+          dispatchId: "old-run",
+          result: "invalid typed snapshot",
+        },
+        {
+          id: "old-2",
+          title: "Review backend with file evidence",
+          description: "Old",
+          files: [],
+          status: "blocked",
+          execution: "research",
+          attempts: 4,
+          dispatchId: "old-run",
+          result: "partial notice",
+        },
+        {
+          id: "old-3",
+          title: "Review docs with file evidence",
+          description: "Old",
+          files: [],
+          status: "blocked",
+          execution: "research",
+          attempts: 4,
+          dispatchId: "old-run",
+        },
+        {
+          id: "old-4",
+          title: "Cross-review, challenge, and synthesize findings",
+          description: "Old",
+          files: [],
+          status: "pending",
+          execution: "agent",
+          dependencies: ["old-1", "old-2", "old-3"],
+        },
       ],
       risks: [],
       testStrategy: [],
     } as never;
     const store = createMockStore(state);
     store.mockIdeMessenger.responses.writeFile = undefined;
-    const content = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
-    mockResolveEditorContent.mockResolvedValue({ selectedContextItems: [], selectedCode: [], content });
+    const content =
+      "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content,
+    });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
-    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    await store.dispatch(
+      streamResponseThunk({
+        editorState: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: content }] },
+          ],
+        },
+        modifiers: mockModifiers,
+      }) as any,
+    );
     const session = (store.getState() as RootState).session;
     expect(stream).not.toHaveBeenCalled();
     expect(session.plan?.id).not.toBe("c82a3fb4-stale");
     expect(session.plan?.originalRequest).toBe(content);
     expect(session.plan?.objective).toBe(content);
     expect(session.plan?.tasks).toHaveLength(4);
-    expect(session.plan?.tasks.every((task) => task.status === "pending" && !task.attempts && !task.dispatchId && !task.result)).toBe(true);
-    expect(session.plan?.tasks.some((task) => task.id.startsWith("old-"))).toBe(false);
+    expect(
+      session.plan?.tasks.every(
+        (task) =>
+          task.status === "pending" &&
+          !task.attempts &&
+          !task.dispatchId &&
+          !task.result,
+      ),
+    ).toBe(true);
+    expect(session.plan?.tasks.some((task) => task.id.startsWith("old-"))).toBe(
+      false,
+    );
     expect(session.plan?.markdownPath).not.toContain("c82a3fb4-stale");
   });
 
@@ -372,19 +535,53 @@ describe("streamResponseThunk", () => {
       createdAt: 1,
       updatedAt: 1,
       tasks: [
-        { id: "old-1", title: "Review frontend with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4 },
-        { id: "old-4", title: "Cross-review, challenge, and synthesize findings", description: "Old", files: [], status: "pending", execution: "agent", dependencies: ["old-1"] },
+        {
+          id: "old-1",
+          title: "Review frontend with file evidence",
+          description: "Old",
+          files: [],
+          status: "blocked",
+          execution: "research",
+          attempts: 4,
+        },
+        {
+          id: "old-4",
+          title: "Cross-review, challenge, and synthesize findings",
+          description: "Old",
+          files: [],
+          status: "pending",
+          execution: "agent",
+          dependencies: ["old-1"],
+        },
       ],
       risks: [],
       testStrategy: [],
     } as never;
     const store = createMockStore(state);
-    const content = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
-    mockResolveEditorContent.mockResolvedValue({ selectedContextItems: [], selectedCode: [], content });
+    const content =
+      "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+    mockResolveEditorContent.mockResolvedValue({
+      selectedContextItems: [],
+      selectedCode: [],
+      content,
+    });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
-    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers, hiddenFromDisplay: true }) as any);
+    await store.dispatch(
+      streamResponseThunk({
+        editorState: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: content }] },
+          ],
+        },
+        modifiers: mockModifiers,
+        hiddenFromDisplay: true,
+      }) as any,
+    );
     expect(stream).toHaveBeenCalled();
-    expect((store.getState() as RootState).session.plan?.id).toBe("executing-stale");
+    expect((store.getState() as RootState).session.plan?.id).toBe(
+      "executing-stale",
+    );
   });
 
   it.each([
@@ -404,7 +601,11 @@ describe("streamResponseThunk", () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";
     state.session.workspaceDirectory = "/workspace";
-    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "always", suggestPlan: true };
+    state.config.config.ui = {
+      ...state.config.config.ui,
+      planSwitchPreference: "always",
+      suggestPlan: true,
+    };
     const store = createMockStore(state);
     store.mockIdeMessenger.responses.writeFile = undefined;
     store.mockIdeMessenger.responses["llm/complete"] = JSON.stringify({
@@ -430,7 +631,17 @@ describe("streamResponseThunk", () => {
       content,
     });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
-    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    await store.dispatch(
+      streamResponseThunk({
+        editorState: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: content }] },
+          ],
+        },
+        modifiers: mockModifiers,
+      }) as any,
+    );
     const session = (store.getState() as RootState).session;
     expect(session.mode).toBe(expectedMode);
     expect(stream).not.toHaveBeenCalled();
@@ -442,17 +653,33 @@ describe("streamResponseThunk", () => {
       "Review tests with file evidence",
       "Review docs with file evidence",
     ]);
-    expect(session.plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(
+      session.plan?.tasks
+        .slice(0, -1)
+        .every((task) => task.execution === "research"),
+    ).toBe(true);
     expect(session.plan?.tasks.at(-1)?.title).toContain("Cross-review");
-    const notices = store.getActions().filter((action: any) => action.type === "session/setUserNotice" && action.payload).map((action: any) => action.payload.message);
-    expect(notices.some((message: string) => message.includes(noticePart))).toBe(true);
+    const notices = store
+      .getActions()
+      .filter(
+        (action: any) =>
+          action.type === "session/setUserNotice" && action.payload,
+      )
+      .map((action: any) => action.payload.message);
+    expect(
+      notices.some((message: string) => message.includes(noticePart)),
+    ).toBe(true);
   });
 
   it("complex valid assessment decomposes before any coordinator exploration", async () => {
     const state = getRootStateWithClaude();
     state.session.mode = "agent";
     state.session.workspaceDirectory = "/workspace";
-    state.config.config.ui = { ...state.config.config.ui, planSwitchPreference: "always", suggestPlan: true };
+    state.config.config.ui = {
+      ...state.config.config.ui,
+      planSwitchPreference: "always",
+      suggestPlan: true,
+    };
     const store = createMockStore(state);
     store.mockIdeMessenger.responses.writeFile = undefined;
     store.mockIdeMessenger.responses["llm/complete"] = JSON.stringify({
@@ -472,14 +699,26 @@ describe("streamResponseThunk", () => {
       rationale: "Two independent areas plus synthesis.",
       subtaskOutline: ["Inspect the scheduler", "Inspect the terminal"],
     });
-    const content = "Fix the scheduler and terminal interaction across the app, verify with tests, and explain the result. " + "Keep every existing behavior intact. ".repeat(30);
+    const content =
+      "Fix the scheduler and terminal interaction across the app, verify with tests, and explain the result. " +
+      "Keep every existing behavior intact. ".repeat(30);
     mockResolveEditorContent.mockResolvedValue({
       selectedContextItems: [],
       selectedCode: [],
       content,
     });
     const stream = vi.spyOn(store.mockIdeMessenger, "llmStreamChat");
-    await store.dispatch(streamResponseThunk({ editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: content }] }] }, modifiers: mockModifiers }) as any);
+    await store.dispatch(
+      streamResponseThunk({
+        editorState: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: content }] },
+          ],
+        },
+        modifiers: mockModifiers,
+      }) as any,
+    );
     const session = (store.getState() as RootState).session;
     expect(session.mode).toBe("agent");
     expect(stream).not.toHaveBeenCalled();
@@ -491,7 +730,9 @@ describe("streamResponseThunk", () => {
       "Cross-review, challenge, and synthesize findings",
     ]);
     expect(session.plan?.tasks.at(-1)?.execution).toBe("agent");
-    expect(session.plan?.tasks.at(-1)?.dependencies).toEqual([session.plan?.tasks[0].id]);
+    expect(session.plan?.tasks.at(-1)?.dependencies).toEqual([
+      session.plan?.tasks[0].id,
+    ]);
   });
 
   it.each([
@@ -1120,34 +1361,38 @@ describe("streamResponseThunk", () => {
     ]);
 
     // Verify IDE messenger calls
-    expect(requestSpy).toHaveBeenCalledWith("llm/compileChat", {
-      modelKey: "Claude 3.5 Sonnet",
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant.",
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello",
-            },
-          ],
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello, please help me with this code",
-            },
-          ],
-        },
-      ],
-      options: {},
-    }, expect.any(AbortSignal));
+    expect(requestSpy).toHaveBeenCalledWith(
+      "llm/compileChat",
+      {
+        modelKey: "Claude 3.5 Sonnet",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant.",
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello",
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello, please help me with this code",
+              },
+            ],
+          },
+        ],
+        options: {},
+      },
+      expect.any(AbortSignal),
+    );
 
     expect(mockIdeMessenger.llmStreamChat).toHaveBeenCalledWith(
       {
@@ -1501,34 +1746,38 @@ describe("streamResponseThunk", () => {
     });
 
     // Verify IDE messenger calls
-    expect(requestSpy).toHaveBeenCalledWith("llm/compileChat", {
-      modelKey: "Claude 3.5 Sonnet",
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant.",
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Please search the codebase",
-            },
-          ],
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello, please help me with this code",
-            },
-          ],
-        },
-      ],
-      options: { tools: [grepTool] },
-    }, expect.any(AbortSignal));
+    expect(requestSpy).toHaveBeenCalledWith(
+      "llm/compileChat",
+      {
+        modelKey: "Claude 3.5 Sonnet",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant.",
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Please search the codebase",
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello, please help me with this code",
+              },
+            ],
+          },
+        ],
+        options: { tools: [grepTool] },
+      },
+      expect.any(AbortSignal),
+    );
 
     expect(requestSpy).toHaveBeenCalledWith(
       "tools/call",
@@ -1559,7 +1808,8 @@ describe("streamResponseThunk", () => {
     expect(requestSpy).toHaveBeenCalledWith(
       "llm/compileChat",
       expect.any(Object),
-    expect.any(AbortSignal));
+      expect.any(AbortSignal),
+    );
 
     expect(result.type).toBe("chat/streamResponse/fulfilled");
 
@@ -2021,34 +2271,38 @@ describe("streamResponseThunk", () => {
     ]);
 
     // Verify IDE messenger calls
-    expect(requestSpy).toHaveBeenCalledWith("llm/compileChat", {
-      modelKey: "Claude 3.5 Sonnet",
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant.",
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello",
-            },
-          ],
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello, please help me with this code",
-            },
-          ],
-        },
-      ],
-      options: {},
-    }, expect.any(AbortSignal));
+    expect(requestSpy).toHaveBeenCalledWith(
+      "llm/compileChat",
+      {
+        modelKey: "Claude 3.5 Sonnet",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant.",
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello",
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello, please help me with this code",
+              },
+            ],
+          },
+        ],
+        options: {},
+      },
+      expect.any(AbortSignal),
+    );
 
     expect(mockIdeMessengerAbort.llmStreamChat).toHaveBeenCalledWith(
       {

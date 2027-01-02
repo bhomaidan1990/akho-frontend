@@ -644,12 +644,7 @@ export const models: { [key: string]: ModelPackage } = {
         },
       },
     ],
-    providerOptions: [
-      "lmstudio",
-      "together",
-      "llama.cpp",
-      "replicate",
-    ],
+    providerOptions: ["lmstudio", "together", "llama.cpp", "replicate"],
     isOpenSource: true,
   },
   llama38bChat: {

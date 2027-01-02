@@ -143,7 +143,6 @@ export function UserSettingsSection() {
     })();
   }
 
-
   // Workspace prompts
   const promptPath = config.experimental?.promptPath || "";
 
@@ -197,7 +196,6 @@ export function UserSettingsSection() {
   const allowAnonymousTelemetry = config.allowAnonymousTelemetry ?? true;
 
   const fontSize = useFontSize();
-
 
   const disableTelemetryToggle = false;
   const availabilityRows = orchestration
@@ -543,16 +541,12 @@ export function UserSettingsSection() {
                       Selected model and effective capacity
                     </h4>
                     {runtimeStateStatus === "loading" && (
-                      <p
-                        className="text-xs text-description"
-                      >
+                      <p className="text-xs text-description">
                         Loading selected model capacity…
                       </p>
                     )}
                     {runtimeStateStatus === "error" && (
-                      <p
-                        className="text-xs text-description"
-                      >
+                      <p className="text-xs text-description">
                         Effective capacity could not be loaded. Dispatch remains
                         fail-closed when trusted capacity is unavailable.
                       </p>

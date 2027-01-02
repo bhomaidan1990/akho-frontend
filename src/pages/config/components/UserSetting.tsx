@@ -6,7 +6,12 @@ import {
 import React from "react";
 import ToggleSwitch from "../../../components/gui/Switch";
 import { ToolTip } from "../../../components/gui/Tooltip";
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "../../../components/ui/Listbox";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from "../../../components/ui/Listbox";
 
 interface BaseUserSettingProps {
   title: string;
@@ -74,7 +79,10 @@ export function UserSetting(props: UserSettingProps) {
       case "number":
         return (
           <div className="flex h-9 w-20 items-center rounded-lg border border-solid border-border bg-raised focus-within:border-accent focus-within:ring-1 focus-within:ring-accent">
-            <input id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
+            <input
+              id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              autoComplete="off"
               aria-label={title}
               aria-describedby={ariaDescribedBy}
               type="number"
@@ -165,7 +173,10 @@ export function UserSetting(props: UserSettingProps) {
                       : ""
                   } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
                 >
-                  <input id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
+                  <input
+                    id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+                    autoComplete="off"
                     type="text"
                     value={props.value}
                     onChange={(e) => props.onChange(e.target.value)}
@@ -196,7 +207,10 @@ export function UserSetting(props: UserSettingProps) {
           <div
             className={`flex w-full flex-row overflow-hidden rounded-md border border-solid border-command-border bg-vsc-input-background focus-within:border-border-focus focus-within:ring-1 focus-within:ring-border-focus ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
-            <input id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`} autoComplete="off"
+            <input
+              id={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              name={`user-setting-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              autoComplete="off"
               type="text"
               value={props.value}
               onChange={(e) => props.onChange(e.target.value)}

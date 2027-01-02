@@ -318,7 +318,11 @@ export function BackgroundRuns({
             </button>
             {interruptedOpen &&
               createPortal(
-                <span role="menu" aria-label="Interrupted tasks" className="task-interrupted-menu">
+                <span
+                  role="menu"
+                  aria-label="Interrupted tasks"
+                  className="task-interrupted-menu"
+                >
                   {interruptedTasks.map((task) => (
                     <span key={task.id} className="task-interrupted-item">
                       <button

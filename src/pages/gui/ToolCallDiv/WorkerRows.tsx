@@ -131,12 +131,12 @@ function workerOrigin(worker: WorkerSnapshot): string {
 function hasFleetIdentity(worker: WorkerSnapshot): boolean {
   return Boolean(
     worker.fleet ??
-      worker.agentTitle ??
-      worker.machineLabel ??
-      worker.endpointId ??
-      worker.deviceId ??
-      worker.result?.provenance?.endpointId ??
-      worker.result?.provenance?.deviceId,
+    worker.agentTitle ??
+    worker.machineLabel ??
+    worker.endpointId ??
+    worker.deviceId ??
+    worker.result?.provenance?.endpointId ??
+    worker.result?.provenance?.deviceId,
   );
 }
 
@@ -193,9 +193,7 @@ function workerMachine(worker: WorkerSnapshot): string {
     cleanLabel(worker.machineLabel) ??
     cleanLabel(worker.tailscaleApproval?.machineLabel) ??
     (locationMachine &&
-    !["local", "ssh", "remote", "cloud"].includes(
-      locationMachine.toLowerCase(),
-    )
+    !["local", "ssh", "remote", "cloud"].includes(locationMachine.toLowerCase())
       ? locationMachine
       : undefined) ??
     endpointMachine;
@@ -271,12 +269,13 @@ function blockedEvidence(worker: WorkerSnapshot): string[] {
     worker.decisionReason,
     worker.fleet?.context?.fallbackReason ?? undefined,
   ];
-  return [...new Set(values.filter((v): v is string => Boolean(v?.trim())))]
-    .map((v) =>
-      v
-        .replace(/pool model-host:\S+/g, "machine pool")
-        .replace(/model-host:\S+/g, "machine"),
-    );
+  return [
+    ...new Set(values.filter((v): v is string => Boolean(v?.trim()))),
+  ].map((v) =>
+    v
+      .replace(/pool model-host:\S+/g, "machine pool")
+      .replace(/model-host:\S+/g, "machine"),
+  );
 }
 
 export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
@@ -291,11 +290,11 @@ export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
   }
   const hasEvidence = Boolean(
     result?.summary?.trim() ||
-      worker.fleet?.resultSummary?.trim() ||
-      result?.findings?.length ||
-      result?.filesRead?.length ||
-      worker.diff?.files?.length ||
-      worker.checks?.length,
+    worker.fleet?.resultSummary?.trim() ||
+    result?.findings?.length ||
+    result?.filesRead?.length ||
+    worker.diff?.files?.length ||
+    worker.checks?.length,
   );
   if (
     blockedEvidence(worker).length > 0 ||
@@ -322,12 +321,17 @@ const TERMINAL_DISPLAY_STATUSES = new Set<WorkerStatus>([
   "partial",
 ]);
 
-function monotonicAccepts(current: WorkerStatus, candidate: WorkerStatus): boolean {
+function monotonicAccepts(
+  current: WorkerStatus,
+  candidate: WorkerStatus,
+): boolean {
   if (candidate === current) return true;
   if (TERMINAL_DISPLAY_STATUSES.has(current)) {
     return (
       current === "completed" &&
-      (candidate === "blocked" || candidate === "failed" || candidate === "partial")
+      (candidate === "blocked" ||
+        candidate === "failed" ||
+        candidate === "partial")
     );
   }
   if (TERMINAL_DISPLAY_STATUSES.has(candidate)) {
@@ -335,7 +339,8 @@ function monotonicAccepts(current: WorkerStatus, candidate: WorkerStatus): boole
   }
   if (candidate === "cancelling") return current !== "cancelling";
   if (current === "cancelling") return false;
-  if (candidate === "unknown") return current === "queued" || current === "running";
+  if (candidate === "unknown")
+    return current === "queued" || current === "running";
   const rank: Partial<Record<WorkerStatus, number>> = {
     queued: 0,
     unknown: 1,
@@ -440,7 +445,7 @@ function formatEndpoint(endpoint: string): string {
           ? "Remote"
           : value === "cloud"
             ? "Cloud"
-            : cleanLabel(value) ?? "";
+            : (cleanLabel(value) ?? "");
   if (parts[0] === "model-host" && parts.length >= 3) {
     return [label(parts[1]), ...parts.slice(2).map(label)]
       .filter(Boolean)
@@ -566,7 +571,9 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
               ? `ctx unknown used / ${fmtTokens(allocated)}`
               : "ctx unknown allocated"}
         </span>
-        {allocated !== undefined && used !== undefined && percent !== undefined ? (
+        {allocated !== undefined &&
+        used !== undefined &&
+        percent !== undefined ? (
           <span
             className="h-1.5 min-w-12 flex-1 overflow-hidden rounded bg-gray-500/25"
             role="progressbar"
@@ -612,9 +619,9 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
         </div>
       ) : allocated === undefined ? (
         <div className="text-yellow-500">
-          ctx evidence: worker.fleet.context without allocatedTokens;
-          fallback: {context.fallbackReason ?? "reason not reported by backend"}
-          ; main session ctx not reused
+          ctx evidence: worker.fleet.context without allocatedTokens; fallback:{" "}
+          {context.fallbackReason ?? "reason not reported by backend"}; main
+          session ctx not reused
         </div>
       ) : null}
       {evidence.length > 0 && <div>{evidence.join(" · ")}</div>}
@@ -625,7 +632,10 @@ function WorkerContext({ worker }: { worker: WorkerSnapshot }) {
 function workerIdentity(worker: WorkerSnapshot): ModelIdentityInput {
   return {
     title: worker.fleet?.modelTitle ?? worker.modelTitle,
-    model: worker.fleet?.modelId ?? worker.fleet?.modelIdentityId ?? worker.modelIdentityId,
+    model:
+      worker.fleet?.modelId ??
+      worker.fleet?.modelIdentityId ??
+      worker.modelIdentityId,
     origin: worker.fleet?.origin ?? workerOrigin(worker),
     machine: worker.fleet?.machine ?? worker.machineLabel,
     architecture: worker.fleet?.architecture,
@@ -636,8 +646,7 @@ function workerIdentity(worker: WorkerSnapshot): ModelIdentityInput {
     parameters: worker.fleet?.parameters,
     parameterCount: worker.fleet?.parameterCount,
     contextLength:
-      worker.fleet?.contextLength ??
-      worker.fleet?.context?.modelContextTokens,
+      worker.fleet?.contextLength ?? worker.fleet?.context?.modelContextTokens,
     metadata: worker.fleet?.metadata,
     details: worker.fleet?.details,
   };
@@ -821,105 +830,112 @@ function WorkerRow({
             : undefined
         }
       >
-      <div className="flex min-w-0 flex-row items-center gap-2 text-[13px]">
-        <span
-          className={`h-2 w-2 shrink-0 rounded-full bg-current ${statusColor(status)}`}
-          aria-hidden
-        />
-        <button
-          type="button"
-          className="min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-foreground"
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-        >
-          <span aria-hidden title="Agent">◉</span>{" "}
-          <span className="font-medium">{workerName(worker)}</span>{" "}
+        <div className="flex min-w-0 flex-row items-center gap-2 text-[13px]">
           <span
-            data-testid={`worker-origin-${worker.workerId}`}
-            className={`rounded px-1 text-[10px] font-semibold ${
-              workerOrigin(worker) === "ssh"
-                ? "bg-yellow-500/20 text-yellow-400"
-                : workerOrigin(worker) === "local"
-                  ? "bg-green-500/20 text-green-400"
-                  : workerOrigin(worker) === "remote"
-                    ? "bg-amber-500/20 text-amber-400"
-                    : workerOrigin(worker) === "cloud"
-                      ? "bg-sky-500/20 text-sky-400"
-                      : "bg-gray-500/20 text-gray-400"
-            }`}
-          >
-            {workerMachine(worker)}
-          </span>{" "}
-          <span className={statusColor(status)}>{STATUS_LABEL[status]}</span>{" "}
-          <span className="text-[11px] text-description">
-            {modelLabel} · {formatElapsed(worker.elapsedMs)} ·{" "}
-            {worker.tokensUsed} tokens
-          </span>
-        </button>
-        {active && (
+            className={`h-2 w-2 shrink-0 rounded-full bg-current ${statusColor(status)}`}
+            aria-hidden
+          />
           <button
             type="button"
-            className="shrink-0 rounded border border-border bg-transparent px-2 py-0.5 text-[12px] text-foreground disabled:opacity-50"
-            disabled={cancelling || status === "cancelling"}
-            onClick={async () => {
-              setCancelling(true);
-              try {
-                await ideMessenger.request("subagents/cancelWorker", {
-                  runId,
-                  workerId: worker.workerId,
-                });
-              } finally {
-                setCancelling(false);
-              }
-            }}
+            className="min-w-0 flex-1 truncate border-0 bg-transparent p-0 text-left text-foreground"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
           >
-            Cancel
+            <span aria-hidden title="Agent">
+              ◉
+            </span>{" "}
+            <span className="font-medium">{workerName(worker)}</span>{" "}
+            <span
+              data-testid={`worker-origin-${worker.workerId}`}
+              className={`rounded px-1 text-[10px] font-semibold ${
+                workerOrigin(worker) === "ssh"
+                  ? "bg-yellow-500/20 text-yellow-400"
+                  : workerOrigin(worker) === "local"
+                    ? "bg-green-500/20 text-green-400"
+                    : workerOrigin(worker) === "remote"
+                      ? "bg-amber-500/20 text-amber-400"
+                      : workerOrigin(worker) === "cloud"
+                        ? "bg-sky-500/20 text-sky-400"
+                        : "bg-gray-500/20 text-gray-400"
+              }`}
+            >
+              {workerMachine(worker)}
+            </span>{" "}
+            <span className={statusColor(status)}>{STATUS_LABEL[status]}</span>{" "}
+            <span className="text-[11px] text-description">
+              {modelLabel} · {formatElapsed(worker.elapsedMs)} ·{" "}
+              {worker.tokensUsed} tokens
+            </span>
           </button>
-        )}
-      </div>
-      {fleet &&
-        shortText(worker.fleet?.task ?? worker.title, 96) &&
-        shortText(worker.fleet?.task ?? worker.title, 96) !==
-          workerName(worker) && (
-          <div className="mt-0.5 truncate text-[12px] text-description">
-            {shortText(worker.fleet?.task ?? worker.title, 96)}
+          {active && (
+            <button
+              type="button"
+              className="shrink-0 rounded border border-border bg-transparent px-2 py-0.5 text-[12px] text-foreground disabled:opacity-50"
+              disabled={cancelling || status === "cancelling"}
+              onClick={async () => {
+                setCancelling(true);
+                try {
+                  await ideMessenger.request("subagents/cancelWorker", {
+                    runId,
+                    workerId: worker.workerId,
+                  });
+                } finally {
+                  setCancelling(false);
+                }
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+        {fleet &&
+          shortText(worker.fleet?.task ?? worker.title, 96) &&
+          shortText(worker.fleet?.task ?? worker.title, 96) !==
+            workerName(worker) && (
+            <div className="mt-0.5 truncate text-[12px] text-description">
+              {shortText(worker.fleet?.task ?? worker.title, 96)}
+            </div>
+          )}
+        {workerResultLine(worker, active) && (
+          <div
+            className={`mt-0.5 line-clamp-2 text-[12px] ${worker.error ? "text-red-500" : "text-description"}`}
+            data-testid={`worker-outcome-${worker.workerId}`}
+          >
+            {workerResultLine(worker, active)}
           </div>
         )}
-      {workerResultLine(worker, active) && (
-        <div
-          className={`mt-0.5 line-clamp-2 text-[12px] ${worker.error ? "text-red-500" : "text-description"}`}
-          data-testid={`worker-outcome-${worker.workerId}`}
-        >
-          {workerResultLine(worker, active)}
-        </div>
-      )}
-      {(recovered || status === "interrupted" || persistence?.degraded) && (
-        <div
-          className="mt-0.5 text-[12px] text-yellow-500"
-          data-testid={`worker-recovery-${worker.workerId}`}
-        >
-          {recovered || status === "interrupted"
-            ? "Recovered for inspection. Not auto-restarted."
-            : "Run persistence is degraded, so this run is session-only."}
-        </div>
-      )}
-      {(worker.repairAttempts ?? 0) > 0 && (
-        <div
-          className="mt-0.5 text-[12px] text-description"
-          data-testid={`worker-repair-${worker.workerId}`}
-        >
-          Repairs: {worker.repairAttempts} of 2
-          {worker.decisionReason
-            ? `. ${shortText(worker.decisionReason, 120)}`
-            : ""}
-        </div>
-      )}
-      {!fleet && status === "blocked" && (
-        <div className="mt-0.5 text-[11px] text-yellow-500" data-testid={`worker-blocked-${worker.workerId}`}>
-          Blocked evidence: {blockedEvidence(worker).join("; ") || "no evidence reported by backend"}
-        </div>
-      )}
-      {fleet && <WorkerCapacity modelLabel={modelLabel} worker={worker} />}
+        {(recovered || status === "interrupted" || persistence?.degraded) && (
+          <div
+            className="mt-0.5 text-[12px] text-yellow-500"
+            data-testid={`worker-recovery-${worker.workerId}`}
+          >
+            {recovered || status === "interrupted"
+              ? "Recovered for inspection. Not auto-restarted."
+              : "Run persistence is degraded, so this run is session-only."}
+          </div>
+        )}
+        {(worker.repairAttempts ?? 0) > 0 && (
+          <div
+            className="mt-0.5 text-[12px] text-description"
+            data-testid={`worker-repair-${worker.workerId}`}
+          >
+            Repairs: {worker.repairAttempts} of 2
+            {worker.decisionReason
+              ? `. ${shortText(worker.decisionReason, 120)}`
+              : ""}
+          </div>
+        )}
+        {!fleet && status === "blocked" && (
+          <div
+            className="mt-0.5 text-[11px] text-yellow-500"
+            data-testid={`worker-blocked-${worker.workerId}`}
+          >
+            Blocked evidence:{" "}
+            {blockedEvidence(worker).join("; ") ||
+              "no evidence reported by backend"}
+          </div>
+        )}
+        {fleet && <WorkerCapacity modelLabel={modelLabel} worker={worker} />}
       </div>
       {showWriteSection && (
         <div
@@ -1446,7 +1462,9 @@ export function WorkerRows({
               Repair {entry.repairAttempt} for {entry.subtaskId ?? "task"}:{" "}
               {entry.failureCategory}, {entry.outcome}, {entry.tokens} tokens,{" "}
               {entry.latencyMs}ms
-              {entry.modelId ? `, model ${cleanModelLabel(entry.modelId) ?? "reported"}` : ""}
+              {entry.modelId
+                ? `, model ${cleanModelLabel(entry.modelId) ?? "reported"}`
+                : ""}
               {entry.costUsd !== undefined
                 ? `, cost ${entry.costUsd}`
                 : ", cost unknown"}
@@ -1595,9 +1613,7 @@ export function WorkerRows({
             machineLabel={machineLabel}
             approvalUrl={url}
             retrying={retryingApproval}
-            onDismiss={() =>
-              setDismissedApprovals((keys) => [...keys, url])
-            }
+            onDismiss={() => setDismissedApprovals((keys) => [...keys, url])}
             onRetry={
               bridge
                 ? () => {

@@ -62,7 +62,9 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         >
           <span
             style={{
-              transform: isToggled ? `translateX(${size === 24 ? 20 : size * 0.75}px)` : undefined,
+              transform: isToggled
+                ? `translateX(${size === 24 ? 20 : size * 0.75}px)`
+                : undefined,
             }}
           />
         </button>

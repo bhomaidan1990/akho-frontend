@@ -11,7 +11,6 @@ const ErrorPage: React.FC = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-
   const [initialLoad, setInitialLoad] = useState(true);
 
   useEffect(() => {

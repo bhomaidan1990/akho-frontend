@@ -116,8 +116,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
     action.label.trim(),
   );
   const canExpand = Boolean(
-    notice.details ||
-      (notice.title && notice.message && !actions.length),
+    notice.details || (notice.title && notice.message && !actions.length),
   );
   const hasFooter = canExpand || notice.level === "error" || actions.length > 0;
 
@@ -158,7 +157,8 @@ function NoticeCard({ notice }: { notice: Notice }) {
         </div>
         <button
           type="button"
-          aria-label="Close notification" title="Close"
+          aria-label="Close notification"
+          title="Close"
           className="cursor-pointer border-0 bg-transparent text-base font-bold leading-none text-red-500 hover:text-red-400"
           onMouseDown={(event) => event.preventDefault()}
           onClick={close}
@@ -195,69 +195,71 @@ function NoticeCard({ notice }: { notice: Notice }) {
       )}
 
       {hasFooter && (
-      <div className="sticky bottom-0 mt-2.5 flex shrink-0 flex-wrap items-center justify-end gap-2">
-        {canExpand && (
-          <button
-            type="button"
-            aria-label={showDetails ? "Collapse notification" : "Expand notification"}
-            aria-expanded={showDetails}
-            className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
-            onClick={() => setShowDetails((value) => !value)}
-          >
-            {showDetails ? "▾" : "▸"}
-          </button>
-        )}
-        {notice.level === "error" && (
-          <>
+        <div className="sticky bottom-0 mt-2.5 flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {canExpand && (
             <button
               type="button"
+              aria-label={
+                showDetails ? "Collapse notification" : "Expand notification"
+              }
+              aria-expanded={showDetails}
               className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
-              onClick={async () => {
-                try {
-                  if (!navigator.clipboard?.writeText) {
-                    throw new Error("Clipboard unavailable");
-                  }
-                  await navigator.clipboard.writeText(
-                    [notice.title, notice.message, notice.details]
-                      .filter(Boolean)
-                      .join("\n\n"),
-                  );
-                  setCopyFailed(false);
-                } catch {
-                  setCopyFailed(true);
-                }
-              }}
+              onClick={() => setShowDetails((value) => !value)}
             >
-              {copyFailed ? "Copy failed" : "Copy details"}
+              {showDetails ? "▾" : "▸"}
             </button>
-            {openLogs && (
+          )}
+          {notice.level === "error" && (
+            <>
               <button
                 type="button"
-                className="hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-2 py-1 text-xs"
-                onClick={showLogs}
+                className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
+                onClick={async () => {
+                  try {
+                    if (!navigator.clipboard?.writeText) {
+                      throw new Error("Clipboard unavailable");
+                    }
+                    await navigator.clipboard.writeText(
+                      [notice.title, notice.message, notice.details]
+                        .filter(Boolean)
+                        .join("\n\n"),
+                    );
+                    setCopyFailed(false);
+                  } catch {
+                    setCopyFailed(true);
+                  }
+                }}
               >
-                View logs
+                {copyFailed ? "Copy failed" : "Copy details"}
               </button>
-            )}
-          </>
-        )}
-        {actions.map((action) => (
-          <button
-            key={action.id}
-            type="button"
-            className={
-              action.style === "primary"
-                ? "cursor-pointer rounded-md border border-solid border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-500/25 dark:text-indigo-300"
-                : action.style === "ghost"
-                  ? "cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
-                  : "hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-[11px] py-[7px] text-xs"
-            }
-            onClick={() => onAction(action.id)}
-          >
-            {action.label}
-          </button>
-        ))}
-      </div>
+              {openLogs && (
+                <button
+                  type="button"
+                  className="hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-2 py-1 text-xs"
+                  onClick={showLogs}
+                >
+                  View logs
+                </button>
+              )}
+            </>
+          )}
+          {actions.map((action) => (
+            <button
+              key={action.id}
+              type="button"
+              className={
+                action.style === "primary"
+                  ? "cursor-pointer rounded-md border border-solid border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-500/25 dark:text-indigo-300"
+                  : action.style === "ghost"
+                    ? "cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
+                    : "hover:bg-foreground/5 cursor-pointer rounded-md border border-solid border-border bg-transparent px-[11px] py-[7px] text-xs"
+              }
+              onClick={() => onAction(action.id)}
+            >
+              {action.label}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -288,11 +290,23 @@ export default function UserNotice() {
   return (
     <>
       <SingularUserNotice />
-      <div data-testid="notification-center" role="region" aria-label="Notifications" className="mx-auto flex max-h-[40vh] w-[min(380px,calc(100vw-24px))] flex-col items-stretch gap-2 overflow-y-auto px-3 py-2">
+      <div
+        data-testid="notification-center"
+        role="region"
+        aria-label="Notifications"
+        className="mx-auto flex max-h-[40vh] w-[min(380px,calc(100vw-24px))] flex-col items-stretch gap-2 overflow-y-auto px-3 py-2"
+      >
         <style>
           {`@keyframes notice-progress { from { margin-left: 0; } to { margin-left: 55%; } }`}
         </style>
-        {notices.length > visible.length && (<div role="status" className="pointer-events-auto rounded-full bg-black/60 px-2 py-0.5 text-center text-[11px] text-white">+{notices.length - visible.length} queued</div>)}
+        {notices.length > visible.length && (
+          <div
+            role="status"
+            className="pointer-events-auto rounded-full bg-black/60 px-2 py-0.5 text-center text-[11px] text-white"
+          >
+            +{notices.length - visible.length} queued
+          </div>
+        )}
         {visible.map((notice) => (
           <NoticeCard key={notice.id} notice={notice} />
         ))}
@@ -398,7 +412,8 @@ function SingularUserNotice() {
       >
         <button
           type="button"
-          aria-label="Close notification" title="Close"
+          aria-label="Close notification"
+          title="Close"
           className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
           onMouseDown={(event) => event.preventDefault()}
           onClick={dismiss}
@@ -443,7 +458,9 @@ function SingularUserNotice() {
           {notice.details && (
             <button
               type="button"
-              aria-label={showDetails ? "Collapse notification" : "Expand notification"}
+              aria-label={
+                showDetails ? "Collapse notification" : "Expand notification"
+              }
               aria-expanded={showDetails}
               title={showDetails ? "Collapse" : "Expand"}
               className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"
@@ -480,7 +497,10 @@ function SingularUserNotice() {
                 setResuming(true);
                 try {
                   await dispatch(
-                    startPlanImplementation({ explicitRetry: true, source: "human" }),
+                    startPlanImplementation({
+                      explicitRetry: true,
+                      source: "human",
+                    }),
                   ).unwrap();
                 } catch {
                   // The thunk replaces this notice with the failure cause.
@@ -525,7 +545,10 @@ function SingularUserNotice() {
           )}
         </div>
         {openError && (
-          <p role="alert" className="m-0 text-xs text-error [overflow-wrap:anywhere]">
+          <p
+            role="alert"
+            className="m-0 text-xs text-error [overflow-wrap:anywhere]"
+          >
             {openError}
           </p>
         )}
@@ -565,7 +588,12 @@ function SingularUserNotice() {
     );
   }
   return (
-    <div data-testid="notification-center" role="region" aria-label="Notifications" className="mx-auto max-h-[40vh] w-[min(380px,calc(100vw-24px))] overflow-y-auto px-3 py-2">
+    <div
+      data-testid="notification-center"
+      role="region"
+      aria-label="Notifications"
+      className="mx-auto max-h-[40vh] w-[min(380px,calc(100vw-24px))] overflow-y-auto px-3 py-2"
+    >
       <div
         data-testid="user-notice"
         role="status"
@@ -576,7 +604,8 @@ function SingularUserNotice() {
       >
         <button
           type="button"
-          aria-label="Close notification" title="Close"
+          aria-label="Close notification"
+          title="Close"
           className="absolute right-2 top-2 cursor-pointer border-0 bg-transparent text-sm font-bold text-red-500 hover:text-red-400"
           onMouseDown={(event) => event.preventDefault()}
           onClick={dismiss}
@@ -595,7 +624,9 @@ function SingularUserNotice() {
           <>
             <button
               type="button"
-              aria-label={showDetails ? "Collapse notification" : "Expand notification"}
+              aria-label={
+                showDetails ? "Collapse notification" : "Expand notification"
+              }
               aria-expanded={showDetails}
               title={showDetails ? "Collapse" : "Expand"}
               className="cursor-pointer border-0 bg-transparent px-1 py-1 text-xs text-foreground hover:underline"

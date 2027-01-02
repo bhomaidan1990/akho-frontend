@@ -184,7 +184,10 @@ describe("plan assessment policy eval", () => {
   });
   it("valid single verdict stays single for simple and coupled requests", () => {
     expect(
-      applyDeterministicComplexityOverride(base, "Fix this typo in the frontend docs"),
+      applyDeterministicComplexityOverride(
+        base,
+        "Fix this typo in the frontend docs",
+      ),
     ).toBe(base);
     expect(
       applyDeterministicComplexityOverride(
@@ -209,19 +212,29 @@ describe("plan assessment policy eval", () => {
     expect(isPlanOnlyRequest("Create a plan only, do not execute")).toBe(true);
   });
   it("detects plan-only requests and outlines collective workers", () => {
-    expect(isPlanOnlyRequest("Create a plan only, do not execute it")).toBe(true);
+    expect(isPlanOnlyRequest("Create a plan only, do not execute it")).toBe(
+      true,
+    );
     expect(isPlanOnlyRequest("Fix it and verify")).toBe(false);
     expect(autoPlanOutline(base, "Fix this typo")).toHaveLength(2);
   });
   it("synthesis coordinator always runs as agent, do-not-edit stays an instruction", () => {
-    expect(autoPlanSynthesisExecution("Review frontend and backend, do not edit")).toBe("agent");
-    expect(autoPlanSynthesisExecution("Fix the frontend and backend")).toBe("agent");
+    expect(
+      autoPlanSynthesisExecution("Review frontend and backend, do not edit"),
+    ).toBe("agent");
+    expect(autoPlanSynthesisExecution("Fix the frontend and backend")).toBe(
+      "agent",
+    );
     expect(hasDoNotEditInstruction("Review, do not edit")).toBe(true);
     expect(hasDoNotEditInstruction("Fix the frontend")).toBe(false);
   });
   it("detects explicit execute-after-plan requests", () => {
-    expect(shouldAutoExecutePlanRequest("Create a plan first and execute it.")).toBe(true);
-    expect(shouldAutoExecutePlanRequest("Create a plan for review")).toBe(false);
+    expect(
+      shouldAutoExecutePlanRequest("Create a plan first and execute it."),
+    ).toBe(true);
+    expect(shouldAutoExecutePlanRequest("Create a plan for review")).toBe(
+      false,
+    );
   });
   it("decision gate is exactly once, timeout defaults to Plan", async () => {
     vi.useFakeTimers();
@@ -238,77 +251,250 @@ describe("plan assessment policy eval", () => {
 });
 
 describe("freshPromptReplacesPlan", () => {
-  const plan = (status: string, tasks: Array<Record<string, unknown>>, extra = {}) =>
-    ({ id: "p1", status, tasks, ...extra }) as any;
+  const plan = (
+    status: string,
+    tasks: Array<Record<string, unknown>>,
+    extra = {},
+  ) => ({ id: "p1", status, tasks, ...extra }) as any;
   it("replaces completed and settled blocked plans, never executing or draft review plans", () => {
     expect(freshPromptReplacesPlan(undefined)).toBe(true);
-    expect(freshPromptReplacesPlan(plan("completed", [{ status: "completed" }]))).toBe(true);
-    expect(freshPromptReplacesPlan(plan("approved", [
-      { status: "blocked", attempts: 4, dispatchId: "old" },
-      { status: "pending" },
-    ]))).toBe(true);
-    expect(freshPromptReplacesPlan(plan("in_progress", [
-      { status: "completed", attempts: 1 },
-      { status: "pending" },
-    ]))).toBe(true);
-    expect(freshPromptReplacesPlan(plan("draft", [{ status: "pending" }]))).toBe(false);
-    expect(freshPromptReplacesPlan(plan("approved", [{ status: "pending" }]))).toBe(false);
-    expect(freshPromptReplacesPlan(plan("in_progress", [
-      { status: "blocked", attempts: 4 },
-      { status: "in_progress" },
-    ]))).toBe(false);
-    expect(freshPromptReplacesPlan(plan("approved", [
-      { status: "blocked", attempts: 4 },
-    ], { currentTaskId: "t1" }))).toBe(false);
+    expect(
+      freshPromptReplacesPlan(plan("completed", [{ status: "completed" }])),
+    ).toBe(true);
+    expect(
+      freshPromptReplacesPlan(
+        plan("approved", [
+          { status: "blocked", attempts: 4, dispatchId: "old" },
+          { status: "pending" },
+        ]),
+      ),
+    ).toBe(true);
+    expect(
+      freshPromptReplacesPlan(
+        plan("in_progress", [
+          { status: "completed", attempts: 1 },
+          { status: "pending" },
+        ]),
+      ),
+    ).toBe(true);
+    expect(
+      freshPromptReplacesPlan(plan("draft", [{ status: "pending" }])),
+    ).toBe(false);
+    expect(
+      freshPromptReplacesPlan(plan("approved", [{ status: "pending" }])),
+    ).toBe(false);
+    expect(
+      freshPromptReplacesPlan(
+        plan("in_progress", [
+          { status: "blocked", attempts: 4 },
+          { status: "in_progress" },
+        ]),
+      ),
+    ).toBe(false);
+    expect(
+      freshPromptReplacesPlan(
+        plan("approved", [{ status: "blocked", attempts: 4 }], {
+          currentTaskId: "t1",
+        }),
+      ),
+    ).toBe(false);
   });
 });
 
 describe("shouldAutoStartPlan", () => {
-  const plan = (status: string, extra = {}) => ({
-    id: "p1",
-    status,
-    tasks: [{ id: "t1", status: "pending" }],
-    ...extra,
-  }) as any;
+  const plan = (status: string, extra = {}) =>
+    ({
+      id: "p1",
+      status,
+      tasks: [{ id: "t1", status: "pending" }],
+      ...extra,
+    }) as any;
   it("auto starts Agent draft and approved plans, not streaming or completed", () => {
-    expect(shouldAutoStartPlan(plan("draft"), "agent", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("approved"), "agent", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("approved"), "plan", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("draft", { originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit" }), "plan", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("draft", { originalRequest: "Create a plan only, do not execute" }), "plan", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(plan("draft", { originalRequest: "Create a plan first and execute it" }), "plan", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("draft"), "agent", true, false)).toBe(false);
-    expect(shouldAutoStartPlan(plan("draft"), "agent", false, true)).toBe(false);
-    expect(shouldAutoStartPlan(plan("completed"), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(plan("in_progress"), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("draft"), "agent", false, false)).toBe(
+      true,
+    );
+    expect(shouldAutoStartPlan(plan("approved"), "agent", false, false)).toBe(
+      true,
+    );
+    expect(shouldAutoStartPlan(plan("approved"), "plan", false, false)).toBe(
+      true,
+    );
+    expect(
+      shouldAutoStartPlan(
+        plan("draft", {
+          originalRequest:
+            "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit",
+        }),
+        "plan",
+        false,
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldAutoStartPlan(
+        plan("draft", {
+          originalRequest: "Create a plan only, do not execute",
+        }),
+        "plan",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        plan("draft", {
+          originalRequest: "Create a plan first and execute it",
+        }),
+        "plan",
+        false,
+        false,
+      ),
+    ).toBe(true);
+    expect(shouldAutoStartPlan(plan("draft"), "agent", true, false)).toBe(
+      false,
+    );
+    expect(shouldAutoStartPlan(plan("draft"), "agent", false, true)).toBe(
+      false,
+    );
+    expect(shouldAutoStartPlan(plan("completed"), "agent", false, false)).toBe(
+      false,
+    );
+    expect(
+      shouldAutoStartPlan(plan("in_progress"), "agent", false, false),
+    ).toBe(false);
   });
   it("reconciles stale currentTaskId instead of blocking a fresh plan", () => {
-    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "missing-task" }), "agent", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "t1" }), "agent", false, false)).toBe(true);
-    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "t1", tasks: [{ id: "t1", status: "in_progress" }] }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "t1", tasks: [{ id: "t1", status: "pending", attempts: 1 }] }), "agent", false, false)).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        plan("approved", { currentTaskId: "missing-task" }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldAutoStartPlan(
+        plan("approved", { currentTaskId: "t1" }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(true);
+    expect(
+      shouldAutoStartPlan(
+        plan("approved", {
+          currentTaskId: "t1",
+          tasks: [{ id: "t1", status: "in_progress" }],
+        }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        plan("approved", {
+          currentTaskId: "t1",
+          tasks: [{ id: "t1", status: "pending", attempts: 1 }],
+        }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
   });
   it("releases the auto-start key on rejection and duplicate no-run, keeps it after a real run", async () => {
     const rejected = new Set(["k1"]);
-    await trackAutoStartedPlan(rejected, "k1", Promise.reject(new Error("boom")), () => true);
+    await trackAutoStartedPlan(
+      rejected,
+      "k1",
+      Promise.reject(new Error("boom")),
+      () => true,
+    );
     expect(rejected.has("k1")).toBe(false);
     const duplicate = new Set(["k2"]);
-    await trackAutoStartedPlan(duplicate, "k2", Promise.resolve(undefined), () => false);
+    await trackAutoStartedPlan(
+      duplicate,
+      "k2",
+      Promise.resolve(undefined),
+      () => false,
+    );
     expect(duplicate.has("k2")).toBe(false);
     const ran = new Set(["k3"]);
-    await trackAutoStartedPlan(ran, "k3", Promise.resolve(undefined), () => true);
+    await trackAutoStartedPlan(
+      ran,
+      "k3",
+      Promise.resolve(undefined),
+      () => true,
+    );
     expect(ran.has("k3")).toBe(true);
   });
   it("never auto starts a plan whose tasks were already dispatched, reload included", () => {
     const dispatched = (task: Record<string, unknown>) =>
       plan("approved", { tasks: [{ id: "t1", status: "pending", ...task }] });
-    expect(shouldAutoStartPlan(dispatched({ status: "in_progress", attempts: 2, dispatchId: "d2" }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(dispatched({ status: "blocked", attempts: 3, dispatchId: "d3" }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(dispatched({ attempts: 1 }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(dispatched({ dispatchId: "d1" }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(dispatched({ writeDispatchId: "plan-write-1" }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(plan("approved", { tasks: [{ id: "t1", status: "failed" }, { id: "t2", status: "pending" }] }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(plan("approved", { tasks: [{ id: "t1", status: "completed" }, { id: "t2", status: "pending" }] }), "agent", false, false)).toBe(false);
-    expect(shouldAutoStartPlan(plan("approved"), "chat", false, false)).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        dispatched({ status: "in_progress", attempts: 2, dispatchId: "d2" }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        dispatched({ status: "blocked", attempts: 3, dispatchId: "d3" }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(dispatched({ attempts: 1 }), "agent", false, false),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        dispatched({ dispatchId: "d1" }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        dispatched({ writeDispatchId: "plan-write-1" }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        plan("approved", {
+          tasks: [
+            { id: "t1", status: "failed" },
+            { id: "t2", status: "pending" },
+          ],
+        }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(
+      shouldAutoStartPlan(
+        plan("approved", {
+          tasks: [
+            { id: "t1", status: "completed" },
+            { id: "t2", status: "pending" },
+          ],
+        }),
+        "agent",
+        false,
+        false,
+      ),
+    ).toBe(false);
+    expect(shouldAutoStartPlan(plan("approved"), "chat", false, false)).toBe(
+      false,
+    );
   });
 });

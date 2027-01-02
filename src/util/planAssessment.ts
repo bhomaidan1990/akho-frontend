@@ -43,11 +43,11 @@ function asBool(value: unknown): boolean {
 }
 
 function asLevel(value: unknown, fallback: "low" | "medium" | "high") {
-  const text = String(value ?? "").toLowerCase().trim();
+  const text = String(value ?? "")
+    .toLowerCase()
+    .trim();
   if (text === "moderate" || text === "med") return "medium" as const;
-  return LEVELS.includes(text)
-    ? (text as "low" | "medium" | "high")
-    : fallback;
+  return LEVELS.includes(text) ? (text as "low" | "medium" | "high") : fallback;
 }
 
 function asBand(value: unknown): ComplexityAssessment["band"] | undefined {
@@ -68,7 +68,11 @@ function jsonCandidates(raw: string): string[] {
     .replace(/<think>[\s\S]*?<\/think>/gi, "")
     .replace(/```(?:json)?/gi, "");
   const candidates: string[] = [];
-  for (let start = cleaned.indexOf("{"); start >= 0; start = cleaned.indexOf("{", start + 1)) {
+  for (
+    let start = cleaned.indexOf("{");
+    start >= 0;
+    start = cleaned.indexOf("{", start + 1)
+  ) {
     let depth = 0;
     let inString = false;
     let escaped = false;
@@ -99,10 +103,7 @@ function normalizeAssessment(value: any): ComplexityAssessment | undefined {
     return undefined;
   const band = asBand(value.band);
   if (!band) return undefined;
-  if (
-    value.schemaVersion !== undefined &&
-    asNumber(value.schemaVersion) !== 1
-  )
+  if (value.schemaVersion !== undefined && asNumber(value.schemaVersion) !== 1)
     return undefined;
   // A bare band is not an assessment: require at least one measured field
   // so garbage JSON can never trigger a Plan suggestion.
@@ -153,9 +154,7 @@ function normalizeAssessment(value: any): ComplexityAssessment | undefined {
     explicitPlanRequest: asBool(value.explicitPlanRequest),
     confidence,
     rationale:
-      typeof value.rationale === "string"
-        ? value.rationale.slice(0, 280)
-        : "",
+      typeof value.rationale === "string" ? value.rationale.slice(0, 280) : "",
     subtaskOutline: outline,
   };
 }
@@ -175,14 +174,19 @@ export function parseComplexityAssessment(
   return undefined;
 }
 
-
 export function shouldAutoStartPlan(
   plan:
     | {
         status: string;
         currentTaskId?: string;
         originalRequest?: string;
-        tasks: Array<{ id?: string; status: string; attempts?: number; dispatchId?: string; writeDispatchId?: string }>;
+        tasks: Array<{
+          id?: string;
+          status: string;
+          attempts?: number;
+          dispatchId?: string;
+          writeDispatchId?: string;
+        }>;
       }
     | undefined,
   mode: string,
@@ -199,7 +203,16 @@ export function shouldAutoStartPlan(
   if (!plan.tasks.length) return false;
   // Auto start is only for a fresh plan. Any settled, failed, completed,
   // or dispatched task means reload or Resume owns the next dispatch.
-  if (plan.tasks.some((task) => task.status !== "pending" || task.dispatchId || task.writeDispatchId || (task.attempts ?? 0) > 0)) return false;
+  if (
+    plan.tasks.some(
+      (task) =>
+        task.status !== "pending" ||
+        task.dispatchId ||
+        task.writeDispatchId ||
+        (task.attempts ?? 0) > 0,
+    )
+  )
+    return false;
   return (
     mode === "agent" ||
     plan.status === "approved" ||
@@ -228,42 +241,76 @@ export function isSynthesisPlanTask(task: {
   description: string;
   dependencies?: string[];
 }): boolean {
-  return Boolean(task.dependencies?.length) &&
-    /\b(synthes\w*|cross[-\s]review|consolidat\w*)\b/i.test(task.title + " " + task.description);
+  return (
+    Boolean(task.dependencies?.length) &&
+    /\b(synthes\w*|cross[-\s]review|consolidat\w*)\b/i.test(
+      task.title + " " + task.description,
+    )
+  );
 }
 
 export function existingPlanBlocksCreatePlan(
-  plan: {
-    status: string;
-    currentTaskId?: string;
-    objective?: string;
-    originalRequest?: string;
-    tasks: Array<{ id: string; title: string; description: string; status: string; attempts?: number; dispatchId?: string; dependencies?: string[] }>;
-  } | undefined,
+  plan:
+    | {
+        status: string;
+        currentTaskId?: string;
+        objective?: string;
+        originalRequest?: string;
+        tasks: Array<{
+          id: string;
+          title: string;
+          description: string;
+          status: string;
+          attempts?: number;
+          dispatchId?: string;
+          dependencies?: string[];
+        }>;
+      }
+    | undefined,
   requestedObjective?: string,
   historyRequest?: string,
 ): boolean {
   if (!plan) return false;
   if (plan.currentTaskId) return true;
-  const dispatched = plan.tasks.some((task) =>
-    task.dispatchId || (task.attempts ?? 0) > 0 ||
-    ["completed", "blocked", "in_progress"].includes(task.status));
+  const dispatched = plan.tasks.some(
+    (task) =>
+      task.dispatchId ||
+      (task.attempts ?? 0) > 0 ||
+      ["completed", "blocked", "in_progress"].includes(task.status),
+  );
   if (!dispatched) return false;
-  const norm = (value?: string) => value?.trim().toLowerCase().replace(/\s+/g, " ");
-  const existing = [norm(plan.objective), norm(plan.originalRequest)].filter(Boolean);
-  const sameObjective = [norm(requestedObjective), norm(historyRequest)]
-    .some((value) => value && existing.includes(value));
+  const norm = (value?: string) =>
+    value?.trim().toLowerCase().replace(/\s+/g, " ");
+  const existing = [norm(plan.objective), norm(plan.originalRequest)].filter(
+    Boolean,
+  );
+  const sameObjective = [norm(requestedObjective), norm(historyRequest)].some(
+    (value) => value && existing.includes(value),
+  );
   if (sameObjective) return true;
-  const freshDifferent = Boolean(historyRequest && plan.originalRequest &&
+  const freshDifferent = Boolean(
+    historyRequest &&
+    plan.originalRequest &&
     norm(historyRequest) !== norm(plan.originalRequest) &&
-    norm(requestedObjective) === norm(historyRequest));
+    norm(requestedObjective) === norm(historyRequest),
+  );
   if (freshDifferent) return false;
-  const synthesisPending = plan.tasks.some((task) =>
-    isSynthesisPlanTask(task) &&
-    ["pending", "in_progress"].includes(task.status) &&
-    (task.dependencies ?? []).some((id) => plan.tasks.find((c) => c.id === id)?.status === "completed") &&
-    (task.dependencies ?? []).every((id) => ["completed", "blocked"].includes(plan.tasks.find((c) => c.id === id)?.status ?? "")));
-  return synthesisPending || plan.status === "completed" || plan.status === "partial";
+  const synthesisPending = plan.tasks.some(
+    (task) =>
+      isSynthesisPlanTask(task) &&
+      ["pending", "in_progress"].includes(task.status) &&
+      (task.dependencies ?? []).some(
+        (id) => plan.tasks.find((c) => c.id === id)?.status === "completed",
+      ) &&
+      (task.dependencies ?? []).every((id) =>
+        ["completed", "blocked"].includes(
+          plan.tasks.find((c) => c.id === id)?.status ?? "",
+        ),
+      ),
+  );
+  return (
+    synthesisPending || plan.status === "completed" || plan.status === "partial"
+  );
 }
 
 export function freshPromptReplacesPlan(
@@ -271,7 +318,11 @@ export function freshPromptReplacesPlan(
     | {
         status: string;
         currentTaskId?: string;
-        tasks: Array<{ status: string; attempts?: number; dispatchId?: string }>;
+        tasks: Array<{
+          status: string;
+          attempts?: number;
+          dispatchId?: string;
+        }>;
       }
     | undefined,
 ): boolean {
@@ -285,11 +336,15 @@ export function freshPromptReplacesPlan(
   );
 }
 
-export function shouldAutoExecutePlanRequest(text: string | undefined): boolean {
+export function shouldAutoExecutePlanRequest(
+  text: string | undefined,
+): boolean {
   if (!text) return false;
-  return /\b(execute|run|implement)\s+(it|the plan|this plan)\b/i.test(text) ||
+  return (
+    /\b(execute|run|implement)\s+(it|the plan|this plan)\b/i.test(text) ||
     /\bplan\s+first\b[\s\S]*\bexecute\b/i.test(text) ||
-    /\bcreate\s+(a\s+)?plan\b[\s\S]*\bexecute\b/i.test(text);
+    /\bcreate\s+(a\s+)?plan\b[\s\S]*\bexecute\b/i.test(text)
+  );
 }
 
 function enumeratedSlices(promptText: string): string[] {
@@ -436,7 +491,10 @@ export function applyDeterministicComplexityOverride(
   return {
     ...assessment,
     band: "complex",
-    estimatedSteps: Math.max(assessment.estimatedSteps, independentSubtasks + 2),
+    estimatedSteps: Math.max(
+      assessment.estimatedSteps,
+      independentSubtasks + 2,
+    ),
     independentSubtasks,
     dependencyDepth: Math.max(2, assessment.dependencyDepth),
     needsInvestigation: true,
@@ -513,7 +571,10 @@ export function isPlanOnlyRequest(text: string | undefined): boolean {
 
 export function hasDoNotEditInstruction(text: string | undefined): boolean {
   if (!text) return false;
-  return /\b(do not|don.t|never|no)\s+(edit|modify|change|write)\b/i.test(text) || /\bread[- ]only\b/i.test(text);
+  return (
+    /\b(do not|don.t|never|no)\s+(edit|modify|change|write)\b/i.test(text) ||
+    /\bread[- ]only\b/i.test(text)
+  );
 }
 
 /**
@@ -523,9 +584,7 @@ export function hasDoNotEditInstruction(text: string | undefined): boolean {
  * The coordinator always runs as agent; a do-not-edit request is carried
  * as a read-only instruction in its task packet instead.
  */
-export function autoPlanSynthesisExecution(
-  _promptText: string,
-): "agent" {
+export function autoPlanSynthesisExecution(_promptText: string): "agent" {
   return "agent";
 }
 
@@ -550,7 +609,9 @@ export function deterministicReadOnlyPlanTasks(
       title,
       description: `${title}. Investigate only this slice in parallel with the other workers. Cite exact evidence, severity, and a prioritized recommendation. Do not edit files. If a tool fails, do not retry it unchanged and do not stop the whole task: use a narrower read, list the workspace root instead of an invented path, or record this slice as an explicit blocker with the evidence already gathered.`,
       execution: "research" as const,
-      acceptance_criteria: ["Exact evidence cited or explicit blocker recorded"],
+      acceptance_criteria: [
+        "Exact evidence cited or explicit blocker recorded",
+      ],
     })),
     {
       title: "Cross-review, challenge, and synthesize findings",
@@ -582,7 +643,7 @@ export function assessmentPrompt(promptText: string): string {
     "Judge semantic structure, not length or punctuation. One operation with constraints and verification is single_step.",
     "Dependent phases across investigation, design, implementation and tests are multi_step or complex.",
     "Schema: {schemaVersion:1,band:trivial|single_step|multi_step|complex,estimatedSteps:1-50,independentSubtasks:0-12,dependencyDepth:0-6,ambiguity:low|medium|high,risk:low|medium|high,contextPressure:low|medium|high,needsInvestigation:boolean,splitRecommended:boolean,planRecommended:boolean,explicitPlanRequest:boolean,confidence:0-1,rationale:string max 280 chars,subtaskOutline:string[] max 8}",
-    "All keys are required. Numbers and booleans must not be strings. Example shape only: {\"schemaVersion\":1,\"band\":\"single_step\",\"estimatedSteps\":2,\"independentSubtasks\":0,\"dependencyDepth\":1,\"ambiguity\":\"low\",\"risk\":\"low\",\"contextPressure\":\"low\",\"needsInvestigation\":false,\"splitRecommended\":false,\"planRecommended\":false,\"explicitPlanRequest\":false,\"confidence\":0.9,\"rationale\":\"short reason\",\"subtaskOutline\":[]}",
+    'All keys are required. Numbers and booleans must not be strings. Example shape only: {"schemaVersion":1,"band":"single_step","estimatedSteps":2,"independentSubtasks":0,"dependencyDepth":1,"ambiguity":"low","risk":"low","contextPressure":"low","needsInvestigation":false,"splitRecommended":false,"planRecommended":false,"explicitPlanRequest":false,"confidence":0.9,"rationale":"short reason","subtaskOutline":[]}',
     "Request:",
     promptText.slice(0, 8000),
   ].join("\n");

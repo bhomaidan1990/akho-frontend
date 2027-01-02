@@ -102,7 +102,10 @@ export async function writePlanMarkdown(
 ): Promise<string | undefined> {
   const path = resolvePlanMarkdownPath(plan, workspaceDirectory);
   if (!path) return undefined;
-  if (isManagedPlanMarkdownPath(path) && !isManagedPlanMarkdownPath(path, plan.id)) {
+  if (
+    isManagedPlanMarkdownPath(path) &&
+    !isManagedPlanMarkdownPath(path, plan.id)
+  ) {
     throw new Error(
       `Refusing to write managed PLAN.md for another plan at ${path}.`,
     );

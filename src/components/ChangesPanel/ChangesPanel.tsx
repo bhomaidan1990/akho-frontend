@@ -116,7 +116,9 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
           type="button"
           data-testid="edited-files-toggle"
           aria-expanded={expanded}
-          aria-label={expanded ? "Minimize edited files" : "Expand edited files"}
+          aria-label={
+            expanded ? "Minimize edited files" : "Expand edited files"
+          }
           onClick={() => setExpanded((value) => !value)}
           className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-medium text-foreground"
         >
@@ -133,23 +135,26 @@ export function EditedFilesCard({ onReview }: { onReview: () => void }) {
             : "View changes"}
         </button>
       </div>
-      {expanded && files.map((file) => {
-        return (
-          <div
-            key={file.filepath}
-            className="flex items-center gap-3 border-0 border-t border-solid border-vsc-input-border px-4 py-2"
-          >
-            <span
-              className="min-w-0 flex-1 truncate font-mono text-[13px]"
-              title={file.filepath}
+      {expanded &&
+        files.map((file) => {
+          return (
+            <div
+              key={file.filepath}
+              className="flex items-center gap-3 border-0 border-t border-solid border-vsc-input-border px-4 py-2"
             >
-              {getUriPathBasename(file.filepath)}
-            </span>
-            <Stats file={file} />
-            <span className="text-xs text-description-muted">{fileStatus(file)}</span>
-          </div>
-        );
-      })}
+              <span
+                className="min-w-0 flex-1 truncate font-mono text-[13px]"
+                title={file.filepath}
+              >
+                {getUriPathBasename(file.filepath)}
+              </span>
+              <Stats file={file} />
+              <span className="text-xs text-description-muted">
+                {fileStatus(file)}
+              </span>
+            </div>
+          );
+        })}
     </section>
   );
 }
@@ -421,7 +426,9 @@ export function ChangesPanel({
                 >
                   {active.filepath.replace(/^file:\/\//, "")}
                 </span>
-                <span className="text-description-muted">{fileStatus(active)}</span>
+                <span className="text-description-muted">
+                  {fileStatus(active)}
+                </span>
                 {!active.applyStates.length && canOpen(active) && (
                   <button
                     type="button"

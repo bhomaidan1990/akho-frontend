@@ -84,9 +84,9 @@ describe("ProvidersSection", () => {
     expect(screen.getAllByText("Cloud·Gemini").length).toBeGreaterThanOrEqual(
       2,
     );
-    expect(screen.getAllByText("Local·Ollama (legacy)").length).toBeGreaterThanOrEqual(
-      2,
-    );
+    expect(
+      screen.getAllByText("Local·Ollama (legacy)").length,
+    ).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Key stored")).toBeInTheDocument();
     expect(screen.getByText("No key configured")).toBeInTheDocument();
     expect(screen.getAllByText("Configured — not probed")).toHaveLength(2);

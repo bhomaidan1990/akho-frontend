@@ -29,7 +29,31 @@ import {
   updateHistoryItemAtIndex,
 } from "../slices/sessionSlice";
 import { loadSession } from "./session";
-import { approveChangedPlan, buildResearchDispatchArguments, mapPlanResearchWorkerResults, researchSchedulingExplanation, researchWorkerDispatchFallbackReason, researchWorkerSnapshots, buildPlanWriteDispatchArguments, formatWriteTaskForWorker, planWriteDispatchId, formatResearchTaskForAgent, formatResearchTaskForWorker, formatTaskForImplementation, formatValidationForImplementation, measurePlanTaskContext, parsePlanJudgeVerdict, planJudgePrompt, planTaskResumeAction, readyResearchBatch, researchRepairAllowed, reconcilePlanSynthesisTasks, reconcileReadOnlySalvagePlan, isStaleSynthesisTask, startPlanImplementation } from "./startPlanImplementation";
+import {
+  approveChangedPlan,
+  buildResearchDispatchArguments,
+  mapPlanResearchWorkerResults,
+  researchSchedulingExplanation,
+  researchWorkerDispatchFallbackReason,
+  researchWorkerSnapshots,
+  buildPlanWriteDispatchArguments,
+  formatWriteTaskForWorker,
+  planWriteDispatchId,
+  formatResearchTaskForAgent,
+  formatResearchTaskForWorker,
+  formatTaskForImplementation,
+  formatValidationForImplementation,
+  measurePlanTaskContext,
+  parsePlanJudgeVerdict,
+  planJudgePrompt,
+  planTaskResumeAction,
+  readyResearchBatch,
+  researchRepairAllowed,
+  reconcilePlanSynthesisTasks,
+  reconcileReadOnlySalvagePlan,
+  isStaleSynthesisTask,
+  startPlanImplementation,
+} from "./startPlanImplementation";
 import { findPlanRequest } from "../../util/planRequest";
 
 const REQUEST = "Rename the port setting,\nbut keep the old name working.";
@@ -129,7 +153,10 @@ function setup(
     files.has(filepath);
   messenger.responseHandlers["readFile"] = async ({ filepath }) =>
     files.get(filepath) ?? "";
-  messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
+  messenger.responseHandlers["writeManagedPlanFile"] = async ({
+    path,
+    contents,
+  }) => {
     files.set(path, contents);
   };
   const saved = new Map<string, Session>();
@@ -167,7 +194,8 @@ function setup(
     };
   }
   const request = vi.spyOn(messenger, "request");
-  const start = () => store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap();
+  const start = () =>
+    store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap();
   const session = () => (store.getState() as typeof state).session;
   const chatModel = () =>
     (store.getState() as typeof state).config.config.selectedModelByRole.chat;
@@ -226,7 +254,13 @@ describe("Plan research dispatch", () => {
     );
     const repairPacket = formatResearchTaskForWorker(
       { ...researchPlan, tasks: [task] },
-      { ...task, status: "blocked", attempts: 1, result: "Verification failed (completion-claim). Repair attempt 1 of 2 is allowed." },
+      {
+        ...task,
+        status: "blocked",
+        attempts: 1,
+        result:
+          "Verification failed (completion-claim). Repair attempt 1 of 2 is allowed.",
+      },
       0,
     );
     expect(repairPacket).toContain("Automatic repair attempt 2 of 3");
@@ -322,7 +356,9 @@ describe("Plan research dispatch", () => {
       researchPlan.tasks[0],
       0,
     );
-    expect(firstPrompt).toContain("Blockers are only for work that cannot be completed");
+    expect(firstPrompt).toContain(
+      "Blockers are only for work that cannot be completed",
+    );
     expect(firstPrompt.length).toBeLessThanOrEqual(
       DECOMPOSITION_CAPS.maxTaskContextChars,
     );
@@ -339,7 +375,6 @@ describe("Plan research dispatch", () => {
     }
   });
 
-
   it("exact frontend backend docs review dispatch never constructs tiny budget or inactive capability", () => {
     const exactPlan: PlanDocument = {
       ...researchPlan,
@@ -353,11 +388,23 @@ describe("Plan research dispatch", () => {
         files: [],
         status: "pending" as const,
         execution: "research" as const,
-        acceptanceCriteria: ["Exact evidence cited or explicit blocker recorded"],
+        acceptanceCriteria: [
+          "Exact evidence cited or explicit blocker recorded",
+        ],
       })),
     };
-    const active = ["ls", "grep_search", "read_file", "read_file_range", "delegate_research"];
-    const args = buildResearchDispatchArguments(exactPlan, exactPlan.tasks, active) as any;
+    const active = [
+      "ls",
+      "grep_search",
+      "read_file",
+      "read_file_range",
+      "delegate_research",
+    ];
+    const args = buildResearchDispatchArguments(
+      exactPlan,
+      exactPlan.tasks,
+      active,
+    ) as any;
     expect(args.plan.subtasks).toHaveLength(3);
     for (const task of args.plan.subtasks) {
       expect(task.budget.contextTokens).toBeGreaterThanOrEqual(32768);
@@ -496,7 +543,11 @@ describe("Plan research dispatch", () => {
       expect(args.plan.subtasks).toHaveLength(1);
       expect(args.plan.subtasks[0].id).toBe("task-1");
     }
-    const pending: PlanTask = { ...researchPlan.tasks[0], status: "pending", attempts: 0 };
+    const pending: PlanTask = {
+      ...researchPlan.tasks[0],
+      status: "pending",
+      attempts: 0,
+    };
     const notExplicit = buildResearchDispatchArguments(
       { ...researchPlan, tasks: [pending] },
       [pending],
@@ -505,7 +556,11 @@ describe("Plan research dispatch", () => {
     ) as any;
     expect(notExplicit.resume).toBeUndefined();
     expect(notExplicit.tasks).toHaveLength(1);
-    const completed: PlanTask = { ...researchPlan.tasks[0], status: "completed", attempts: 1 };
+    const completed: PlanTask = {
+      ...researchPlan.tasks[0],
+      status: "completed",
+      attempts: 1,
+    };
     const completedArgs = buildResearchDispatchArguments(
       { ...researchPlan, tasks: [completed] },
       [completed],
@@ -673,14 +728,61 @@ describe("Plan research dispatch", () => {
       workersStarted: 1,
     };
     const variants = [
-      JSON.stringify({ ...snapshot, synthesis: "x", verification: "PASS", notice: "n", workersStarted: 1 }),
+      JSON.stringify({
+        ...snapshot,
+        synthesis: "x",
+        verification: "PASS",
+        notice: "n",
+        workersStarted: 1,
+      }),
       JSON.stringify(wrapper),
       `Fleet settled.\n${JSON.stringify(wrapper)}`,
-      JSON.stringify({ contextText: `Fleet settled. ${JSON.stringify(snapshot)}`, workersStarted: 1 }),
+      JSON.stringify({
+        contextText: `Fleet settled. ${JSON.stringify(snapshot)}`,
+        workersStarted: 1,
+      }),
       // Backend before 89017aa: synthesis object, no top-level status.
-      JSON.stringify({ ...snapshot, synthesis: { status: "completed", objective: "Settings", totals: { contextTokens: 32768, toolCalls: 2, tokens: 120, wallMs: 12, repairTurns: 0 }, subtasks: [{ id: "task-1", status: "completed", attempt: 1, repairTurns: 0 }] }, notice: "Fleet settled.", workersStarted: 1 }),
+      JSON.stringify({
+        ...snapshot,
+        synthesis: {
+          status: "completed",
+          objective: "Settings",
+          totals: {
+            contextTokens: 32768,
+            toolCalls: 2,
+            tokens: 120,
+            wallMs: 12,
+            repairTurns: 0,
+          },
+          subtasks: [
+            { id: "task-1", status: "completed", attempt: 1, repairTurns: 0 },
+          ],
+        },
+        notice: "Fleet settled.",
+        workersStarted: 1,
+      }),
       // Backend 89017aa: top-level status, string synthesis, synthesisState.
-      JSON.stringify({ ...snapshot, status: "completed", synthesis: "Settings reader verified.", synthesisState: { status: "completed", objective: "Settings", totals: { contextTokens: 32768, toolCalls: 2, tokens: 120, wallMs: 12, repairTurns: 0 }, subtasks: [{ id: "task-1", status: "completed", attempt: 1, repairTurns: 0 }] }, notice: "Fleet settled.", workersStarted: 1 }),
+      JSON.stringify({
+        ...snapshot,
+        status: "completed",
+        synthesis: "Settings reader verified.",
+        synthesisState: {
+          status: "completed",
+          objective: "Settings",
+          totals: {
+            contextTokens: 32768,
+            toolCalls: 2,
+            tokens: 120,
+            wallMs: 12,
+            repairTurns: 0,
+          },
+          subtasks: [
+            { id: "task-1", status: "completed", attempt: 1, repairTurns: 0 },
+          ],
+        },
+        notice: "Fleet settled.",
+        workersStarted: 1,
+      }),
     ];
     for (const content of variants) {
       const parsed = researchWorkerSnapshots({
@@ -793,19 +895,44 @@ describe("Plan research dispatch", () => {
     expect(mapped.get("task-1")?.result).toContain("No worker result");
     expect(mapped.get("task-2")?.status).toBe("blocked");
     expect(mapped.get("task-2")?.result).toContain("duplicate entries");
-    const stale = { ...worker("task-1"), attempt: 1, status: "blocked", result: { ...worker("task-1").result, status: "blocked", blockers: ["old"] } };
+    const stale = {
+      ...worker("task-1"),
+      attempt: 1,
+      status: "blocked",
+      result: {
+        ...worker("task-1").result,
+        status: "blocked",
+        blockers: ["old"],
+      },
+    };
     const latest = { ...worker("task-1"), attempt: 2 };
-    const reconciled = mapPlanResearchWorkerResults(researchPlan.tasks, { runId: "run-3", createdAt: 1, workers: [latest, stale] } as any);
+    const reconciled = mapPlanResearchWorkerResults(researchPlan.tasks, {
+      runId: "run-3",
+      createdAt: 1,
+      workers: [latest, stale],
+    } as any);
     expect(reconciled.get("task-1")?.status).toBe("completed");
   });
 
   it("auto repairs blocked failed partial and missing worker outcomes without manual Resume", () => {
-    for (const reason of ["Worker ended with status blocked.", "Worker result status was failed.", "Worker result status was partial: missing evidence", "Worker result status was missing.", "capacity unavailable"]) {
+    for (const reason of [
+      "Worker ended with status blocked.",
+      "Worker result status was failed.",
+      "Worker result status was partial: missing evidence",
+      "Worker result status was missing.",
+      "capacity unavailable",
+    ]) {
       expect(researchRepairAllowed(reason, false, 1)).toBe(true);
     }
-    expect(researchRepairAllowed("dispatch denied by policy", false, 1)).toBe(false);
-    expect(researchRepairAllowed("Worker ended with status blocked.", true, 1)).toBe(false);
-    expect(researchRepairAllowed("Worker ended with status blocked.", false, 3)).toBe(false);
+    expect(researchRepairAllowed("dispatch denied by policy", false, 1)).toBe(
+      false,
+    );
+    expect(
+      researchRepairAllowed("Worker ended with status blocked.", true, 1),
+    ).toBe(false);
+    expect(
+      researchRepairAllowed("Worker ended with status blocked.", false, 3),
+    ).toBe(false);
   });
 
   it("preserves independently verified tasks when another task fails aggregate verification", () => {
@@ -860,20 +987,55 @@ describe("Plan research dispatch", () => {
 
   it("accepts a truncated result when checks PASS and verified evidence locations remain", () => {
     const worker = (workerId: string, verified: boolean) => ({
-      workerId, status: "completed", title: workerId, modelTitle: "Model", modelLocation: "Local",
-      elapsedMs: 1, tokensUsed: 1, contextTokens: 1, toolsAllowed: [], toolsCalled: [], validationFailures: 0,
+      workerId,
+      status: "completed",
+      title: workerId,
+      modelTitle: "Model",
+      modelLocation: "Local",
+      elapsedMs: 1,
+      tokensUsed: 1,
+      contextTokens: 1,
+      toolsAllowed: [],
+      toolsCalled: [],
+      validationFailures: 0,
       verificationOutcome: "PASS",
-      result: { schemaVersion: 1, status: "completed", summary: "Verified findings, extra detail omitted.", truncated: true,
-        findings: [{ claim: "Claim", evidence: [{ path: "src/settings.ts", line: 42, observation: "Verified.", verified }] }],
-        filesRead: ["src/settings.ts"], blockers: [] },
+      result: {
+        schemaVersion: 1,
+        status: "completed",
+        summary: "Verified findings, extra detail omitted.",
+        truncated: true,
+        findings: [
+          {
+            claim: "Claim",
+            evidence: [
+              {
+                path: "src/settings.ts",
+                line: 42,
+                observation: "Verified.",
+                verified,
+              },
+            ],
+          },
+        ],
+        filesRead: ["src/settings.ts"],
+        blockers: [],
+      },
     });
     const mapped = mapPlanResearchWorkerResults([researchPlan.tasks[0]], {
-      runId: "run-truncated", createdAt: 1, verificationOutcome: "PASS", workers: [worker("task-1", true)],
+      runId: "run-truncated",
+      createdAt: 1,
+      verificationOutcome: "PASS",
+      workers: [worker("task-1", true)],
     } as any);
     expect(mapped.get("task-1")?.status).toBe("completed");
-    expect(mapped.get("task-1")?.result).toContain("omitted by the shared result budget");
+    expect(mapped.get("task-1")?.result).toContain(
+      "omitted by the shared result budget",
+    );
     const incomplete = mapPlanResearchWorkerResults([researchPlan.tasks[0]], {
-      runId: "run-truncated-incomplete", createdAt: 1, verificationOutcome: "PASS", workers: [worker("task-1", false)],
+      runId: "run-truncated-incomplete",
+      createdAt: 1,
+      verificationOutcome: "PASS",
+      workers: [worker("task-1", false)],
     } as any);
     expect(incomplete.get("task-1")?.status).toBe("blocked");
   });
@@ -1208,7 +1370,10 @@ describe("startPlanImplementation", () => {
     );
     enableResearchWorkers(config, store);
     store.dispatch(
-      setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }),
+      setPlan({
+        ...plan,
+        tasks: [{ ...plan.tasks[0], execution: "research" }],
+      }),
     );
     messenger.llmStreamChat = async function* () {
       const current = session();
@@ -1265,7 +1430,10 @@ describe("startPlanImplementation", () => {
     );
     enableResearchWorkers(config, store);
     store.dispatch(
-      setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }),
+      setPlan({
+        ...plan,
+        tasks: [{ ...plan.tasks[0], execution: "research" }],
+      }),
     );
     let dispatches = 0;
     messenger.responseHandlers["tools/call"] = async () => {
@@ -1285,7 +1453,9 @@ describe("startPlanImplementation", () => {
 
     expect(dispatches).toBe(1);
     expect(session().plan?.tasks[0].status).toBe("blocked");
-    expect(session().plan?.tasks[0].result).toContain("valid typed worker snapshot");
+    expect(session().plan?.tasks[0].result).toContain(
+      "valid typed worker snapshot",
+    );
     expect(session().plan?.tasks[0].result).toContain("runId");
     expect(session().plan?.tasks[0].result).toContain("workers");
     expect(session().isStreaming).toBe(false);
@@ -1503,20 +1673,56 @@ describe("startPlanImplementation", () => {
     expect(markdown).toContain("- [ ] Apply findings");
   });
 
-
   it("accepts exact partial snapshot and continues synthesis from verified evidence plus blocker without Resume or redispatch", async () => {
     const { config, files, messenger, request, session, start, store } = setup(
       undefined,
       false,
     );
     const tasks: PlanTask[] = [
-      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend with file evidence. Do not edit files.", files: [], status: "pending", execution: "research" },
-      { id: "task-2", title: "Review backend with file evidence", description: "Review backend with file evidence. Do not edit files.", files: [], status: "pending", execution: "research" },
-      { id: "task-3", title: "Review docs with file evidence", description: "Review docs with file evidence. Do not edit files.", files: [], status: "pending", execution: "research" },
-      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "pending", execution: "research", dependencies: ["task-1", "task-2", "task-3"] },
+      {
+        id: "task-1",
+        title: "Review frontend with file evidence",
+        description: "Review frontend with file evidence. Do not edit files.",
+        files: [],
+        status: "pending",
+        execution: "research",
+      },
+      {
+        id: "task-2",
+        title: "Review backend with file evidence",
+        description: "Review backend with file evidence. Do not edit files.",
+        files: [],
+        status: "pending",
+        execution: "research",
+      },
+      {
+        id: "task-3",
+        title: "Review docs with file evidence",
+        description: "Review docs with file evidence. Do not edit files.",
+        files: [],
+        status: "pending",
+        execution: "research",
+      },
+      {
+        id: "task-4",
+        title: "Cross-review, challenge, and synthesize findings",
+        description:
+          "Synthesize verified findings and disclose blockers. Do not edit files.",
+        files: [],
+        status: "pending",
+        execution: "research",
+        dependencies: ["task-1", "task-2", "task-3"],
+      },
     ];
     enableResearchWorkers(config, store);
-    store.dispatch(setPlan({ ...plan, originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.", tasks }));
+    store.dispatch(
+      setPlan({
+        ...plan,
+        originalRequest:
+          "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+        tasks,
+      }),
+    );
     const packets: string[] = [];
     let synthesisTurns = 0;
     messenger.llmStreamChat = async function* (data: any) {
@@ -1524,7 +1730,21 @@ describe("startPlanImplementation", () => {
       const current = session();
       if (current.plan?.currentTaskId === "task-4") {
         synthesisTurns += 1;
-        store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((task) => task.id === "task-4" ? { ...task, status: "completed" as const, result: "Synthesized verified frontend and backend evidence; docs blocked by VRAM 503." } : task) }));
+        store.dispatch(
+          setPlan({
+            ...current.plan,
+            tasks: current.plan.tasks.map((task) =>
+              task.id === "task-4"
+                ? {
+                    ...task,
+                    status: "completed" as const,
+                    result:
+                      "Synthesized verified frontend and backend evidence; docs blocked by VRAM 503.",
+                  }
+                : task,
+            ),
+          }),
+        );
       }
       yield [{ role: "assistant", content: "Synthesis done." }] as any;
       return undefined;
@@ -1545,66 +1765,138 @@ describe("startPlanImplementation", () => {
         ...researchWorker(id),
         modelTitle: "LFM2.5 1.2B Instruct Q4_K_M",
         modelLocation: "SSH ai-pc",
-        fleet: { agentId: id, machine: "ai-pc", origin: "ssh", modelId: `lfm2-5-1-2b-instruct-q4-k-m-ctx32768-p1-cuda0-${replica}`, modelTitle: "LFM2.5 1.2B Instruct Q4_K_M", task: id, status: "completed", context: { allocatedTokens: 32768 } },
+        fleet: {
+          agentId: id,
+          machine: "ai-pc",
+          origin: "ssh",
+          modelId: `lfm2-5-1-2b-instruct-q4-k-m-ctx32768-p1-cuda0-${replica}`,
+          modelTitle: "LFM2.5 1.2B Instruct Q4_K_M",
+          task: id,
+          status: "completed",
+          context: { allocatedTokens: 32768 },
+        },
       });
       return {
-        contextItems: [{
-          name: "Delegate Research",
-          description: "Typed worker snapshot.",
-          content: JSON.stringify({
-            runId: "plan-auto-delegation-exact-partial",
-            sessionId: "task-session",
-            toolCallId: "tool-exact-partial",
-            createdAt: 1,
-            workers: dispatches === 1 ? [
-              completed("task-1", "r1"),
-              completed("task-2", "r2"),
-              {
-                workerId: "task-3",
-                subtaskId: "task-3",
-                attempt: 1,
-                runId: "plan-auto-delegation-exact-partial",
-                title: "Review docs with file evidence",
-                status: "failed",
-                modelTitle: "Qwen3-Coder 30B",
-                modelLocation: "SSH ai-pc",
-                elapsedMs: 12,
-                tokensUsed: 0,
-                contextTokens: 0,
-                toolsAllowed: [],
-                toolsCalled: [],
-                validationFailures: 0,
-                error: "Qwen VRAM allocation failed with 503: insufficient usable VRAM",
-                fleet: { agentId: "task-3", machine: "ai-pc", origin: "ssh", modelId: "qwen3-coder-30b-ctx32768", modelTitle: "Qwen3-Coder 30B", task: "Review docs with file evidence", status: "failed", blocker: "Qwen VRAM allocation failed with 503: insufficient usable VRAM", context: { allocatedTokens: 32768 } },
-                result: { schemaVersion: 1, status: "blocked", summary: "Docs worker did not settle.", findings: [], filesRead: [], blockers: ["Qwen VRAM allocation failed with 503: insufficient usable VRAM"] },
-                mode: "read",
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Typed worker snapshot.",
+            content: JSON.stringify({
+              runId: "plan-auto-delegation-exact-partial",
+              sessionId: "task-session",
+              toolCallId: "tool-exact-partial",
+              createdAt: 1,
+              workers:
+                dispatches === 1
+                  ? [
+                      completed("task-1", "r1"),
+                      completed("task-2", "r2"),
+                      {
+                        workerId: "task-3",
+                        subtaskId: "task-3",
+                        attempt: 1,
+                        runId: "plan-auto-delegation-exact-partial",
+                        title: "Review docs with file evidence",
+                        status: "failed",
+                        modelTitle: "Qwen3-Coder 30B",
+                        modelLocation: "SSH ai-pc",
+                        elapsedMs: 12,
+                        tokensUsed: 0,
+                        contextTokens: 0,
+                        toolsAllowed: [],
+                        toolsCalled: [],
+                        validationFailures: 0,
+                        error:
+                          "Qwen VRAM allocation failed with 503: insufficient usable VRAM",
+                        fleet: {
+                          agentId: "task-3",
+                          machine: "ai-pc",
+                          origin: "ssh",
+                          modelId: "qwen3-coder-30b-ctx32768",
+                          modelTitle: "Qwen3-Coder 30B",
+                          task: "Review docs with file evidence",
+                          status: "failed",
+                          blocker:
+                            "Qwen VRAM allocation failed with 503: insufficient usable VRAM",
+                          context: { allocatedTokens: 32768 },
+                        },
+                        result: {
+                          schemaVersion: 1,
+                          status: "blocked",
+                          summary: "Docs worker did not settle.",
+                          findings: [],
+                          filesRead: [],
+                          blockers: [
+                            "Qwen VRAM allocation failed with 503: insufficient usable VRAM",
+                          ],
+                        },
+                        mode: "read",
+                      },
+                    ]
+                  : [completed("task-3", "r3")],
+              persistence: { durable: true, degraded: false },
+              verificationOutcome: dispatches === 1 ? "FAIL" : "PASS",
+              repairReplan: {
+                schemaVersion: 1,
+                repairAttempts: 0,
+                replanCount: 0,
+                planVersion: 1,
+                history: [],
               },
-            ] : [completed("task-3", "r3")],
-            persistence: { durable: true, degraded: false },
-            verificationOutcome: dispatches === 1 ? "FAIL" : "PASS",
-            repairReplan: { schemaVersion: 1, repairAttempts: 0, replanCount: 0, planVersion: 1, history: [] },
-            blockers: [],
-            status: dispatches === 1 ? "partial" : "completed",
-            synthesis: dispatches === 1
-              ? "Partial synthesis: frontend and backend verified, docs blocked by VRAM 503."
-              : "Completed synthesis after Resume retried only docs.",
-            synthesisState: {
+              blockers: [],
               status: dispatches === 1 ? "partial" : "completed",
-              objective: "Review frontend, backend, docs separately and consolidate",
-              totals: { contextTokens: 98304, toolCalls: 6, tokens: 360, wallMs: 36, repairTurns: 0 },
-              subtasks: [
-                { id: "task-1", status: "completed", attempt: 1, repairTurns: 0 },
-                { id: "task-2", status: "completed", attempt: 1, repairTurns: 0 },
-                { id: "task-3", status: dispatches === 1 ? "blocked" : "completed", attempt: 1, repairTurns: 0, blockers: dispatches === 1 ? ["Qwen VRAM allocation failed with 503"] : [] },
-              ],
-            },
-            verification: { outcome: dispatches === 1 ? "FAIL" : "PASS", checks: [] },
-            notice: dispatches === 1
-              ? "dependency-aware read-only decomposition: partial, 2 of 3 workers completed"
-              : "dependency-aware read-only decomposition: completed, 1 of 1 workers completed",
-            workersStarted: dispatches === 1 ? 3 : 1,
-          }),
-        }],
+              synthesis:
+                dispatches === 1
+                  ? "Partial synthesis: frontend and backend verified, docs blocked by VRAM 503."
+                  : "Completed synthesis after Resume retried only docs.",
+              synthesisState: {
+                status: dispatches === 1 ? "partial" : "completed",
+                objective:
+                  "Review frontend, backend, docs separately and consolidate",
+                totals: {
+                  contextTokens: 98304,
+                  toolCalls: 6,
+                  tokens: 360,
+                  wallMs: 36,
+                  repairTurns: 0,
+                },
+                subtasks: [
+                  {
+                    id: "task-1",
+                    status: "completed",
+                    attempt: 1,
+                    repairTurns: 0,
+                  },
+                  {
+                    id: "task-2",
+                    status: "completed",
+                    attempt: 1,
+                    repairTurns: 0,
+                  },
+                  {
+                    id: "task-3",
+                    status: dispatches === 1 ? "blocked" : "completed",
+                    attempt: 1,
+                    repairTurns: 0,
+                    blockers:
+                      dispatches === 1
+                        ? ["Qwen VRAM allocation failed with 503"]
+                        : [],
+                  },
+                ],
+              },
+              verification: {
+                outcome: dispatches === 1 ? "FAIL" : "PASS",
+                checks: [],
+              },
+              notice:
+                dispatches === 1
+                  ? "dependency-aware read-only decomposition: partial, 2 of 3 workers completed"
+                  : "dependency-aware read-only decomposition: completed, 1 of 1 workers completed",
+              workersStarted: dispatches === 1 ? 3 : 1,
+            }),
+          },
+        ],
       } as any;
     };
 
@@ -1617,24 +1909,41 @@ describe("startPlanImplementation", () => {
       "blocked",
       "completed",
     ]);
-    expect(session().plan?.tasks[0].researchResult?.findings[0].evidence[0].verified).toBe(true);
+    expect(
+      session().plan?.tasks[0].researchResult?.findings[0].evidence[0].verified,
+    ).toBe(true);
     expect(session().plan?.tasks[2].result).toContain("VRAM");
     expect(session().plan?.tasks[2].result).toContain("503");
     expect(session().plan?.status).toBe("partial");
     expect(session().isStreaming).toBe(false);
     expect(session().userNotice?.title).toContain("partially completed");
-    expect(session().userNotice?.title).not.toContain("stopped at research task 1");
-    const joined = packets.join("\n") + JSON.stringify(session().history) + JSON.stringify(request.mock.calls);
+    expect(session().userNotice?.title).not.toContain(
+      "stopped at research task 1",
+    );
+    const joined =
+      packets.join("\n") +
+      JSON.stringify(session().history) +
+      JSON.stringify(request.mock.calls);
     expect(joined).toContain("Verified task-1");
     expect(joined).toContain("Verified task-2");
     expect(joined).toContain("Qwen VRAM allocation failed with 503");
-    expect(joined).toContain("Do not edit files and do not delegate this synthesis");
-    const packet = formatTaskForImplementation(session().plan!, session().plan!.tasks[3], 3);
+    expect(joined).toContain(
+      "Do not edit files and do not delegate this synthesis",
+    );
+    const packet = formatTaskForImplementation(
+      session().plan!,
+      session().plan!.tasks[3],
+      3,
+    );
     expect(packet).toContain("Verified task-1");
     expect(packet).toContain("Blocked dependency results");
     expect(packet).toContain("Qwen VRAM allocation failed with 503");
-    expect(session().plan?.tasks[0].dispatchId).toBe("plan-auto-delegation-exact-partial");
-    expect(session().plan?.tasks[2].dispatchId).toBe("plan-auto-delegation-exact-partial");
+    expect(session().plan?.tasks[0].dispatchId).toBe(
+      "plan-auto-delegation-exact-partial",
+    );
+    expect(session().plan?.tasks[2].dispatchId).toBe(
+      "plan-auto-delegation-exact-partial",
+    );
     const markdown = [...files.values()].at(-1) ?? "";
     expect(markdown).toContain('"status":"partial"');
     expect(markdown).toContain("\nStatus: partial\n");
@@ -1660,24 +1969,72 @@ describe("startPlanImplementation", () => {
       "completed",
     ]);
     expect(synthesisTurns).toBe(synthesisTurnsBeforeResume + 1);
-    expect(JSON.stringify(session().history) + JSON.stringify(request.mock.calls)).toContain("Verified task-3");
+    expect(
+      JSON.stringify(session().history) + JSON.stringify(request.mock.calls),
+    ).toContain("Verified task-3");
   });
 
   it("restored partial notice Resume retries blocked docs and reruns stale synthesis once", async () => {
-    const { config, files, messenger, session, store } = setup(undefined, false);
+    const { config, files, messenger, session, store } = setup(
+      undefined,
+      false,
+    );
     const tasks: PlanTask[] = [
-      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend evidence." },
-      { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend evidence." },
-      { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "No evidence located" },
-      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized verified frontend and backend evidence; docs blocked." },
+      {
+        id: "task-1",
+        title: "Review frontend with file evidence",
+        description: "Review frontend. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified frontend evidence.",
+      },
+      {
+        id: "task-2",
+        title: "Review backend with file evidence",
+        description: "Review backend. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified backend evidence.",
+      },
+      {
+        id: "task-3",
+        title: "Review docs with file evidence",
+        description: "Review docs. Do not edit files.",
+        files: [],
+        status: "blocked",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "No evidence located",
+      },
+      {
+        id: "task-4",
+        title: "Cross-review, challenge, and synthesize findings",
+        description:
+          "Synthesize verified findings and disclose blockers. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "agent",
+        dependencies: ["task-1", "task-2", "task-3"],
+        result:
+          "Synthesized verified frontend and backend evidence; docs blocked.",
+      },
     ];
     const restoredPlan = {
       ...plan,
       id: "30913c1c",
       title: "Coordinator fleet plan",
-      objective: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+      objective:
+        "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
       summary: "Collective decomposition.",
-      originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+      originalRequest:
+        "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
       status: "in_progress" as const,
       markdownPath: "/workspace/.continue/plans/30913c1c/PLAN.md",
       tasks,
@@ -1705,8 +2062,24 @@ describe("startPlanImplementation", () => {
       const current = session();
       if (current.plan?.currentTaskId === "task-4") {
         synthesisTurns += 1;
-        store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((task) => task.id === "task-4" ? { ...task, status: "completed" as const, result: "Final synthesis incorporating verified docs evidence." } : task) }));
-      } else if (current.plan?.tasks.every((task) => task.status === "completed")) {
+        store.dispatch(
+          setPlan({
+            ...current.plan,
+            tasks: current.plan.tasks.map((task) =>
+              task.id === "task-4"
+                ? {
+                    ...task,
+                    status: "completed" as const,
+                    result:
+                      "Final synthesis incorporating verified docs evidence.",
+                  }
+                : task,
+            ),
+          }),
+        );
+      } else if (
+        current.plan?.tasks.every((task) => task.status === "completed")
+      ) {
         store.dispatch(setPlan({ ...current.plan, status: "completed" }));
       }
       yield [{ role: "assistant", content: "Synthesis done." }] as any;
@@ -1717,8 +2090,48 @@ describe("startPlanImplementation", () => {
     messenger.responseHandlers["tools/call"] = async (data: any) => {
       const args = JSON.parse(data.toolCall.function.arguments);
       dispatchedArgs.push(args);
-      batches.push(args.plan ? args.plan.subtasks.map((task: any) => task.id) : args.tasks.map((task: any) => task.workerId));
-      return { contextItems: [{ name: "Delegate Research", description: "Typed worker snapshot.", content: JSON.stringify({ runId: "run-resume-docs", createdAt: 1, status: "completed", synthesis: "Docs verified.", synthesisState: { status: "completed", objective: "Review docs", totals: { contextTokens: 32768, toolCalls: 1, tokens: 10, wallMs: 1, repairTurns: 0 }, subtasks: [{ id: "task-3", status: "completed", attempt: 2, repairTurns: 0 }] }, workers: [researchWorker("task-3")], verificationOutcome: "PASS", notice: "completed, 1 of 1 workers completed", workersStarted: 1 }) }] } as any;
+      batches.push(
+        args.plan
+          ? args.plan.subtasks.map((task: any) => task.id)
+          : args.tasks.map((task: any) => task.workerId),
+      );
+      return {
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Typed worker snapshot.",
+            content: JSON.stringify({
+              runId: "run-resume-docs",
+              createdAt: 1,
+              status: "completed",
+              synthesis: "Docs verified.",
+              synthesisState: {
+                status: "completed",
+                objective: "Review docs",
+                totals: {
+                  contextTokens: 32768,
+                  toolCalls: 1,
+                  tokens: 10,
+                  wallMs: 1,
+                  repairTurns: 0,
+                },
+                subtasks: [
+                  {
+                    id: "task-3",
+                    status: "completed",
+                    attempt: 2,
+                    repairTurns: 0,
+                  },
+                ],
+              },
+              workers: [researchWorker("task-3")],
+              verificationOutcome: "PASS",
+              notice: "completed, 1 of 1 workers completed",
+              workersStarted: 1,
+            }),
+          },
+        ],
+      } as any;
     };
     await store
       .dispatch(startPlanImplementation({ explicitRetry: true }))
@@ -1732,59 +2145,214 @@ describe("startPlanImplementation", () => {
       "completed",
       "completed",
     ]);
-    expect(session().plan?.tasks[3].result).toContain("incorporating verified docs");
+    expect(session().plan?.tasks[3].result).toContain(
+      "incorporating verified docs",
+    );
   });
 
   it("explicit Resume research rejection with completed synthesis terminalizes partial truthfully once", async () => {
-    const { config, files, messenger, session, store } = setup(undefined, false);
+    const { config, files, messenger, session, store } = setup(
+      undefined,
+      false,
+    );
     const tasks: PlanTask[] = [
-      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend evidence." },
-      { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified backend evidence." },
-      { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 6, dispatchId: "run-old", result: "Docs blocked earlier." },
-      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "completed", execution: "agent", dependencies: ["task-1", "task-2", "task-3"], result: "Synthesized frontend and backend; docs blocked." },
+      {
+        id: "task-1",
+        title: "Review frontend with file evidence",
+        description: "Review frontend. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified frontend evidence.",
+      },
+      {
+        id: "task-2",
+        title: "Review backend with file evidence",
+        description: "Review backend. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified backend evidence.",
+      },
+      {
+        id: "task-3",
+        title: "Review docs with file evidence",
+        description: "Review docs. Do not edit files.",
+        files: [],
+        status: "blocked",
+        execution: "research",
+        attempts: 6,
+        dispatchId: "run-old",
+        result: "Docs blocked earlier.",
+      },
+      {
+        id: "task-4",
+        title: "Cross-review, challenge, and synthesize findings",
+        description:
+          "Synthesize verified findings and disclose blockers. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "agent",
+        dependencies: ["task-1", "task-2", "task-3"],
+        result: "Synthesized frontend and backend; docs blocked.",
+      },
     ];
     enableResearchWorkers(config, store);
-    store.dispatch(setPlan({ ...plan, id: "30913c1c", status: "partial", originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.", tasks }));
+    store.dispatch(
+      setPlan({
+        ...plan,
+        id: "30913c1c",
+        status: "partial",
+        originalRequest:
+          "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+        tasks,
+      }),
+    );
     let dispatches = 0;
     messenger.responseHandlers["tools/call"] = async () => {
       dispatches += 1;
-      return { contextItems: [{ name: "Delegate Research", description: "Rejected", content: JSON.stringify({ workersStarted: 0, notice: "invalid decomposition: a single subtask cannot be decomposed; no worker result", status: "failed" }) }] } as any;
+      return {
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Rejected",
+            content: JSON.stringify({
+              workersStarted: 0,
+              notice:
+                "invalid decomposition: a single subtask cannot be decomposed; no worker result",
+              status: "failed",
+            }),
+          },
+        ],
+      } as any;
     };
-    await store.dispatch(startPlanImplementation({ explicitRetry: true })).unwrap();
+    await store
+      .dispatch(startPlanImplementation({ explicitRetry: true }))
+      .unwrap();
     expect(dispatches).toBe(1);
-    expect(session().plan?.tasks.map((task) => task.status)).toEqual(["completed", "completed", "blocked", "completed"]);
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual([
+      "completed",
+      "completed",
+      "blocked",
+      "completed",
+    ]);
     expect(session().plan?.tasks[2].attempts).toBe(7);
     expect(session().plan?.status).toBe("partial");
     expect(session().userNotice?.title).toContain("partially completed");
-    expect(session().userNotice?.title).not.toContain("stopped at research task");
-    expect(session().userNotice?.message).not.toContain("Later tasks were not started");
+    expect(session().userNotice?.title).not.toContain(
+      "stopped at research task",
+    );
+    expect(session().userNotice?.message).not.toContain(
+      "Later tasks were not started",
+    );
     const markdown = [...files.values()].at(-1) ?? "";
     expect(markdown).toContain('"status":"partial"');
     expect(markdown).toContain("\nStatus: partial\n");
     // A repeated host or auto start for the same settled partial plan
     // must not burn another attempt. A human Resume still can.
-    await store.dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "host" })).unwrap();
-    await store.dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" })).unwrap();
+    await store
+      .dispatch(
+        startPlanImplementation({
+          explicitRetry: true,
+          silentDuplicate: true,
+          source: "host",
+        }),
+      )
+      .unwrap();
+    await store
+      .dispatch(
+        startPlanImplementation({
+          explicitRetry: true,
+          silentDuplicate: true,
+          source: "auto",
+        }),
+      )
+      .unwrap();
     expect(dispatches).toBe(1);
     expect(session().plan?.tasks[2].attempts).toBe(7);
-    await store.dispatch(startPlanImplementation({ explicitRetry: true, source: "human" })).unwrap();
+    await store
+      .dispatch(
+        startPlanImplementation({ explicitRetry: true, source: "human" }),
+      )
+      .unwrap();
     expect(dispatches).toBe(2);
     expect(session().plan?.tasks[2].attempts).toBe(8);
     expect(session().plan?.status).toBe("partial");
   });
 
   it("Resume retries blocked dependency once, partial snapshot synthesis settles partial and stops streaming", async () => {
-    const { config, files, messenger, session, start, store } = setup(undefined, false);
+    const { config, files, messenger, session, start, store } = setup(
+      undefined,
+      false,
+    );
     const tasks: PlanTask[] = [
-      { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified frontend evidence." },
-      { id: "task-2", title: "Review backend with file evidence", description: "Review backend. Do not edit files.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-old", result: "Backend unverified evidence." },
-      { id: "task-3", title: "Review docs with file evidence", description: "Review docs. Do not edit files.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-old", result: "Verified docs evidence." },
-      { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize verified findings and disclose blockers. Do not edit files.", files: [], status: "pending", execution: "agent", dependencies: ["task-1", "task-2", "task-3"] },
+      {
+        id: "task-1",
+        title: "Review frontend with file evidence",
+        description: "Review frontend. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified frontend evidence.",
+      },
+      {
+        id: "task-2",
+        title: "Review backend with file evidence",
+        description: "Review backend. Do not edit files.",
+        files: [],
+        status: "blocked",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Backend unverified evidence.",
+      },
+      {
+        id: "task-3",
+        title: "Review docs with file evidence",
+        description: "Review docs. Do not edit files.",
+        files: [],
+        status: "completed",
+        execution: "research",
+        attempts: 1,
+        dispatchId: "run-old",
+        result: "Verified docs evidence.",
+      },
+      {
+        id: "task-4",
+        title: "Cross-review, challenge, and synthesize findings",
+        description:
+          "Synthesize verified findings and disclose blockers. Do not edit files.",
+        files: [],
+        status: "pending",
+        execution: "agent",
+        dependencies: ["task-1", "task-2", "task-3"],
+      },
     ];
     enableResearchWorkers(config, store);
-    store.dispatch(setPlan({ ...plan, id: "existing-plan", status: "in_progress", originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.", tasks }));
+    store.dispatch(
+      setPlan({
+        ...plan,
+        id: "existing-plan",
+        status: "in_progress",
+        originalRequest:
+          "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+        tasks,
+      }),
+    );
     messenger.llmStreamChat = async function* () {
-      yield [{ role: "assistant", content: "Synthesis from verified frontend and docs; backend blocked." }] as any;
+      yield [
+        {
+          role: "assistant",
+          content:
+            "Synthesis from verified frontend and docs; backend blocked.",
+        },
+      ] as any;
       return undefined;
     };
     let dispatches = 0;
@@ -1792,22 +2360,84 @@ describe("startPlanImplementation", () => {
     messenger.responseHandlers["tools/call"] = async (data: any) => {
       dispatches++;
       const args = JSON.parse(data.toolCall.function.arguments);
-      batches.push(args.plan ? args.plan.subtasks.map((task: any) => task.id) : args.tasks.map((task: any) => task.workerId));
-      const blocked = { ...researchWorker("task-2", "blocked"), result: { schemaVersion: 1, status: "blocked", summary: "Backend evidence unverified.", findings: [], filesRead: [], blockers: ["Backend unverified evidence: no verified file evidence"] } };
-      return { contextItems: [{ name: "Delegate Research", description: "Partial snapshot", content: JSON.stringify({ runId: "run-resume-partial", createdAt: 1, status: "partial", synthesis: "Partial synthesis.", synthesisState: { status: "partial", objective: "Review", totals: { contextTokens: 32768, toolCalls: 1, tokens: 10, wallMs: 1, repairTurns: 0 }, subtasks: [{ id: "task-2", status: "blocked", attempt: 2, repairTurns: 0, blockers: ["Backend unverified evidence"] }] }, workers: [blocked], verificationOutcome: "FAIL", notice: "partial, 0 of 1 workers completed", workersStarted: 1 }) }] } as any;
+      batches.push(
+        args.plan
+          ? args.plan.subtasks.map((task: any) => task.id)
+          : args.tasks.map((task: any) => task.workerId),
+      );
+      const blocked = {
+        ...researchWorker("task-2", "blocked"),
+        result: {
+          schemaVersion: 1,
+          status: "blocked",
+          summary: "Backend evidence unverified.",
+          findings: [],
+          filesRead: [],
+          blockers: ["Backend unverified evidence: no verified file evidence"],
+        },
+      };
+      return {
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Partial snapshot",
+            content: JSON.stringify({
+              runId: "run-resume-partial",
+              createdAt: 1,
+              status: "partial",
+              synthesis: "Partial synthesis.",
+              synthesisState: {
+                status: "partial",
+                objective: "Review",
+                totals: {
+                  contextTokens: 32768,
+                  toolCalls: 1,
+                  tokens: 10,
+                  wallMs: 1,
+                  repairTurns: 0,
+                },
+                subtasks: [
+                  {
+                    id: "task-2",
+                    status: "blocked",
+                    attempt: 2,
+                    repairTurns: 0,
+                    blockers: ["Backend unverified evidence"],
+                  },
+                ],
+              },
+              workers: [blocked],
+              verificationOutcome: "FAIL",
+              notice: "partial, 0 of 1 workers completed",
+              workersStarted: 1,
+            }),
+          },
+        ],
+      } as any;
     };
     await start();
     expect(dispatches).toBe(1);
     expect(batches).toEqual([["task-2"]]);
     expect(session().plan?.id).toBe("existing-plan");
-    expect(session().plan?.tasks.map((task) => task.status)).toEqual(["completed", "blocked", "completed", "completed"]);
-    expect(session().plan?.tasks[3].result).toContain("Review backend with file evidence");
-    expect(session().plan?.tasks[3].result).toContain("Backend unverified evidence");
+    expect(session().plan?.tasks.map((task) => task.status)).toEqual([
+      "completed",
+      "blocked",
+      "completed",
+      "completed",
+    ]);
+    expect(session().plan?.tasks[3].result).toContain(
+      "Review backend with file evidence",
+    );
+    expect(session().plan?.tasks[3].result).toContain(
+      "Backend unverified evidence",
+    );
     expect(session().plan?.status).toBe("partial");
     expect(session().plan?.currentTaskId).toBeUndefined();
     expect(session().isStreaming).toBe(false);
     expect(session().userNotice?.title).toContain("partially completed");
-    expect(session().userNotice?.details).toContain("Backend unverified evidence");
+    expect(session().userNotice?.details).toContain(
+      "Backend unverified evidence",
+    );
     const markdown = [...files.values()].at(-1) ?? "";
     expect(markdown).toContain('"status":"partial"');
     expect(markdown).toContain("- [x] Cross-review");
@@ -1817,11 +2447,22 @@ describe("startPlanImplementation", () => {
   it("settled blocked backend inspection repairs once with a real delegate dispatch", async () => {
     const { config, messenger, session, store } = setup(undefined, false);
     enableResearchWorkers(config, store, false);
-    store.dispatch(setPlan({
-      ...plan,
-      status: "in_progress",
-      tasks: [{ ...plan.tasks[0], execution: "research", status: "blocked", attempts: 1, dispatchId: "run-old", result: "Missing evidence." }],
-    }));
+    store.dispatch(
+      setPlan({
+        ...plan,
+        status: "in_progress",
+        tasks: [
+          {
+            ...plan.tasks[0],
+            execution: "research",
+            status: "blocked",
+            attempts: 1,
+            dispatchId: "run-old",
+            result: "Missing evidence.",
+          },
+        ],
+      }),
+    );
     let inspections = 0;
     messenger.responseHandlers["subagents/planExecution"] = async () => {
       inspections += 1;
@@ -1829,17 +2470,29 @@ describe("startPlanImplementation", () => {
         found: true,
         runId: "run-old",
         settled: true,
-        records: [{
-          id: "task-1",
-          status: "blocked",
-          attempt: 1,
-          result: { status: "blocked", summary: "No verified evidence.", findings: [], filesRead: [], blockers: ["missing evidence"] },
-        }],
+        records: [
+          {
+            id: "task-1",
+            status: "blocked",
+            attempt: 1,
+            result: {
+              status: "blocked",
+              summary: "No verified evidence.",
+              findings: [],
+              filesRead: [],
+              blockers: ["missing evidence"],
+            },
+          },
+        ],
       } as any;
     };
     messenger.llmStreamChat = async function* () {
       const current = session();
-      if (current.plan && !current.plan.currentTaskId && current.plan.tasks.every((task) => task.status === "completed")) {
+      if (
+        current.plan &&
+        !current.plan.currentTaskId &&
+        current.plan.tasks.every((task) => task.status === "completed")
+      ) {
         store.dispatch(setPlan({ ...current.plan, status: "completed" }));
       }
       yield [{ role: "assistant", content: "validated" }] as any;
@@ -1849,49 +2502,94 @@ describe("startPlanImplementation", () => {
     messenger.responseHandlers["tools/call"] = async () => {
       dispatches += 1;
       return {
-        contextItems: [{
-          name: "Delegate Research",
-          description: "Repair settled",
-          content: JSON.stringify({
-            snapshot: { runId: "run-repair-2", createdAt: 1, verificationOutcome: "PASS", workers: [researchWorker("task-1")] },
-            synthesis: "Verified.",
-            verification: "PASS",
-            notice: "Fleet settled.",
-            workersStarted: 1,
-          }),
-        }],
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Repair settled",
+            content: JSON.stringify({
+              snapshot: {
+                runId: "run-repair-2",
+                createdAt: 1,
+                verificationOutcome: "PASS",
+                workers: [researchWorker("task-1")],
+              },
+              synthesis: "Verified.",
+              verification: "PASS",
+              notice: "Fleet settled.",
+              workersStarted: 1,
+            }),
+          },
+        ],
       } as any;
     };
     await store.dispatch(startPlanImplementation()).unwrap();
     expect(inspections).toBe(1);
     expect(dispatches).toBe(1);
-    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", attempts: 2 });
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "completed",
+      attempts: 2,
+    });
     expect(session().plan?.status).toBe("completed");
     expect(session().isStreaming).toBe(false);
   });
 
   it("workersStarted zero capability notice falls back to Agent in the same run, denied does not", async () => {
-    for (const notice of ["Research capability is not enabled.", "Research capability missing: unsupported on this backend."]) {
+    for (const notice of [
+      "Research capability is not enabled.",
+      "Research capability missing: unsupported on this backend.",
+    ]) {
       const { config, messenger, session, start, store } = setup();
       enableResearchWorkers(config, store, false);
-      store.dispatch(setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }));
+      store.dispatch(
+        setPlan({
+          ...plan,
+          tasks: [{ ...plan.tasks[0], execution: "research" }],
+        }),
+      );
       let dispatches = 0;
       messenger.responseHandlers["tools/call"] = async () => {
         dispatches += 1;
-        return { contextItems: [{ name: "Delegate Research", description: "No workers", content: JSON.stringify({ workersStarted: 0, notice }) }] } as any;
+        return {
+          contextItems: [
+            {
+              name: "Delegate Research",
+              description: "No workers",
+              content: JSON.stringify({ workersStarted: 0, notice }),
+            },
+          ],
+        } as any;
       };
       await start();
       expect(dispatches).toBe(1);
-      expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
+      expect(session().plan?.tasks[0]).toMatchObject({
+        status: "completed",
+        execution: "agent",
+      });
       expect(session().plan?.status).toBe("completed");
     }
     const denied = setup(undefined, false);
     enableResearchWorkers(denied.config, denied.store, false);
-    denied.store.dispatch(setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }));
+    denied.store.dispatch(
+      setPlan({
+        ...plan,
+        tasks: [{ ...plan.tasks[0], execution: "research" }],
+      }),
+    );
     const stream = vi.spyOn(denied.messenger, "llmStreamChat");
-    denied.messenger.responseHandlers["tools/call"] = async () => ({
-      contextItems: [{ name: "Delegate Research", description: "Denied", content: JSON.stringify({ mode: "single-agent", workersStarted: 0, notice: "Capability unavailable and dispatch denied by policy." }) }],
-    }) as any;
+    denied.messenger.responseHandlers["tools/call"] = async () =>
+      ({
+        contextItems: [
+          {
+            name: "Delegate Research",
+            description: "Denied",
+            content: JSON.stringify({
+              mode: "single-agent",
+              workersStarted: 0,
+              notice: "Capability unavailable and dispatch denied by policy.",
+            }),
+          },
+        ],
+      }) as any;
     await denied.start();
     expect(stream).not.toHaveBeenCalled();
     expect(denied.session().plan?.tasks[0].status).toBe("blocked");
@@ -1976,7 +2674,10 @@ describe("startPlanImplementation", () => {
         ],
       } as any;
     };
-    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({
+      path,
+      contents,
+    }) => {
       if (workerSettled) {
         throw new Error("PLAN.md disk full");
       }
@@ -2065,9 +2766,9 @@ describe("startPlanImplementation", () => {
     expect(args.tasks).toBeUndefined();
     expect(args.plan.subtasks).toHaveLength(1);
     expect(args.plan.subtasks[0].id).toBe("task-2");
-    expect(
-      args.plan.subtasks.some((task: any) => task.id === "task-1"),
-    ).toBe(false);
+    expect(args.plan.subtasks.some((task: any) => task.id === "task-1")).toBe(
+      false,
+    );
     expect(session().plan?.tasks.map((task) => task.status)).toEqual([
       "completed",
       "completed",
@@ -2248,20 +2949,56 @@ describe("startPlanImplementation", () => {
       risk: "normal",
       writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
     };
-    store.dispatch(updateConfig({
-      ...config,
-      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
-      tools: [delegateWriteTool],
-    }));
+    store.dispatch(
+      updateConfig({
+        ...config,
+        experimental: {
+          ...config.experimental,
+          enableSubagentsPhaseB: true,
+          enableDecompositionPlanning: true,
+        },
+        tools: [delegateWriteTool],
+      }),
+    );
     store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
-    store.dispatch(addPermissionRule({ id: "allow-delegate-write-fallback", toolName: BuiltInToolNames.DelegateWrite, decision: "allow", createdAt: 1 }));
-    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
-    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
-    messenger.responseHandlers["tools/call"] = async () => ({
-      contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice: "Isolated write workers are unavailable, no child started." }) }],
-    }) as any;
+    store.dispatch(
+      addPermissionRule({
+        id: "allow-delegate-write-fallback",
+        toolName: BuiltInToolNames.DelegateWrite,
+        decision: "allow",
+        createdAt: 1,
+      }),
+    );
+    messenger.responseHandlers["subagents/workerEvents"] = async () =>
+      ({
+        events: [],
+        headSeq: 0,
+        snapshotNeeded: false,
+        snapshot: { headSeq: 0, runs: [] },
+        journalHealth: { healthy: true },
+      }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () =>
+      ({ runs: [] }) as any;
+    messenger.responseHandlers["tools/call"] = async () =>
+      ({
+        contextItems: [
+          {
+            name: "Delegate Write",
+            description: "Write plan result",
+            content: JSON.stringify({
+              mode: "write-plan",
+              status: "blocked",
+              notice:
+                "Isolated write workers are unavailable, no child started.",
+            }),
+          },
+        ],
+      }) as any;
     await start();
-    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "completed",
+      execution: "agent",
+    });
     expect(session().plan?.tasks[0].writeDispatchId).toBeUndefined();
     expect(session().plan?.status).toBe("completed");
   });
@@ -2270,31 +3007,72 @@ describe("startPlanImplementation", () => {
     "Isolated write workers are not enabled on this backend.",
     "Write capability missing for this backend.",
     "Isolated write dispatch is unsupported by this backend.",
-  ])("falls back to Agent when write dispatch reports capability unavailable: %s", async (notice) => {
-    const { config, messenger, session, start, store } = setup(undefined, true);
-    const writeTask: PlanTask = {
-      ...plan.tasks[0],
-      execution: "write",
-      writeCapabilities: ["edit_file"],
-      risk: "normal",
-      writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
-    };
-    store.dispatch(updateConfig({
-      ...config,
-      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
-      tools: [delegateWriteTool],
-    }));
-    store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
-    store.dispatch(addPermissionRule({ id: "allow-delegate-write-capability", toolName: BuiltInToolNames.DelegateWrite, decision: "allow", createdAt: 1 }));
-    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
-    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
-    messenger.responseHandlers["tools/call"] = async () => ({
-      contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice }) }],
-    }) as any;
-    await start();
-    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
-    expect(session().plan?.status).toBe("completed");
-  });
+  ])(
+    "falls back to Agent when write dispatch reports capability unavailable: %s",
+    async (notice) => {
+      const { config, messenger, session, start, store } = setup(
+        undefined,
+        true,
+      );
+      const writeTask: PlanTask = {
+        ...plan.tasks[0],
+        execution: "write",
+        writeCapabilities: ["edit_file"],
+        risk: "normal",
+        writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
+      };
+      store.dispatch(
+        updateConfig({
+          ...config,
+          experimental: {
+            ...config.experimental,
+            enableSubagentsPhaseB: true,
+            enableDecompositionPlanning: true,
+          },
+          tools: [delegateWriteTool],
+        }),
+      );
+      store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
+      store.dispatch(
+        addPermissionRule({
+          id: "allow-delegate-write-capability",
+          toolName: BuiltInToolNames.DelegateWrite,
+          decision: "allow",
+          createdAt: 1,
+        }),
+      );
+      messenger.responseHandlers["subagents/workerEvents"] = async () =>
+        ({
+          events: [],
+          headSeq: 0,
+          snapshotNeeded: false,
+          snapshot: { headSeq: 0, runs: [] },
+          journalHealth: { healthy: true },
+        }) as any;
+      messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () =>
+        ({ runs: [] }) as any;
+      messenger.responseHandlers["tools/call"] = async () =>
+        ({
+          contextItems: [
+            {
+              name: "Delegate Write",
+              description: "Write plan result",
+              content: JSON.stringify({
+                mode: "write-plan",
+                status: "blocked",
+                notice,
+              }),
+            },
+          ],
+        }) as any;
+      await start();
+      expect(session().plan?.tasks[0]).toMatchObject({
+        status: "completed",
+        execution: "agent",
+      });
+      expect(session().plan?.status).toBe("completed");
+    },
+  );
 
   it("does not fall back to Agent when write dispatch is denied by policy", async () => {
     const { config, messenger, session, start, store } = setup(undefined, true);
@@ -2305,20 +3083,56 @@ describe("startPlanImplementation", () => {
       risk: "normal",
       writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
     };
-    store.dispatch(updateConfig({
-      ...config,
-      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
-      tools: [delegateWriteTool],
-    }));
+    store.dispatch(
+      updateConfig({
+        ...config,
+        experimental: {
+          ...config.experimental,
+          enableSubagentsPhaseB: true,
+          enableDecompositionPlanning: true,
+        },
+        tools: [delegateWriteTool],
+      }),
+    );
     store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
-    store.dispatch(addPermissionRule({ id: "allow-delegate-write-denied", toolName: BuiltInToolNames.DelegateWrite, decision: "allow", createdAt: 1 }));
-    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
-    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
-    messenger.responseHandlers["tools/call"] = async () => ({
-      contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice: "Capability unavailable because dispatch was denied by policy." }) }],
-    }) as any;
+    store.dispatch(
+      addPermissionRule({
+        id: "allow-delegate-write-denied",
+        toolName: BuiltInToolNames.DelegateWrite,
+        decision: "allow",
+        createdAt: 1,
+      }),
+    );
+    messenger.responseHandlers["subagents/workerEvents"] = async () =>
+      ({
+        events: [],
+        headSeq: 0,
+        snapshotNeeded: false,
+        snapshot: { headSeq: 0, runs: [] },
+        journalHealth: { healthy: true },
+      }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () =>
+      ({ runs: [] }) as any;
+    messenger.responseHandlers["tools/call"] = async () =>
+      ({
+        contextItems: [
+          {
+            name: "Delegate Write",
+            description: "Write plan result",
+            content: JSON.stringify({
+              mode: "write-plan",
+              status: "blocked",
+              notice:
+                "Capability unavailable because dispatch was denied by policy.",
+            }),
+          },
+        ],
+      }) as any;
     await start();
-    expect(session().plan?.tasks[0]).toMatchObject({ status: "blocked", execution: "write" });
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "blocked",
+      execution: "write",
+    });
     expect(session().plan?.status).not.toBe("completed");
   });
 
@@ -2331,23 +3145,57 @@ describe("startPlanImplementation", () => {
       risk: "normal",
       writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
     };
-    store.dispatch(updateConfig({
-      ...config,
-      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
-      tools: [delegateWriteTool],
-    }));
-    store.dispatch(setToolPolicy({ toolName: BuiltInToolNames.DelegateWrite, policy: "disabled" }));
+    store.dispatch(
+      updateConfig({
+        ...config,
+        experimental: {
+          ...config.experimental,
+          enableSubagentsPhaseB: true,
+          enableDecompositionPlanning: true,
+        },
+        tools: [delegateWriteTool],
+      }),
+    );
+    store.dispatch(
+      setToolPolicy({
+        toolName: BuiltInToolNames.DelegateWrite,
+        policy: "disabled",
+      }),
+    );
     store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
-    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
-    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
+    messenger.responseHandlers["subagents/workerEvents"] = async () =>
+      ({
+        events: [],
+        headSeq: 0,
+        snapshotNeeded: false,
+        snapshot: { headSeq: 0, runs: [] },
+        journalHealth: { healthy: true },
+      }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () =>
+      ({ runs: [] }) as any;
     let dispatches = 0;
     messenger.responseHandlers["tools/call"] = async () => {
       dispatches += 1;
-      return { contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice: "Unexpected backend state." }) }] } as any;
+      return {
+        contextItems: [
+          {
+            name: "Delegate Write",
+            description: "Write plan result",
+            content: JSON.stringify({
+              mode: "write-plan",
+              status: "blocked",
+              notice: "Unexpected backend state.",
+            }),
+          },
+        ],
+      } as any;
     };
     await start();
     expect(dispatches).toBe(0);
-    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "completed",
+      execution: "agent",
+    });
     expect(session().plan?.status).toBe("completed");
   });
 
@@ -2378,7 +3226,9 @@ describe("startPlanImplementation", () => {
       }) as any;
     messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () =>
       ({ runs: [] }) as any;
-    store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [writeTask] }));
+    store.dispatch(
+      setPlan({ ...plan, status: "in_progress", tasks: [writeTask] }),
+    );
 
     await start();
 
@@ -2753,7 +3603,10 @@ describe("startPlanImplementation", () => {
       }),
     );
     let writes = 0;
-    messenger.responseHandlers["writeManagedPlanFile"] = async ({ path, contents }) => {
+    messenger.responseHandlers["writeManagedPlanFile"] = async ({
+      path,
+      contents,
+    }) => {
       writes++;
       if (writes >= 3) throw new Error("disk full");
       files.set(path, contents);
@@ -3120,7 +3973,9 @@ describe("Plan to Act review regressions", () => {
       } else if (phase === "write") {
         const write = messenger.responseHandlers["writeManagedPlanFile"];
         let switched = false;
-        messenger.responseHandlers["writeManagedPlanFile"] = async (args: any) => {
+        messenger.responseHandlers["writeManagedPlanFile"] = async (
+          args: any,
+        ) => {
           await write!(args);
           if (!switched) {
             switched = true;
@@ -3210,25 +4065,100 @@ describe("Plan to Act review regressions", () => {
 
 describe("plan judge and resume semantics", () => {
   it("parses strict judge verdicts only", () => {
-    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "FAIL", rationale: "missing test", steering: "add regression test" }))).toMatchObject({ verdict: "FAIL", steering: "add regression test" });
+    expect(
+      parsePlanJudgeVerdict(
+        JSON.stringify({
+          verdict: "FAIL",
+          rationale: "missing test",
+          steering: "add regression test",
+        }),
+      ),
+    ).toMatchObject({ verdict: "FAIL", steering: "add regression test" });
     expect(parsePlanJudgeVerdict("looks good")).toBeUndefined();
-    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "ok", extra: 1 }))?.verdict).toBe("PASS");
-    expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }))?.rationale.length).toBeLessThanOrEqual(1000);
-    expect(planJudgePrompt(plan, plan.tasks[0], "evidence")).toContain("typed worker result");
+    expect(
+      parsePlanJudgeVerdict(
+        JSON.stringify({ verdict: "PASS", rationale: "ok", extra: 1 }),
+      )?.verdict,
+    ).toBe("PASS");
+    expect(
+      parsePlanJudgeVerdict(
+        JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }),
+      )?.rationale.length,
+    ).toBeLessThanOrEqual(1000);
+    expect(planJudgePrompt(plan, plan.tasks[0], "evidence")).toContain(
+      "typed worker result",
+    );
   });
   it("blocked write and dispatched agent tasks need explicit retry, research recovers, completed skip", () => {
     const base: any = { id: "t", title: "t", description: "d", files: [] };
-    expect(planTaskResumeAction({ ...base, status: "completed" }, false)).toBe("skip-completed");
-    expect(planTaskResumeAction({ ...base, status: "pending" }, false)).toBe("dispatch");
-    expect(planTaskResumeAction({ ...base, execution: "write", status: "blocked" }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, execution: "research", status: "blocked" }, false)).toBe("retry-explicit");
-    expect(planTaskResumeAction({ ...base, execution: "write", status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, execution: "agent", status: "blocked" }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, execution: "agent", status: "in_progress" }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, execution: "agent", status: "pending", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, execution: "agent", status: "pending", attempts: 1 }, false)).toBe("needs-explicit-retry");
-    expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe("retry-explicit");
-    expect(planTaskResumeAction({ ...base, execution: "agent", status: "pending", dispatchId: "d1", attempts: 1 }, true)).toBe("retry-explicit");
+    expect(planTaskResumeAction({ ...base, status: "completed" }, false)).toBe(
+      "skip-completed",
+    );
+    expect(planTaskResumeAction({ ...base, status: "pending" }, false)).toBe(
+      "dispatch",
+    );
+    expect(
+      planTaskResumeAction(
+        { ...base, execution: "write", status: "blocked" },
+        false,
+      ),
+    ).toBe("needs-explicit-retry");
+    expect(
+      planTaskResumeAction(
+        { ...base, execution: "research", status: "blocked" },
+        false,
+      ),
+    ).toBe("retry-explicit");
+    expect(
+      planTaskResumeAction(
+        {
+          ...base,
+          execution: "write",
+          status: "in_progress",
+          dispatchId: "d1",
+        },
+        false,
+      ),
+    ).toBe("needs-explicit-retry");
+    expect(
+      planTaskResumeAction(
+        { ...base, execution: "agent", status: "blocked" },
+        false,
+      ),
+    ).toBe("needs-explicit-retry");
+    expect(
+      planTaskResumeAction(
+        { ...base, execution: "agent", status: "in_progress" },
+        false,
+      ),
+    ).toBe("needs-explicit-retry");
+    expect(
+      planTaskResumeAction(
+        { ...base, execution: "agent", status: "pending", dispatchId: "d1" },
+        false,
+      ),
+    ).toBe("needs-explicit-retry");
+    expect(
+      planTaskResumeAction(
+        { ...base, execution: "agent", status: "pending", attempts: 1 },
+        false,
+      ),
+    ).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe(
+      "retry-explicit",
+    );
+    expect(
+      planTaskResumeAction(
+        {
+          ...base,
+          execution: "agent",
+          status: "pending",
+          dispatchId: "d1",
+          attempts: 1,
+        },
+        true,
+      ),
+    ).toBe("retry-explicit");
   });
   it("resume packets carry judge FAIL steering to research, write and single executors", () => {
     const judged: PlanTask = {
@@ -3236,12 +4166,14 @@ describe("plan judge and resume semantics", () => {
       status: "blocked",
       execution: "research",
       acceptanceCriteria: ["exact line present with line number"],
-      result: "Planner judge FAIL: line absent. Steering: re-run the exact grep.",
+      result:
+        "Planner judge FAIL: line absent. Steering: re-run the exact grep.",
       judge: {
         verdict: "FAIL",
         rationale: "Evidence contradicts presence.",
         judgedAt: 1,
-        steering: "Re-run grep -n '^fleet-unicorn-xyz$' and report PRESENT at line N.",
+        steering:
+          "Re-run grep -n '^fleet-unicorn-xyz$' and report PRESENT at line N.",
         attempts: 1,
       },
     };
@@ -3249,12 +4181,20 @@ describe("plan judge and resume semantics", () => {
     for (const packet of [
       formatResearchTaskForWorker(judgedPlan, judged, 0),
       formatTaskForImplementation(judgedPlan, judged, 0),
-      formatWriteTaskForWorker(judgedPlan, {
-        ...judged,
-        execution: "write",
-        writeCapabilities: ["edit_file"],
-        writeBudget: { contextTokens: 32768, toolCalls: 18, timeSeconds: 240 },
-      }, 0),
+      formatWriteTaskForWorker(
+        judgedPlan,
+        {
+          ...judged,
+          execution: "write",
+          writeCapabilities: ["edit_file"],
+          writeBudget: {
+            contextTokens: 32768,
+            toolCalls: 18,
+            timeSeconds: 240,
+          },
+        },
+        0,
+      ),
     ]) {
       expect(packet).toContain("Planner judge FAIL");
       expect(packet).toContain("Evidence contradicts presence.");
@@ -3262,7 +4202,11 @@ describe("plan judge and resume semantics", () => {
     }
   });
   it("research fallback wording does not claim Plan is read only", () => {
-    const packet = formatResearchTaskForAgent(plan, { ...plan.tasks[0], execution: "research" }, 0);
+    const packet = formatResearchTaskForAgent(
+      plan,
+      { ...plan.tasks[0], execution: "research" },
+      0,
+    );
     expect(packet).not.toContain("only the read-only tools");
     expect(packet).toContain("not dispatched");
   });
@@ -3278,12 +4222,27 @@ describe("plan handover integration", () => {
   it("judge FAIL steers executor once then re-judges before advancing", async () => {
     const { messenger, session, start } = setup();
     const verdicts = [
-      JSON.stringify({ verdict: "FAIL", rationale: "No regression evidence.", steering: "Add and run the regression check." }),
-      JSON.stringify({ verdict: "PASS", rationale: "Regression evidence present." }),
+      JSON.stringify({
+        verdict: "FAIL",
+        rationale: "No regression evidence.",
+        steering: "Add and run the regression check.",
+      }),
+      JSON.stringify({
+        verdict: "PASS",
+        rationale: "Regression evidence present.",
+      }),
     ];
     const judgeOptions: any[] = [];
-    messenger.responseHandlers["llm/complete"] = async (data: any) => { judgeOptions.push(data.completionOptions); return verdicts.shift()!; };
-    messenger.responseHandlers["llm/compileChat"] = async (data: any) => ({ compiledChatMessages: data.messages, didPrune: false, contextPercentage: 0.01 }) as any;
+    messenger.responseHandlers["llm/complete"] = async (data: any) => {
+      judgeOptions.push(data.completionOptions);
+      return verdicts.shift()!;
+    };
+    messenger.responseHandlers["llm/compileChat"] = async (data: any) =>
+      ({
+        compiledChatMessages: data.messages,
+        didPrune: false,
+        contextPercentage: 0.01,
+      }) as any;
     const packets: string[] = [];
     const inner = messenger.llmStreamChat.bind(messenger);
     messenger.llmStreamChat = async function* (msg: any, signal: any) {
@@ -3293,7 +4252,10 @@ describe("plan handover integration", () => {
     } as any;
     await start();
     expect(session().plan?.status).toBe("completed");
-    expect(session().plan?.tasks[0].judge).toMatchObject({ verdict: "PASS", attempts: 2 });
+    expect(session().plan?.tasks[0].judge).toMatchObject({
+      verdict: "PASS",
+      attempts: 2,
+    });
     expect(packets.join("\n")).toContain("Planner judge FAIL");
     expect(packets.join("\n")).toContain("Add and run the regression check");
     // Thinking models must not burn the whole judge budget before the
@@ -3307,15 +4269,37 @@ describe("plan handover integration", () => {
       ...plan,
       status: "in_progress",
       markdownPath,
-      tasks: [{ ...plan.tasks[0], execution: "agent", status: "blocked", attempts: 1, dispatchId: "plan-plan-1-task-1-1", result: "blocked earlier" }],
+      tasks: [
+        {
+          ...plan.tasks[0],
+          execution: "agent",
+          status: "blocked",
+          attempts: 1,
+          dispatchId: "plan-plan-1-task-1-1",
+          result: "blocked earlier",
+        },
+      ],
     };
     files.set(markdownPath, renderPlanMarkdown(dispatchedPlan));
-    store.dispatch(setPlan({ ...plan, status: "approved", markdownPath, tasks: [{ ...plan.tasks[0], execution: "agent", status: "pending" }] }));
+    store.dispatch(
+      setPlan({
+        ...plan,
+        status: "approved",
+        markdownPath,
+        tasks: [{ ...plan.tasks[0], execution: "agent", status: "pending" }],
+      }),
+    );
     const stream = vi.spyOn(messenger, "llmStreamChat");
     await store.dispatch(startPlanImplementation()).unwrap();
     expect(stream).not.toHaveBeenCalled();
-    expect(session().plan?.tasks[0]).toMatchObject({ status: "blocked", attempts: 1, dispatchId: "plan-plan-1-task-1-1" });
-    expect(session().userNotice?.message).toContain("not silently redispatched");
+    expect(session().plan?.tasks[0]).toMatchObject({
+      status: "blocked",
+      attempts: 1,
+      dispatchId: "plan-plan-1-task-1-1",
+    });
+    expect(session().userNotice?.message).toContain(
+      "not silently redispatched",
+    );
     expect(session().userNotice?.message).toContain("Resume");
     await start();
     expect(stream).toHaveBeenCalled();
@@ -3324,7 +4308,10 @@ describe("plan handover integration", () => {
   });
 
   it("agent blocked outcome auto repairs once and then completes", async () => {
-    const { messenger, request, session, start, store } = setup(undefined, false);
+    const { messenger, request, session, start, store } = setup(
+      undefined,
+      false,
+    );
     let taskTurns = 0;
     const packets: string[] = [];
     messenger.llmStreamChat = async function* (data: any) {
@@ -3332,23 +4319,42 @@ describe("plan handover integration", () => {
       const current = session();
       if (current.plan?.currentTaskId) {
         taskTurns += 1;
-        store.dispatch(setPlan({
-          ...current.plan,
-          tasks: current.plan.tasks.map((task) => task.id === current.plan!.currentTaskId
-            ? taskTurns === 1
-              ? { ...task, status: "blocked" as const, result: "Missing evidence, need another pass." }
-              : { ...task, status: "completed" as const, result: "Completed after repair." }
-            : task),
-        }));
-      } else if (current.plan?.tasks.every((task) => task.status === "completed")) {
+        store.dispatch(
+          setPlan({
+            ...current.plan,
+            tasks: current.plan.tasks.map((task) =>
+              task.id === current.plan!.currentTaskId
+                ? taskTurns === 1
+                  ? {
+                      ...task,
+                      status: "blocked" as const,
+                      result: "Missing evidence, need another pass.",
+                    }
+                  : {
+                      ...task,
+                      status: "completed" as const,
+                      result: "Completed after repair.",
+                    }
+                : task,
+            ),
+          }),
+        );
+      } else if (
+        current.plan?.tasks.every((task) => task.status === "completed")
+      ) {
         store.dispatch(setPlan({ ...current.plan, status: "completed" }));
       }
-      yield [{ role: "assistant", content: taskTurns === 1 ? "blocked" : "done" }] as any;
+      yield [
+        { role: "assistant", content: taskTurns === 1 ? "blocked" : "done" },
+      ] as any;
       return undefined;
     };
     await start();
     expect(taskTurns).toBe(2);
-    const joined = packets.join(" ") + JSON.stringify(request.mock.calls) + JSON.stringify(session().history);
+    const joined =
+      packets.join(" ") +
+      JSON.stringify(request.mock.calls) +
+      JSON.stringify(session().history);
     expect(joined).toContain("Automatic repair 1 of 2");
     expect(joined).toContain("Missing evidence");
     expect(session().plan?.tasks[0].status).toBe("completed");
@@ -3359,47 +4365,103 @@ describe("plan handover integration", () => {
     "Tool approval denied by the user.",
     "Waiting for user approval before continuing.",
     "Task cancelled by the user.",
-  ])("agent blocked outcome does not auto repair after denial or approval wait: %s", async (result) => {
-    const { messenger, session, start, store } = setup(undefined, false);
-    let taskTurns = 0;
-    messenger.llmStreamChat = async function* () {
-      const current = session();
-      if (current.plan?.currentTaskId) {
-        taskTurns += 1;
-        store.dispatch(setPlan({
-          ...current.plan,
-          tasks: current.plan.tasks.map((task) => task.id === current.plan!.currentTaskId ? { ...task, status: "blocked" as const, result } : task),
-        }));
-      }
-      yield [{ role: "assistant", content: "blocked" }] as any;
-      return undefined;
-    };
-    await start();
-    expect(taskTurns).toBe(1);
-    expect(session().plan?.tasks[0]).toMatchObject({ status: "blocked", result });
-    expect(session().plan?.status).toBe("partial");
-  });
+  ])(
+    "agent blocked outcome does not auto repair after denial or approval wait: %s",
+    async (result) => {
+      const { messenger, session, start, store } = setup(undefined, false);
+      let taskTurns = 0;
+      messenger.llmStreamChat = async function* () {
+        const current = session();
+        if (current.plan?.currentTaskId) {
+          taskTurns += 1;
+          store.dispatch(
+            setPlan({
+              ...current.plan,
+              tasks: current.plan.tasks.map((task) =>
+                task.id === current.plan!.currentTaskId
+                  ? { ...task, status: "blocked" as const, result }
+                  : task,
+              ),
+            }),
+          );
+        }
+        yield [{ role: "assistant", content: "blocked" }] as any;
+        return undefined;
+      };
+      await start();
+      expect(taskTurns).toBe(1);
+      expect(session().plan?.tasks[0]).toMatchObject({
+        status: "blocked",
+        result,
+      });
+      expect(session().plan?.status).toBe("partial");
+    },
+  );
   it("duplicate dispatch of same plan is ignored while running", async () => {
     const { session, start, store } = setup();
     const first = start();
     await expect(
-      store.dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true })).unwrap(),
+      store
+        .dispatch(
+          startPlanImplementation({
+            explicitRetry: true,
+            silentDuplicate: true,
+          }),
+        )
+        .unwrap(),
     ).resolves.toBeUndefined();
-    expect(session().userNotice?.message ?? "").not.toContain("already running");
+    expect(session().userNotice?.message ?? "").not.toContain(
+      "already running",
+    );
     await first;
   });
   it("each sub-task gets a fresh window and provider token table, task 2 starts near seed", async () => {
     const { messenger, session, start, store } = setup();
-    const twoTasks: PlanDocument = { ...plan, tasks: [plan.tasks[0], { id: "task-2", title: "Update tests", description: "Cover both names", files: ["src/settings.test.ts"], status: "pending", dependencies: ["task-1"] }] };
+    const twoTasks: PlanDocument = {
+      ...plan,
+      tasks: [
+        plan.tasks[0],
+        {
+          id: "task-2",
+          title: "Update tests",
+          description: "Cover both names",
+          files: ["src/settings.test.ts"],
+          status: "pending",
+          dependencies: ["task-1"],
+        },
+      ],
+    };
     store.dispatch(setPlan(twoTasks));
-    messenger.responseHandlers["llm/compileChat"] = async (data: any) => ({ compiledChatMessages: data.messages, didPrune: false, contextPercentage: 0.01, breakdown: { totalTokens: 700, availableTokens: 262144, contextPercentage: 0.01, prunedTokens: 0, summarizedToolOutputs: 0, categories: {} } }) as any;
+    messenger.responseHandlers["llm/compileChat"] = async (data: any) =>
+      ({
+        compiledChatMessages: data.messages,
+        didPrune: false,
+        contextPercentage: 0.01,
+        breakdown: {
+          totalTokens: 700,
+          availableTokens: 262144,
+          contextPercentage: 0.01,
+          prunedTokens: 0,
+          summarizedToolOutputs: 0,
+          categories: {},
+        },
+      }) as any;
     const calls: any[] = [];
     let promptTokens = 700;
     messenger.llmStreamChat = async function* (msg: any) {
       calls.push(msg);
       const current = session();
       if (current.plan?.currentTaskId) {
-        store.dispatch(setPlan({ ...current.plan, tasks: current.plan.tasks.map((t) => t.id === current.plan!.currentTaskId ? { ...t, status: "completed" as const, result: "done" } : t) }));
+        store.dispatch(
+          setPlan({
+            ...current.plan,
+            tasks: current.plan.tasks.map((t) =>
+              t.id === current.plan!.currentTaskId
+                ? { ...t, status: "completed" as const, result: "done" }
+                : t,
+            ),
+          }),
+        );
       } else if (current.plan?.tasks.every((t) => t.status === "completed")) {
         store.dispatch(setPlan({ ...current.plan, status: "completed" }));
       }
@@ -3413,17 +4475,32 @@ describe("plan handover integration", () => {
     expect(session().plan?.status).toBe("completed");
     expect(tasks[0].contextBudget?.contextWindowId).toBeTruthy();
     expect(tasks[1].contextBudget?.contextWindowId).toBeTruthy();
-    expect(tasks[0].contextBudget?.contextWindowId).not.toBe(tasks[1].contextBudget?.contextWindowId);
-    expect(tasks[0].contextBudget).toMatchObject({ startPromptTokens: 700, usageSource: "provider" });
+    expect(tasks[0].contextBudget?.contextWindowId).not.toBe(
+      tasks[1].contextBudget?.contextWindowId,
+    );
+    expect(tasks[0].contextBudget).toMatchObject({
+      startPromptTokens: 700,
+      usageSource: "provider",
+    });
     expect(tasks[1].contextBudget?.startPromptTokens).toBe(750);
-    expect(tasks[1].contextBudget!.startPromptTokens!).toBeLessThan(tasks[1].contextBudget!.estimatedTokens + 1000);
+    expect(tasks[1].contextBudget!.startPromptTokens!).toBeLessThan(
+      tasks[1].contextBudget!.estimatedTokens + 1000,
+    );
     const taskCalls = calls.filter((c) => c.toolAuthorization);
     expect(taskCalls[0].mode).toBe("agent");
     expect(taskCalls[0].sessionId).not.toBe(taskCalls[1].sessionId);
-    expect(taskCalls[0].contextWindowId).toBe(tasks[0].contextBudget?.contextWindowId);
-    expect(taskCalls[1].contextWindowId).toBe(tasks[1].contextBudget?.contextWindowId);
-    expect(JSON.stringify(taskCalls[1].messages)).not.toContain("PLANNING NOTES");
-    expect(JSON.stringify(taskCalls[1].messages)).toContain("Fresh context for plan task 2");
+    expect(taskCalls[0].contextWindowId).toBe(
+      tasks[0].contextBudget?.contextWindowId,
+    );
+    expect(taskCalls[1].contextWindowId).toBe(
+      tasks[1].contextBudget?.contextWindowId,
+    );
+    expect(JSON.stringify(taskCalls[1].messages)).not.toContain(
+      "PLANNING NOTES",
+    );
+    expect(JSON.stringify(taskCalls[1].messages)).toContain(
+      "Fresh context for plan task 2",
+    );
   });
 });
 
@@ -3503,8 +4580,10 @@ describe("plan synthesis coordinator", () => {
   it("reconciles stale research synthesis to blocked agent without explicit retry", () => {
     const stale = synthesisPlan();
     expect(isStaleSynthesisTask(stale, stale.tasks[3])).toBe(true);
-    const { plan: reconciled, staleSynthesisIds } =
-      reconcilePlanSynthesisTasks(stale, false);
+    const { plan: reconciled, staleSynthesisIds } = reconcilePlanSynthesisTasks(
+      stale,
+      false,
+    );
     expect(staleSynthesisIds).toEqual(["task-4"]);
     expect(reconciled.tasks[3]).toMatchObject({
       execution: "agent",
@@ -3512,7 +4591,9 @@ describe("plan synthesis coordinator", () => {
       attempts: 2,
     });
     expect(reconciled.tasks[3].context).toContain("Do not edit files");
-    expect(reconciled.tasks.slice(0, 3).map((task) => task.attempts)).toEqual([1, 1, 1]);
+    expect(reconciled.tasks.slice(0, 3).map((task) => task.attempts)).toEqual([
+      1, 1, 1,
+    ]);
     const explicit = reconcilePlanSynthesisTasks(stale, true).plan;
     expect(explicit.tasks[3]).toMatchObject({
       execution: "agent",
@@ -3531,13 +4612,19 @@ describe("plan synthesis coordinator", () => {
       status: "blocked",
       attempts: 2,
     });
-    expect(session().userNotice?.message).toContain("not silently redispatched");
+    expect(session().userNotice?.message).toContain(
+      "not silently redispatched",
+    );
   });
 
   it("auto repairs a no-tool-call synthesis twice, uses worker evidence, and stops the timer", async () => {
     const { messenger, request, session, start, store } = setup();
     const pending = synthesisPlan();
-    pending.tasks[3] = { ...pending.tasks[3], status: "pending", execution: "agent" };
+    pending.tasks[3] = {
+      ...pending.tasks[3],
+      status: "pending",
+      execution: "agent",
+    };
     store.dispatch(setPlan(pending));
     let taskTurns = 0;
     const packets: string[] = [];
@@ -3547,15 +4634,36 @@ describe("plan synthesis coordinator", () => {
       if (current.plan?.currentTaskId) {
         taskTurns += 1;
         if (taskTurns >= 3) {
-          store.dispatch(setPlan({
-            ...current.plan,
-            tasks: current.plan.tasks.map((task) => task.id === current.plan!.currentTaskId ? { ...task, status: "completed" as const, result: "Synthesized frontend, backend, and tests evidence." } : task),
-          }));
+          store.dispatch(
+            setPlan({
+              ...current.plan,
+              tasks: current.plan.tasks.map((task) =>
+                task.id === current.plan!.currentTaskId
+                  ? {
+                      ...task,
+                      status: "completed" as const,
+                      result:
+                        "Synthesized frontend, backend, and tests evidence.",
+                    }
+                  : task,
+              ),
+            }),
+          );
         }
-      } else if (current.plan?.tasks.every((task) => task.status === "completed")) {
+      } else if (
+        current.plan?.tasks.every((task) => task.status === "completed")
+      ) {
         store.dispatch(setPlan({ ...current.plan, status: "completed" }));
       }
-      yield [{ role: "assistant", content: taskTurns < 3 ? "Planning next moves without a tool call." : "Synthesis done." }] as any;
+      yield [
+        {
+          role: "assistant",
+          content:
+            taskTurns < 3
+              ? "Planning next moves without a tool call."
+              : "Synthesis done.",
+        },
+      ] as any;
       return undefined;
     };
     await start();
@@ -3563,7 +4671,10 @@ describe("plan synthesis coordinator", () => {
     expect(session().plan?.status).toBe("completed");
     expect(session().plan?.tasks[3].status).toBe("completed");
     expect(session().isStreaming).toBe(false);
-    const joined = packets.join(" ") + JSON.stringify(session().history) + JSON.stringify(request.mock.calls);
+    const joined =
+      packets.join(" ") +
+      JSON.stringify(session().history) +
+      JSON.stringify(request.mock.calls);
     expect(joined).toContain("Frontend claim.");
     expect(joined).toContain("src/frontend.ts:7");
     expect(joined).toContain("Automatic repair 2 of 2");
@@ -3573,19 +4684,53 @@ describe("plan synthesis coordinator", () => {
 
   it("replaces persisted read-only salvage tasks instead of executing edit or deployment", async () => {
     const { session, start, store } = setup();
-    store.dispatch(setPlan({
-      ...plan,
-      status: "in_progress",
-      originalRequest: "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
-      tasks: [
-        { id: "salvage-1", title: "Address flagged issues", description: "Fix every flagged issue.", files: [], status: "blocked", execution: "agent", attempts: 1, result: "model made no tool call" },
-        { id: "salvage-2", title: "Review consolidated findings", description: "Review consolidated findings.", files: [], status: "pending", execution: "agent", dependencies: ["salvage-1"] },
-        { id: "salvage-3", title: "Proceed deployment", description: "Deploy the changes.", files: [], status: "pending", execution: "agent", dependencies: ["salvage-2"] },
-      ],
-    }));
+    store.dispatch(
+      setPlan({
+        ...plan,
+        status: "in_progress",
+        originalRequest:
+          "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.",
+        tasks: [
+          {
+            id: "salvage-1",
+            title: "Address flagged issues",
+            description: "Fix every flagged issue.",
+            files: [],
+            status: "blocked",
+            execution: "agent",
+            attempts: 1,
+            result: "model made no tool call",
+          },
+          {
+            id: "salvage-2",
+            title: "Review consolidated findings",
+            description: "Review consolidated findings.",
+            files: [],
+            status: "pending",
+            execution: "agent",
+            dependencies: ["salvage-1"],
+          },
+          {
+            id: "salvage-3",
+            title: "Proceed deployment",
+            description: "Deploy the changes.",
+            files: [],
+            status: "pending",
+            execution: "agent",
+            dependencies: ["salvage-2"],
+          },
+        ],
+      }),
+    );
     const reconciled = reconcileReadOnlySalvagePlan(session().plan!);
-    expect(reconciled.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
-    expect(reconciled.tasks.at(-1)?.dependencies).toEqual(reconciled.tasks.slice(0, -1).map((task) => task.id));
+    expect(
+      reconciled.tasks
+        .slice(0, -1)
+        .every((task) => task.execution === "research"),
+    ).toBe(true);
+    expect(reconciled.tasks.at(-1)?.dependencies).toEqual(
+      reconciled.tasks.slice(0, -1).map((task) => task.id),
+    );
     await start();
     expect(session().plan?.tasks.map((task) => task.title)).toEqual([
       "Review frontend with file evidence",
@@ -3593,13 +4738,21 @@ describe("plan synthesis coordinator", () => {
       "Review docs with file evidence",
       "Cross-review, challenge, and synthesize findings",
     ]);
-    expect(JSON.stringify(session().plan?.tasks)).not.toMatch(/Address flagged|Proceed deployment/);
+    expect(JSON.stringify(session().plan?.tasks)).not.toMatch(
+      /Address flagged|Proceed deployment/,
+    );
     expect(session().isStreaming).toBe(false);
   });
 
   it("explicit Resume reruns completed synthesis that disclosed a now completed dependency, ordinary start does not", async () => {
     const stale = synthesisPlan();
-    stale.tasks[3] = { ...stale.tasks[3], status: "completed", execution: "agent", result: "Synthesized frontend and backend; tests blocked. Blocked dependency disclosed." };
+    stale.tasks[3] = {
+      ...stale.tasks[3],
+      status: "completed",
+      execution: "agent",
+      result:
+        "Synthesized frontend and backend; tests blocked. Blocked dependency disclosed.",
+    };
     const ordinary = setup();
     ordinary.store.dispatch(setPlan(stale));
     const ordinaryStream = vi.spyOn(ordinary.messenger, "llmStreamChat");
@@ -3610,9 +4763,16 @@ describe("plan synthesis coordinator", () => {
     resumed.store.dispatch(setPlan(stale));
     await resumed.start();
     expect(resumed.session().plan?.tasks[3].status).toBe("completed");
-    expect(resumed.session().plan?.tasks[3].result ?? "").not.toContain("tests blocked");
+    expect(resumed.session().plan?.tasks[3].result ?? "").not.toContain(
+      "tests blocked",
+    );
     expect(resumed.session().plan?.tasks[3].attempts).toBe(3);
-    expect(resumed.session().plan?.tasks.slice(0, 3).map((task) => task.attempts)).toEqual([1, 1, 1]);
+    expect(
+      resumed
+        .session()
+        .plan?.tasks.slice(0, 3)
+        .map((task) => task.attempts),
+    ).toEqual([1, 1, 1]);
   });
 
   it("Resume reruns only synthesis as read-only agent reusing dependency results", async () => {
@@ -3632,7 +4792,11 @@ describe("plan synthesis coordinator", () => {
     expect(joined).toContain("Frontend claim.");
     expect(joined).toContain("src/frontend.ts:7");
     expect(joined).toContain("Backend finding.");
-    expect(joined).toContain("Do not edit files and do not delegate this synthesis");
-    expect(joined).not.toContain("Dispatching 1 approved read-only research task");
+    expect(joined).toContain(
+      "Do not edit files and do not delegate this synthesis",
+    );
+    expect(joined).not.toContain(
+      "Dispatching 1 approved read-only research task",
+    );
   });
 });

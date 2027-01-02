@@ -105,7 +105,10 @@ function ThemePage() {
           Focus border
         </div>
 
-        <input id="theme-input-example" name="theme-input-example" autoComplete="off"
+        <input
+          id="theme-input-example"
+          name="theme-input-example"
+          autoComplete="off"
           className="rounded-md border border-solid border-input-border bg-input p-2 text-input-foreground placeholder:text-input-placeholder focus:border-border-focus focus:outline-none"
           placeholder="Input example"
         />

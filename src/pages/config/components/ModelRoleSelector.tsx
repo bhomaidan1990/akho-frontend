@@ -16,7 +16,12 @@ import {
   providerDisplayLabel,
   useLegacyOllamaEnabled,
 } from "../../../components/modelSelection/providerPriority";
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "../../../components/ui/Listbox";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from "../../../components/ui/Listbox";
 import { Transition } from "../../../components/ui/Transition";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { fontSize } from "../../../util";
@@ -138,71 +143,71 @@ const ModelRoleSelector = ({
                   className="min-w-40"
                 >
                   {visibleModels.map((option, idx) => {
-                      const isConfigInvalid =
-                        option.configurationStatus !==
-                        LLMConfigurationStatuses.VALID;
-                      let invalidMessage = "(Invalid config)";
-                      if (
-                        option.configurationStatus ===
-                        LLMConfigurationStatuses.MISSING_ENV_SECRET
-                      ) {
-                        invalidMessage = "(Missing env secret)";
-                      }
-                      if (
-                        option.configurationStatus ===
-                        LLMConfigurationStatuses.MISSING_API_KEY
-                      ) {
-                        invalidMessage = "(Missing API Key)";
-                      }
+                    const isConfigInvalid =
+                      option.configurationStatus !==
+                      LLMConfigurationStatuses.VALID;
+                    let invalidMessage = "(Invalid config)";
+                    if (
+                      option.configurationStatus ===
+                      LLMConfigurationStatuses.MISSING_ENV_SECRET
+                    ) {
+                      invalidMessage = "(Missing env secret)";
+                    }
+                    if (
+                      option.configurationStatus ===
+                      LLMConfigurationStatuses.MISSING_API_KEY
+                    ) {
+                      invalidMessage = "(Missing API Key)";
+                    }
 
-                      return (
-                        <ListboxOption
-                          key={idx}
-                          value={`model#${models.indexOf(option)}`}
-                          disabled={isConfigInvalid}
-                          onClick={(e: any) =>
-                            handleOptionClick(isConfigInvalid, e)
-                          }
-                          className=""
-                        >
-                          <div className="flex w-full items-center justify-between gap-2">
-                            <div className="flex min-w-0 flex-1 items-center gap-2">
-                              <ModelLocationBadge
-                                provider={option.provider}
-                                apiBase={option.apiBase}
-                                modelTitle={modelDisplayName(option, {
-                                  peers: models,
-                                })}
-                                origin={option.origin}
-                                originName={option.originName}
-                              />
-                              <span
-                                className="line-clamp-1 truncate"
-                                style={{ fontSize: fontSize(-1) }}
-                              >
-                                {modelDisplayName(option, { peers: models })}
-                                {providerDisplayLabel(option) && (
-                                  <span className="ml-2 text-[10px] text-description">
-                                    {providerDisplayLabel(option)}
-                                  </span>
-                                )}
-                                {isConfigInvalid && (
-                                  <span className="ml-2 text-[10px] italic">
-                                    {invalidMessage}
-                                  </span>
-                                )}
-                              </span>
-                            </div>
-
-                            <div className="flex-shrink-0">
-                              {models.indexOf(option) === selectedIndex && (
-                                <CheckIcon className="h-3 w-3" />
+                    return (
+                      <ListboxOption
+                        key={idx}
+                        value={`model#${models.indexOf(option)}`}
+                        disabled={isConfigInvalid}
+                        onClick={(e: any) =>
+                          handleOptionClick(isConfigInvalid, e)
+                        }
+                        className=""
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <ModelLocationBadge
+                              provider={option.provider}
+                              apiBase={option.apiBase}
+                              modelTitle={modelDisplayName(option, {
+                                peers: models,
+                              })}
+                              origin={option.origin}
+                              originName={option.originName}
+                            />
+                            <span
+                              className="line-clamp-1 truncate"
+                              style={{ fontSize: fontSize(-1) }}
+                            >
+                              {modelDisplayName(option, { peers: models })}
+                              {providerDisplayLabel(option) && (
+                                <span className="ml-2 text-[10px] text-description">
+                                  {providerDisplayLabel(option)}
+                                </span>
                               )}
-                            </div>
+                              {isConfigInvalid && (
+                                <span className="ml-2 text-[10px] italic">
+                                  {invalidMessage}
+                                </span>
+                              )}
+                            </span>
                           </div>
-                        </ListboxOption>
-                      );
-                    })}
+
+                          <div className="flex-shrink-0">
+                            {models.indexOf(option) === selectedIndex && (
+                              <CheckIcon className="h-3 w-3" />
+                            )}
+                          </div>
+                        </div>
+                      </ListboxOption>
+                    );
+                  })}
                 </ListboxOptions>
               </Transition>
             </>

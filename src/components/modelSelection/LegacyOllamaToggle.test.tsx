@@ -12,8 +12,12 @@ describe("LegacyOllamaToggle", () => {
       name: "Show legacy Ollama models",
     });
     expect(toggle).not.toBeChecked();
-    expect(screen.getByText(/Legacy providers \(deprecated\)/)).toBeInTheDocument();
-    expect(screen.getByText(/LlamaRack \/ llama\.cpp stays the default/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Legacy providers \(deprecated\)/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/LlamaRack \/ llama\.cpp stays the default/),
+    ).toBeInTheDocument();
     fireEvent.click(toggle);
     expect(toggle).toBeChecked();
     expect(window.localStorage.getItem(LEGACY_OLLAMA_STORAGE_KEY)).toBe("true");

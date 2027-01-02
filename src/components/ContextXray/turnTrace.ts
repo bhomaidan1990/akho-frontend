@@ -497,7 +497,6 @@ export function buildTurnTrace(input: TurnTraceInput): TurnTrace | undefined {
     });
   }
 
-
   const logEntries: string[] = [];
   for (const [offset, item] of turn.entries()) {
     const index = turnStartIndex + offset;

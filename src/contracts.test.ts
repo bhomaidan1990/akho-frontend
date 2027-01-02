@@ -29,9 +29,7 @@ describe("backend contracts", () => {
   });
 
   it("messageTypes is the sorted union of the protocol groups", () => {
-    const union = [
-      ...new Set(Object.values(protocol.protocols).flat()),
-    ].sort();
+    const union = [...new Set(Object.values(protocol.protocols).flat())].sort();
     expect(protocol.messageTypes).toEqual(union);
     expect(protocol.transport.websocket).toBe("/ws?workspace=<id>");
     expect(protocol.transport.http).toContain("/api/workspaces");

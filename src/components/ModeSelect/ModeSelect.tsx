@@ -13,7 +13,12 @@ import { needsPlanApproval } from "../../util/clientTools/planCheck";
 import { getFontSize, getMetaKeyLabel, isEmbeddedHost } from "../../util";
 import { ToolTip } from "../gui/Tooltip";
 import { useMainEditor } from "../mainInput/TipTapEditor/MainEditorProvider";
-import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "../ui/Listbox";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from "../ui/Listbox";
 import { ModeIcon } from "./ModeIcon";
 
 export function ModeSelect() {
@@ -34,9 +39,16 @@ export function ModeSelect() {
   const goAgent = useCallback(() => {
     if (
       mode === "plan" &&
-      shouldAutoStartPlan(plan, mode, isStreaming, needsPlanApproval(plan, sessionId))
+      shouldAutoStartPlan(
+        plan,
+        mode,
+        isStreaming,
+        needsPlanApproval(plan, sessionId),
+      )
     ) {
-      void dispatch(startPlanImplementation({ silentDuplicate: true, source: "auto" }));
+      void dispatch(
+        startPlanImplementation({ silentDuplicate: true, source: "auto" }),
+      );
       return;
     }
     dispatch(setMode("agent"));
@@ -110,7 +122,12 @@ export function ModeSelect() {
             aria-hidden="true"
           />
         </ListboxButton>
-        <ListboxOptions anchor={undefined} portal={false} modal={false} className="absolute bottom-full left-0 z-[200000] mb-1 min-w-32 max-w-48">
+        <ListboxOptions
+          anchor={undefined}
+          portal={false}
+          modal={false}
+          className="absolute bottom-full left-0 z-[200000] mb-1 min-w-32 max-w-48"
+        >
           <ListboxOption
             value="chat"
             aria-label={`Chat ${metaKeyLabel}L mode: read-only tools only; shell and write tools disabled`}
@@ -130,10 +147,12 @@ export function ModeSelect() {
                 />
               </ToolTip>
               <span
-                aria-hidden="true" className="mr-auto text-description-muted"
+                aria-hidden="true"
+                className="mr-auto text-description-muted"
                 style={{ fontSize: `${getFontSize() - 3}px` }}
               >
-                {" "}{metaKeyLabel}L
+                {" "}
+                {metaKeyLabel}L
               </span>
             </div>
             {mode === "chat" && <CheckIcon className="ml-auto h-3 w-3" />}

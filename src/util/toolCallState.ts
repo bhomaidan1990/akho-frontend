@@ -1,8 +1,4 @@
-import {
-  ChatHistoryItem,
-  ToolCallDelta,
-  ToolCallState,
-} from "@akho/contracts";
+import { ChatHistoryItem, ToolCallDelta, ToolCallState } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import { incrementalParseJson } from "@akho/contracts/util/incrementalParseJson";
 
@@ -107,7 +103,9 @@ export function toolFailureSignature(state: ToolCallState): string | undefined {
   try {
     const parsed = JSON.parse(text);
     if (parsed && typeof parsed === "object" && parsed.workersStarted === 0) {
-      const notice = String(parsed.notice ?? parsed.message ?? parsed.error ?? "")
+      const notice = String(
+        parsed.notice ?? parsed.message ?? parsed.error ?? "",
+      )
         .toLowerCase()
         .replace(/\d+/g, "#")
         .slice(0, 240);

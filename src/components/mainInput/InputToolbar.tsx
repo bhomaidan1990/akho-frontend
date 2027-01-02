@@ -126,7 +126,7 @@ function InputToolbar(props: InputToolbarProps) {
             <span
               data-testid="autonomous-badge"
               title="Autonomous is active for this session: allowed tools run without approval prompts"
-              className="inline-flex h-6 shrink-0 items-center rounded-md border border-solid border-primary/60 bg-success-tint px-2 text-[11px] font-semibold text-foreground"
+              className="border-primary/60 inline-flex h-6 shrink-0 items-center rounded-md border border-solid bg-success-tint px-2 text-[11px] font-semibold text-foreground"
             >
               <span className="hidden min-[430px]:inline">Autonomous ON</span>
               <span className="min-[430px]:hidden">Auto ON</span>
@@ -249,7 +249,10 @@ export function ComposerStatusRow() {
       .pop() ?? "";
 
   return (
-    <div data-testid="composer-status-row" className="mt-1 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-x-2 px-1 text-xs text-description">
+    <div
+      data-testid="composer-status-row"
+      className="mt-1 flex w-full min-w-0 max-w-full flex-nowrap items-center gap-x-2 px-1 text-xs text-description"
+    >
       {workspaceName && (
         <span
           data-testid="input-scope"

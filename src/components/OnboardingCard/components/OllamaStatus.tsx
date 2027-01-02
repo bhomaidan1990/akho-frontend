@@ -54,8 +54,6 @@ export function OllamaStatus({ isOllamaConnected }: OllamaStatusProps) {
         </div>
       );
     case OllamaConnectionStatuses.Connected:
-      return (
-        <OllamaCompletedStep text="Legacy Ollama is running" />
-      );
+      return <OllamaCompletedStep text="Legacy Ollama is running" />;
   }
 }

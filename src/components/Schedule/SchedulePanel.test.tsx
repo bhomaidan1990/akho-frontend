@@ -1,7 +1,4 @@
-import type {
-  Schedule,
-  SchedulerState,
-} from "@akho/contracts/scheduler/types";
+import type { Schedule, SchedulerState } from "@akho/contracts/scheduler/types";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";

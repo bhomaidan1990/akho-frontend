@@ -216,7 +216,9 @@ describe("RunDetails", () => {
       target: { value: "all" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Pause logs" }));
-    expect(screen.getByRole("button", { name: "Resume logs" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Resume logs" }),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear logs" }));
     expect(log).not.toHaveTextContent("rename_file");
     fireEvent.click(screen.getByRole("button", { name: "Show cleared logs" }));

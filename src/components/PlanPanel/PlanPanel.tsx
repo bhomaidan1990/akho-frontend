@@ -93,8 +93,7 @@ export function buildPlanPanelState(
         plan.tasks.some((task) => task.status !== "completed") &&
         plan.tasks.every(
           (task) =>
-            task.status !== "in_progress" ||
-            isStaleSynthesisTask(plan, task),
+            task.status !== "in_progress" || isStaleSynthesisTask(plan, task),
         );
   const showAction =
     (waitsForApproval || plan.status === "draft" || resumable) &&
@@ -200,12 +199,10 @@ export function PlanPanel() {
         plan.tasks.some((task) => task.status !== "completed") &&
         plan.tasks.every(
           (task) =>
-            task.status !== "in_progress" ||
-            isStaleSynthesisTask(plan, task),
+            task.status !== "in_progress" || isStaleSynthesisTask(plan, task),
         );
   const showAction =
-    !isStreaming &&
-    (waitsForApproval || plan.status === "draft" || resumable);
+    !isStreaming && (waitsForApproval || plan.status === "draft" || resumable);
   const actionLabel = waitsForApproval
     ? "Continue"
     : plan.status === "in_progress" ||
@@ -381,7 +378,12 @@ export function PlanPanel() {
             void run(() =>
               waitsForApproval
                 ? dispatch(approveChangedPlan())
-                : dispatch(startPlanImplementation({ explicitRetry: true, source: "human" })).unwrap(),
+                : dispatch(
+                    startPlanImplementation({
+                      explicitRetry: true,
+                      source: "human",
+                    }),
+                  ).unwrap(),
             )
           }
           disabled={

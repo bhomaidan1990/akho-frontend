@@ -35,14 +35,14 @@ describe("AddModelForm legacy provider gating", () => {
     expect(screen.getByText("LlamaRack / llama.cpp")).toBeInTheDocument();
     const providerButton = screen.getAllByRole("button")[0];
     fireEvent.click(providerButton);
-    expect(screen.queryByText("Ollama (legacy, deprecated)")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Ollama (legacy, deprecated)"),
+    ).not.toBeInTheDocument();
     fireEvent.click(providerButton);
     fireEvent.click(
       screen.getByRole("switch", { name: "Show legacy Ollama models" }),
     );
     fireEvent.click(providerButton);
-    expect(
-      screen.getByText("Ollama (legacy, deprecated)"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Ollama (legacy, deprecated)")).toBeInTheDocument();
   });
 });

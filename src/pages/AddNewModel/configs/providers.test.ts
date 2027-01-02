@@ -17,7 +17,13 @@ describe("Add Model local providers", () => {
   });
 
   it("stores no local package model name before discovery for preferred and legacy", () => {
-    for (const key of ["llama.cpp", "ollama", "lmstudio", "lemonade", "llamafile"]) {
+    for (const key of [
+      "llama.cpp",
+      "ollama",
+      "lmstudio",
+      "lemonade",
+      "llamafile",
+    ]) {
       expect(providers[key]?.packages).toHaveLength(1);
       expect(providers[key]?.packages[0]?.params.model).toBe("AUTODETECT");
     }

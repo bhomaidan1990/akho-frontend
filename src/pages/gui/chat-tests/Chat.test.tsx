@@ -235,7 +235,8 @@ describe("desktop task views", () => {
         expect(request).toHaveBeenCalledWith(
           "llm/compileChat",
           expect.anything(),
-        expect.any(AbortSignal));
+          expect.any(AbortSignal),
+        );
         store.dispatch(operation === "switch" ? newSession() : abortStream());
         await pending.unwrap();
       });
@@ -282,7 +283,11 @@ describe("desktop task views", () => {
       "2 files changed",
     );
     expect(editor.view.dom).toHaveFocus();
-    fireEvent.click(within(screen.getByTestId("changes-strip")).getByRole("button", { name: "Review changes" }));
+    fireEvent.click(
+      within(screen.getByTestId("changes-strip")).getByRole("button", {
+        name: "Review changes",
+      }),
+    );
     const review = within(screen.getByTestId("changes-panel"));
     fireEvent.click(
       review.getByRole("button", { name: "Open review tx1 in editor" }),
@@ -544,7 +549,9 @@ describe("desktop task views", () => {
     });
     expect(screen.queryByTestId("changes-panel")).toBeNull();
     fireEvent.click(
-      within(screen.getByTestId("changes-strip")).getByRole("button", { name: "Review changes" }),
+      within(screen.getByTestId("changes-strip")).getByRole("button", {
+        name: "Review changes",
+      }),
     );
     expect(screen.getByTestId("changes-panel")).toBeVisible();
     fireEvent.click(screen.getByTestId("submit-input-button"));

@@ -145,8 +145,7 @@ export function sortModelsByProviderPriority<T extends ProviderModelLike>(
     const originRank =
       (a.origin === "ssh" ? 1 : 0) - (b.origin === "ssh" ? 1 : 0);
     if (originRank !== 0) return originRank;
-    const keyRank =
-      (a.hasKey === false ? 1 : 0) - (b.hasKey === false ? 1 : 0);
+    const keyRank = (a.hasKey === false ? 1 : 0) - (b.hasKey === false ? 1 : 0);
     if (keyRank !== 0) return keyRank;
     return (a.title ?? a.model ?? "").localeCompare(b.title ?? b.model ?? "");
   });
@@ -239,10 +238,14 @@ export function cycleModels<T extends ProviderModelLike>(
   legacyEnabled: boolean,
 ): T[] {
   const { visible, legacy } = partitionLegacyModels(models, legacyEnabled);
-  return legacyEnabled ? [...visible.filter((m) => !isLegacyOllamaProvider(m)), ...legacy] : visible;
+  return legacyEnabled
+    ? [...visible.filter((m) => !isLegacyOllamaProvider(m)), ...legacy]
+    : visible;
 }
 
-export function nextCycleModel<T extends ProviderModelLike & { value?: string }>(
+export function nextCycleModel<
+  T extends ProviderModelLike & { value?: string },
+>(
   models: readonly T[],
   currentValue: string | undefined,
   legacyEnabled: boolean,

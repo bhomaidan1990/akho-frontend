@@ -181,8 +181,7 @@ export const streamResponseThunk = pinnedThunk(
             index === undefined &&
             !hiddenFromDisplay &&
             !directToolCall &&
-            ((assessState.session.mode === "agent" &&
-              preference !== "never") ||
+            ((assessState.session.mode === "agent" && preference !== "never") ||
               deterministicPlan) &&
             freshPromptReplacesPlan(assessState.session.plan)
           ) {
@@ -271,8 +270,7 @@ export const streamResponseThunk = pinnedThunk(
                   const outline = autoPlanOutline(assessment, promptText);
                   const synthesisExecution =
                     autoPlanSynthesisExecution(promptText);
-                  const synthesisReadOnly =
-                    hasDoNotEditInstruction(promptText);
+                  const synthesisReadOnly = hasDoNotEditInstruction(promptText);
                   const plan = {
                     ...buildPlanDocument({
                       title: "Coordinator fleet plan",

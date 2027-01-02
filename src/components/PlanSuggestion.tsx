@@ -48,7 +48,8 @@ export function PlanSuggestion() {
         </div>
         <p className="mt-1 text-sm">
           {offered.rationale || "This request has several dependent steps."}{" "}
-          Switch to Plan to review a plan before anything changes. Plan starts in {remainingSeconds}s unless you Skip to Agent.
+          Switch to Plan to review a plan before anything changes. Plan starts
+          in {remainingSeconds}s unless you Skip to Agent.
         </p>
         {!!offered.subtaskOutline?.length && (
           <ul className="mt-1 list-disc pl-5 text-xs text-description">

@@ -3,7 +3,11 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { MockIdeMessenger } from "../../context/MockIdeMessenger";
 import { updateConfig } from "../../redux/slices/configSlice";
-import { newSession, setActive, setPlan } from "../../redux/slices/sessionSlice";
+import {
+  newSession,
+  setActive,
+  setPlan,
+} from "../../redux/slices/sessionSlice";
 import { renderWithProviders } from "../../util/test/render";
 import { buildPlanPanelState, PlanPanel } from "./PlanPanel";
 
@@ -91,7 +95,34 @@ it("renders only the compact strip and opens PLAN.md in the center", async () =>
 it("hides internal context budget fields from the clean plan render", async () => {
   const { store } = await renderWithProviders(<PlanPanel />);
   await act(async () => {
-    store.dispatch(setPlan(plan({ tasks: [{ id: "task-1", title: "Review frontend", description: "Review", files: [], status: "pending", contextBudget: { sessionId: "s1", contextWindowId: "window-secret-id", packetChars: 10, estimatedTokens: 1234, dependencyResults: 0, sources: { objective: 1, decisions: 0, dependencies: 0, task: 1 } } as never }] })));
+    store.dispatch(
+      setPlan(
+        plan({
+          tasks: [
+            {
+              id: "task-1",
+              title: "Review frontend",
+              description: "Review",
+              files: [],
+              status: "pending",
+              contextBudget: {
+                sessionId: "s1",
+                contextWindowId: "window-secret-id",
+                packetChars: 10,
+                estimatedTokens: 1234,
+                dependencyResults: 0,
+                sources: {
+                  objective: 1,
+                  decisions: 0,
+                  dependencies: 0,
+                  task: 1,
+                },
+              } as never,
+            },
+          ],
+        }),
+      ),
+    );
   });
   expect(screen.getByText("Review frontend")).toBeInTheDocument();
   expect(document.body.textContent).not.toContain("window-secret");
@@ -143,7 +174,9 @@ it("auto starts implementation with no manual click and no chat separation links
   await waitFor(() => expect(store.getState().session.id).not.toBe("planning"));
   expect(screen.queryByText(/planning chat|implementation chat/i)).toBeNull();
   expect(store.getState().session.plan?.status).toBe("partial");
-  expect(screen.getByTestId("start-plan-implementation")).toHaveTextContent("Resume");
+  expect(screen.getByTestId("start-plan-implementation")).toHaveTextContent(
+    "Resume",
+  );
 });
 
 it("shows a changed check and completes the task only when the user accepts it", async () => {
@@ -303,8 +336,22 @@ it("builds bottom panel state scoped to the session", () => {
       plan({
         status: "in_progress",
         tasks: [
-          { id: "task-1", title: "Research", description: "Research it", files: [], status: "blocked", dispatchId: "plan-plan-1-task-1-1" },
-          { id: "task-2", title: "Synthesize", description: "Synthesize it", files: [], status: "pending", dependencies: ["task-1"] },
+          {
+            id: "task-1",
+            title: "Research",
+            description: "Research it",
+            files: [],
+            status: "blocked",
+            dispatchId: "plan-plan-1-task-1-1",
+          },
+          {
+            id: "task-2",
+            title: "Synthesize",
+            description: "Synthesize it",
+            files: [],
+            status: "pending",
+            dependencies: ["task-1"],
+          },
         ],
       }),
       false,
@@ -315,8 +362,25 @@ it("builds bottom panel state scoped to the session", () => {
   const staleSynthesis = plan({
     status: "in_progress",
     tasks: [
-      { id: "task-1", title: "Review frontend", description: "Review", files: [], status: "completed", execution: "research" },
-      { id: "task-2", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize findings", files: [], status: "in_progress", execution: "research", attempts: 2, dispatchId: "plan-plan-1-task-2-2", dependencies: ["task-1"] },
+      {
+        id: "task-1",
+        title: "Review frontend",
+        description: "Review",
+        files: [],
+        status: "completed",
+        execution: "research",
+      },
+      {
+        id: "task-2",
+        title: "Cross-review, challenge, and synthesize findings",
+        description: "Synthesize findings",
+        files: [],
+        status: "in_progress",
+        execution: "research",
+        attempts: 2,
+        dispatchId: "plan-plan-1-task-2-2",
+        dependencies: ["task-1"],
+      },
     ],
   });
   expect(buildPlanPanelState("planning", staleSynthesis, false)).toMatchObject({
@@ -351,16 +415,33 @@ it("deletes a terminal managed plan only after confirmation and clears session p
           status: "partial",
           markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md",
           tasks: [
-            { id: "task-1", title: "Rename", description: "Rename it", files: [], status: "completed" },
-            { id: "task-2", title: "Document", description: "Document it", files: [], status: "blocked" },
+            {
+              id: "task-1",
+              title: "Rename",
+              description: "Rename it",
+              files: [],
+              status: "completed",
+            },
+            {
+              id: "task-2",
+              title: "Document",
+              description: "Document it",
+              files: [],
+              status: "blocked",
+            },
           ],
         }),
       ),
     );
   });
-  const deleteButton = screen.getByRole("button", { name: "Delete plan Rename port" });
+  const deleteButton = screen.getByRole("button", {
+    name: "Delete plan Rename port",
+  });
   expect(deleteButton).toBeEnabled();
-  expect(buildPlanPanelState("s", store.getState().session.plan, false).canDeletePlan).toBe(true);
+  expect(
+    buildPlanPanelState("s", store.getState().session.plan, false)
+      .canDeletePlan,
+  ).toBe(true);
   await user.click(deleteButton);
   expect(removed).toEqual([]);
   expect(store.getState().ui.showDialog).toBe(true);
@@ -373,14 +454,21 @@ it("deletes a terminal managed plan only after confirmation and clears session p
   await user.click(screen.getByRole("button", { name: "Delete plan" }));
   await waitFor(() => expect(store.getState().session.plan).toBeUndefined());
   expect(removed).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
-  expect(store.getState().session.userNotice?.message).toContain("Plan deleted");
+  expect(store.getState().session.userNotice?.message).toContain(
+    "Plan deleted",
+  );
 });
 
 it("disables delete while streaming, not for a stale in-progress task", async () => {
   const { store } = await renderWithProviders(<PlanPanel />);
   await act(async () => {
     store.dispatch(
-      setPlan(plan({ status: "partial", markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md" })),
+      setPlan(
+        plan({
+          status: "partial",
+          markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md",
+        }),
+      ),
     );
   });
   expect(

@@ -371,7 +371,9 @@ export function ProvidersSection() {
                 className="flex flex-wrap items-center gap-2 text-xs"
               >
                 <ModelLocationBadge provider={row.provider} />
-                <span className="font-medium">{cleanModelLabel(row.model) ?? "Removed model"}</span>
+                <span className="font-medium">
+                  {cleanModelLabel(row.model) ?? "Removed model"}
+                </span>
                 <span className="ml-auto text-description-muted">
                   {formatTokens(row.totalTokens)} tokens ·{" "}
                   {formatTokens(row.requests)} requests · last used{" "}
@@ -386,9 +388,9 @@ export function ProvidersSection() {
       <Card>
         <h3 className="m-0 text-sm font-semibold">Routing (read-only)</h3>
         <p className="m-0 mt-1 text-xs text-description-muted">
-          LlamaRack / llama.cpp first, other providers next. This is
-          display only and does not promise automatic failover;
-          pick the selected model in the Models tab.
+          LlamaRack / llama.cpp first, other providers next. This is display
+          only and does not promise automatic failover; pick the selected model
+          in the Models tab.
         </p>
         {dashboard.routing.length === 0 ? (
           <p className="m-0 mt-2 text-xs text-description-muted">

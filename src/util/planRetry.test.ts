@@ -17,7 +17,8 @@ describe("planCorrection", () => {
   it("recovers after a tool error instead of ending Plan without create_plan", () => {
     const correction = planCorrection({
       ...base,
-      assistantText: "Could not list files in tests. I recommend stopping, should I?",
+      assistantText:
+        "Could not list files in tests. I recommend stopping, should I?",
       toolNamesSinceInput: ["ls", "grep_search", "read_file"],
       failedToolNames: ["ls"],
     });

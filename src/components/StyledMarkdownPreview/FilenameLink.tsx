@@ -1,8 +1,5 @@
 import { RangeInFile } from "@akho/contracts";
-import {
-  findUriInDirs,
-  getUriPathBasename,
-} from "@akho/contracts/util/uri";
+import { findUriInDirs, getUriPathBasename } from "@akho/contracts/util/uri";
 import { useContext } from "react";
 import { IdeMessengerContext } from "../../context/IdeMessenger";
 import FileIcon from "../FileIcon";

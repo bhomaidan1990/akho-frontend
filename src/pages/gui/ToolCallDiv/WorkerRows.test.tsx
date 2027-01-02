@@ -679,7 +679,18 @@ describe("WorkerRows scheduling state (issue #23)", () => {
               title: `Task ${status}`,
               status,
               scheduling,
-              ...(status === "completed" ? { result: { schemaVersion: 1, status: "completed", summary: "Verified with evidence.", findings: [], filesRead: ["src/a.ts"], blockers: [] } } : {}),
+              ...(status === "completed"
+                ? {
+                    result: {
+                      schemaVersion: 1,
+                      status: "completed",
+                      summary: "Verified with evidence.",
+                      findings: [],
+                      filesRead: ["src/a.ts"],
+                      blockers: [],
+                    },
+                  }
+                : {}),
               waitingReason:
                 status === "queued"
                   ? "Waiting for capacity: pool model-host:cloud:provider-a is full (3/3)."
@@ -693,9 +704,7 @@ describe("WorkerRows scheduling state (issue #23)", () => {
       expect(
         screen.getByTestId(`worker-row-w${index}`).getAttribute("data-status"),
       ).toBe(status);
-      expect(
-        screen.queryByTestId(`worker-scheduling-w${index}`),
-      ).toBeNull();
+      expect(screen.queryByTestId(`worker-scheduling-w${index}`)).toBeNull();
     }
     expect(screen.getByTestId("worker-outcome-w0").textContent).toContain(
       "Waiting for capacity",
@@ -708,12 +717,20 @@ describe("WorkerRows scheduling state (issue #23)", () => {
   it("completed with no result or evidence is Blocked, never Completed", () => {
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
-        <WorkerRows toolCallState={stateWithSnapshot([{ ...baseWorker, status: "completed" }])} />
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            { ...baseWorker, status: "completed" },
+          ])}
+        />
       </IdeMessengerContext.Provider>,
     );
-    expect(screen.getByTestId("worker-row-w1").getAttribute("data-status")).toBe("blocked");
+    expect(
+      screen.getByTestId("worker-row-w1").getAttribute("data-status"),
+    ).toBe("blocked");
     expect(screen.queryByText(/^Completed$/)).toBeNull();
-    expect(screen.getByTestId("worker-blocked-w1")).toHaveTextContent(/no evidence/i);
+    expect(screen.getByTestId("worker-blocked-w1")).toHaveTextContent(
+      /no evidence/i,
+    );
   });
 
   it("interrupted is never shown as completed", () => {
@@ -940,9 +957,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(screen.getByTestId("fleet-card-local-1")).toHaveTextContent(
       "Local inspection done",
     );
-    expect(screen.getByTestId("fleet-card-ssh-1")).toHaveTextContent(
-      "Failed",
-    );
+    expect(screen.getByTestId("fleet-card-ssh-1")).toHaveTextContent("Failed");
   });
 
   it("dedupes duplicate runs and never shows completed over blocked evidence", () => {
@@ -970,15 +985,26 @@ describe("WorkerRows fleet cards (issue #28)", () => {
                 blockers: ["typed result failed evidence check"],
               },
             },
-            { ...worker, status: "blocked", error: "typed result failed evidence check" },
+            {
+              ...worker,
+              status: "blocked",
+              error: "typed result failed evidence check",
+            },
           ])}
         />
       </IdeMessengerContext.Provider>,
     );
     expect(screen.getAllByTestId("worker-row-dup-1")).toHaveLength(1);
-    expect(screen.getByTestId("worker-row-dup-1")).toHaveAttribute("data-status", "blocked");
-    expect(screen.getByTestId("worker-origin-dup-1")).toHaveTextContent(/^Local$/);
-    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("Blocked: 1");
+    expect(screen.getByTestId("worker-row-dup-1")).toHaveAttribute(
+      "data-status",
+      "blocked",
+    );
+    expect(screen.getByTestId("worker-origin-dup-1")).toHaveTextContent(
+      /^Local$/,
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Blocked: 1",
+    );
     expect(document.body.textContent).not.toContain("Local Local");
     expect(document.body.textContent).not.toContain("model-host:local:swarm");
     expect(screen.queryByText(/^Completed$/)).toBeNull();
@@ -1040,8 +1066,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
               workerId: "ssh-1",
               machineLabel: "gpu-host",
               status: "blocked",
-              error:
-                "Approve at https://login.tailscale.com.evil.example/a/x",
+              error: "Approve at https://login.tailscale.com.evil.example/a/x",
             },
             { ...baseWorker, workerId: "local-1", status: "running" },
           ])}
@@ -1110,9 +1135,7 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
       "Local: 1",
     );
-    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
-      "SSH: 1",
-    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("SSH: 1");
     const local = screen.getByTestId("fleet-card-w-local");
     expect(local).not.toHaveTextContent("agent-local");
     expect(local).toHaveTextContent("Local alienware");
@@ -1208,8 +1231,15 @@ describe("WorkerRows fleet cards (issue #28)", () => {
         blockers: [
           blocker,
           { ...blocker },
-          { ...blocker, approvalUrl: "https://login.tailscale.com.evil.example/a/x" },
-          { ...blocker, machine: "bad..machine", approvalUrl: "https://login.tailscale.com/a/other1" },
+          {
+            ...blocker,
+            approvalUrl: "https://login.tailscale.com.evil.example/a/x",
+          },
+          {
+            ...blocker,
+            machine: "bad..machine",
+            approvalUrl: "https://login.tailscale.com/a/other1",
+          },
         ],
       }),
     );
@@ -1244,17 +1274,14 @@ describe("WorkerRows fleet cards (issue #28)", () => {
       expect(
         screen.getByRole("link", { name: "Open Tailscale approval" }),
       ).toHaveAttribute("href", blocker.approvalUrl);
-      fireEvent.click(
-        screen.getByRole("button", { name: "Retry connection" }),
-      );
+      fireEvent.click(screen.getByRole("button", { name: "Retry connection" }));
       await vi.waitFor(() =>
         expect(setConnected).toHaveBeenCalledWith("gpu-box", true),
       );
       fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
       expect(screen.queryByRole("dialog")).toBeNull();
     } finally {
-      delete (window as unknown as Record<string, unknown>)
-        .desktopSshMachines;
+      delete (window as unknown as Record<string, unknown>).desktopSshMachines;
     }
   });
 
@@ -1297,15 +1324,12 @@ describe("WorkerRows fleet cards (issue #28)", () => {
         />
       </IdeMessengerContext.Provider>,
     );
-    expect(screen.getByTestId("worker-origin-w1")).toHaveTextContent(
-      "Unknown",
-    );
+    expect(screen.getByTestId("worker-origin-w1")).toHaveTextContent("Unknown");
     expect(screen.getByTestId("worker-origin-w1")).not.toHaveTextContent(
       "Local",
     );
     expect(screen.queryByTestId("worker-capacity-reason")).toBeNull();
   });
-
 
   it("shows a separate ctx meter per worker from worker.fleet.context", () => {
     const fleet = (context: Record<string, unknown>) => ({
@@ -1439,7 +1463,6 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(screen.queryByTestId("worker-ctx-meter-ctx-missing")).toBeNull();
   });
 
-
   it("shows generic placement majority, local limit, and queued excess reason", () => {
     const remote = (id: string, status: string, extra = {}) => ({
       ...baseWorker,
@@ -1540,7 +1563,6 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(document.body.textContent).not.toContain("model-host:local");
   });
 
-
   it("shows queued required ctx and explicit auto-start state, honestly when not reported", () => {
     const workers = [
       {
@@ -1637,7 +1659,8 @@ describe("WorkerRows fleet cards (issue #28)", () => {
           task: "Inspect",
           status: "queued",
           context: {
-            allocationKey: "fleet-context:ssh%3Agpu-box/gpu-0/inst-a/model-a/worker:run:q-backend:1",
+            allocationKey:
+              "fleet-context:ssh%3Agpu-box/gpu-0/inst-a/model-a/worker:run:q-backend:1",
             sessionId: "worker:run:q-backend:1",
             allocatedTokens: 32768,
             requestedTokens: 49152,
@@ -1778,7 +1801,12 @@ describe("WorkerRows fleet cards (issue #28)", () => {
     expect(screen.getByTestId("worker-origin-loc-model")).toHaveTextContent(
       "gpu-host-3",
     );
-    for (const id of ["loc-remote", "loc-endpoint", "loc-device", "loc-model"]) {
+    for (const id of [
+      "loc-remote",
+      "loc-endpoint",
+      "loc-device",
+      "loc-model",
+    ]) {
       expect(screen.getByTestId(`worker-origin-${id}`)).not.toHaveTextContent(
         "Unknown",
       );
@@ -1814,38 +1842,96 @@ describe("WorkerRows fleet cards (issue #28)", () => {
 
   it("keeps queue metric, blocked evidence, and context source truthful", () => {
     const fleet = (id: string, status: string, context: object) => ({
-      agentId: `agent-${id}`, machine: "gpu-box", origin: "ssh",
-      modelId: "model-a", modelTitle: "Model A", task: "Inspect", status, context,
+      agentId: `agent-${id}`,
+      machine: "gpu-box",
+      origin: "ssh",
+      modelId: "model-a",
+      modelTitle: "Model A",
+      task: "Inspect",
+      status,
+      context,
     });
     render(
       <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
-        <WorkerRows toolCallState={stateWithSnapshot([
-          { ...baseWorker, workerId: "q-dep", status: "queued",
-            waitingReason: "Waiting for dependency task-1.",
-            scheduling: { parallelEnabled: true, origin: "ssh", resourceLimit: 2,
-              poolKey: "model-host:ssh:gpu-box", capacityStatus: "trusted",
-              usage: { contextTokens: 900, toolCalls: 1, tokens: 120 } },
-            fleet: fleet("q-dep", "queued", { allocatedTokens: 32768, usedTokens: 10,
-              source: "unknown", isolation: "worker",
-              evidence: { provider: "llamarack", activeSlots: 0 } }) },
-          { ...baseWorker, workerId: "b1", status: "blocked",
-            fleet: { ...fleet("b1", "blocked", { allocatedTokens: 32768, usedTokens: 20 }),
-              blocker: "typed result failed evidence check" },
-            result: { schemaVersion: 1, status: "blocked", summary: "Done but blocked.",
-              findings: [], filesRead: [], blockers: ["completed result also reports blockers"] } },
-        ])} />
+        <WorkerRows
+          toolCallState={stateWithSnapshot([
+            {
+              ...baseWorker,
+              workerId: "q-dep",
+              status: "queued",
+              waitingReason: "Waiting for dependency task-1.",
+              scheduling: {
+                parallelEnabled: true,
+                origin: "ssh",
+                resourceLimit: 2,
+                poolKey: "model-host:ssh:gpu-box",
+                capacityStatus: "trusted",
+                usage: { contextTokens: 900, toolCalls: 1, tokens: 120 },
+              },
+              fleet: fleet("q-dep", "queued", {
+                allocatedTokens: 32768,
+                usedTokens: 10,
+                source: "unknown",
+                isolation: "worker",
+                evidence: { provider: "llamarack", activeSlots: 0 },
+              }),
+            },
+            {
+              ...baseWorker,
+              workerId: "b1",
+              status: "blocked",
+              fleet: {
+                ...fleet("b1", "blocked", {
+                  allocatedTokens: 32768,
+                  usedTokens: 20,
+                }),
+                blocker: "typed result failed evidence check",
+              },
+              result: {
+                schemaVersion: 1,
+                status: "blocked",
+                summary: "Done but blocked.",
+                findings: [],
+                filesRead: [],
+                blockers: ["completed result also reports blockers"],
+              },
+            },
+          ])}
+        />
       </IdeMessengerContext.Provider>,
     );
-    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("Queued: 1");
-    expect(screen.getByTestId("fleet-coordinator")).not.toHaveTextContent("waiting for GPU capacity");
-    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent("Blocked: 1");
-    expect(screen.getByTestId("worker-queued-q-dep")).not.toHaveTextContent("Waiting for GPU capacity");
-    expect(screen.getByTestId("worker-queued-q-dep")).toHaveTextContent("auto-start state not reported by backend");
-    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent("typed result failed evidence check");
-    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent("completed result also reports blockers");
-    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("source unknown");
-    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("provider llamarack");
-    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent("active 0 slots");
-    expect(screen.getByTestId("worker-ctx-b1")).toHaveTextContent("source not reported by backend");
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Queued: 1",
+    );
+    expect(screen.getByTestId("fleet-coordinator")).not.toHaveTextContent(
+      "waiting for GPU capacity",
+    );
+    expect(screen.getByTestId("fleet-coordinator")).toHaveTextContent(
+      "Blocked: 1",
+    );
+    expect(screen.getByTestId("worker-queued-q-dep")).not.toHaveTextContent(
+      "Waiting for GPU capacity",
+    );
+    expect(screen.getByTestId("worker-queued-q-dep")).toHaveTextContent(
+      "auto-start state not reported by backend",
+    );
+    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent(
+      "typed result failed evidence check",
+    );
+    expect(screen.getByTestId("worker-blocked-b1")).toHaveTextContent(
+      "completed result also reports blockers",
+    );
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent(
+      "source unknown",
+    );
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent(
+      "provider llamarack",
+    );
+    expect(screen.getByTestId("worker-ctx-q-dep")).toHaveTextContent(
+      "active 0 slots",
+    );
+    expect(screen.getByTestId("worker-ctx-b1")).toHaveTextContent(
+      "source not reported by backend",
+    );
   });
 });

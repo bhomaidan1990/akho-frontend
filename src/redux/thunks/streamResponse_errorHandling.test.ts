@@ -488,34 +488,38 @@ describe("streamResponseThunk", () => {
     ]);
 
     // Verify IDE messenger was called for compilation but not streaming
-    expect(requestSpy).toHaveBeenCalledWith("llm/compileChat", {
-      modelKey: "Claude 3.5 Sonnet",
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant.",
-        },
-        {
-          role: "user",
-          content: [
-            {
-              text: "Hello",
-              type: "text",
-            },
-          ],
-        },
-        {
-          role: "user",
-          content: [
-            {
-              text: "Hello, please help me with this code",
-              type: "text",
-            },
-          ],
-        },
-      ],
-      options: {},
-    }, expect.any(AbortSignal));
+    expect(requestSpy).toHaveBeenCalledWith(
+      "llm/compileChat",
+      {
+        modelKey: "Claude 3.5 Sonnet",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant.",
+          },
+          {
+            role: "user",
+            content: [
+              {
+                text: "Hello",
+                type: "text",
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                text: "Hello, please help me with this code",
+                type: "text",
+              },
+            ],
+          },
+        ],
+        options: {},
+      },
+      expect.any(AbortSignal),
+    );
     expect(chatSpy).not.toHaveBeenCalled();
 
     // Verify final state shows error condition
@@ -807,34 +811,38 @@ describe("streamResponseThunk", () => {
     ]);
 
     // Verify IDE messenger was called for compilation but not streaming
-    expect(requestSpy).toHaveBeenCalledWith("llm/compileChat", {
-      modelKey: "Claude 3.5 Sonnet",
-      messages: [
-        {
-          role: "system",
-          content: "You are a helpful assistant.",
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello",
-            },
-          ],
-        },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: "Hello, please help me with this code",
-            },
-          ],
-        },
-      ],
-      options: {},
-    }, expect.any(AbortSignal));
+    expect(requestSpy).toHaveBeenCalledWith(
+      "llm/compileChat",
+      {
+        modelKey: "Claude 3.5 Sonnet",
+        messages: [
+          {
+            role: "system",
+            content: "You are a helpful assistant.",
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello",
+              },
+            ],
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: "Hello, please help me with this code",
+              },
+            ],
+          },
+        ],
+        options: {},
+      },
+      expect.any(AbortSignal),
+    );
     expect(chatSpy).not.toHaveBeenCalled();
 
     // Verify final state shows error dialog and inactive streaming

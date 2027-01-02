@@ -104,7 +104,9 @@ export function ToolsSection() {
       hint: modesForAccess("write", toolModeAccess).join(", ") + " modes",
       Icon: PencilSquareIcon,
       iconTile: "bg-amber-500/15 text-amber-400",
-      tools: builtInTools.filter((tool) => ["write", "artifact"].includes(toolAccess(tool))),
+      tools: builtInTools.filter((tool) =>
+        ["write", "artifact"].includes(toolAccess(tool)),
+      ),
     },
   ];
   const shownCount = builtInTools.filter(matches).length;
@@ -132,7 +134,10 @@ export function ToolsSection() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-default border border-solid border-border bg-input px-3 py-2.5">
         <label className="flex min-w-0 flex-[1_1_12rem] items-center gap-2 rounded-md border border-solid border-input-border bg-background px-2 py-1">
           <MagnifyingGlassIcon className="h-3.5 w-3.5 flex-shrink-0 text-description-muted" />
-          <input id="tools-filter" name="tools-filter" autoComplete="off"
+          <input
+            id="tools-filter"
+            name="tools-filter"
+            autoComplete="off"
             type="search"
             value={filter}
             onChange={(event) => setFilter(event.target.value)}
@@ -171,22 +176,66 @@ export function ToolsSection() {
       )}
 
       <p className="m-0 -mt-2 text-xs text-description">
-        {mode} mode tools by center settings: {modeAccess(mode, toolModeAccess).join(" and ") || "none"}. Approval follows the selected permission mode and tool policy.
+        {mode} mode tools by center settings:{" "}
+        {modeAccess(mode, toolModeAccess).join(" and ") || "none"}. Approval
+        follows the selected permission mode and tool policy.
       </p>
 
-      <section aria-label="Tool access by mode" className="rounded-default border border-solid border-border bg-input px-3 py-2.5">
+      <section
+        aria-label="Tool access by mode"
+        className="rounded-default border border-solid border-border bg-input px-3 py-2.5"
+      >
         <h3 className="m-0 text-base font-semibold">Tool access by mode</h3>
-        <p className="m-0 text-xs text-description-muted">Center settings defaults, your overrides win in selector, policy, execution, and system guidance. Write access includes plan artifact tools.</p>
+        <p className="m-0 text-xs text-description-muted">
+          Center settings defaults, your overrides win in selector, policy,
+          execution, and system guidance. Write access includes plan artifact
+          tools.
+        </p>
         {TOOL_MODES.map((toolMode) => (
-          <div key={toolMode} className="flex flex-wrap items-center gap-3 py-1">
+          <div
+            key={toolMode}
+            className="flex flex-wrap items-center gap-3 py-1"
+          >
             <span className="w-24 capitalize">{toolMode}</span>
             {(TOOL_ACCESSES as readonly ToolAccess[]).map((access) => (
-              <label key={access} className="flex items-center gap-1 capitalize">
-                <input id={`tool-mode-${toolMode}-${access}`} name={`tool-mode-${toolMode}-${access}`} autoComplete="off" type="checkbox" aria-label={`${toolMode} ${access} tools`} checked={modeAccess(toolMode, toolModeAccess).includes(access) || (access === "artifact" && modeAccess(toolMode, toolModeAccess).includes("write"))} onChange={(event) => { const current = modeAccess(toolMode, toolModeAccess); const next = event.target.checked ? [...current, access] : current.filter((item) => item !== access); dispatch(setToolModeAccess({ mode: toolMode, access: next })); }} />
+              <label
+                key={access}
+                className="flex items-center gap-1 capitalize"
+              >
+                <input
+                  id={`tool-mode-${toolMode}-${access}`}
+                  name={`tool-mode-${toolMode}-${access}`}
+                  autoComplete="off"
+                  type="checkbox"
+                  aria-label={`${toolMode} ${access} tools`}
+                  checked={
+                    modeAccess(toolMode, toolModeAccess).includes(access) ||
+                    (access === "artifact" &&
+                      modeAccess(toolMode, toolModeAccess).includes("write"))
+                  }
+                  onChange={(event) => {
+                    const current = modeAccess(toolMode, toolModeAccess);
+                    const next = event.target.checked
+                      ? [...current, access]
+                      : current.filter((item) => item !== access);
+                    dispatch(
+                      setToolModeAccess({ mode: toolMode, access: next }),
+                    );
+                  }}
+                />
                 {access}
               </label>
             ))}
-            {toolModeAccess[toolMode] && (<button type="button" onClick={() => dispatch(setToolModeAccess({ mode: toolMode, access: null }))}>Reset {toolMode}</button>)}
+            {toolModeAccess[toolMode] && (
+              <button
+                type="button"
+                onClick={() =>
+                  dispatch(setToolModeAccess({ mode: toolMode, access: null }))
+                }
+              >
+                Reset {toolMode}
+              </button>
+            )}
           </div>
         ))}
       </section>

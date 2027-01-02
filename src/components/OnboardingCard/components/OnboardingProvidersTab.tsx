@@ -77,13 +77,14 @@ export function OnboardingProvidersTab({
                     {config?.title}
                   </label>
                   <form onSubmit={(event) => event.preventDefault()}>
-<Input autoComplete="off"
-                    id={`${config?.provider}_apiKey`}
-                    type="password"
-                    placeholder={`Enter your ${config?.title} API key`}
-                    className="w-full"
-                    {...formMethods.register(`${config?.provider}_apiKey`)}
-                  />
+                    <Input
+                      autoComplete="off"
+                      id={`${config?.provider}_apiKey`}
+                      type="password"
+                      placeholder={`Enter your ${config?.title} API key`}
+                      className="w-full"
+                      {...formMethods.register(`${config?.provider}_apiKey`)}
+                    />
                   </form>
                   <span className="mt-1 block text-xs text-description-muted text-input-placeholder">
                     <a

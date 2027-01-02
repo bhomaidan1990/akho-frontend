@@ -150,7 +150,10 @@ export function SchedulePanel() {
                   : "Scheduler paused"}
           </div>
           <label className="flex min-h-8 cursor-pointer items-center gap-2 font-medium">
-            <input id="scheduler-enabled" name="scheduler-enabled" autoComplete="off"
+            <input
+              id="scheduler-enabled"
+              name="scheduler-enabled"
+              autoComplete="off"
               type="checkbox"
               className="m-0 h-4 w-4 accent-primary"
               checked={state?.enabled ?? false}
@@ -241,7 +244,10 @@ export function SchedulePanel() {
           >
             <label className="font-medium">
               Schedule name
-              <input id="schedule-name" name="schedule-name" autoComplete="off"
+              <input
+                id="schedule-name"
+                name="schedule-name"
+                autoComplete="off"
                 className={field}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -251,7 +257,10 @@ export function SchedulePanel() {
             <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
               <label className="font-medium">
                 Frequency
-                <select id="schedule-frequency" name="schedule-frequency" autoComplete="off"
+                <select
+                  id="schedule-frequency"
+                  name="schedule-frequency"
+                  autoComplete="off"
                   className={field}
                   value={CRON_PRESETS.find((p) => p.cron === cron)?.cron ?? ""}
                   onChange={(e) => setCron(e.target.value)}
@@ -265,7 +274,10 @@ export function SchedulePanel() {
               </label>
               <label className="font-medium">
                 Cron expression
-                <input id="schedule-cron" name="schedule-cron" autoComplete="off"
+                <input
+                  id="schedule-cron"
+                  name="schedule-cron"
+                  autoComplete="off"
                   className={`${field} font-mono`}
                   value={cron}
                   onChange={(e) => setCron(e.target.value)}
@@ -290,7 +302,10 @@ export function SchedulePanel() {
                 "Invalid cron expression. Enter five fields: minute, hour, day of month, month and day of week."
               )}
             </div>
-            <textarea id="schedule-prompt" name="schedule-prompt" autoComplete="off"
+            <textarea
+              id="schedule-prompt"
+              name="schedule-prompt"
+              autoComplete="off"
               className={`${field} resize-y`}
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -300,7 +315,10 @@ export function SchedulePanel() {
             />
             <label className="font-medium">
               If the app was closed
-              <select id="schedule-missed" name="schedule-missed" autoComplete="off"
+              <select
+                id="schedule-missed"
+                name="schedule-missed"
+                autoComplete="off"
                 className={field}
                 value={missed}
                 onChange={(e) =>
@@ -379,7 +397,10 @@ function ScheduleRow({
     <Card className={panel}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex min-h-8 cursor-pointer items-center gap-2 font-semibold">
-          <input id={`schedule-enabled-${schedule.id}`} name={`schedule-enabled-${schedule.id}`} autoComplete="off"
+          <input
+            id={`schedule-enabled-${schedule.id}`}
+            name={`schedule-enabled-${schedule.id}`}
+            autoComplete="off"
             type="checkbox"
             className="m-0 h-4 w-4 shrink-0 accent-primary"
             checked={schedule.enabled}
@@ -436,7 +457,9 @@ function RunRow({ run }: { run: ScheduleRun }) {
         <span className="mt-1 block text-description">
           {new Date(run.startedAt).toLocaleString()} · {run.trigger}
           {run.exitCode !== undefined ? ` · exit ${run.exitCode}` : ""}
-          {cleanModelLabel(run.modelTitle) ? ` · ${cleanModelLabel(run.modelTitle)}` : ""}
+          {cleanModelLabel(run.modelTitle)
+            ? ` · ${cleanModelLabel(run.modelTitle)}`
+            : ""}
         </span>
       </summary>
       <pre

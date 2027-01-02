@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { workerStatusSchema, canTransitionWorker, parseWorkerResult, parseWorkerRunSnapshot } from "@akho/contracts/subagents/workerResult";
+import {
+  workerStatusSchema,
+  canTransitionWorker,
+  parseWorkerResult,
+  parseWorkerRunSnapshot,
+} from "@akho/contracts/subagents/workerResult";
 import { dedupeWorkers, workerDisplayStatus } from "./WorkerRows";
 
 describe("backend authoritative worker rows gap-H", () => {
@@ -8,12 +13,27 @@ describe("backend authoritative worker rows gap-H", () => {
     expect(workerStatusSchema.parse("unknown")).toBe("unknown");
     expect(canTransitionWorker("running", "verifying")).toBe(true);
     expect(canTransitionWorker("unknown", "running")).toBe(true);
-    const worker = { workerId: "a", runId: "r1", status: "unknown", title: "a" } as never;
+    const worker = {
+      workerId: "a",
+      runId: "r1",
+      status: "unknown",
+      title: "a",
+    } as never;
     expect(workerDisplayStatus(worker)).toBe("unknown");
   });
   it("dedupe keeps latest backend snapshot entry", () => {
-    const first = { workerId: "a", runId: "r1", status: "running", title: "a" } as never;
-    const latest = { workerId: "a", runId: "r1", status: "verifying", title: "a" } as never;
+    const first = {
+      workerId: "a",
+      runId: "r1",
+      status: "running",
+      title: "a",
+    } as never;
+    const latest = {
+      workerId: "a",
+      runId: "r1",
+      status: "verifying",
+      title: "a",
+    } as never;
     expect(dedupeWorkers([first, latest])).toEqual([latest]);
   });
 });
@@ -32,7 +52,9 @@ describe("attempt dedup latest backend attempt wins", () => {
       const newer = row({ status, attempt: 2 });
       const stale = row({ status: "completed", attempt: 1 });
       expect(dedupeWorkers([newer, stale])).toEqual([newer]);
-      expect(workerDisplayStatus(dedupeWorkers([newer, stale])[0])).toBe(status);
+      expect(workerDisplayStatus(dedupeWorkers([newer, stale])[0])).toBe(
+        status,
+      );
     }
   });
   it("same attempt completed progresses verifying and unknown but never overrides blocked", () => {
@@ -41,7 +63,12 @@ describe("attempt dedup latest backend attempt wins", () => {
       const completed = row({
         status: "completed",
         attempt: 1,
-        result: { summary: "done", findings: [], filesRead: ["src/a.ts"], blockers: [] },
+        result: {
+          summary: "done",
+          findings: [],
+          filesRead: ["src/a.ts"],
+          blockers: [],
+        },
       });
       expect(dedupeWorkers([current, completed])).toEqual([completed]);
     }
@@ -83,26 +110,62 @@ describe("typed worker result and monotonic reconciliation", () => {
 
   it("typed blocked failed and partial results override outer completed", () => {
     for (const status of ["blocked", "failed", "partial"]) {
-      expect(workerDisplayStatus(row({ status: "completed", result: result(status, ["why"]) }))).toBe(status);
+      expect(
+        workerDisplayStatus(
+          row({ status: "completed", result: result(status, ["why"]) }),
+        ),
+      ).toBe(status);
     }
-    expect(workerDisplayStatus(row({ status: "completed", result: result("completed", ["still blocked"]) }))).toBe("blocked");
-    expect(workerDisplayStatus(row({ status: "completed", result: result("completed") }))).toBe("completed");
+    expect(
+      workerDisplayStatus(
+        row({
+          status: "completed",
+          result: result("completed", ["still blocked"]),
+        }),
+      ),
+    ).toBe("blocked");
+    expect(
+      workerDisplayStatus(
+        row({ status: "completed", result: result("completed") }),
+      ),
+    ).toBe("completed");
   });
 
   it("preserves partial declaration and blockers when parsing typed results", () => {
-    const parsed = parseWorkerResult({ status: "partial", summary: "part", findings: [], filesRead: [], blockers: ["missing"] });
+    const parsed = parseWorkerResult({
+      status: "partial",
+      summary: "part",
+      findings: [],
+      filesRead: [],
+      blockers: ["missing"],
+    });
     expect(parsed.ok && parsed.result.status).toBe("partial");
     expect(parsed.ok && parsed.result.blockers).toEqual(["missing"]);
-    const snapshot = parseWorkerRunSnapshot(JSON.stringify({
-      runId: "r1",
-      createdAt: 1,
-      workers: [{
-        workerId: "a", title: "a", status: "completed", modelTitle: "m", modelLocation: "Local",
-        elapsedMs: 1, tokensUsed: 1, contextTokens: 1, toolsAllowed: [], toolsCalled: [], validationFailures: 0,
-        result: result("partial", ["missing"]),
-      }],
-    }));
-    expect(snapshot && workerDisplayStatus(snapshot.workers[0])).toBe("partial");
+    const snapshot = parseWorkerRunSnapshot(
+      JSON.stringify({
+        runId: "r1",
+        createdAt: 1,
+        workers: [
+          {
+            workerId: "a",
+            title: "a",
+            status: "completed",
+            modelTitle: "m",
+            modelLocation: "Local",
+            elapsedMs: 1,
+            tokensUsed: 1,
+            contextTokens: 1,
+            toolsAllowed: [],
+            toolsCalled: [],
+            validationFailures: 0,
+            result: result("partial", ["missing"]),
+          },
+        ],
+      }),
+    );
+    expect(snapshot && workerDisplayStatus(snapshot.workers[0])).toBe(
+      "partial",
+    );
     expect(snapshot?.workers[0].result?.blockers).toEqual(["missing"]);
   });
 
@@ -120,14 +183,25 @@ describe("typed worker result and monotonic reconciliation", () => {
       ["cancelling", "completed", "cancelling"],
     ];
     for (const [first, second, expected] of cases) {
-      const a = row({ status: first, result: result(first === "completed" ? "completed" : first) });
-      const b = row({ status: second, result: result(second === "completed" ? "completed" : second) });
+      const a = row({
+        status: first,
+        result: result(first === "completed" ? "completed" : first),
+      });
+      const b = row({
+        status: second,
+        result: result(second === "completed" ? "completed" : second),
+      });
       expect(workerDisplayStatus(dedupeWorkers([a, b])[0])).toBe(expected);
     }
-    const blocked = row({ status: "blocked", result: result("blocked", ["keep me"]) });
+    const blocked = row({
+      status: "blocked",
+      result: result("blocked", ["keep me"]),
+    });
     const stale = row({ status: "completed", result: result("completed") });
     expect(dedupeWorkers([blocked, stale])[0]).toEqual(blocked);
-    expect(workerDisplayStatus(dedupeWorkers([stale, blocked])[0])).toBe("blocked");
+    expect(workerDisplayStatus(dedupeWorkers([stale, blocked])[0])).toBe(
+      "blocked",
+    );
   });
 });
 
@@ -147,41 +221,85 @@ describe("PR36 WorkerRows review fixes", () => {
     expect(canTransitionWorker("unknown", "running")).toBe(true);
     for (const status of ["verifying", "unknown"]) {
       const current = row({ status });
-      const completed = row({ status: "completed", result: result("completed") });
-      expect(workerDisplayStatus(dedupeWorkers([current, completed])[0])).toBe("completed");
+      const completed = row({
+        status: "completed",
+        result: result("completed"),
+      });
+      expect(workerDisplayStatus(dedupeWorkers([current, completed])[0])).toBe(
+        "completed",
+      );
     }
     const unknown = row({ status: "unknown" });
     const running = row({ status: "running" });
-    expect(workerDisplayStatus(dedupeWorkers([unknown, running])[0])).toBe("running");
+    expect(workerDisplayStatus(dedupeWorkers([unknown, running])[0])).toBe(
+      "running",
+    );
   });
 
   it("attempt identity prevents blocker leak and missing runId does not collapse distinct runs", () => {
-    const first = row({ status: "blocked", attemptId: "attempt-1", result: result("blocked", ["first blocker"]) });
-    const second = row({ status: "completed", attemptId: "attempt-2", result: result("completed") });
+    const first = row({
+      status: "blocked",
+      attemptId: "attempt-1",
+      result: result("blocked", ["first blocker"]),
+    });
+    const second = row({
+      status: "completed",
+      attemptId: "attempt-2",
+      result: result("completed"),
+    });
     const deduped = dedupeWorkers([first, second]);
     expect(deduped).toHaveLength(1);
     expect(workerDisplayStatus(deduped[0])).toBe("completed");
-    expect((deduped[0] as { result?: { blockers?: string[] } }).result?.blockers).toEqual([]);
-    const noRunA = row({ runId: undefined, status: "running", startedAt: 100, objective: "A" });
-    const noRunB = row({ runId: undefined, status: "running", startedAt: 200, objective: "B" });
+    expect(
+      (deduped[0] as { result?: { blockers?: string[] } }).result?.blockers,
+    ).toEqual([]);
+    const noRunA = row({
+      runId: undefined,
+      status: "running",
+      startedAt: 100,
+      objective: "A",
+    });
+    const noRunB = row({
+      runId: undefined,
+      status: "running",
+      startedAt: 200,
+      objective: "B",
+    });
     expect(dedupeWorkers([noRunA, noRunB])).toHaveLength(2);
   });
 
   it("higher attempt keeps prior blockers as context", () => {
-    const prior = row({ status: "blocked", attempt: 1, result: result("blocked", ["keep context"]) });
+    const prior = row({
+      status: "blocked",
+      attempt: 1,
+      result: result("blocked", ["keep context"]),
+    });
     const repair = row({ status: "verifying", attempt: 2 });
     const deduped = dedupeWorkers([prior, repair]);
     expect(deduped).toHaveLength(1);
-    expect((deduped[0] as { result?: { blockers?: string[] } }).result?.blockers).toEqual(["keep context"]);
+    expect(
+      (deduped[0] as { result?: { blockers?: string[] } }).result?.blockers,
+    ).toEqual(["keep context"]);
   });
 
   it("evidence-less completed reconciles and displays blocked consistently", () => {
     const empty = row({
       status: "completed",
-      result: { schemaVersion: 1, status: "completed", summary: "", findings: [], filesRead: [], blockers: [] },
+      result: {
+        schemaVersion: 1,
+        status: "completed",
+        summary: "",
+        findings: [],
+        filesRead: [],
+        blockers: [],
+      },
     });
     const running = row({ status: "running" });
-    expect(workerDisplayStatus(dedupeWorkers([running, empty])[0])).toBe("blocked");
-    expect(workerDisplayStatus(dedupeWorkers([empty, running])[0])).toBe("blocked");
+    expect(workerDisplayStatus(dedupeWorkers([running, empty])[0])).toBe(
+      "blocked",
+    );
+    expect(workerDisplayStatus(dedupeWorkers([empty, running])[0])).toBe(
+      "blocked",
+    );
   });
 });

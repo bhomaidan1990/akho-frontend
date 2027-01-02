@@ -68,8 +68,7 @@ export function pinToSession<R>(thunk: Thunk<R>, sessionId?: string): Thunk<R> {
       if (!key || (selected && modelSelectionKey(selected) === key)) {
         return pinned;
       }
-      const chat =
-        resolveModelSelection(config.modelsByRole.chat, key) ?? null;
+      const chat = resolveModelSelection(config.modelsByRole.chat, key) ?? null;
       return {
         ...pinned,
         config: {

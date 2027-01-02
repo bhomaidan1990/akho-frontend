@@ -190,11 +190,40 @@ describe("selectActiveTools synthesis gate", () => {
       status: "in_progress",
       currentTaskId: "task-4",
       tasks: [
-        { id: "task-1", title: "Review frontend", description: "Review.", files: [], status: "completed", execution: "research" },
-        { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize dependency results.", files: [], status: "in_progress", execution: "agent", dependencies: ["task-1"] },
+        {
+          id: "task-1",
+          title: "Review frontend",
+          description: "Review.",
+          files: [],
+          status: "completed",
+          execution: "research",
+        },
+        {
+          id: "task-4",
+          title: "Cross-review, challenge, and synthesize findings",
+          description: "Synthesize dependency results.",
+          files: [],
+          status: "in_progress",
+          execution: "agent",
+          dependencies: ["task-1"],
+        },
       ],
     };
-    const names = select("agent", true, true, [delegateResearchTool], {}, true, {}, {}, undefined, {}, {}, [], synthesisPlan).map((tool) => tool.function.name);
+    const names = select(
+      "agent",
+      true,
+      true,
+      [delegateResearchTool],
+      {},
+      true,
+      {},
+      {},
+      undefined,
+      {},
+      {},
+      [],
+      synthesisPlan,
+    ).map((tool) => tool.function.name);
     expect(names).not.toContain(BuiltInToolNames.CreatePlan);
     expect(names).toContain(BuiltInToolNames.UpdatePlan);
   });
@@ -413,9 +442,21 @@ describe("selectActiveTools with MCP discovery", () => {
     expect(names).toContain(BuiltInToolNames.CreatePlan);
     expect(names).not.toContain("custom_write");
     expect(names).not.toContain(BuiltInToolNames.RunTerminalCommand);
-    const overridden = select("plan", true, true, [], {}, true, {}, {}, undefined, {}, {
-      plan: ["read", "write", "artifact"],
-    }).map((tool) => tool.function.name);
+    const overridden = select(
+      "plan",
+      true,
+      true,
+      [],
+      {},
+      true,
+      {},
+      {},
+      undefined,
+      {},
+      {
+        plan: ["read", "write", "artifact"],
+      },
+    ).map((tool) => tool.function.name);
     expect(overridden).toContain("github_create_pull_request");
     expect(overridden).toContain("custom_write");
     expect(overridden).toContain(BuiltInToolNames.RunTerminalCommand);
@@ -623,9 +664,7 @@ describe("Screen and Shell policies", () => {
 
   it("honors a stored Off policy for Screen and Shell", () => {
     for (const mode of ["agent", "plan", "chat"]) {
-      expect(names(mode, disabled)).not.toContain(
-        BuiltInToolNames.ReadImage,
-      );
+      expect(names(mode, disabled)).not.toContain(BuiltInToolNames.ReadImage);
       expect(names(mode, disabled)).not.toContain(
         BuiltInToolNames.RunTerminalCommand,
       );
@@ -636,14 +675,32 @@ describe("Screen and Shell policies", () => {
 describe("toolModeAccess overrides and classification", () => {
   it("center override changes selector", () => {
     const chatNames = select(
-      "chat", true, true, [], {}, true, {}, {}, undefined, {},
+      "chat",
+      true,
+      true,
+      [],
+      {},
+      true,
+      {},
+      {},
+      undefined,
+      {},
       { chat: ["read", "write"] },
     ).map((tool) => tool.function.name);
     expect(chatNames).toContain(BuiltInToolNames.RunTerminalCommand);
     expect(chatNames).toContain("custom_write");
 
     const planNames = select(
-      "plan", true, true, [], {}, true, {}, {}, undefined, {},
+      "plan",
+      true,
+      true,
+      [],
+      {},
+      true,
+      {},
+      {},
+      undefined,
+      {},
       { plan: ["read"] },
     ).map((tool) => tool.function.name);
     expect(planNames).not.toContain(BuiltInToolNames.RunTerminalCommand);

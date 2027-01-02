@@ -1,8 +1,5 @@
 import { ChatMessage, IDE, PromptLog } from "@akho/contracts";
-import {
-  ToCoreProtocol,
-  ToWebviewProtocol,
-} from "@akho/contracts/protocol";
+import { ToCoreProtocol, ToWebviewProtocol } from "@akho/contracts/protocol";
 import { Message } from "@akho/contracts/protocol/messenger";
 import { MessageIde } from "@akho/contracts/protocol/messenger/messageIde";
 import {
@@ -225,7 +222,10 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
 const DEFAULT_MOCK_CORE_RESPONSE_HANDLERS: MockResponseHandlers = {
   "llm/complete": async (data) => {
     if (data.prompt.startsWith("Judge this plan sub-task")) {
-      return JSON.stringify({ verdict: "PASS", rationale: "Evidence satisfies the task." });
+      return JSON.stringify({
+        verdict: "PASS",
+        rationale: "Evidence satisfies the task.",
+      });
     }
     throw new Error("MockIdeMessenger: No llm/complete response defined");
   },
@@ -350,8 +350,7 @@ export class MockIdeMessenger implements IIdeMessenger {
     const handler = this.responseHandlers[messageType];
     const explicitResponse =
       messageType in this.responses &&
-      this.responses[messageType] !==
-        DEFAULT_MOCK_CORE_RESPONSES[messageType];
+      this.responses[messageType] !== DEFAULT_MOCK_CORE_RESPONSES[messageType];
     if (
       handler &&
       !(

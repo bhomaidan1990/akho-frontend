@@ -20,9 +20,13 @@ export function ConversationStarterCard({
           <ChatBubbleLeftIcon className="h-5 w-5 text-faint" />
         </div>
         <div className="flex flex-1 flex-col justify-center">
-          <div className="text-[13px] font-semibold text-foreground">{command.name}</div>
+          <div className="text-[13px] font-semibold text-foreground">
+            {command.name}
+          </div>
           {command.description && (
-            <div className="text-xs text-description-muted">{command.description}</div>
+            <div className="text-xs text-description-muted">
+              {command.description}
+            </div>
           )}
         </div>
       </div>

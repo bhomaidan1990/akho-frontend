@@ -258,15 +258,13 @@ export function findUnchangedRepeat(
       (earlier.status === "done" || earlier.status === "errored") &&
       (canonicalToolCallKey(earlier) === key ||
         (earlier.status === "errored" &&
-          earlier.toolCall.function.name ===
-            call.toolCall.function.name &&
+          earlier.toolCall.function.name === call.toolCall.function.name &&
           errorSignature(earlier) !== undefined &&
           turn
             .flatMap((item) => item.toolCallStates ?? [])
             .filter(
               (state) =>
-                state.toolCall.function.name ===
-                  call.toolCall.function.name &&
+                state.toolCall.function.name === call.toolCall.function.name &&
                 errorSignature(state) === errorSignature(earlier),
             ).length >= 1))
     ) {
@@ -278,7 +276,6 @@ export function findUnchangedRepeat(
   }
   return { repeats, previous };
 }
-
 
 export function countUnchangedRepeats(
   history: ChatHistoryItem[],

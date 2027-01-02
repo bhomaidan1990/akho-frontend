@@ -5,7 +5,8 @@ import { stopBackgroundRun } from "../redux/thunks/backgroundRuns";
 import { OutcomeDecision, resumeRun } from "../redux/thunks/resumeRun";
 import { getTerminalCommand } from "../util/toolCallState";
 
-const BUTTON = "cursor-pointer rounded border border-solid border-[#f59e0b] bg-[#451a03] px-3 py-1.5 text-xs font-medium text-[#fde68a] hover:bg-[#78350f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fbbf24]";
+const BUTTON =
+  "cursor-pointer rounded border border-solid border-[#f59e0b] bg-[#451a03] px-3 py-1.5 text-xs font-medium text-[#fde68a] hover:bg-[#78350f] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#fbbf24]";
 
 export function InterruptedRun() {
   const dispatch = useAppDispatch();

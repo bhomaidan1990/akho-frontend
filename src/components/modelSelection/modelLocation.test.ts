@@ -47,7 +47,9 @@ describe("classifyModelLocation", () => {
     });
 
     it("labels provider names in the badge", () => {
-      expect(classifyModelLocation("ollama").badgeLabel).toBe("Local·Ollama (legacy)");
+      expect(classifyModelLocation("ollama").badgeLabel).toBe(
+        "Local·Ollama (legacy)",
+      );
       expect(
         classifyModelLocation("lmstudio", "http://localhost:1234/v1")
           .badgeLabel,

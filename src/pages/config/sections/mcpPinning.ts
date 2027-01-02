@@ -52,7 +52,6 @@ export function mcpToolPinningState(
   return { functionName, state: "ask-first", label: "Ask first" };
 }
 
-
 export interface ToolPolicyRenamePlan {
   moves: { from: string; to: string }[];
   /** New keys that already exist; those approvals are not overwritten. */

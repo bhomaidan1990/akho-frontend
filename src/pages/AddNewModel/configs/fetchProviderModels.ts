@@ -107,9 +107,7 @@ export async function initializeDynamicModels(
   ideMessenger: IIdeMessenger,
   options: { legacyOllamaEnabled?: boolean } = {},
 ) {
-  const ollamaAutodetect = autodetectPackage(
-    "Ollama (legacy, deprecated)",
-  );
+  const ollamaAutodetect = autodetectPackage("Ollama (legacy, deprecated)");
 
   if (options.legacyOllamaEnabled && providers.ollama) {
     providers.ollama.popularPackages = [ollamaAutodetect];

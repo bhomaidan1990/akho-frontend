@@ -145,9 +145,7 @@ describe("buildPlanDocument", () => {
       default: ["edit_file"],
     });
     expect(tasks.execution.default).toBe("agent");
-    expect(createPlanTool.function.description).toContain(
-      "not callable tools",
-    );
+    expect(createPlanTool.function.description).toContain("not callable tools");
     expect(
       createPlanTool.systemMessageDescription?.exampleArgs?.flat().join(" "),
     ).toContain("write_capabilities");
@@ -419,8 +417,20 @@ describe("buildPlanDocument", () => {
       objective: "Review areas",
       summary: "Review",
       tasks: [
-        { title: "Frontend Code Review", description: "Review frontend standards", execution: "write", write_capabilities: ["edit_file"], risk: "normal" },
-        { title: "Create Final Report", description: "Create report file", execution: "write", write_capabilities: ["write_file"], risk: "high" },
+        {
+          title: "Frontend Code Review",
+          description: "Review frontend standards",
+          execution: "write",
+          write_capabilities: ["edit_file"],
+          risk: "normal",
+        },
+        {
+          title: "Create Final Report",
+          description: "Create report file",
+          execution: "write",
+          write_capabilities: ["write_file"],
+          risk: "high",
+        },
       ],
     });
     expect(plan.tasks[0].execution).toBe("research");
@@ -456,7 +466,8 @@ describe("buildPlanDocument", () => {
       title: "Plan",
       objective: "Objective",
       summary: "Summary",
-      tasks: '[{"title":"Backend review","description":"Review backend","check":',
+      tasks:
+        '[{"title":"Backend review","description":"Review backend","check":',
     });
     expect(colon.tasks[0].title).toBe("Backend review");
   });
@@ -471,17 +482,40 @@ describe("buildPlanDocument", () => {
           risk: "Low",
           acceptance: "Backend findings listed",
           dependencies: ["1"],
-          steps: [{ title: "Consolidate findings", description: "Merge both reviews", execution: "reviewer", dependencies: ["Review the frontend cards"] }],
+          steps: [
+            {
+              title: "Consolidate findings",
+              description: "Merge both reviews",
+              execution: "reviewer",
+              dependencies: ["Review the frontend cards"],
+            },
+          ],
         },
-        { title: "Fix the defect", description: "Implement the repair", risk: "LOW" },
-        { title: "Inspect logs", description: "Read the logs", execution: "read-only" },
+        {
+          title: "Fix the defect",
+          description: "Implement the repair",
+          risk: "LOW",
+        },
+        {
+          title: "Inspect logs",
+          description: "Read the logs",
+          execution: "read-only",
+        },
       ],
     } as any);
     expect(plan.title).toBeTruthy();
     expect(plan.objective).toBeTruthy();
     expect(plan.summary).toBeTruthy();
-    expect(plan.tasks.map((task) => task.execution)).toEqual(["research", "research", "research", "agent", "research"]);
-    expect(plan.tasks[1].acceptanceCriteria).toEqual(["Backend findings listed"]);
+    expect(plan.tasks.map((task) => task.execution)).toEqual([
+      "research",
+      "research",
+      "research",
+      "agent",
+      "research",
+    ]);
+    expect(plan.tasks[1].acceptanceCriteria).toEqual([
+      "Backend findings listed",
+    ]);
     expect(plan.tasks[1].dependencies).toEqual([plan.tasks[0].id]);
     expect(plan.tasks[2].dependencies).toEqual([plan.tasks[0].id]);
     expect(plan.tasks[3].writeCapabilities).toBeUndefined();
@@ -492,57 +526,122 @@ describe("buildPlanDocument", () => {
     { trailing: [{}] },
     { trailing: [null] },
     { trailing: [{ title: "Trailing only" }, {}] },
-  ])("drops trailing incomplete tasks when a complete task remains %#", ({ trailing }) => {
-    const plan = buildPlanDocument({
-      title: "Plan",
-      objective: "Objective",
-      summary: "Summary",
-      tasks: [{ title: "Complete", description: "Do the complete task." }, ...trailing],
-    });
-    expect(plan.tasks.map((task) => task.title)).toEqual(["Complete"]);
-  });
+  ])(
+    "drops trailing incomplete tasks when a complete task remains %#",
+    ({ trailing }) => {
+      const plan = buildPlanDocument({
+        title: "Plan",
+        objective: "Objective",
+        summary: "Summary",
+        tasks: [
+          { title: "Complete", description: "Do the complete task." },
+          ...trailing,
+        ],
+      });
+      expect(plan.tasks.map((task) => task.title)).toEqual(["Complete"]);
+    },
+  );
 
   it.each([
     '[{"title":"Complete","description":"Do it"},{"title":"Second","desc',
     '[{"title":"Complete","description":"Do it"},{"title":"Second","description"',
     '[{"title":"Complete","description":"Do it"},{"title":"Second",',
-  ])("repairs truncation at a dangling final key and drops the incomplete trailing task: %s", (tasks) => {
-    const plan = buildPlanDocument({ title: "Plan", objective: "Objective", summary: "Summary", tasks });
-    expect(plan.tasks.map((task) => task.title)).toEqual(["Complete"]);
-  });
+  ])(
+    "repairs truncation at a dangling final key and drops the incomplete trailing task: %s",
+    (tasks) => {
+      const plan = buildPlanDocument({
+        title: "Plan",
+        objective: "Objective",
+        summary: "Summary",
+        tasks,
+      });
+      expect(plan.tasks.map((task) => task.title)).toEqual(["Complete"]);
+    },
+  );
 
   it.each([
     '[{"title":"Only","description":"Do it","check"',
     '[{"title":"Only","description":"Do it","che',
     '[{"title":"Only","description":"Do it","check":',
   ])("repairs a dangling final key after a complete task: %s", (tasks) => {
-    const plan = buildPlanDocument({ title: "Plan", objective: "Objective", summary: "Summary", tasks });
+    const plan = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks,
+    });
     expect(plan.tasks).toHaveLength(1);
-    expect(plan.tasks[0]).toMatchObject({ title: "Only", description: "Do it" });
+    expect(plan.tasks[0]).toMatchObject({
+      title: "Only",
+      description: "Do it",
+    });
     expect(plan.tasks[0].check).toBeUndefined();
   });
 
   it.each([
-    [{ write_capabilities: "edit_file, write_file" }, ["edit_file", "write_file"]],
+    [
+      { write_capabilities: "edit_file, write_file" },
+      ["edit_file", "write_file"],
+    ],
     [{ write_capabilities: ["EDIT_FILE"] }, ["edit_file"]],
-    [{ write_capabilities: ["edit-file", "Write File"] }, ["edit_file", "write_file"]],
-    [{ write_capabilities: "edit-file; delete-file" }, ["edit_file", "delete_file"]],
-    [{ writeCapabilities: ["edit_file", "write_file"] }, ["edit_file", "write_file"]],
-    [{ writeCapabilities: "EDIT_FILE, WRITE_FILE" }, ["edit_file", "write_file"]],
+    [
+      { write_capabilities: ["edit-file", "Write File"] },
+      ["edit_file", "write_file"],
+    ],
+    [
+      { write_capabilities: "edit-file; delete-file" },
+      ["edit_file", "delete_file"],
+    ],
+    [
+      { writeCapabilities: ["edit_file", "write_file"] },
+      ["edit_file", "write_file"],
+    ],
+    [
+      { writeCapabilities: "EDIT_FILE, WRITE_FILE" },
+      ["edit_file", "write_file"],
+    ],
   ])("normalizes write capability variants %#", (extra, expected) => {
     const task = buildPlanDocument({
       title: "Plan",
       objective: "Objective",
       summary: "Summary",
-      tasks: [{ title: "Write", description: "Implement.", execution: "write", ...extra }],
+      tasks: [
+        {
+          title: "Write",
+          description: "Implement.",
+          execution: "write",
+          ...extra,
+        },
+      ],
     }).tasks[0];
     expect(task.writeCapabilities).toEqual(expected);
   });
 
   it.each([
-    { writeBudget: { contextTokens: 40000, toolCalls: 5, timeSeconds: 60, costUsd: 1 } },
-    { write_budget: { contextTokens: 40000, toolCalls: 5, timeSeconds: 60, costUsd: 1 } },
-    { writeBudget: { context_tokens: 40000, tool_calls: 5, time_seconds: 60, cost_usd: 1 } },
+    {
+      writeBudget: {
+        contextTokens: 40000,
+        toolCalls: 5,
+        timeSeconds: 60,
+        costUsd: 1,
+      },
+    },
+    {
+      write_budget: {
+        contextTokens: 40000,
+        toolCalls: 5,
+        timeSeconds: 60,
+        costUsd: 1,
+      },
+    },
+    {
+      writeBudget: {
+        context_tokens: 40000,
+        tool_calls: 5,
+        time_seconds: 60,
+        cost_usd: 1,
+      },
+    },
   ])("accepts camelCase write budget variants %#", (extra) => {
     const task = buildPlanDocument({
       title: "Plan",
@@ -551,7 +650,11 @@ describe("buildPlanDocument", () => {
       tasks: [{ title: "Write", description: "Implement.", ...extra }],
     }).tasks[0];
     expect(task.execution).toBe("write");
-    expect(task.writeBudget).toMatchObject({ toolCalls: 5, timeSeconds: 60, costUsd: 1 });
+    expect(task.writeBudget).toMatchObject({
+      toolCalls: 5,
+      timeSeconds: 60,
+      costUsd: 1,
+    });
     expect(task.writeBudget?.contextTokens).toBeGreaterThanOrEqual(40000);
   });
 
@@ -566,7 +669,9 @@ describe("buildPlanDocument", () => {
       title: "Plan",
       objective: "Objective",
       summary: "Summary",
-      tasks: [{ title: "Write", description: "Implement.", execution: "write", risk }],
+      tasks: [
+        { title: "Write", description: "Implement.", execution: "write", risk },
+      ],
     }).tasks[0];
     expect(task.risk).toBe(expected);
   });
@@ -688,7 +793,12 @@ describe("createPlanImpl with tools and skills", () => {
   ) => {
     const state = getEmptyRootState();
     state.session.mode = "plan";
-    state.config.config.tools = [fetchUrlContentTool, readSkillTool(), mcpTool, runTerminalCommandTool];
+    state.config.config.tools = [
+      fetchUrlContentTool,
+      readSkillTool(),
+      mcpTool,
+      runTerminalCommandTool,
+    ];
     if (disabled) state.ui.toolSettings[disabled] = "disabled";
     const ideMessenger = new MockIdeMessenger();
     ideMessenger.responseHandlers["tools/call"] = async ({ toolCall }) =>
@@ -766,7 +876,8 @@ describe("createPlanImpl opens PLAN.md in the center editor", () => {
     state.session.mode = "plan";
     state.session.workspaceDirectory = "file:///ws";
     const ideMessenger = new MockIdeMessenger();
-    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () => undefined;
+    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () =>
+      undefined;
     const store = createMockStore(state, ideMessenger);
     const post = vi.spyOn(ideMessenger, "post");
     await createPlanImpl(
@@ -824,9 +935,9 @@ describe("createPlanImpl center tool settings gate", () => {
     for (const mode of ["agent", "background", "plan"]) {
       const { run, store, state } = await runCreate(mode);
       await run;
-      expect(
-        (store.getState() as typeof state).session.plan?.title,
-      ).toBe("Plan");
+      expect((store.getState() as typeof state).session.plan?.title).toBe(
+        "Plan",
+      );
     }
   });
 
@@ -844,15 +955,27 @@ describe("createPlanImpl center tool settings gate", () => {
 });
 
 describe("createPlanImpl read-only salvage guard", () => {
-  const prompt = "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+  const prompt =
+    "Review frontend, backend, docs separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
   const salvage = {
     title: "Salvage",
     objective: prompt,
     summary: "Small model salvage.",
     tasks: [
-      { title: "Address flagged issues", description: "Fix every flagged issue." },
-      { title: "Review consolidated findings", description: "Review the consolidated findings.", dependencies: [1] },
-      { title: "Proceed deployment", description: "Deploy the changes.", dependencies: [2] },
+      {
+        title: "Address flagged issues",
+        description: "Fix every flagged issue.",
+      },
+      {
+        title: "Review consolidated findings",
+        description: "Review the consolidated findings.",
+        dependencies: [1],
+      },
+      {
+        title: "Proceed deployment",
+        description: "Deploy the changes.",
+        dependencies: [2],
+      },
     ],
   };
   const extrasFor = (state: any, store: any, ideMessenger: any) => ({
@@ -865,16 +988,28 @@ describe("createPlanImpl read-only salvage guard", () => {
     const state = getEmptyRootState();
     state.session.mode = "plan";
     state.session.workspaceDirectory = "/workspace";
-    state.session.history = [{
-      message: { role: "user", content: prompt },
-      contextItems: [],
-      editorState: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: prompt }] }] },
-      mode: "plan",
-    }] as any;
+    state.session.history = [
+      {
+        message: { role: "user", content: prompt },
+        contextItems: [],
+        editorState: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: prompt }] },
+          ],
+        },
+        mode: "plan",
+      },
+    ] as any;
     const ideMessenger = new MockIdeMessenger();
-    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () => undefined;
+    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () =>
+      undefined;
     const store = createMockStore(state, ideMessenger);
-    await createPlanImpl(salvage, "call-salvage", extrasFor(state, store, ideMessenger));
+    await createPlanImpl(
+      salvage,
+      "call-salvage",
+      extrasFor(state, store, ideMessenger),
+    );
     const plan = (store.getState() as typeof state).session.plan;
     expect(plan?.originalRequest).toBe(prompt);
     expect(plan?.tasks.map((task) => task.title)).toEqual([
@@ -883,17 +1018,24 @@ describe("createPlanImpl read-only salvage guard", () => {
       "Review docs with file evidence",
       "Cross-review, challenge, and synthesize findings",
     ]);
-    expect(plan?.tasks.slice(0, -1).every((task) => task.execution === "research")).toBe(true);
+    expect(
+      plan?.tasks.slice(0, -1).every((task) => task.execution === "research"),
+    ).toBe(true);
     expect(plan?.tasks.at(-1)?.execution).toBe("agent");
-    expect(plan?.tasks.at(-1)?.dependencies).toEqual(plan?.tasks.slice(0, -1).map((task) => task.id));
-    expect(JSON.stringify(plan?.tasks)).not.toMatch(/Address flagged|Proceed deployment|Deploy the changes/);
+    expect(plan?.tasks.at(-1)?.dependencies).toEqual(
+      plan?.tasks.slice(0, -1).map((task) => task.id),
+    );
+    expect(JSON.stringify(plan?.tasks)).not.toMatch(
+      /Address flagged|Proceed deployment|Deploy the changes/,
+    );
   });
 
   it("fresh Plan prompt does not inherit a persisted blocked plan objective", async () => {
     const state = getEmptyRootState();
     state.session.mode = "plan";
     state.session.workspaceDirectory = "/workspace";
-    const oldPrompt = "Review tests, docs, config separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
+    const oldPrompt =
+      "Review tests, docs, config separately, cross-check, consolidate verified findings exact file evidence, do not edit.";
     state.session.plan = {
       id: "c82a3fb4-stale",
       title: "Coordinator fleet plan",
@@ -906,19 +1048,53 @@ describe("createPlanImpl read-only salvage guard", () => {
       risks: [],
       testStrategy: [],
       tasks: [
-        { id: "old-1", title: "Review tests with file evidence", description: "Old", files: [], status: "blocked", execution: "research", attempts: 4, dispatchId: "old-run" },
-        { id: "old-4", title: "Cross-review, challenge, and synthesize findings", description: "Old", files: [], status: "pending", execution: "agent", dependencies: ["old-1"] },
+        {
+          id: "old-1",
+          title: "Review tests with file evidence",
+          description: "Old",
+          files: [],
+          status: "blocked",
+          execution: "research",
+          attempts: 4,
+          dispatchId: "old-run",
+        },
+        {
+          id: "old-4",
+          title: "Cross-review, challenge, and synthesize findings",
+          description: "Old",
+          files: [],
+          status: "pending",
+          execution: "agent",
+          dependencies: ["old-1"],
+        },
       ],
     } as any;
     state.session.history = [
-      { message: { role: "user", content: oldPrompt }, contextItems: [], mode: "plan" },
-      { message: { role: "user", content: "Act handoff" }, contextItems: [], mode: "agent" },
-      { message: { role: "user", content: prompt }, contextItems: [], mode: "plan" },
+      {
+        message: { role: "user", content: oldPrompt },
+        contextItems: [],
+        mode: "plan",
+      },
+      {
+        message: { role: "user", content: "Act handoff" },
+        contextItems: [],
+        mode: "agent",
+      },
+      {
+        message: { role: "user", content: prompt },
+        contextItems: [],
+        mode: "plan",
+      },
     ] as any;
     const ideMessenger = new MockIdeMessenger();
-    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () => undefined;
+    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () =>
+      undefined;
     const store = createMockStore(state, ideMessenger);
-    await createPlanImpl(salvage, "call-fresh", extrasFor(state, store, ideMessenger));
+    await createPlanImpl(
+      salvage,
+      "call-fresh",
+      extrasFor(state, store, ideMessenger),
+    );
     const plan = (store.getState() as typeof state).session.plan;
     expect(plan?.id).not.toBe("c82a3fb4-stale");
     expect(plan?.originalRequest).toBe(prompt);
@@ -929,7 +1105,9 @@ describe("createPlanImpl read-only salvage guard", () => {
       "Review docs with file evidence",
       "Cross-review, challenge, and synthesize findings",
     ]);
-    expect(plan?.tasks.every((task) => task.status === "pending" && !task.attempts)).toBe(true);
+    expect(
+      plan?.tasks.every((task) => task.status === "pending" && !task.attempts),
+    ).toBe(true);
   });
 
   it("never replaces the executing plan from a synthesis task session", async () => {
@@ -949,13 +1127,35 @@ describe("createPlanImpl read-only salvage guard", () => {
       risks: [],
       testStrategy: [],
       tasks: [
-        { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", result: "Frontend evidence." },
-        { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize dependency results. Do not edit files.", files: [], status: "in_progress", execution: "agent", dependencies: ["task-1"] },
+        {
+          id: "task-1",
+          title: "Review frontend with file evidence",
+          description: "Review frontend.",
+          files: [],
+          status: "completed",
+          execution: "research",
+          result: "Frontend evidence.",
+        },
+        {
+          id: "task-4",
+          title: "Cross-review, challenge, and synthesize findings",
+          description: "Synthesize dependency results. Do not edit files.",
+          files: [],
+          status: "in_progress",
+          execution: "agent",
+          dependencies: ["task-1"],
+        },
       ],
     } as any;
     const ideMessenger = new MockIdeMessenger();
     const store = createMockStore(state, ideMessenger);
-    await expect(createPlanImpl(salvage, "call-synthesis", extrasFor(state, store, ideMessenger))).rejects.toThrow(/current plan task/);
+    await expect(
+      createPlanImpl(
+        salvage,
+        "call-synthesis",
+        extrasFor(state, store, ideMessenger),
+      ),
+    ).rejects.toThrow(/current plan task/);
     const plan = (store.getState() as typeof state).session.plan;
     expect(plan?.id).toBe("executing-plan");
     expect(plan?.tasks.map((task) => task.id)).toEqual(["task-1", "task-4"]);
@@ -978,15 +1178,57 @@ describe("createPlanImpl read-only salvage guard", () => {
       risks: [],
       testStrategy: [],
       tasks: [
-        { id: "task-1", title: "Review frontend with file evidence", description: "Review frontend.", files: [], status: "completed", execution: "research", attempts: 1, dispatchId: "run-1", result: "Frontend evidence." },
-        { id: "task-2", title: "Review backend with file evidence", description: "Review backend.", files: [], status: "blocked", execution: "research", attempts: 1, dispatchId: "run-1", result: "Backend unverified evidence." },
-        { id: "task-4", title: "Cross-review, challenge, and synthesize findings", description: "Synthesize dependency results. Do not edit files.", files: [], status: "pending", execution: "agent", dependencies: ["task-1", "task-2"] },
+        {
+          id: "task-1",
+          title: "Review frontend with file evidence",
+          description: "Review frontend.",
+          files: [],
+          status: "completed",
+          execution: "research",
+          attempts: 1,
+          dispatchId: "run-1",
+          result: "Frontend evidence.",
+        },
+        {
+          id: "task-2",
+          title: "Review backend with file evidence",
+          description: "Review backend.",
+          files: [],
+          status: "blocked",
+          execution: "research",
+          attempts: 1,
+          dispatchId: "run-1",
+          result: "Backend unverified evidence.",
+        },
+        {
+          id: "task-4",
+          title: "Cross-review, challenge, and synthesize findings",
+          description: "Synthesize dependency results. Do not edit files.",
+          files: [],
+          status: "pending",
+          execution: "agent",
+          dependencies: ["task-1", "task-2"],
+        },
       ],
     } as any;
-    state.session.history = [{ message: { role: "user", content: prompt }, contextItems: [], mode: "agent" }] as any;
+    state.session.history = [
+      {
+        message: { role: "user", content: prompt },
+        contextItems: [],
+        mode: "agent",
+      },
+    ] as any;
     const ideMessenger = new MockIdeMessenger();
     const store = createMockStore(state, ideMessenger);
-    await expect(createPlanImpl(salvage, "call-coordinator", extrasFor(state, store, ideMessenger))).rejects.toThrow(/existing plan|synthesis/i);
-    expect((store.getState() as typeof state).session.plan?.id).toBe("existing-plan");
+    await expect(
+      createPlanImpl(
+        salvage,
+        "call-coordinator",
+        extrasFor(state, store, ideMessenger),
+      ),
+    ).rejects.toThrow(/existing plan|synthesis/i);
+    expect((store.getState() as typeof state).session.plan?.id).toBe(
+      "existing-plan",
+    );
   });
 });

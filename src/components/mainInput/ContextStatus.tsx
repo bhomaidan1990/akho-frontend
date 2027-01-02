@@ -282,7 +282,10 @@ const ContextMeter = ({ showLabel }: { showLabel: boolean }) => {
 
   if (contextPercentage === undefined) {
     return showLabel ? (
-      <span data-testid="context-capacity" className="shrink-0 whitespace-nowrap">
+      <span
+        data-testid="context-capacity"
+        className="shrink-0 whitespace-nowrap"
+      >
         ctx 0
       </span>
     ) : null;

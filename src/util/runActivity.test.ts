@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ChatHistoryItem,
-  ChatMessage,
-  ToolCallState,
-} from "@akho/contracts";
+import { ChatHistoryItem, ChatMessage, ToolCallState } from "@akho/contracts";
 import { BuiltInToolNames } from "@akho/contracts/tools/builtIn";
 import {
   activityCallLabel,
@@ -265,7 +261,9 @@ describe("intentSentence and web activity labels", () => {
     expect(intentSentence(unknown)).toBeUndefined();
     const done = buildRunActivity([
       user("go"),
-      assistantRound([call(BuiltInToolNames.ReadFile, { filepath: "/repo/a.ts" })]),
+      assistantRound([
+        call(BuiltInToolNames.ReadFile, { filepath: "/repo/a.ts" }),
+      ]),
     ]);
     expect(intentSentence(done)).toBeUndefined();
   });

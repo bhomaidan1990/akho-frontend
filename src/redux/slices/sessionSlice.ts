@@ -41,10 +41,7 @@ import {
   renderChatMessage,
   renderContextItemsForModel,
 } from "@akho/contracts/util/messageContent";
-import {
-  findUriInDirs,
-  getUriPathBasename,
-} from "@akho/contracts/util/uri";
+import { findUriInDirs, getUriPathBasename } from "@akho/contracts/util/uri";
 import { v4 as uuidv4 } from "uuid";
 import { type InlineErrorMessageType } from "../../components/mainInput/InlineErrorMessage";
 import { toolCallCtxItemToCtxItemWithId } from "../../pages/gui/ToolCallDiv/utils";
@@ -244,7 +241,8 @@ export function appendAssistantContent(
       if (idx === -1) {
         const hold = partialTagSuffix(buffer, [THINK_CLOSE]);
         item.reasoning.text += buffer.slice(0, buffer.length - hold.length);
-        if (hold) item.thinkPending = hold; else delete item.thinkPending;
+        if (hold) item.thinkPending = hold;
+        else delete item.thinkPending;
         return;
       }
       item.reasoning.text += buffer.slice(0, idx).trimEnd();
@@ -281,11 +279,11 @@ export function appendAssistantContent(
     if (item.message.content.length > 0 || visible.trim().length > 0) {
       item.message.content += visible;
     }
-    if (hold) item.thinkPending = hold; else delete item.thinkPending;
+    if (hold) item.thinkPending = hold;
+    else delete item.thinkPending;
     return;
   }
 }
-
 
 export function cleanDuplicatedAssistantText(content: string): string {
   let text = content;
@@ -903,7 +901,10 @@ export const sessionSlice = createSlice({
 
           // Add to the existing message
           if (messageContent) {
-            if (message.role === "assistant" && lastMessage.role === "assistant") {
+            if (
+              message.role === "assistant" &&
+              lastMessage.role === "assistant"
+            ) {
               appendAssistantContent(lastItem, messageContent);
             } else if (
               lastMessage.content.length > 0 ||
@@ -954,7 +955,6 @@ export const sessionSlice = createSlice({
             lastMessage.metadata.responsesOutputItemId = message.metadata
               .responsesOutputItemId as string;
           }
-
 
           if (
             message.role === "thinking" &&
@@ -1021,11 +1021,21 @@ export const sessionSlice = createSlice({
         (task) => task.id === payload?.plan?.currentTaskId,
       );
       state.contextWindow = {
-        id: payload?.contextWindowId ?? windowTask?.contextBudget?.contextWindowId ?? uuidv4(),
+        id:
+          payload?.contextWindowId ??
+          windowTask?.contextBudget?.contextWindowId ??
+          uuidv4(),
         sessionId: nextSessionId,
         ...(payload?.plan ? { planId: payload.plan.id } : {}),
-        ...(payload?.plan?.currentTaskId ? { taskId: payload.plan.currentTaskId } : {}),
-        ...(windowTask?.contextBudget ? { seedEstimatedTokens: windowTask.contextBudget.estimatedTokens, usageSource: "estimate" as const } : {}),
+        ...(payload?.plan?.currentTaskId
+          ? { taskId: payload.plan.currentTaskId }
+          : {}),
+        ...(windowTask?.contextBudget
+          ? {
+              seedEstimatedTokens: windowTask.contextBudget.estimatedTokens,
+              usageSource: "estimate" as const,
+            }
+          : {}),
       };
       state.mode = payload?.mode ?? "agent";
       const restoredPlan = reconcileTerminalPlan(payload?.plan, nextSessionId);
@@ -1651,24 +1661,47 @@ export const sessionSlice = createSlice({
     },
     recordContextWindowUsage: (
       state,
-      action: PayloadAction<{ sessionId: string; contextWindowId?: string; promptTokens: number; completionTokens: number }>,
+      action: PayloadAction<{
+        sessionId: string;
+        contextWindowId?: string;
+        promptTokens: number;
+        completionTokens: number;
+      }>,
     ) => {
       const win = state.contextWindow;
-      if (!win || win.sessionId !== state.id || action.payload.sessionId !== state.id) return;
-      if (action.payload.contextWindowId && action.payload.contextWindowId !== win.id) return;
-      if (!Number.isFinite(action.payload.promptTokens) || !Number.isFinite(action.payload.completionTokens)) return;
+      if (
+        !win ||
+        win.sessionId !== state.id ||
+        action.payload.sessionId !== state.id
+      )
+        return;
+      if (
+        action.payload.contextWindowId &&
+        action.payload.contextWindowId !== win.id
+      )
+        return;
+      if (
+        !Number.isFinite(action.payload.promptTokens) ||
+        !Number.isFinite(action.payload.completionTokens)
+      )
+        return;
       win.startPromptTokens ??= action.payload.promptTokens;
       win.endPromptTokens = action.payload.promptTokens;
       win.promptTokens = (win.promptTokens ?? 0) + action.payload.promptTokens;
-      win.completionTokens = (win.completionTokens ?? 0) + action.payload.completionTokens;
+      win.completionTokens =
+        (win.completionTokens ?? 0) + action.payload.completionTokens;
       win.usageSource = "provider";
       if (state.plan) {
         for (const task of state.plan.tasks) {
           if (task.contextBudget?.contextWindowId !== win.id) continue;
           task.contextBudget.startPromptTokens ??= action.payload.promptTokens;
           task.contextBudget.endPromptTokens = action.payload.promptTokens;
-          task.contextBudget.promptTokens = (task.contextBudget.promptTokens ?? 0) + action.payload.promptTokens;
-          task.contextBudget.completionTokens = (task.contextBudget.completionTokens ?? 0) + action.payload.completionTokens;
+          task.contextBudget.promptTokens =
+            (task.contextBudget.promptTokens ?? 0) +
+            action.payload.promptTokens;
+          task.contextBudget.completionTokens =
+            (task.contextBudget.completionTokens ?? 0) +
+            action.payload.completionTokens;
           task.contextBudget.usageSource = "provider";
         }
       }

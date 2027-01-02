@@ -1,10 +1,7 @@
 // Design adapted from aaif-goose/goose (Apache-2.0) Context X-Ray
 // (ui/desktop/src/components/context_xray); reimplemented for Continue.
 
-import {
-  ContextTokenBreakdown,
-  ContextTokenCategory,
-} from "@akho/contracts";
+import { ContextTokenBreakdown, ContextTokenCategory } from "@akho/contracts";
 
 export const CATEGORY_LABELS: Record<ContextTokenCategory, string> = {
   system: "System + rules",

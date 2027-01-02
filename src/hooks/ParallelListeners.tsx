@@ -43,7 +43,11 @@ import {
   dismissUserNoticeByDedupeKey,
   setUserNotice,
 } from "../redux/slices/sessionSlice";
-import { setDialogMessage, setShowDialog, setTTSActive } from "../redux/slices/uiSlice";
+import {
+  setDialogMessage,
+  setShowDialog,
+  setTTSActive,
+} from "../redux/slices/uiSlice";
 import ConfirmationDialog from "../components/dialogs/ConfirmationDialog";
 
 import {
@@ -76,13 +80,7 @@ import {
   trackAutoStartedPlan,
 } from "../util/planAssessment";
 
-const hostRoles = [
-  "chat",
-  "edit",
-  "apply",
-  "autocomplete",
-  "embed",
-] as const;
+const hostRoles = ["chat", "edit", "apply", "autocomplete", "embed"] as const;
 
 const selectHostModelState = createSelector(
   [
@@ -569,7 +567,9 @@ function ParallelListeners() {
           needsPlanApproval(plan, state.session.id),
         )
       ) {
-        void dispatch(startPlanImplementation({ silentDuplicate: true, source: "auto" }));
+        void dispatch(
+          startPlanImplementation({ silentDuplicate: true, source: "auto" }),
+        );
         return;
       }
       dispatch(setMode("agent"));
@@ -606,7 +606,9 @@ function ParallelListeners() {
           if (needsPlanApproval(currentPlan, state.session.id)) {
             await dispatch(approveChangedPlan());
           } else {
-            await dispatch(startPlanImplementation({ explicitRetry: true, source: "host" })).unwrap();
+            await dispatch(
+              startPlanImplementation({ explicitRetry: true, source: "host" }),
+            ).unwrap();
           }
         }
       } catch (error) {
