@@ -5,6 +5,57 @@ import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+export type BenchmarkTransport =
+  | { kind: "websocket"; backendUrl: string }
+  | { kind: "engine"; enginePath: string };
+
+export function resolveBenchmarkTransport(
+  env: Record<string, string | undefined> = process.env,
+): BenchmarkTransport {
+  const backendUrl = env.AKHO_BACKEND_URL?.trim();
+  if (backendUrl) {
+    const url = new URL(backendUrl);
+    if (!["http:", "https:", "ws:", "wss:"].includes(url.protocol)) {
+      throw new Error("AKHO_BACKEND_URL must be http or ws, got " + url.protocol);
+    }
+    const httpUrl = backendUrl.replace(/^ws/, "http").replace(/\/$/, "");
+    return { kind: "websocket", backendUrl: httpUrl };
+  }
+  return {
+    kind: "engine",
+    enginePath: env.AKHO_ENGINE_PATH
+      ? resolve(env.AKHO_ENGINE_PATH)
+      : resolve(import.meta.dirname, "../../akho-backend/out/engine.cjs"),
+  };
+}
+
+export function startBackendTransport(workspace: string) {
+  const usage: Usage[] = [];
+  let lastConfigUpdate = Date.now();
+  const onMessage = (event: MessageEvent) => {
+    const message = event.data;
+    if (message?.messageType === "llm/streamChat" && message.data?.done) {
+      usage.push(
+        message.data.content?.usage ?? { promptTokens: 0, completionTokens: 0 },
+      );
+    }
+    if (message?.messageType === "configUpdate") lastConfigUpdate = Date.now();
+  };
+  window.addEventListener("message", onMessage);
+  Object.assign(window, {
+    isEmbeddedHost: true,
+    workspacePaths: [pathToFileURL(workspace).href],
+  });
+  return {
+    usage,
+    configIsStable: () => Date.now() - lastConfigUpdate > 3000,
+    assertRunning() {},
+    async close() {
+      window.removeEventListener("message", onMessage);
+    },
+  };
+}
+
 export function resolveEnginePath(): string {
   return process.env.AKHO_ENGINE_PATH
     ? resolve(process.env.AKHO_ENGINE_PATH)

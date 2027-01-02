@@ -34,7 +34,12 @@ import { cancelToolCallThunk } from "../src/redux/thunks/cancelToolCall";
 import { streamResponseThunk } from "../src/redux/thunks/streamResponse";
 import { getTerminalCommand } from "../src/util/toolCallState";
 import { AST_GREP_HINT, isAstGrepSearch } from "./astGrep";
-import { resolveEnginePath, startEngine } from "./engine";
+import {
+  resolveBenchmarkTransport,
+  resolveEnginePath,
+  startBackendTransport,
+  startEngine,
+} from "./engine";
 import { buildRawPrompt, parseFileBlocks } from "./raw";
 import {
   readClaim,
@@ -174,9 +179,17 @@ async function runTask(
   writeConfig(globalDir);
   localStorage.clear();
 
-  const engine = startEngine(workspace, globalDir);
+  const transport = resolveBenchmarkTransport();
+  const engine =
+    transport.kind === "websocket"
+      ? startBackendTransport(workspace)
+      : startEngine(workspace, globalDir);
   try {
-    const messenger = new IdeMessenger();
+    const messenger = new IdeMessenger(
+      transport.kind === "websocket"
+        ? { backendUrl: transport.backendUrl }
+        : undefined,
+    );
     const store = setupStore({ ideMessenger: messenger });
     render(
       <Provider store={store}>

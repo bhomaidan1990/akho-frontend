@@ -4,9 +4,16 @@ Runs a fixed task set through the real chat store and the real engine, then
 grades the resulting files or answer in code. It is opt-in and never part of
 pull request checks.
 
-The engine is the akho-backend build, expected in a sibling checkout at
-`../akho-backend/out/engine.cjs`. Build it first, or point
-`AKHO_ENGINE_PATH` at a built `out/engine.cjs` elsewhere:
+Preferred transport is a running akho-backend over the same WebSocket
+protocol the frontend uses. Point `AKHO_BACKEND_URL` at the backend origin:
+
+```bash
+AKHO_BACKEND_URL=http://127.0.0.1:8090 npm run benchmark:agent
+```
+
+Legacy stdio transport remains for a built backend engine in a sibling
+checkout at `../akho-backend/out/engine.cjs`, or point `AKHO_ENGINE_PATH`
+at a built `out/engine.cjs` elsewhere:
 
 ```bash
 npm run build --prefix ../akho-backend
@@ -19,7 +26,8 @@ number.
 
 | Variable                    | Default           | Meaning                                               |
 | --------------------------- | ----------------- | ----------------------------------------------------- |
-| `AKHO_ENGINE_PATH`          | sibling checkout  | Path to a built akho-backend `out/engine.cjs`         |
+| `AKHO_BACKEND_URL`          | none              | Running akho-backend origin, WebSocket transport      |
+| `AKHO_ENGINE_PATH`          | sibling checkout  | Legacy stdio path to a built `out/engine.cjs`         |
 | `BENCHMARK_PROVIDER`        | `ollama`          | Provider name as in `config.yaml`                     |
 | `BENCHMARK_MODEL`           | `lfm3-vl:latest`  | Exact model ID, never a moving alias for cloud models |
 | `BENCHMARK_API_KEY`         | none              | Key for a cloud provider                              |
