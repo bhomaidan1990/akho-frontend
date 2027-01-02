@@ -45,6 +45,40 @@ function validate(protocol, fixtures) {
   }
 }
 
+export function parseComponentsBackendRef(text) {
+  const backend = text.match(/^\s{2}backend:\s*$([\s\S]*?)(?=^\s{2}\S|(?![\s\S]))/m)?.[1] ?? "";
+  return backend.match(/^\s+ref:\s*([0-9a-f]{40})\s*$/m)?.[1];
+}
+
+export function protocolDrift(vendored, pinned, vendoredFixtures, pinnedFixtures) {
+  const breaking = [];
+  if (vendored.schemaVersion !== pinned.schemaVersion) breaking.push("schemaVersion");
+  if (JSON.stringify(vendored.envelope) !== JSON.stringify(pinned.envelope)) breaking.push("envelope");
+  const vendoredTypes = new Set(vendored.messageTypes ?? []);
+  for (const type of pinned.messageTypes ?? [])
+    if (!vendoredTypes.has(type)) breaking.push(`missing messageType ${type}`);
+  const vendoredServer = new Set(vendored.serverMessages ?? []);
+  for (const type of pinned.serverMessages ?? [])
+    if (!vendoredServer.has(type)) breaking.push(`missing serverMessage ${type}`);
+  for (const [name, fixture] of Object.entries(pinnedFixtures ?? {}))
+    if (JSON.stringify(vendoredFixtures?.[name]) !== JSON.stringify(fixture))
+      breaking.push(`fixture ${name}`);
+  const pinnedTypes = new Set(pinned.messageTypes ?? []);
+  const added = [...vendoredTypes].filter((type) => !pinnedTypes.has(type)).sort();
+  return { breaking, added };
+}
+
+function driftSelfTest() {
+  const pinned = { schemaVersion: 1, envelope: { required: ["id"] }, messageTypes: ["a", "b"], serverMessages: [] };
+  const vendored = { ...pinned, messageTypes: ["a"] };
+  if (!protocolDrift(vendored, pinned, {}, {}).breaking.length)
+    fail("drift self-test: deliberate mismatch not detected");
+  const yaml = "components:\n  backend:\n    ref: " + "a".repeat(40) + "\n  frontend:\n    ref: " + "b".repeat(40) + "\n";
+  if (parseComponentsBackendRef(yaml) !== "a".repeat(40))
+    fail("drift self-test: components backend ref parse");
+}
+driftSelfTest();
+
 const args = process.argv.slice(2);
 const pin = JSON.parse(readFileSync(pinPath, "utf8"));
 
@@ -93,6 +127,34 @@ if (protocol.schemaVersion !== pin.schemaVersion)
   fail("schemaVersion differs from pin");
 
 if (!args.includes("--offline")) {
+  const componentsUrl =
+    process.env.AKHO_COMPONENTS_YAML_URL ??
+    "https://raw.githubusercontent.com/bhomaidan1990/akho/test/components.yaml";
+  const componentsRes = await fetch(componentsUrl);
+  if (!componentsRes.ok) fail(`fetch ${componentsUrl} -> ${componentsRes.status}`);
+  const componentsRef = parseComponentsBackendRef(await componentsRes.text());
+  if (!componentsRef) fail("components.yaml backend ref not found");
+  if (componentsRef !== pin.commit) {
+    const pinnedProtocol = JSON.parse(
+      await fetchFile(pin.repository, componentsRef, "protocol.json"),
+    );
+    const pinnedFixtures = JSON.parse(
+      await fetchFile(pin.repository, componentsRef, "fixtures.json"),
+    );
+    const drift = protocolDrift(
+      protocol,
+      pinnedProtocol,
+      JSON.parse(local["fixtures.json"]),
+      pinnedFixtures,
+    );
+    if (drift.breaking.length)
+      fail(
+        `vendored pin ${pin.commit} breaks components.yaml backend pin ${componentsRef}: ${drift.breaking.join(", ")}`,
+      );
+    console.log(
+      `contracts: pin drift vendored ${pin.commit} vs components.yaml ${componentsRef}, non-breaking added message types: ${drift.added.join(", ") || "none"}; meta pin bump required for exact equality`,
+    );
+  }
   for (const file of files) {
     const remote = await fetchFile(pin.repository, pin.commit, file);
     if (!remote.equals(local[file]))

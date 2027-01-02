@@ -680,3 +680,26 @@ export class PlanDecisionGate {
   }
 }
 export const planDecisionGate = new PlanDecisionGate();
+
+export const AUTO_START_CLAIM_KEY = "akho.autoStartedPlans";
+
+export function claimAutoStartPlan(
+  storage: Pick<Storage, "getItem" | "setItem"> | undefined,
+  key: string,
+): boolean {
+  if (!storage) return true;
+  try {
+    const claimed = JSON.parse(storage.getItem(AUTO_START_CLAIM_KEY) ?? "[]");
+    const list = Array.isArray(claimed)
+      ? claimed.filter((v) => typeof v === "string")
+      : [];
+    if (list.includes(key)) return false;
+    storage.setItem(
+      AUTO_START_CLAIM_KEY,
+      JSON.stringify([...list.slice(-49), key]),
+    );
+    return true;
+  } catch {
+    return true;
+  }
+}

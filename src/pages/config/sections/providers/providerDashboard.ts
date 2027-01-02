@@ -172,6 +172,7 @@ export function buildProviderDashboard(input: {
   modelsByRole: Record<ModelRole, ModelDescription[]>;
   selectedChatModel?: ModelDescription | null;
   usage: ProviderModelUsage[];
+  legacyOllamaEnabled?: boolean;
 }): ProviderDashboard {
   const usageByKey = new Map<string, ProviderModelUsage>();
   for (const row of input.usage) {
@@ -186,6 +187,7 @@ export function buildProviderDashboard(input: {
   const deduped = new Map<string, DashboardModel>();
   for (const role of PROVIDER_DASHBOARD_ROLES) {
     for (const m of input.modelsByRole[role] ?? []) {
+      if (!input.legacyOllamaEnabled && isLegacyOllamaProvider(m)) continue;
       const key = modelKey(m);
       const existing = deduped.get(key);
       if (existing) {
