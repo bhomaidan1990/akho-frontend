@@ -380,65 +380,6 @@ export interface ComplexityAssessment {
   reasons: string[];
 }
 
-/**
- * Deterministic threshold. Decomposition needs independent areas and
- * distinct acceptance criteria plus a score from task type, context
- * pressure, areas and criteria. Multi-file scope alone scores zero.
- */
-export function assessDecomposition(
-  signals: ComplexitySignals,
-): ComplexityAssessment {
-  const reasons: string[] = [];
-  let score = 0;
-  if (signals.taskType === "complex") {
-    score += 2;
-    reasons.push("complex task type");
-  } else if (signals.taskType === "standard") {
-    score += 1;
-    reasons.push("standard task type");
-  }
-  const pressure =
-    signals.contextTokens !== undefined &&
-    signals.contextLimit !== undefined &&
-    signals.contextLimit > 0 &&
-    Number.isFinite(signals.contextTokens) &&
-    Number.isFinite(signals.contextLimit)
-      ? signals.contextTokens / signals.contextLimit
-      : undefined;
-  if (pressure !== undefined && pressure >= 0.7) {
-    score += 2;
-    reasons.push("high context pressure");
-  } else if (pressure !== undefined && pressure >= 0.5) {
-    score += 1;
-    reasons.push("moderate context pressure");
-  }
-  if (signals.independentAreas >= 3) {
-    score += 2;
-    reasons.push("three or more independent areas");
-  } else if (signals.independentAreas === 2) {
-    score += 1;
-    reasons.push("two independent areas");
-  }
-  if (signals.acceptanceCriteria >= 4) {
-    score += 2;
-    reasons.push("four or more acceptance criteria");
-  } else if (signals.acceptanceCriteria >= 2) {
-    score += 1;
-    reasons.push("multiple acceptance criteria");
-  }
-  if (signals.scopeFiles >= 10 && signals.independentAreas >= 2) {
-    score += 1;
-    reasons.push("wide scope across independent areas");
-  }
-  const decompose =
-    score >= 4 &&
-    signals.independentAreas >= 2 &&
-    signals.acceptanceCriteria >= 2;
-  if (!decompose) {
-    reasons.push("below decomposition threshold, single-agent path");
-  }
-  return { decompose, score, reasons };
-}
 
 
 /** Read capabilities that are actually active in the central registry.
@@ -800,33 +741,3 @@ export function repairDelegateResearchArguments(
   };
 }
 
-/** Map a validated plan onto the existing PLAN.md task contract. */
-export function decompositionToPlanDocument(
-  plan: DecompositionPlan,
-  meta: { id: string; title: string; now: number },
-): PlanDocument {
-  return {
-    id: meta.id,
-    title: meta.title,
-    objective: plan.objective,
-    summary: `Sequential decomposition, schema v${plan.schemaVersion}, ${plan.subtasks.length} subtasks, ${plan.subtasks.filter((task) => task.kind === "write").length} write.`,
-    tasks: plan.subtasks.map((task) => ({
-      id: task.id,
-      title: task.objective.slice(0, 120),
-      description: task.objective,
-      context: task.context,
-      files: [...(task.files ?? [])],
-      status: "pending" as const,
-      execution: task.kind === "read" ? "research" : "agent",
-      dependencies: task.dependencies,
-      acceptanceCriteria: task.acceptanceCriteria,
-    })),
-    risks: plan.subtasks
-      .filter((task) => task.risk === "high")
-      .map((task) => `High risk subtask ${task.id}: ${task.objective}`),
-    testStrategy: [],
-    status: "draft",
-    createdAt: meta.now,
-    updatedAt: meta.now,
-  };
-}
