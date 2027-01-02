@@ -82,7 +82,9 @@ describe("IdeMessenger WebSocket transport", () => {
       token: "legacy-token",
     } as any);
     await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
-    expect(fetch).toHaveBeenCalledWith("http://backend:8080/api/workspaces");
+    expect(fetch).toHaveBeenCalledWith("http://backend:8080/api/workspaces", {
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it("request resolves on socket reply with envelope schemaVersion", async () => {
@@ -355,6 +357,58 @@ describe("IdeMessenger WebSocket hardening", () => {
     await vi.waitFor(() => expect(MockSocket.instances.length).toBe(1));
     MockSocket.instances[0].open();
     expect(MockSocket.instances[0].sent).toHaveLength(1);
+  });
+
+  it("stalled workspace fetch times out and still attempts the socket", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener("abort", () =>
+              reject(new Error("aborted")),
+            );
+          }),
+      ),
+    );
+    vi.useFakeTimers();
+    messenger = new IdeMessenger({ backendUrl: "http://backend:8080" });
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(MockSocket.instances.length).toBe(1);
+    MockSocket.instances[0].open();
+    const resultPromise = messenger.request("getIdeInfo", undefined);
+    const sent = MockSocket.instances[0].sent[0];
+    MockSocket.instances[0].reply(sent.messageId, {
+      done: true,
+      status: "success",
+      content: "ok",
+    });
+    await expect(resultPromise).resolves.toMatchObject({ status: "success" });
+  });
+
+  it("synchronous socket send failure settles pending request", async () => {
+    await setup();
+    socket.send = () => {
+      throw new Error("send failed");
+    };
+    const resultPromise = messenger.request("getIdeInfo", undefined);
+    await expect(resultPromise).resolves.toMatchObject({ status: "error" });
+  });
+
+  it("synchronous socket send failure ends pending stream with an error", async () => {
+    await setup();
+    socket.send = () => {
+      throw new Error("send failed");
+    };
+    const collect = (async () => {
+      for await (const _next of messenger.streamRequest(
+        "llm/streamChat",
+        {} as any,
+      )) {
+        // No chunks expected.
+      }
+    })();
+    await expect(collect).rejects.toThrow(/connection/i);
   });
 
   it("bounded reconnect attempts reach failed state", async () => {

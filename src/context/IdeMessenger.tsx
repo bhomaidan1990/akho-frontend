@@ -272,8 +272,15 @@ export class IdeMessenger implements IIdeMessenger {
     const config = this.configOverride ?? (await loadRuntimeConfig());
     const backendUrl = (config.backendUrl ?? "").replace(/\/$/, "");
     let workspaceId = config.workspaceId || undefined;
+    const fetchController = new AbortController();
+    const fetchTimer = setTimeout(
+      () => fetchController.abort(),
+      HANDSHAKE_TIMEOUT_MS,
+    );
     try {
-      const res = await fetch(`${backendUrl}/api/workspaces`);
+      const res = await fetch(`${backendUrl}/api/workspaces`, {
+        signal: fetchController.signal,
+      });
       if (res.ok) {
         const body = await res.json();
         const workspaces = body.workspaces ?? [];
@@ -288,6 +295,8 @@ export class IdeMessenger implements IIdeMessenger {
       }
     } catch {
       // Backend may still accept the socket with its default workspace.
+    } finally {
+      clearTimeout(fetchTimer);
     }
     if (
       this.closed ||
@@ -396,7 +405,14 @@ export class IdeMessenger implements IIdeMessenger {
       return;
     }
     if (this.socket?.readyState === WebSocket.OPEN) {
-      this.socket.send(text);
+      try {
+        this.socket.send(text);
+      } catch {
+        onDrop?.("Connection lost");
+        if (!onDrop) {
+          console.error(`Dropped ${messageType} message: Connection lost`);
+        }
+      }
       return;
     }
     if (this.closed) {
