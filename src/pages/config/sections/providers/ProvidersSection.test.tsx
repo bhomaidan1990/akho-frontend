@@ -9,6 +9,7 @@ import {
 import { setupStore } from "../../../../redux/store";
 import { renderWithProviders } from "../../../../util/test/render";
 import { ProvidersSection } from "./ProvidersSection";
+import { LEGACY_OLLAMA_STORAGE_KEY } from "../../../../components/modelSelection/providerPriority";
 
 const daily = Array.from({ length: 14 }, (_, i) => ({
   day: `2026-12-${String(i + 3).padStart(2, "0")}`,
@@ -58,6 +59,7 @@ function storeWithModels(mockIdeMessenger: MockIdeMessenger) {
 
 describe("ProvidersSection", () => {
   it("shows provider cards with badges, usage, sparkline and honest unknowns", async () => {
+    window.localStorage.setItem(LEGACY_OLLAMA_STORAGE_KEY, "true");
     const mockIdeMessenger = new MockIdeMessenger();
     mockIdeMessenger.responses["stats/getProviderUsage"] = [
       {

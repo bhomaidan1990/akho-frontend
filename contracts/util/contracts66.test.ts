@@ -9,7 +9,11 @@ import {
   FAIL_CLOSED_AUTONOMY_SETTINGS,
   resolveAutonomySettings,
 } from "../tools/permissions/autonomyPolicy";
-import { SessionTransfers, splitSessionJson } from "./sessionChunks";
+import {
+  SessionTransfers,
+  sessionChecksum,
+  splitSessionJson,
+} from "./sessionChunks";
 import { phaseBWriteWorkerRunId } from "../subagents/writeRunIdentity";
 import {
   BuiltInToolNames,
@@ -90,7 +94,12 @@ describe("contracts66", () => {
   });
   it("session chunks carry and verify checksums", () => {
     const parts = splitSessionJson('{"a":1}');
-    expect(parts[0].checksum).toMatch(/^[0-9a-f]{16}$/);
+    // Golden vectors shared with akho-backend sessionChunks semantics:
+    // FNV-1a 64 over UTF-16 code units, lowercase zero-padded hex.
+    expect(sessionChecksum('{"a":1}')).toBe("9c3e82dd6fcae8b1");
+    expect(sessionChecksum("Akho-\u2713-\u00e9")).toBe("67630597927209e6");
+    expect(sessionChecksum("")).toBe("cbf29ce484222325");
+    expect(parts[0].checksum).toBe("9c3e82dd6fcae8b1");
     expect(parts[0].totalChecksum).toMatch(/^[0-9a-f]{16}$/);
     expect(
       new SessionTransfers().addChunk("s", "t", parts[0])?.serialized,

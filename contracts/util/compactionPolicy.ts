@@ -95,7 +95,12 @@ export function effectiveContextPercentage(args: {
   if (breakdown?.contextLength && currentWindow && breakdown.contextLength !== currentWindow && args.storedPercentage !== undefined) {
     return (args.storedPercentage * breakdown.contextLength) / currentWindow;
   }
-  if (breakdown && !currentWindow) return undefined;
+  if (breakdown?.contextLength) {
+    const required =
+      (breakdown.demandTokens ?? breakdown.totalTokens) +
+      (breakdown.outputReserve ?? 0);
+    return required / breakdown.contextLength;
+  }
   return args.storedPercentage;
 }
 
