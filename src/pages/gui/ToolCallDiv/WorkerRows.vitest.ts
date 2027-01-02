@@ -318,8 +318,20 @@ describe("contract bugs issue 65", () => {
     expect(workerResultIsComplete("completed")).toBe(true);
   });
   it("trimming never deletes verified findings", () => {
-    const finding = (n: number) => ({ claim: `c${n}` + "x".repeat(590), evidence: [{ path: `f${n}.ts`, observation: "o".repeat(390), verified: true }] });
-    const capped = capWorkerResult({ schemaVersion: 1, status: "partial", summary: "s", findings: Array.from({length: 12}, (_, i) => finding(i)), filesRead: [], blockers: [] });
+    const finding = (n: number) => ({
+      claim: `c${n}` + "x".repeat(590),
+      evidence: [
+        { path: `f${n}.ts`, observation: "o".repeat(390), verified: true },
+      ],
+    });
+    const capped = capWorkerResult({
+      schemaVersion: 1,
+      status: "partial",
+      summary: "s",
+      findings: Array.from({ length: 12 }, (_, i) => finding(i)),
+      filesRead: [],
+      blockers: [],
+    });
     expect(capped.findings.length).toBe(12);
     expect(capped.truncated).toBe(true);
   });
@@ -330,7 +342,15 @@ describe("contract bugs issue 65", () => {
     expect(costIncreaseRequiresApproval(1, 2)).toBe(true);
   });
   it("prompt reports actual budget and explicit omitted chars", () => {
-    const built = buildReadOnlyWorkerPrompt({ overallObjective: "o", taskId: "t", taskObjective: "x", context: "y".repeat(5000), acceptanceCriteria: ["a"], requiredReadCapabilities: ["read_file"], maxChars: 1000 });
+    const built = buildReadOnlyWorkerPrompt({
+      overallObjective: "o",
+      taskId: "t",
+      taskObjective: "x",
+      context: "y".repeat(5000),
+      acceptanceCriteria: ["a"],
+      requiredReadCapabilities: ["read_file"],
+      maxChars: 1000,
+    });
     expect(built.ok).toBe(true);
     if (built.ok) {
       expect(built.promptChars).toBeLessThanOrEqual(1000);
@@ -340,15 +360,39 @@ describe("contract bugs issue 65", () => {
     }
   });
   it("compaction keeps verified evidence tool outputs", () => {
-    const msg = (content: string) => ({ role: "tool", content } as never);
-    const messages = [msg("evidence packet " + '"verified":true ' + "x".repeat(3000)), msg("a"), msg("b"), msg("c"), msg("d"), msg("e")];
+    const msg = (content: string) => ({ role: "tool", content }) as never;
+    const messages = [
+      msg("evidence packet " + '"verified":true ' + "x".repeat(3000)),
+      msg("a"),
+      msg("b"),
+      msg("c"),
+      msg("d"),
+      msg("e"),
+    ];
     const out = summarizeOldToolOutputs(messages as never);
-    expect((out.messages[0] as {content:string}).content).toContain("x".repeat(100));
+    expect((out.messages[0] as { content: string }).content).toContain(
+      "x".repeat(100),
+    );
   });
   it("concurrent session saves for same session are rejected", () => {
     const t = new SessionTransfers();
     const chunk = { index: 0, count: 2, data: "x".repeat(1_000_000) };
     t.addChunk("s1", "a", chunk);
     expect(() => t.addChunk("s1", "b", chunk)).toThrow(/Concurrent/);
+  });
+});
+
+describe("empty evidence completed", () => {
+  it("summary only with empty tools files evidence displays blocked", () => {
+    const worker = {
+      workerId: "a",
+      runId: "r1",
+      title: "a",
+      status: "completed",
+      toolsCalled: [],
+      toolsAllowed: [],
+      result: { summary: "done", findings: [], filesRead: [], blockers: [] },
+    } as never;
+    expect(workerDisplayStatus(worker)).toBe("blocked");
   });
 });

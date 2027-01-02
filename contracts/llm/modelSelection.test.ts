@@ -4,6 +4,8 @@ import {
   isPlaceholderModelAlias,
   modelDisplayName,
   modelIdentityKey,
+  instanceIdentityKey,
+  isLegacyModelAlias,
   modelSelectionKey,
   resolveModelSelection,
 } from "./modelSelection";
@@ -159,5 +161,49 @@ describe("model identity", () => {
     const localSecond = { ...localFirst, apiBase: "http://127.0.0.1:42002/v1" };
     expect(modelIdentityKey(localFirst)).not.toBe(modelIdentityKey(localSecond));
     expect(resolveModelSelection([localFirst, localSecond], modelIdentityKey(localSecond))).toBe(localSecond);
+  });
+});
+
+describe("endpoint plus Instance UUID identity", () => {
+  const before = {
+    title: "openai-local",
+    displayName: "Qwen Coder",
+    slug: "qwen-coder-old",
+    model: "qwen-coder-old",
+    endpoint: "http://127.0.0.1:8888/v1/",
+    instanceUuid: "uuid-1",
+    origin: "local" as const,
+  };
+  const renamed = {
+    ...before,
+    title: "Renamed",
+    displayName: "Qwen Coder Renamed",
+    slug: "qwen-coder-new",
+    model: "qwen-coder-new",
+  };
+
+  it("keeps selection across slug rename for same endpoint and UUID", () => {
+    expect(modelSelectionKey(before)).toBe(modelSelectionKey(renamed));
+    expect(instanceIdentityKey(before)).toBe(modelSelectionKey(renamed));
+    expect(resolveModelSelection([renamed], modelSelectionKey(before))).toBe(renamed);
+  });
+
+  it("parses instance_uuid and instanceId variants generically", () => {
+    const a = { model: "x", apiBase: "http://h:1/v1", instance_uuid: "u1" };
+    const b = { model: "y", endpoint: "http://h:1/v1", instanceId: "u1" };
+    expect(modelSelectionKey(a)).toBe(modelSelectionKey(b));
+  });
+
+  it("shows display name plus slug and drops legacy alias", () => {
+    expect(isLegacyModelAlias("openai-local")).toBe(true);
+    expect(modelDisplayName(renamed)).toBe("Qwen Coder Renamed \u00b7 qwen-coder-new");
+    expect(modelDisplayName(before)).not.toContain("openai-local");
+  });
+
+  it("tolerates slug-only persisted key only when unambiguous", () => {
+    expect(resolveModelSelection([renamed], "qwen-coder-new")).toBe(renamed);
+    const twin = { ...renamed, instanceUuid: "uuid-2" };
+    expect(resolveModelSelection([renamed, twin], "qwen-coder-new")).toBeUndefined();
+    expect(resolveModelSelection([renamed, twin], modelSelectionKey(twin))).toBe(twin);
   });
 });

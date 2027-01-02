@@ -77,6 +77,7 @@ import { needsPlanApproval } from "../util/clientTools/planCheck";
 import {
   isPlanOnlyRequest,
   shouldAutoStartPlan,
+  claimAutoStartPlan,
   trackAutoStartedPlan,
 } from "../util/planAssessment";
 
@@ -518,6 +519,15 @@ function ParallelListeners() {
     }
     const key = sessionId + ":" + plan!.id + ":" + plan!.createdAt;
     if (autoStartedPlanRef.current.has(key)) return;
+    if (
+      !claimAutoStartPlan(
+        typeof window === "undefined" ? undefined : window.localStorage,
+        key,
+      )
+    ) {
+      autoStartedPlanRef.current.add(key);
+      return;
+    }
     autoStartedPlanRef.current.add(key);
     if (plan!.currentTaskId) {
       dispatch(setPlan({ ...plan!, currentTaskId: undefined }));

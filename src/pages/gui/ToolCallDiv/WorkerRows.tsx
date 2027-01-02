@@ -289,9 +289,8 @@ export function workerDisplayStatus(worker: WorkerSnapshot): WorkerStatus {
     return result.status;
   }
   const hasEvidence = Boolean(
-    result?.summary?.trim() ||
-    worker.fleet?.resultSummary?.trim() ||
-    result?.findings?.length ||
+    worker.toolsCalled?.length ||
+    result?.findings?.some((finding) => finding.evidence?.length) ||
     result?.filesRead?.length ||
     worker.diff?.files?.length ||
     worker.checks?.length,

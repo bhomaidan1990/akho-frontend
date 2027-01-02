@@ -1339,6 +1339,10 @@ export interface ModelDescription {
   hasKey?: boolean;
 
   apiBase?: string;
+  endpoint?: string;
+  instanceUuid?: string;
+  displayName?: string;
+  slug?: string;
   origin?: "ssh" | "local";
   originName?: string;
   unavailable?: boolean;
