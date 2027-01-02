@@ -4,7 +4,7 @@ import { redactSecrets } from "./errorReport";
 import { sanitizeAssistantText } from "./messageContent";
 import { findUriInDirs } from "./uri";
 import { closestMcpToolName } from "../tools/mcpToolName";
-import { DEFAULT_AUTONOMY_SETTINGS, resolveAutonomySettings } from "../tools/permissions/autonomyPolicy";
+import { FAIL_CLOSED_AUTONOMY_SETTINGS, resolveAutonomySettings } from "../tools/permissions/autonomyPolicy";
 import { BuiltInToolNames, CLIENT_TOOLS_IMPLS, SERVER_TOOLS_IMPLS, validateBuiltInToolRegistry } from "../tools/builtIn";
 
 describe("contracts66", () => {
@@ -28,7 +28,7 @@ describe("contracts66", () => {
     expect(findUriInDirs("file:///project/src/a.ts", ["file:///project-extra", "file:///project"]).relativePathOrBasename).toBe("src/a.ts");
   });
   it("single autonomy default and strict mcp suggestion", () => {
-    expect(resolveAutonomySettings(undefined)).toEqual(DEFAULT_AUTONOMY_SETTINGS);
+    expect(resolveAutonomySettings(undefined)).toEqual(FAIL_CLOSED_AUTONOMY_SETTINGS);
     expect(closestMcpToolName("ls", ["list"])).toBeUndefined();
     expect(closestMcpToolName("read_fil", ["read_file", "read_files"])).toBeUndefined();
   });

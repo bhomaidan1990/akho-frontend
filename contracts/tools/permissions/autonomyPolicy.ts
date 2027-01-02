@@ -14,13 +14,16 @@ export const DEFAULT_AUTONOMY_SETTINGS: AutonomySettings = {
   mode: "smart",
   autonomousOptedIn: false,
 };
-export const FAIL_CLOSED_AUTONOMY_SETTINGS = DEFAULT_AUTONOMY_SETTINGS;
+export const FAIL_CLOSED_AUTONOMY_SETTINGS: AutonomySettings = {
+  mode: "manual",
+  autonomousOptedIn: false,
+};
 
 export function resolveAutonomySettings(
   settings: Partial<AutonomySettings> | undefined | null,
 ): AutonomySettings {
   if (!settings) {
-    return { ...DEFAULT_AUTONOMY_SETTINGS };
+    return { ...FAIL_CLOSED_AUTONOMY_SETTINGS };
   }
   const mode =
     settings.mode === undefined

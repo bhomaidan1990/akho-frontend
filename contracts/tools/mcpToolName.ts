@@ -51,21 +51,21 @@ export function closestMcpToolName(
   const wanted = requested.trim().toLowerCase().slice(0, MAX_TOOL_NAME_CHARS);
   if (!wanted) return undefined;
   let best: { name: string; distance: number } | undefined;
-  let tied = false;
+  let secondDistance = Number.POSITIVE_INFINITY;
   for (const name of new Set(available)) {
     if (!name || name.length > MAX_TOOL_NAME_CHARS) continue;
     const candidate = name.toLowerCase();
     if (candidate === wanted) return name;
     const distance = editDistance(wanted, candidate);
     if (!best || distance < best.distance) {
+      secondDistance = best?.distance ?? Number.POSITIVE_INFINITY;
       best = { name, distance };
-      tied = false;
-    } else if (distance <= best.distance + 1) {
-      tied = true;
+    } else if (distance < secondDistance) {
+      secondDistance = distance;
     }
   }
-  if (!best || tied) return undefined;
-  const threshold = wanted.length < 8 ? 1 : 2;
+  if (!best || secondDistance < best.distance + 3) return undefined;
+  const threshold = Math.max(1, Math.ceil(wanted.length / 3));
   return best.distance <= threshold ? best.name : undefined;
 }
 
