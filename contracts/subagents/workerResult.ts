@@ -442,10 +442,12 @@ export function parseWorkerResult(
     Array.isArray(value)
       ? value.slice(0, maxItems).map((item) => capStr(item, maxChars))
       : [];
-  // A model may honestly declare blocked or failed, never a
+  // A model may honestly declare blocked, failed, or partial, never a
   // terminal state owned by the orchestrator such as cancelled.
   const declaredStatus =
-    record.status === "blocked" || record.status === "failed"
+    record.status === "blocked" ||
+    record.status === "failed" ||
+    record.status === "partial"
       ? record.status
       : status;
   const normalized = {

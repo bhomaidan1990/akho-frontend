@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { workerStatusSchema, canTransitionWorker } from "@akho/contracts/subagents/workerResult";
+import { workerStatusSchema, canTransitionWorker, parseWorkerResult, parseWorkerRunSnapshot } from "@akho/contracts/subagents/workerResult";
 import { dedupeWorkers, workerDisplayStatus } from "./WorkerRows";
 
 describe("backend authoritative worker rows gap-H", () => {
@@ -53,5 +53,66 @@ describe("attempt dedup latest backend attempt wins", () => {
   it("unknown and verifying never display Completed", () => {
     expect(workerDisplayStatus(row({ status: "unknown" }))).toBe("unknown");
     expect(workerDisplayStatus(row({ status: "verifying" }))).toBe("verifying");
+  });
+});
+
+describe("typed worker result and monotonic reconciliation", () => {
+  const row = (patch: Record<string, unknown>) =>
+    ({ workerId: "a", runId: "r1", title: "a", attempt: 1, ...patch }) as never;
+  const result = (status: string, blockers: string[] = []) => ({
+    schemaVersion: 1,
+    status,
+    summary: "summary",
+    findings: [],
+    filesRead: ["src/a.ts"],
+    blockers,
+  });
+
+  it("typed blocked failed and partial results override outer completed", () => {
+    for (const status of ["blocked", "failed", "partial"]) {
+      expect(workerDisplayStatus(row({ status: "completed", result: result(status, ["why"]) }))).toBe(status);
+    }
+    expect(workerDisplayStatus(row({ status: "completed", result: result("completed", ["still blocked"]) }))).toBe("blocked");
+    expect(workerDisplayStatus(row({ status: "completed", result: result("completed") }))).toBe("completed");
+  });
+
+  it("preserves partial declaration and blockers when parsing typed results", () => {
+    const parsed = parseWorkerResult({ status: "partial", summary: "part", findings: [], filesRead: [], blockers: ["missing"] });
+    expect(parsed.ok && parsed.result.status).toBe("partial");
+    expect(parsed.ok && parsed.result.blockers).toEqual(["missing"]);
+    const snapshot = parseWorkerRunSnapshot(JSON.stringify({
+      runId: "r1",
+      createdAt: 1,
+      workers: [{
+        workerId: "a", title: "a", status: "completed", modelTitle: "m", modelLocation: "Local",
+        elapsedMs: 1, tokensUsed: 1, contextTokens: 1, toolsAllowed: [], toolsCalled: [], validationFailures: 0,
+        result: result("partial", ["missing"]),
+      }],
+    }));
+    expect(snapshot && workerDisplayStatus(snapshot.workers[0])).toBe("partial");
+    expect(snapshot?.workers[0].result?.blockers).toEqual(["missing"]);
+  });
+
+  it("same attempt status never regresses and stale completed cannot erase blockers", () => {
+    const cases: Array<[string, string, string]> = [
+      ["completed", "running", "completed"],
+      ["failed", "completed", "failed"],
+      ["partial", "completed", "partial"],
+      ["verifying", "running", "verifying"],
+      ["unknown", "running", "unknown"],
+      ["running", "completed", "completed"],
+      ["completed", "blocked", "blocked"],
+      ["queued", "running", "running"],
+      ["running", "verifying", "verifying"],
+    ];
+    for (const [first, second, expected] of cases) {
+      const a = row({ status: first, result: result(first === "completed" ? "completed" : first) });
+      const b = row({ status: second, result: result(second === "completed" ? "completed" : second) });
+      expect(workerDisplayStatus(dedupeWorkers([a, b])[0])).toBe(expected);
+    }
+    const blocked = row({ status: "blocked", result: result("blocked", ["keep me"]) });
+    const stale = row({ status: "completed", result: result("completed") });
+    expect(dedupeWorkers([blocked, stale])[0]).toEqual(blocked);
+    expect(workerDisplayStatus(dedupeWorkers([stale, blocked])[0])).toBe("blocked");
   });
 });
