@@ -55,7 +55,7 @@ const TabBarContainer = styled.div`
   }
 `;
 
-const Tab = styled.div<{ isActive: boolean; isDragging: boolean }>`
+const Tab = styled.div<{ $isActive: boolean; $isDragging: boolean }>`
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -65,21 +65,21 @@ const Tab = styled.div<{ isActive: boolean; isDragging: boolean }>`
   height: 32px;
   padding: 0 6px 0 10px;
   background-color: ${(props) =>
-    props.isActive ? tabSelectedBackgroundVar : tabBackgroundVar};
+    props.$isActive ? tabSelectedBackgroundVar : tabBackgroundVar};
   color: ${(props) =>
-    props.isActive ? tabSelectedForegroundVar : tabForegroundVar};
+    props.$isActive ? tabSelectedForegroundVar : tabForegroundVar};
   cursor: pointer;
   border-right: 1px solid ${tabBorderVar};
   border-top: ${(props) =>
-    props.isActive ? `2px solid ${tabAccentVar}` : "2px solid transparent"};
-  opacity: ${(props) => (props.isDragging ? 0.45 : 1)};
+    props.$isActive ? `2px solid ${tabAccentVar}` : "2px solid transparent"};
+  opacity: ${(props) => (props.$isDragging ? 0.45 : 1)};
   user-select: none;
   transition: background-color 0.15s;
   &:hover {
     background-color: ${(props) =>
-      props.isActive ? tabSelectedBackgroundVar : tabHoverBackgroundVar};
+      props.$isActive ? tabSelectedBackgroundVar : tabHoverBackgroundVar};
     color: ${(props) =>
-      props.isActive ? tabSelectedForegroundVar : tabHoverForegroundVar};
+      props.$isActive ? tabSelectedForegroundVar : tabHoverForegroundVar};
   }
 `;
 
@@ -388,8 +388,8 @@ export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
           <Tab
             key={tab.id}
             title={tab.title}
-            isActive={tab.isActive}
-            isDragging={draggedTabId === tab.id}
+            $isActive={tab.isActive}
+            $isDragging={draggedTabId === tab.id}
             draggable={renamingTabId !== tab.id}
             onClick={() => void handleTabClick(tab.id)}
             onAuxClick={(event) => {
