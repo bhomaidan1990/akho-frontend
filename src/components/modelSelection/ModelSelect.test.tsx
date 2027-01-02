@@ -451,7 +451,9 @@ describe("SSH Connect inference key entry #76", () => {
       />,
     );
     expect(
-      screen.getByText(/Create or copy one in LlamaRack on ai-pc under API keys/),
+      screen.getByText(
+        /Create or copy one in LlamaRack on ai-pc under API keys/,
+      ),
     ).toBeInTheDocument();
     expect(document.body.textContent).not.toContain(
       "LLAMARACK_INFERENCE_API_KEY",
@@ -480,7 +482,9 @@ describe("SSH Connect inference key entry #76", () => {
         onSubmitKey={vi.fn()}
       />,
     );
-    expect(screen.queryByLabelText(/inference API key/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/inference API key/),
+    ).not.toBeInTheDocument();
   });
 
   it("bridge posts entered key with Connect and returns needsInferenceKey rows instead of dead-ending", async () => {
@@ -500,7 +504,11 @@ describe("SSH Connect inference key entry #76", () => {
     let attempt = 0;
     const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/api/ssh/status")) {
-        return { ok: true, status: 200, json: async () => ({ hosts }) } as Response;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ hosts }),
+        } as Response;
       }
       bodies.push(JSON.parse(String(init?.body)));
       attempt += 1;
@@ -567,11 +575,18 @@ describe("SSH Connect inference key entry #76", () => {
       />,
     );
     expect(
-      screen.getByText(/Secret store recovery required before connecting ai-pc/),
+      screen.getByText(
+        /Secret store recovery required before connecting ai-pc/,
+      ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/preserved the encrypted secret files/)).toBeInTheDocument();
-    expect(screen.getByText(/secrets\.key beside secrets\.json/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/inference API key/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/preserved the encrypted secret files/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/secrets\.key beside secrets\.json/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/inference API key/),
+    ).not.toBeInTheDocument();
   });
-
 });

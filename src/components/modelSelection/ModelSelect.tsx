@@ -257,9 +257,7 @@ export function createHttpSshMachineBridge(
             provider: host.provider,
             remotePort: host.remotePort,
             ...(connected ? { save: true } : {}),
-            ...(connected && inferenceApiKey
-              ? { inferenceApiKey }
-              : {}),
+            ...(connected && inferenceApiKey ? { inferenceApiKey } : {}),
           }),
         },
         60000,
@@ -524,8 +522,6 @@ export function DeviceRow({
   );
 }
 
-
-
 export function SshSecretStoreRecoveryNotice({
   machine,
 }: {
@@ -566,8 +562,8 @@ export function SshKeyEntry({
   return (
     <div className="my-1 rounded border border-yellow-400/60 px-2 py-1.5 text-[11px]">
       <p className="m-0">
-        {providerLabel} on {machine.label} needs an inference API key. Create
-        or copy one in {providerLabel} on {machine.label}
+        {providerLabel} on {machine.label} needs an inference API key. Create or
+        copy one in {providerLabel} on {machine.label}
         {machine.provider === "llama.cpp" ? "" : " under API keys"}, paste it
         here, and Akho will save it for this machine and connect. This also
         replaces a saved key that no longer works.
@@ -666,8 +662,7 @@ export function SshMachineRows({
         );
       })}
       {machines.map((machine) =>
-        machine.secretStoreRecoveryRequired &&
-        machine.state !== "connected" ? (
+        machine.secretStoreRecoveryRequired && machine.state !== "connected" ? (
           <SshSecretStoreRecoveryNotice
             key={`recovery-${machine.id}`}
             machine={machine}
@@ -889,7 +884,10 @@ function ModelSelect() {
     };
   }, []);
 
-  async function onToggleMachine(machine: SshMachineRow, inferenceApiKey?: string) {
+  async function onToggleMachine(
+    machine: SshMachineRow,
+    inferenceApiKey?: string,
+  ) {
     if (machineBusyId) {
       setOpen(true);
       setMachineError(
