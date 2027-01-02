@@ -203,6 +203,9 @@ export function ModelOnboardingPanel() {
           Target machine
           <select
             aria-label="Target machine"
+            id="onboarding-target"
+            name="onboarding-target"
+            autoComplete="off"
             value={targetId}
             onChange={(e) => {
               setTargetId(e.target.value);
@@ -229,6 +232,9 @@ export function ModelOnboardingPanel() {
           Source
           <select
             aria-label="Source"
+            id="onboarding-source"
+            name="onboarding-source"
+            autoComplete="off"
             value={sourceKind}
             onChange={(e) => {
               setSourceKind(e.target.value as typeof sourceKind);
@@ -244,6 +250,9 @@ export function ModelOnboardingPanel() {
           <div className="space-y-2">
             <input
               aria-label="Hugging Face repo"
+              id="onboarding-hf-repo"
+              name="onboarding-hf-repo"
+              autoComplete="off"
               placeholder="owner/repo-GGUF"
               value={repo}
               onChange={(e) => {
@@ -253,6 +262,9 @@ export function ModelOnboardingPanel() {
             />
             <input
               aria-label="Hugging Face file"
+              id="onboarding-hf-file"
+              name="onboarding-hf-file"
+              autoComplete="off"
               placeholder="model-Q4_0.gguf"
               value={file}
               onChange={(e) => {
@@ -265,6 +277,9 @@ export function ModelOnboardingPanel() {
         {sourceKind === "url" && (
           <input
             aria-label="Model URL"
+            id="onboarding-url"
+            name="onboarding-url"
+            autoComplete="off"
             placeholder="https://.../model.gguf"
             value={url}
             onChange={(e) => {
@@ -276,6 +291,9 @@ export function ModelOnboardingPanel() {
         {sourceKind === "local" && (
           <input
             aria-label="Local GGUF path"
+            id="onboarding-local-path"
+            name="onboarding-local-path"
+            autoComplete="off"
             placeholder="/path/on/target/model.gguf"
             value={path}
             onChange={(e) => {
@@ -286,6 +304,9 @@ export function ModelOnboardingPanel() {
         )}
         <input
           aria-label="mmproj path or URL"
+          id="onboarding-mmproj"
+          name="onboarding-mmproj"
+          autoComplete="off"
           placeholder="mmproj path or URL (vision, optional)"
           value={mmproj}
           onChange={(e) => {
@@ -297,6 +318,9 @@ export function ModelOnboardingPanel() {
           Parallel slots
           <input
             aria-label="Parallel slots"
+            id="onboarding-parallel"
+            name="onboarding-parallel"
+            autoComplete="off"
             type="number"
             min={1}
             max={16}
