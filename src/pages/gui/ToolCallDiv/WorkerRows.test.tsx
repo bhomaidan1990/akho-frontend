@@ -585,6 +585,49 @@ describe("WorkerRows verification checks (issue #19)", () => {
   });
 });
 
+describe("WorkerRows vacuous verification", () => {
+  it("never displays PASS when all checks are SKIPPED or NOT RUN", () => {
+    const check = (id: string, outcome: string) => ({
+      schemaVersion: 1,
+      id,
+      type: "command",
+      runId: "run-1",
+      attempt: 1,
+      revision: "rev1",
+      cwd: "/workspace",
+      procedureKind: "command",
+      procedure: "npm test",
+      startedAt: 1,
+      endedAt: 2,
+      exitStatus: null,
+      outcome,
+      evidenceKind: "not-executed",
+      output: "",
+      outputTruncated: false,
+      artifactRefs: [],
+      required: false,
+    });
+    render(
+      <IdeMessengerContext.Provider value={{ request: vi.fn() } as never}>
+        <WorkerRows
+          toolCallState={stateWithSnapshot(
+            [{ ...baseWorker, status: "failed" }],
+            {
+              verificationOutcome: "PASS",
+              checks: [
+                check("diff-scope", "SKIPPED"),
+                check("validation-commands", "NOT RUN"),
+              ],
+            },
+          )}
+        />
+      </IdeMessengerContext.Provider>,
+    );
+    expect(screen.getByText(/Verification: NOT RUN/)).toBeTruthy();
+    expect(screen.queryByText(/Verification: PASS/)).toBeNull();
+  });
+});
+
 describe("WorkerRows repair replan approval", () => {
   it("shows repair count, blocked state, approval, and history", () => {
     render(

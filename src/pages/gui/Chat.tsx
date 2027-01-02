@@ -6,6 +6,7 @@ import {
   ChevronDoubleDownIcon,
   ChevronDoubleUpIcon,
   ClockIcon,
+  Cog6ToothIcon,
   PlusIcon,
   Squares2X2Icon,
 } from "@heroicons/react/24/outline";
@@ -269,6 +270,15 @@ function DesktopChatHeader({
           onClick={() => navigate(ROUTES.DASHBOARD)}
         >
           <Squares2X2Icon aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label="Settings"
+          title="Settings (Ctrl/Cmd+,)"
+          data-testid="chat-header-settings"
+          onClick={() => navigate(ROUTES.CONFIG)}
+        >
+          <Cog6ToothIcon aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -1132,7 +1142,7 @@ export function Chat() {
           aria-valuenow={chatWidth === "full" ? 2400 : chatWidth}
           tabIndex={0}
           data-testid="chat-width-resize"
-          className="focus-visible:bg-link/30 absolute right-0 top-0 z-20 h-full w-2 cursor-ew-resize touch-none outline-none"
+          className="focus-visible:bg-link/30 absolute right-0 top-0 z-10 h-10 w-2 cursor-ew-resize touch-none outline-none"
           onPointerDown={startChatResize}
           onKeyDown={(event) => {
             if (event.key === "ArrowRight") {

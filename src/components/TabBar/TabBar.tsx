@@ -1,4 +1,11 @@
-import { ClockIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import {
+  ClockIcon,
+  Cog6ToothIcon,
+  PlusIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
+import { useNavigate } from "react-router-dom";
+import { ROUTES } from "../../util/navigation";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import styled from "styled-components";
@@ -163,6 +170,7 @@ function createTabId() {
 
 export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
   const dispatch = useDispatch<AppDispatch>();
+  const navigate = useNavigate();
   const currentSessionId = useSelector((state: RootState) => state.session.id);
   const currentSessionTitle = useSelector(
     (state: RootState) => state.session.title,
@@ -476,6 +484,15 @@ export const TabBar = React.forwardRef<HTMLDivElement>((_, ref) => {
         <ClockIcon width={15} height={15} />
       </IconButton>
       <TabBarSpace />
+      <IconButton
+        type="button"
+        aria-label="Settings"
+        title="Settings (Ctrl/Cmd+,)"
+        data-testid="tab-bar-settings"
+        onClick={() => navigate(ROUTES.CONFIG)}
+      >
+        <Cog6ToothIcon width={15} height={15} />
+      </IconButton>
     </TabBarContainer>
   );
 });

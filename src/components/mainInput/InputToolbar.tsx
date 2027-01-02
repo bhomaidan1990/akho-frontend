@@ -263,7 +263,7 @@ export function ComposerStatusRow() {
           <span className="truncate">{workspaceName}</span>
         </span>
       )}
-      <div className="ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap">
+      <div className="ml-auto flex min-w-0 shrink items-center gap-1 overflow-hidden whitespace-nowrap">
         <WebReaderCredits />
         <McpStatus />
         <ContextStatus showLabel />

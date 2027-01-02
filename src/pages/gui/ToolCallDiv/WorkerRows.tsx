@@ -1482,7 +1482,11 @@ export function WorkerRows({
           data-testid="worker-checks"
         >
           <div className="font-medium text-foreground">
-            Verification: {snapshot.verificationOutcome ?? "NOT RUN"}
+            Verification:{" "}
+            {snapshot.verificationOutcome === "PASS" &&
+            !snapshot.checks.some((check) => check.outcome === "PASS")
+              ? "NOT RUN"
+              : (snapshot.verificationOutcome ?? "NOT RUN")}
           </div>
           {snapshot.checks.map((check) => (
             <div

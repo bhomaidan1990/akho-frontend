@@ -1,5 +1,6 @@
 import { Tool, ToolCallState } from "@akho/contracts";
-import { useContext, useMemo } from "react";
+import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { useContext, useMemo, useState } from "react";
 import { openContextItem } from "../../../components/mainInput/belowMainInput/ContextItemsPeek";
 import { IdeMessengerContext } from "../../../context/IdeMessenger";
 import { ToolCallStatusMessage } from "./ToolCallStatusMessage";
@@ -31,6 +32,7 @@ export function ToolCallDisplay({
     return contextItems.filter((item) => !item.hidden);
   }, [toolCallState]);
 
+  const [open, setOpen] = useState(true);
   const isClickable = shownContextItems.length > 0;
   const error = getToolCallError(toolCallState);
 
@@ -60,9 +62,26 @@ export function ToolCallDisplay({
             )}
             <ToolCallStatusMessage tool={tool} toolCallState={toolCallState} />
           </div>
-          {!!toolCallState.output?.length && (
-            <ToolTruncateHistoryIcon historyIndex={historyIndex} />
-          )}
+          <span className="flex shrink-0 items-center gap-1">
+            {!!toolCallState.output?.length && (
+              <ToolTruncateHistoryIcon historyIndex={historyIndex} />
+            )}
+            <button
+              type="button"
+              aria-label={open ? "Collapse tool result" : "Expand tool result"}
+              aria-expanded={open}
+              title={open ? "Collapse" : "Expand"}
+              data-testid="tool-call-collapse"
+              className="cursor-pointer border-none bg-transparent p-0.5 text-description hover:text-foreground"
+              onClick={() => setOpen(!open)}
+            >
+              {open ? (
+                <ChevronDownIcon className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </span>
         </div>
       </div>
       {error && (
@@ -71,7 +90,7 @@ export function ToolCallDisplay({
           <div>{error}</div>
         </details>
       )}
-      <div>{children}</div>
+      {open && <div data-testid="tool-call-body">{children}</div>}
     </div>
   );
 }
