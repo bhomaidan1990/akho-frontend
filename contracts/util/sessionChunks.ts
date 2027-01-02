@@ -9,18 +9,35 @@ export interface SessionChunk {
   index: number;
   count: number;
   data: string;
+  checksum?: string;
+  totalChecksum?: string;
+}
+
+export function sessionChecksum(data: string): string {
+  let hash = 0xcbf29ce484222325n;
+  for (let i = 0; i < data.length; i++) {
+    hash ^= BigInt(data.charCodeAt(i));
+    hash = (hash * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return hash.toString(16).padStart(16, "0");
 }
 
 export function splitSessionJson(serialized: string): SessionChunk[] {
   const count = Math.max(1, Math.ceil(serialized.length / SESSION_CHUNK_CHARS));
-  return Array.from({ length: count }, (_, index) => ({
-    index,
-    count,
-    data: serialized.slice(
+  const totalChecksum = sessionChecksum(serialized);
+  return Array.from({ length: count }, (_, index) => {
+    const data = serialized.slice(
       index * SESSION_CHUNK_CHARS,
       (index + 1) * SESSION_CHUNK_CHARS,
-    ),
-  }));
+    );
+    return {
+      index,
+      count,
+      data,
+      checksum: sessionChecksum(data),
+      totalChecksum,
+    };
+  });
 }
 
 export function sessionChunkAt(
@@ -31,13 +48,16 @@ export function sessionChunkAt(
   if (!Number.isInteger(index) || index < 0 || index >= count) {
     throw new Error(`Invalid session chunk index ${index}`);
   }
+  const data = serialized.slice(
+    index * SESSION_CHUNK_CHARS,
+    (index + 1) * SESSION_CHUNK_CHARS,
+  );
   return {
     index,
     count,
-    data: serialized.slice(
-      index * SESSION_CHUNK_CHARS,
-      (index + 1) * SESSION_CHUNK_CHARS,
-    ),
+    data,
+    checksum: sessionChecksum(data),
+    totalChecksum: sessionChecksum(serialized),
     total: serialized.length,
   };
 }
@@ -48,6 +68,7 @@ interface SaveTransfer {
   parts: Map<number, string>;
   chars: number;
   startedAt: number;
+  totalChecksum?: string;
 }
 
 interface LoadTransfer {
@@ -116,6 +137,14 @@ export class SessionTransfers {
     ) {
       throw new Error("Invalid session chunk");
     }
+    if (
+      (chunk.checksum !== undefined &&
+        chunk.checksum !== sessionChecksum(chunk.data)) ||
+      (chunk.totalChecksum !== undefined &&
+        !/^[0-9a-f]{16}$/.test(chunk.totalChecksum))
+    ) {
+      throw new Error("Session chunk checksum mismatch");
+    }
     this.pruneExpired();
     for (const [id, other] of this.saves) {
       if (id !== transferId && other.sessionId === sessionId) {
@@ -125,6 +154,15 @@ export class SessionTransfers {
     let entry = this.saves.get(transferId);
     if (entry && entry.sessionId !== sessionId) {
       throw new Error("Session chunk transfer belongs to another session");
+    }
+    if (
+      entry &&
+      chunk.totalChecksum &&
+      entry.totalChecksum &&
+      entry.totalChecksum !== chunk.totalChecksum
+    ) {
+      this.releaseSave(transferId);
+      throw new Error("Session chunk checksum mismatch");
     }
     if (entry && entry.count !== chunk.count) {
       this.releaseSave(transferId);
@@ -144,6 +182,7 @@ export class SessionTransfers {
         parts: new Map(),
         chars: 0,
         startedAt: this.now(),
+        totalChecksum: chunk.totalChecksum,
       };
       this.saves.set(transferId, entry);
     } else if (this.pendingChars + chunk.data.length > this.maxPendingChars) {
@@ -152,6 +191,7 @@ export class SessionTransfers {
         "Session transfer memory limit reached; try saving again shortly",
       );
     }
+    entry.totalChecksum ??= chunk.totalChecksum;
     entry.parts.set(chunk.index, chunk.data);
     entry.chars += chunk.data.length;
     this.pendingChars += chunk.data.length;
@@ -163,6 +203,13 @@ export class SessionTransfers {
     const serialized = Array.from({ length: entry.count }, (_, i) =>
       entry!.parts.get(i),
     ).join("");
+    if (
+      entry.totalChecksum &&
+      entry.totalChecksum !== sessionChecksum(serialized)
+    ) {
+      this.releaseSave(transferId);
+      throw new Error("Session chunk checksum mismatch");
+    }
     this.releaseSave(transferId);
     return { sessionId, serialized };
   }

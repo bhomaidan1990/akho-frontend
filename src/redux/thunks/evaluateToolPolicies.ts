@@ -595,7 +595,7 @@ export async function evaluateToolPolicy(
     displayValue?: string,
     mcpLoopStop?: boolean,
   ): Promise<EvaluatedPolicy> => {
-    let auditOk = false;
+    let auditProof: { durable: true; entryId: string } | undefined;
     let stored: PermissionAuditEntry = auditEntry;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -615,8 +615,9 @@ export async function evaluateToolPolicy(
         }),
       ]);
       if (result?.status === "success") {
-        auditOk = true;
         stored = result.content;
+        if (result.content?.hash)
+          auditProof = { durable: true, entryId: result.content.hash };
       } else if (result) {
         console.error("Durable audit append failed", result.error);
       } else {
@@ -627,7 +628,7 @@ export async function evaluateToolPolicy(
     } finally {
       if (timer) clearTimeout(timer);
     }
-    const rawGate = applyAuditGate(policy, auditOk);
+    const rawGate = applyAuditGate(policy, auditProof);
     const gate =
       rawGate.downgraded &&
       effectivePermissions.mode === "autonomous" &&

@@ -49,15 +49,29 @@ export interface AuditGateResult {
   downgraded: boolean;
 }
 
-/**
- * Apply the audit gate to a decided policy. `auditOk` must mean the entry
- * was durably appended (fsync'd) by core, not merely queued in the GUI.
- */
+export interface DurableAuditProof {
+  durable: true;
+  entryId: string;
+}
+
+export function isDurableAuditProof(v: unknown): v is DurableAuditProof {
+  return (
+    !!v &&
+    typeof v === "object" &&
+    (v as DurableAuditProof).durable === true &&
+    typeof (v as DurableAuditProof).entryId === "string" &&
+    (v as DurableAuditProof).entryId.length > 0
+  );
+}
+
 export function applyAuditGate(
   policy: ToolPolicy,
-  auditOk: boolean,
+  auditProof: DurableAuditProof | boolean | undefined | null,
 ): AuditGateResult {
-  if (auditRequiredBeforeExecution(policy) && !auditOk) {
+  if (
+    auditRequiredBeforeExecution(policy) &&
+    !isDurableAuditProof(auditProof)
+  ) {
     return {
       policy: "allowedWithPermission",
       outcome: "ask",
