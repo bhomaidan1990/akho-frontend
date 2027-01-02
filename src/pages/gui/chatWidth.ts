@@ -9,19 +9,34 @@ export function clampChatWidth(value: number): number {
 export function parseChatWidth(raw: string | null): ChatWidth {
   if (raw === "full") return "full";
   const value = Number(raw);
-  return raw && Number.isFinite(value) ? clampChatWidth(value) : CHAT_WIDTH_DEFAULT;
+  return raw && Number.isFinite(value)
+    ? clampChatWidth(value)
+    : CHAT_WIDTH_DEFAULT;
 }
 export function loadChatWidth(storage: Pick<Storage, "getItem">): ChatWidth {
-  try { return parseChatWidth(storage.getItem(CHAT_WIDTH_STORAGE_KEY)); } catch { return CHAT_WIDTH_DEFAULT; }
+  try {
+    return parseChatWidth(storage.getItem(CHAT_WIDTH_STORAGE_KEY));
+  } catch {
+    return CHAT_WIDTH_DEFAULT;
+  }
 }
-export function saveChatWidth(storage: Pick<Storage, "setItem">, width: ChatWidth): void {
-  try { storage.setItem(CHAT_WIDTH_STORAGE_KEY, String(width)); } catch { return; }
+export function saveChatWidth(
+  storage: Pick<Storage, "setItem">,
+  width: ChatWidth,
+): void {
+  try {
+    storage.setItem(CHAT_WIDTH_STORAGE_KEY, String(width));
+  } catch {
+    return;
+  }
 }
 export function toggleChatWidth(width: ChatWidth, previous: number): ChatWidth {
   return width === "full" ? clampChatWidth(previous) : "full";
 }
 export function resizeChatWidth(width: ChatWidth, delta: number): ChatWidth {
-  return clampChatWidth((width === "full" ? CHAT_WIDTH_DEFAULT : width) + delta);
+  return clampChatWidth(
+    (width === "full" ? CHAT_WIDTH_DEFAULT : width) + delta,
+  );
 }
 export function chatWidthStyle(width: ChatWidth): string {
   return width === "full" ? "100%" : `${width}px`;

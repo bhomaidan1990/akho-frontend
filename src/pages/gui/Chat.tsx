@@ -104,7 +104,15 @@ import { ROUTES } from "../../util/navigation";
 import { EmptyChatBody } from "./EmptyChatBody";
 import { ExploreDialogWatcher } from "./ExploreDialogWatcher";
 import { useAutoScroll } from "./useAutoScroll";
-import { chatWidthStyle, clampChatWidth, loadChatWidth, resizeChatWidth, saveChatWidth, toggleChatWidth, type ChatWidth } from "./chatWidth";
+import {
+  chatWidthStyle,
+  clampChatWidth,
+  loadChatWidth,
+  resizeChatWidth,
+  saveChatWidth,
+  toggleChatWidth,
+  type ChatWidth,
+} from "./chatWidth";
 
 // Autosave rejections during shutdown are not save failures: quit,
 // restart, or a closed messenger kills the in-flight history/save
@@ -224,13 +232,25 @@ function DesktopChatHeader({
         )}
         <button
           type="button"
-          aria-label={chatWidth === "full" ? "Restore chat width" : "Expand chat to full width"}
-          title={chatWidth === "full" ? "Restore chat width" : "Expand chat to full width"}
+          aria-label={
+            chatWidth === "full"
+              ? "Restore chat width"
+              : "Expand chat to full width"
+          }
+          title={
+            chatWidth === "full"
+              ? "Restore chat width"
+              : "Expand chat to full width"
+          }
           aria-pressed={chatWidth === "full"}
           data-testid="chat-width-toggle"
           onClick={onToggleChatWidth}
         >
-          {chatWidth === "full" ? <ArrowsPointingInIcon aria-hidden="true" /> : <ArrowsPointingOutIcon aria-hidden="true" />}
+          {chatWidth === "full" ? (
+            <ArrowsPointingInIcon aria-hidden="true" />
+          ) : (
+            <ArrowsPointingOutIcon aria-hidden="true" />
+          )}
         </button>
         <button
           type="button"
@@ -522,22 +542,34 @@ export function Chat() {
   const codeToEdit = useAppSelector((state) => state.editModeState.codeToEdit);
   const isInEdit = useAppSelector((store) => store.session.isInEdit);
   const [panel, setPanel] = useState<TaskPanel>("Task");
-  const [chatWidth, setChatWidth] = useState<ChatWidth>(() => loadChatWidth(localStorage));
+  const [chatWidth, setChatWidth] = useState<ChatWidth>(() =>
+    loadChatWidth(localStorage),
+  );
   const previousChatWidth = useRef(chatWidth === "full" ? 808 : chatWidth);
   const applyChatWidth = useCallback((next: ChatWidth) => {
     if (next !== "full") previousChatWidth.current = next;
     setChatWidth(next);
     saveChatWidth(localStorage, next);
   }, []);
-  const startChatResize = useCallback((event: React.PointerEvent) => {
-    event.preventDefault();
-    const startX = event.clientX;
-    const startWidth = chatWidth === "full" ? previousChatWidth.current : chatWidth;
-    const move = (moveEvent: PointerEvent) => applyChatWidth(clampChatWidth(startWidth + (moveEvent.clientX - startX) * 2));
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  }, [applyChatWidth, chatWidth]);
+  const startChatResize = useCallback(
+    (event: React.PointerEvent) => {
+      event.preventDefault();
+      const startX = event.clientX;
+      const startWidth =
+        chatWidth === "full" ? previousChatWidth.current : chatWidth;
+      const move = (moveEvent: PointerEvent) =>
+        applyChatWidth(
+          clampChatWidth(startWidth + (moveEvent.clientX - startX) * 2),
+        );
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    },
+    [applyChatWidth, chatWidth],
+  );
 
   const lastSessionId = useAppSelector((state) => state.session.lastSessionId);
   const hasDismissedExploreDialog = useAppSelector(
@@ -910,7 +942,11 @@ export function Chat() {
           pendingFiles={pendingFiles}
           turnsCollapsed={turnsCollapsed}
           chatWidth={chatWidth}
-          onToggleChatWidth={() => applyChatWidth(toggleChatWidth(chatWidth, previousChatWidth.current))}
+          onToggleChatWidth={() =>
+            applyChatWidth(
+              toggleChatWidth(chatWidth, previousChatWidth.current),
+            )
+          }
           onToggleTurns={
             history.length === 0
               ? undefined
@@ -946,7 +982,11 @@ export function Chat() {
       )}
 
       <StepsDiv
-        $chatWidth={chatWidth === "full" ? "100%" : `calc(${chatWidthStyle(chatWidth)} - 48px)`}
+        $chatWidth={
+          chatWidth === "full"
+            ? "100%"
+            : `calc(${chatWidthStyle(chatWidth)} - 48px)`
+        }
         ref={stepsDivRef}
         hidden={panel !== "Task"}
         className={`pt-[8px] ${showScrollbar ? "thin-scrollbar" : "no-scrollbar"} ${desktop || history.length > 0 ? "min-h-0 flex-1 overflow-y-scroll" : "shrink-0"}`}
@@ -1042,7 +1082,11 @@ export function Chat() {
         })()}
       </StepsDiv>
 
-      <div className="relative mx-auto w-full shrink-0" style={{ maxWidth: chatWidthStyle(chatWidth) }} data-testid="chat-composer-column">
+      <div
+        className="relative mx-auto w-full shrink-0"
+        style={{ maxWidth: chatWidthStyle(chatWidth) }}
+        data-testid="chat-composer-column"
+      >
         {showJumpToBottom && panel === "Task" && (
           <button
             type="button"
@@ -1052,7 +1096,33 @@ export function Chat() {
             Jump to bottom
           </button>
         )}
-        <button type="button" aria-label={chatWidth === "full" ? "Restore chat width" : "Expand chat to full width"} title={chatWidth === "full" ? "Restore chat width" : "Expand chat to full width"} aria-pressed={chatWidth === "full"} data-testid="chat-width-toggle-composer" className="absolute -top-8 right-3 z-20 cursor-pointer border-none bg-transparent p-1 text-description hover:text-foreground" onClick={() => applyChatWidth(toggleChatWidth(chatWidth, previousChatWidth.current))}>{chatWidth === "full" ? <ArrowsPointingInIcon className="h-4 w-4" aria-hidden="true" /> : <ArrowsPointingOutIcon className="h-4 w-4" aria-hidden="true" />}</button>
+        <button
+          type="button"
+          aria-label={
+            chatWidth === "full"
+              ? "Restore chat width"
+              : "Expand chat to full width"
+          }
+          title={
+            chatWidth === "full"
+              ? "Restore chat width"
+              : "Expand chat to full width"
+          }
+          aria-pressed={chatWidth === "full"}
+          data-testid="chat-width-toggle-composer"
+          className="absolute -top-8 right-3 z-20 cursor-pointer border-none bg-transparent p-1 text-description hover:text-foreground"
+          onClick={() =>
+            applyChatWidth(
+              toggleChatWidth(chatWidth, previousChatWidth.current),
+            )
+          }
+        >
+          {chatWidth === "full" ? (
+            <ArrowsPointingInIcon className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <ArrowsPointingOutIcon className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
         <div
           role="separator"
           aria-label="Resize chat width"
@@ -1062,12 +1132,23 @@ export function Chat() {
           aria-valuenow={chatWidth === "full" ? 2400 : chatWidth}
           tabIndex={0}
           data-testid="chat-width-resize"
-          className="absolute right-0 top-0 z-20 h-full w-2 cursor-ew-resize touch-none outline-none focus-visible:bg-link/30"
+          className="focus-visible:bg-link/30 absolute right-0 top-0 z-20 h-full w-2 cursor-ew-resize touch-none outline-none"
           onPointerDown={startChatResize}
           onKeyDown={(event) => {
-            if (event.key === "ArrowRight") { event.preventDefault(); applyChatWidth(resizeChatWidth(chatWidth, 40)); }
-            if (event.key === "ArrowLeft") { event.preventDefault(); applyChatWidth(resizeChatWidth(chatWidth, -40)); }
-            if (event.key === "Enter") { event.preventDefault(); applyChatWidth(toggleChatWidth(chatWidth, previousChatWidth.current)); }
+            if (event.key === "ArrowRight") {
+              event.preventDefault();
+              applyChatWidth(resizeChatWidth(chatWidth, 40));
+            }
+            if (event.key === "ArrowLeft") {
+              event.preventDefault();
+              applyChatWidth(resizeChatWidth(chatWidth, -40));
+            }
+            if (event.key === "Enter") {
+              event.preventDefault();
+              applyChatWidth(
+                toggleChatWidth(chatWidth, previousChatWidth.current),
+              );
+            }
           }}
         />
         {!isInEdit && panel !== "Review" && pendingFiles > 0 && (
