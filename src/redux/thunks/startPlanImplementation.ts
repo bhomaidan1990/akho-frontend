@@ -562,9 +562,20 @@ export function parsePlanJudgeVerdict(raw: string): PlanJudgeVerdict | undefined
 }
 export function planTaskResumeAction(task: PlanTask, explicitRetry: boolean): "skip-completed" | "dispatch" | "retry-explicit" | "needs-explicit-retry" {
   if (task.status === "completed") return "skip-completed";
-  if (task.status === "pending") return "dispatch";
-  if (task.execution !== "write") return "retry-explicit";
-  return explicitRetry ? "retry-explicit" : "needs-explicit-retry";
+  if (explicitRetry) {
+    return task.status === "pending" && !task.dispatchId && !(task.attempts ?? 0)
+      ? "dispatch"
+      : "retry-explicit";
+  }
+  if (task.execution === "research") {
+    return task.status === "pending" && !task.dispatchId && !(task.attempts ?? 0)
+      ? "dispatch"
+      : "retry-explicit";
+  }
+  if (task.status === "pending" && !task.dispatchId && !(task.attempts ?? 0)) {
+    return "dispatch";
+  }
+  return "needs-explicit-retry";
 }
 export function planJudgePrompt(plan: PlanDocument, task: PlanTask, evidence: string): string {
   return [
@@ -997,6 +1008,33 @@ export function researchWorkerDispatchFallbackReason(
     }
   }
   return undefined;
+}
+
+export function researchDispatchCapabilityFallbackReason(
+  toolCallState: ToolCallState | undefined,
+): string | undefined {
+  for (const record of outputRecords(toolCallState)) {
+    const text = [record.notice, record.message, record.error, record.reason, record.code, record.errorCode]
+      .filter((value): value is string => typeof value === "string")
+      .join(" ");
+    const structured = record.mode === "single-agent" || record.workersStarted === 0;
+    if (/denied|cancelled|canceled|policy|approval|invalid decomposition|decomposition[^\n]*(invalid|rejected)|single[- ]subtask/i.test(text)) {
+      if (structured) return undefined;
+      continue;
+    }
+    const capability =
+      record.mode === "single-agent" ||
+      /capabilit|unavailable|not available|disabled|not enabled|unsupported|not supported|missing|no (research )?workers? (started|available)/i.test(text);
+    if (structured && capability) {
+      return text.trim() || "Research worker capability is unavailable.";
+    }
+  }
+  return undefined;
+}
+
+export function writeDispatchCapabilityUnavailable(reason: string): boolean {
+  if (/denied|cancelled|canceled|policy|approval/i.test(reason)) return false;
+  return /unavailable|disabled|not available|not enabled|capabilit[^\n]*(missing|unavailable|unsupported|not enabled)|missing[^\n]*capabilit|unsupported|not supported|did not start|no child/i.test(reason);
 }
 
 export function researchWorkerSnapshots(
@@ -2100,6 +2138,8 @@ async function runPlanImplementation(
     displayOnly: true,
   }));
   const settledResearchIds = new Set<string>();
+  const repairResearchIds = new Set<string>();
+  const inRunAgentFallbackIds = new Set<string>();
   let firstTask = true;
   let lastTaskSessionId = planning.id;
   let expectedSessionId = planning.id;
@@ -2243,6 +2283,7 @@ async function runPlanImplementation(
     }
     if (
       task.execution !== "write" &&
+      !inRunAgentFallbackIds.has(task.id) &&
       planTaskResumeAction(task, explicitRetry) === "needs-explicit-retry"
     ) {
       dispatch(
@@ -2320,6 +2361,7 @@ async function runPlanImplementation(
       }
       if (!workerToolAvailable) {
         const fallbackTask = batch[0];
+        inRunAgentFallbackIds.add(fallbackTask.id);
         plan = {
           ...plan,
           status: "in_progress",
@@ -2375,14 +2417,19 @@ async function runPlanImplementation(
       const dispatchIdByTask = new Map<string, string>();
       const dispatchTaskIds = new Set<string>(
         tasksToRun
-          .filter((candidate) => explicitRetry || !candidate.dispatchId)
+          .filter(
+            (candidate) =>
+              explicitRetry ||
+              !candidate.dispatchId ||
+              repairResearchIds.has(candidate.id),
+          )
           .map((candidate) => candidate.id),
       );
       let backendRunUnknown = false;
       if (!explicitRetry) {
         const existingGroups = new Map<string, PlanTask[]>();
         for (const candidate of tasksToRun) {
-          if (!candidate.dispatchId) continue;
+          if (!candidate.dispatchId || repairResearchIds.has(candidate.id)) continue;
           existingGroups.set(candidate.dispatchId, [
             ...(existingGroups.get(candidate.dispatchId) ?? []),
             candidate,
@@ -2430,6 +2477,9 @@ async function runPlanImplementation(
       const dispatchTasks = tasksToRun.filter((candidate) =>
         dispatchTaskIds.has(candidate.id),
       );
+      for (const candidate of dispatchTasks) {
+        repairResearchIds.delete(candidate.id);
+      }
       const backendRunId = dispatchTasks.length
         ? planResearchRunId(
             plan,
@@ -2586,6 +2636,7 @@ async function runPlanImplementation(
         ...blockedBackendUpdates,
       ]);
       let settledWithoutSnapshot = backendRunUnknown;
+      let capabilityFallbackReason: string | undefined;
       for (const outcome of recoveredBackendUpdates.values()) {
         if (outcome.status !== "completed") {
           researchFailed = true;
@@ -2611,6 +2662,10 @@ async function runPlanImplementation(
           delegateCall?.status === "done" &&
           !snapshot &&
           researchDispatchSettledWithoutSnapshot(delegateCall);
+        if (delegateCall && delegateCall.status !== "canceled") {
+          capabilityFallbackReason =
+            researchDispatchCapabilityFallbackReason(delegateCall);
+        }
         if (!delegateCall || delegateCall.status !== "done" || !snapshot) {
           researchFailed = true;
           failureReason = !delegateCall
@@ -2749,6 +2804,48 @@ async function runPlanImplementation(
       }));
 
       if (researchFailed) {
+        if (capabilityFallbackReason) {
+          const fallbackIds = dispatchTasks
+            .filter(
+              (candidate) =>
+                plan.tasks.find((entry) => entry.id === candidate.id)?.status !==
+                "completed",
+            )
+            .map((candidate) => candidate.id);
+          if (fallbackIds.length) {
+            for (const fallbackId of fallbackIds) {
+              inRunAgentFallbackIds.add(fallbackId);
+            }
+            plan = {
+              ...plan,
+              status: "in_progress",
+              currentTaskId: undefined,
+              tasks: plan.tasks.map((candidate) =>
+                fallbackIds.includes(candidate.id)
+                  ? {
+                      ...candidate,
+                      execution: "agent" as const,
+                      status: "pending" as const,
+                      result: undefined,
+                      context: [candidate.context, `Execution fallback: research workers did not start (${capabilityFallbackReason}), so the normal Agent path executes this investigation in the same run and may use fleet capability when available. Do not edit files unless the task explicitly requires an artifact.`].filter(Boolean).join("\n"),
+                    }
+                  : candidate,
+              ),
+            };
+            await writePlanMarkdown(
+              extra.ideMessenger,
+              plan,
+              planning.workspaceDirectory,
+            );
+            if (!owns(expectedSessionId)) return;
+            dispatch(setPlan(plan));
+            const earliestFallback = plan.tasks.findIndex((entry) =>
+              fallbackIds.includes(entry.id),
+            );
+            if (earliestFallback >= 0) index = earliestFallback - 1;
+            continue;
+          }
+        }
         const partialSynthesis = plan.tasks.find(
           (candidate) =>
             candidate.status !== "completed" &&
@@ -2774,6 +2871,12 @@ async function runPlanImplementation(
           );
         });
         if (repairAllowed) {
+          for (const candidate of tasksToRun) {
+            const current = plan.tasks.find((entry) => entry.id === candidate.id);
+            if (current?.status === "blocked" && (current.attempts ?? 0) < 3) {
+              repairResearchIds.add(candidate.id);
+            }
+          }
           // Verification repair runs automatically in this same plan run:
           // initial dispatch plus at most two repairs, never a manual
           // Resume click between attempts. Reload cannot restart this
@@ -3134,11 +3237,18 @@ async function runPlanImplementation(
         getState().config.config.experimental?.enableDecompositionPlanning === true &&
         (getState().config.config.tools ?? []).some(
           (tool) => tool.function.name === BuiltInToolNames.DelegateWrite,
+        ) &&
+        selectActiveTools({
+          ...getState(),
+          session: { ...getState().session, mode: "agent", plan },
+        } as RootState).some(
+          (tool) => tool.function.name === BuiltInToolNames.DelegateWrite,
         );
       const fallbackExecution = evidence.childRunStarted
         ? undefined
         : planTaskFallbackExecution(task, { researchAvailable, writeAvailable });
       if (fallbackExecution) {
+        inRunAgentFallbackIds.add(task.id);
         plan = {
           ...plan,
           status: "in_progress",
@@ -3320,7 +3430,8 @@ async function runPlanImplementation(
             (dispatchError instanceof Error
               ? dispatchError.message
               : "delegate_write did not return a child worker or recovered worktree.");
-          if (/unavailable|disabled|not available|did not start|no child/i.test(reason)) {
+          if (writeDispatchCapabilityUnavailable(reason)) {
+            inRunAgentFallbackIds.add(task.id);
             const fallbackExecution = isReadOnlyPlanTask(task) ? "research" : "agent";
             plan = {
               ...plan,
@@ -3539,11 +3650,7 @@ async function runPlanImplementation(
       const outcomeSoFar = getState().session.plan?.tasks.find(
         (candidate) => candidate.id === task.id,
       );
-      if (
-        streamError ||
-        outcomeSoFar?.status === "completed" ||
-        outcomeSoFar?.status === "blocked"
-      ) {
+      if (streamError || outcomeSoFar?.status === "completed") {
         break;
       }
       const cause = taskStopCause(
@@ -3551,7 +3658,21 @@ async function runPlanImplementation(
         outcomeSoFar,
         streamError,
       );
-      if (/denied|canceled|cancelled|approval/i.test(cause)) break;
+      const deniedOrWaiting = getState()
+        .session.history.filter((item) => !item.displayOnly)
+        .flatMap((item) => item.toolCallStates ?? [])
+        .some(
+          (call) =>
+            call.status === "canceled" ||
+            (call.awaitingApproval === true &&
+              ["generating", "generated", "calling"].includes(call.status)),
+        );
+      if (
+        deniedOrWaiting ||
+        /denied|canceled|cancelled|approval|waiting for (the )?user/i.test(cause)
+      ) {
+        break;
+      }
       const currentPlan = getState().session.plan ?? plan;
       const dependencyEvidence = (task.dependencies ?? [])
         .map((id) => currentPlan.tasks.find((candidate) => candidate.id === id))

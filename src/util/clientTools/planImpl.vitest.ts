@@ -487,6 +487,90 @@ describe("buildPlanDocument", () => {
     expect(plan.tasks[3].writeCapabilities).toBeUndefined();
   });
 
+  it.each([
+    { trailing: [{ title: "Trailing only" }] },
+    { trailing: [{}] },
+    { trailing: [null] },
+    { trailing: [{ title: "Trailing only" }, {}] },
+  ])("drops trailing incomplete tasks when a complete task remains %#", ({ trailing }) => {
+    const plan = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks: [{ title: "Complete", description: "Do the complete task." }, ...trailing],
+    });
+    expect(plan.tasks.map((task) => task.title)).toEqual(["Complete"]);
+  });
+
+  it.each([
+    '[{"title":"Complete","description":"Do it"},{"title":"Second","desc',
+    '[{"title":"Complete","description":"Do it"},{"title":"Second","description"',
+    '[{"title":"Complete","description":"Do it"},{"title":"Second",',
+  ])("repairs truncation at a dangling final key and drops the incomplete trailing task: %s", (tasks) => {
+    const plan = buildPlanDocument({ title: "Plan", objective: "Objective", summary: "Summary", tasks });
+    expect(plan.tasks.map((task) => task.title)).toEqual(["Complete"]);
+  });
+
+  it.each([
+    '[{"title":"Only","description":"Do it","check"',
+    '[{"title":"Only","description":"Do it","che',
+    '[{"title":"Only","description":"Do it","check":',
+  ])("repairs a dangling final key after a complete task: %s", (tasks) => {
+    const plan = buildPlanDocument({ title: "Plan", objective: "Objective", summary: "Summary", tasks });
+    expect(plan.tasks).toHaveLength(1);
+    expect(plan.tasks[0]).toMatchObject({ title: "Only", description: "Do it" });
+    expect(plan.tasks[0].check).toBeUndefined();
+  });
+
+  it.each([
+    [{ write_capabilities: "edit_file, write_file" }, ["edit_file", "write_file"]],
+    [{ write_capabilities: ["EDIT_FILE"] }, ["edit_file"]],
+    [{ write_capabilities: ["edit-file", "Write File"] }, ["edit_file", "write_file"]],
+    [{ write_capabilities: "edit-file; delete-file" }, ["edit_file", "delete_file"]],
+    [{ writeCapabilities: ["edit_file", "write_file"] }, ["edit_file", "write_file"]],
+    [{ writeCapabilities: "EDIT_FILE, WRITE_FILE" }, ["edit_file", "write_file"]],
+  ])("normalizes write capability variants %#", (extra, expected) => {
+    const task = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks: [{ title: "Write", description: "Implement.", execution: "write", ...extra }],
+    }).tasks[0];
+    expect(task.writeCapabilities).toEqual(expected);
+  });
+
+  it.each([
+    { writeBudget: { contextTokens: 40000, toolCalls: 5, timeSeconds: 60, costUsd: 1 } },
+    { write_budget: { contextTokens: 40000, toolCalls: 5, timeSeconds: 60, costUsd: 1 } },
+    { writeBudget: { context_tokens: 40000, tool_calls: 5, time_seconds: 60, cost_usd: 1 } },
+  ])("accepts camelCase write budget variants %#", (extra) => {
+    const task = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks: [{ title: "Write", description: "Implement.", ...extra }],
+    }).tasks[0];
+    expect(task.execution).toBe("write");
+    expect(task.writeBudget).toMatchObject({ toolCalls: 5, timeSeconds: 60, costUsd: 1 });
+    expect(task.writeBudget?.contextTokens).toBeGreaterThanOrEqual(40000);
+  });
+
+  it.each([
+    ["low-risk", "low"],
+    ["low risk", "low"],
+    ["high-risk", "high"],
+    ["medium-risk", "normal"],
+    ["normal-risk", "normal"],
+  ])("normalizes risk prefix %s to %s", (risk, expected) => {
+    const task = buildPlanDocument({
+      title: "Plan",
+      objective: "Objective",
+      summary: "Summary",
+      tasks: [{ title: "Write", description: "Implement.", execution: "write", risk }],
+    }).tasks[0];
+    expect(task.risk).toBe(expected);
+  });
+
   it("rejects incomplete task entries", () => {
     expect(() =>
       buildPlanDocument({

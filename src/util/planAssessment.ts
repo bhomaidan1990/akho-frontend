@@ -182,14 +182,18 @@ export function shouldAutoStartPlan(
         status: string;
         currentTaskId?: string;
         originalRequest?: string;
-        tasks: Array<{ status: string; attempts?: number; dispatchId?: string; writeDispatchId?: string }>;
+        tasks: Array<{ id?: string; status: string; attempts?: number; dispatchId?: string; writeDispatchId?: string }>;
       }
     | undefined,
   mode: string,
   isStreaming: boolean,
   needsApproval: boolean,
 ): boolean {
-  if (!plan || isStreaming || needsApproval || plan.currentTaskId) return false;
+  if (!plan || isStreaming || needsApproval) return false;
+  const currentTask = plan.currentTaskId
+    ? plan.tasks.find((task) => task.id === plan.currentTaskId)
+    : undefined;
+  if (currentTask?.status === "in_progress") return false;
   if (mode !== "agent" && mode !== "plan") return false;
   if (plan.status !== "draft" && plan.status !== "approved") return false;
   if (!plan.tasks.length) return false;
@@ -200,6 +204,22 @@ export function shouldAutoStartPlan(
     mode === "agent" ||
     plan.status === "approved" ||
     !isPlanOnlyRequest(plan.originalRequest)
+  );
+}
+
+export function trackAutoStartedPlan(
+  keys: Set<string>,
+  key: string,
+  run: Promise<unknown>,
+  ran: () => boolean,
+): Promise<void> {
+  return run.then(
+    () => {
+      if (!ran()) keys.delete(key);
+    },
+    () => {
+      keys.delete(key);
+    },
   );
 }
 

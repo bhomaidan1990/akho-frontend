@@ -1838,11 +1838,91 @@ describe("startPlanImplementation", () => {
     expect(markdown).toContain("- [ ] Review backend");
   });
 
-  it("blocks a backend single-agent fallback result instead of claiming workers completed", async () => {
-    const { config, files, messenger, session, start, store } = setup(
-      undefined,
-      false,
-    );
+  it("settled blocked backend inspection repairs once with a real delegate dispatch", async () => {
+    const { config, messenger, session, store } = setup(undefined, false);
+    enableResearchWorkers(config, store, false);
+    store.dispatch(setPlan({
+      ...plan,
+      status: "in_progress",
+      tasks: [{ ...plan.tasks[0], execution: "research", status: "blocked", attempts: 1, dispatchId: "run-old", result: "Missing evidence." }],
+    }));
+    let inspections = 0;
+    messenger.responseHandlers["subagents/planExecution"] = async () => {
+      inspections += 1;
+      return {
+        found: true,
+        runId: "run-old",
+        settled: true,
+        records: [{
+          id: "task-1",
+          status: "blocked",
+          attempt: 1,
+          result: { status: "blocked", summary: "No verified evidence.", findings: [], filesRead: [], blockers: ["missing evidence"] },
+        }],
+      } as any;
+    };
+    messenger.llmStreamChat = async function* () {
+      const current = session();
+      if (current.plan && !current.plan.currentTaskId && current.plan.tasks.every((task) => task.status === "completed")) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: "validated" }] as any;
+      return undefined;
+    };
+    let dispatches = 0;
+    messenger.responseHandlers["tools/call"] = async () => {
+      dispatches += 1;
+      return {
+        contextItems: [{
+          name: "Delegate Research",
+          description: "Repair settled",
+          content: JSON.stringify({
+            snapshot: { runId: "run-repair-2", createdAt: 1, verificationOutcome: "PASS", workers: [researchWorker("task-1")] },
+            synthesis: "Verified.",
+            verification: "PASS",
+            notice: "Fleet settled.",
+            workersStarted: 1,
+          }),
+        }],
+      } as any;
+    };
+    await store.dispatch(startPlanImplementation()).unwrap();
+    expect(inspections).toBe(1);
+    expect(dispatches).toBe(1);
+    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", attempts: 2 });
+    expect(session().plan?.status).toBe("completed");
+    expect(session().isStreaming).toBe(false);
+  });
+
+  it("workersStarted zero capability notice falls back to Agent in the same run, denied does not", async () => {
+    for (const notice of ["Research capability is not enabled.", "Research capability missing: unsupported on this backend."]) {
+      const { config, messenger, session, start, store } = setup();
+      enableResearchWorkers(config, store, false);
+      store.dispatch(setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }));
+      let dispatches = 0;
+      messenger.responseHandlers["tools/call"] = async () => {
+        dispatches += 1;
+        return { contextItems: [{ name: "Delegate Research", description: "No workers", content: JSON.stringify({ workersStarted: 0, notice }) }] } as any;
+      };
+      await start();
+      expect(dispatches).toBe(1);
+      expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
+      expect(session().plan?.status).toBe("completed");
+    }
+    const denied = setup(undefined, false);
+    enableResearchWorkers(denied.config, denied.store, false);
+    denied.store.dispatch(setPlan({ ...plan, tasks: [{ ...plan.tasks[0], execution: "research" }] }));
+    const stream = vi.spyOn(denied.messenger, "llmStreamChat");
+    denied.messenger.responseHandlers["tools/call"] = async () => ({
+      contextItems: [{ name: "Delegate Research", description: "Denied", content: JSON.stringify({ mode: "single-agent", workersStarted: 0, notice: "Capability unavailable and dispatch denied by policy." }) }],
+    }) as any;
+    await denied.start();
+    expect(stream).not.toHaveBeenCalled();
+    expect(denied.session().plan?.tasks[0].status).toBe("blocked");
+  });
+
+  it("backend single-agent fallback runs the Agent path in the same run instead of blocking", async () => {
+    const { config, files, messenger, session, start, store } = setup();
     const tasks: PlanTask[] = [
       { ...plan.tasks[0], execution: "research" },
       {
@@ -1879,16 +1959,15 @@ describe("startPlanImplementation", () => {
 
     expect(dispatches).toHaveLength(1);
     expect(session().plan?.tasks.map((task) => task.status)).toEqual([
-      "blocked",
-      "blocked",
+      "completed",
+      "completed",
     ]);
-    expect(session().plan?.tasks[0].result).toContain(
-      "Backend decomposition capability is unavailable",
-    );
-    expect(session().userNotice?.kind).toBe("plan-failure");
-    expect([...files.values()].at(-1)).toContain(
-      "- [ ] Update the reader (blocked)",
-    );
+    expect(session().plan?.tasks.map((task) => task.execution)).toEqual([
+      "agent",
+      "agent",
+    ]);
+    expect(session().plan?.status).toBe("completed");
+    expect([...files.values()].at(-1)).toContain("- [x] Update the reader");
   });
 
   it("keeps research tasks incomplete when the settled result cannot be persisted to PLAN.md", async () => {
@@ -2208,6 +2287,91 @@ describe("startPlanImplementation", () => {
     await start();
     expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
     expect(session().plan?.tasks[0].writeDispatchId).toBeUndefined();
+    expect(session().plan?.status).toBe("completed");
+  });
+
+  it.each([
+    "Isolated write workers are not enabled on this backend.",
+    "Write capability missing for this backend.",
+    "Isolated write dispatch is unsupported by this backend.",
+  ])("falls back to Agent when write dispatch reports capability unavailable: %s", async (notice) => {
+    const { config, messenger, session, start, store } = setup(undefined, true);
+    const writeTask: PlanTask = {
+      ...plan.tasks[0],
+      execution: "write",
+      writeCapabilities: ["edit_file"],
+      risk: "normal",
+      writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
+    };
+    store.dispatch(updateConfig({
+      ...config,
+      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
+      tools: [delegateWriteTool],
+    }));
+    store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
+    store.dispatch(addPermissionRule({ id: "allow-delegate-write-capability", toolName: BuiltInToolNames.DelegateWrite, decision: "allow", createdAt: 1 }));
+    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
+    messenger.responseHandlers["tools/call"] = async () => ({
+      contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice }) }],
+    }) as any;
+    await start();
+    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
+    expect(session().plan?.status).toBe("completed");
+  });
+
+  it("does not fall back to Agent when write dispatch is denied by policy", async () => {
+    const { config, messenger, session, start, store } = setup(undefined, true);
+    const writeTask: PlanTask = {
+      ...plan.tasks[0],
+      execution: "write",
+      writeCapabilities: ["edit_file"],
+      risk: "normal",
+      writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
+    };
+    store.dispatch(updateConfig({
+      ...config,
+      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
+      tools: [delegateWriteTool],
+    }));
+    store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
+    store.dispatch(addPermissionRule({ id: "allow-delegate-write-denied", toolName: BuiltInToolNames.DelegateWrite, decision: "allow", createdAt: 1 }));
+    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
+    messenger.responseHandlers["tools/call"] = async () => ({
+      contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice: "Capability unavailable because dispatch was denied by policy." }) }],
+    }) as any;
+    await start();
+    expect(session().plan?.tasks[0]).toMatchObject({ status: "blocked", execution: "write" });
+    expect(session().plan?.status).not.toBe("completed");
+  });
+
+  it("falls back to Agent when Delegate Write is configured but not active", async () => {
+    const { config, messenger, session, start, store } = setup(undefined, true);
+    const writeTask: PlanTask = {
+      ...plan.tasks[0],
+      execution: "write",
+      writeCapabilities: ["edit_file"],
+      risk: "normal",
+      writeBudget: { contextTokens: 10000, toolCalls: 10, timeSeconds: 180 },
+    };
+    store.dispatch(updateConfig({
+      ...config,
+      experimental: { ...config.experimental, enableSubagentsPhaseB: true, enableDecompositionPlanning: true },
+      tools: [delegateWriteTool],
+    }));
+    store.dispatch(setToolPolicy({ toolName: BuiltInToolNames.DelegateWrite, policy: "disabled" }));
+    store.dispatch(setPlan({ ...plan, tasks: [writeTask] }));
+    messenger.responseHandlers["subagents/workerEvents"] = async () => ({ events: [], headSeq: 0, snapshotNeeded: false, snapshot: { headSeq: 0, runs: [] }, journalHealth: { healthy: true } }) as any;
+    messenger.responseHandlers["subagents/recoveredWriteRuns"] = async () => ({ runs: [] }) as any;
+    let dispatches = 0;
+    messenger.responseHandlers["tools/call"] = async () => {
+      dispatches += 1;
+      return { contextItems: [{ name: "Delegate Write", description: "Write plan result", content: JSON.stringify({ mode: "write-plan", status: "blocked", notice: "Unexpected backend state." }) }] } as any;
+    };
+    await start();
+    expect(dispatches).toBe(0);
+    expect(session().plan?.tasks[0]).toMatchObject({ status: "completed", execution: "agent" });
     expect(session().plan?.status).toBe("completed");
   });
 
@@ -3076,14 +3240,19 @@ describe("plan judge and resume semantics", () => {
     expect(parsePlanJudgeVerdict(JSON.stringify({ verdict: "PASS", rationale: "x".repeat(1500) }))?.rationale.length).toBeLessThanOrEqual(1000);
     expect(planJudgePrompt(plan, plan.tasks[0], "evidence")).toContain("typed worker result");
   });
-  it("blocked write tasks need explicit retry, read-only auto retry, completed skip", () => {
+  it("blocked write and dispatched agent tasks need explicit retry, research recovers, completed skip", () => {
     const base: any = { id: "t", title: "t", description: "d", files: [] };
     expect(planTaskResumeAction({ ...base, status: "completed" }, false)).toBe("skip-completed");
     expect(planTaskResumeAction({ ...base, status: "pending" }, false)).toBe("dispatch");
     expect(planTaskResumeAction({ ...base, execution: "write", status: "blocked" }, false)).toBe("needs-explicit-retry");
     expect(planTaskResumeAction({ ...base, execution: "research", status: "blocked" }, false)).toBe("retry-explicit");
     expect(planTaskResumeAction({ ...base, execution: "write", status: "in_progress", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "agent", status: "blocked" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "agent", status: "in_progress" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "agent", status: "pending", dispatchId: "d1" }, false)).toBe("needs-explicit-retry");
+    expect(planTaskResumeAction({ ...base, execution: "agent", status: "pending", attempts: 1 }, false)).toBe("needs-explicit-retry");
     expect(planTaskResumeAction({ ...base, status: "blocked" }, true)).toBe("retry-explicit");
+    expect(planTaskResumeAction({ ...base, execution: "agent", status: "pending", dispatchId: "d1", attempts: 1 }, true)).toBe("retry-explicit");
   });
   it("resume packets carry judge FAIL steering to research, write and single executors", () => {
     const judged: PlanTask = {
@@ -3155,13 +3324,84 @@ describe("plan handover integration", () => {
     // verdict JSON: budget covers thinking plus the capped verdict.
     expect(judgeOptions[0].maxTokens).toBeGreaterThanOrEqual(4096);
   });
-  it("blocked read-only task auto retries without manual Resume", async () => {
-    const { messenger, session, store } = setup();
-    store.dispatch(setPlan({ ...plan, status: "in_progress", tasks: [{ ...plan.tasks[0], status: "blocked", dispatchId: "plan-plan-1-task-1-1", result: "blocked earlier" }] }));
+  it("already dispatched agent task in PLAN.md stops resumable on auto start, explicit Resume retries", async () => {
+    const { files, messenger, session, start, store } = setup();
+    const markdownPath = "/workspace/.continue/plans/plan-1/PLAN.md";
+    const dispatchedPlan: PlanDocument = {
+      ...plan,
+      status: "in_progress",
+      markdownPath,
+      tasks: [{ ...plan.tasks[0], execution: "agent", status: "blocked", attempts: 1, dispatchId: "plan-plan-1-task-1-1", result: "blocked earlier" }],
+    };
+    files.set(markdownPath, renderPlanMarkdown(dispatchedPlan));
+    store.dispatch(setPlan({ ...plan, status: "approved", markdownPath, tasks: [{ ...plan.tasks[0], execution: "agent", status: "pending" }] }));
     const stream = vi.spyOn(messenger, "llmStreamChat");
     await store.dispatch(startPlanImplementation()).unwrap();
+    expect(stream).not.toHaveBeenCalled();
+    expect(session().plan?.tasks[0]).toMatchObject({ status: "blocked", attempts: 1, dispatchId: "plan-plan-1-task-1-1" });
+    expect(session().userNotice?.message).toContain("not silently redispatched");
+    expect(session().userNotice?.message).toContain("Resume");
+    await start();
     expect(stream).toHaveBeenCalled();
-    expect(session().plan?.tasks[0].status).not.toBe("blocked");
+    expect(session().plan?.tasks[0].status).toBe("completed");
+    expect(session().plan?.status).toBe("completed");
+  });
+
+  it("agent blocked outcome auto repairs once and then completes", async () => {
+    const { messenger, request, session, start, store } = setup(undefined, false);
+    let taskTurns = 0;
+    const packets: string[] = [];
+    messenger.llmStreamChat = async function* (data: any) {
+      packets.push(JSON.stringify(data));
+      const current = session();
+      if (current.plan?.currentTaskId) {
+        taskTurns += 1;
+        store.dispatch(setPlan({
+          ...current.plan,
+          tasks: current.plan.tasks.map((task) => task.id === current.plan!.currentTaskId
+            ? taskTurns === 1
+              ? { ...task, status: "blocked" as const, result: "Missing evidence, need another pass." }
+              : { ...task, status: "completed" as const, result: "Completed after repair." }
+            : task),
+        }));
+      } else if (current.plan?.tasks.every((task) => task.status === "completed")) {
+        store.dispatch(setPlan({ ...current.plan, status: "completed" }));
+      }
+      yield [{ role: "assistant", content: taskTurns === 1 ? "blocked" : "done" }] as any;
+      return undefined;
+    };
+    await start();
+    expect(taskTurns).toBe(2);
+    const joined = packets.join(" ") + JSON.stringify(request.mock.calls) + JSON.stringify(session().history);
+    expect(joined).toContain("Automatic repair 1 of 2");
+    expect(joined).toContain("Missing evidence");
+    expect(session().plan?.tasks[0].status).toBe("completed");
+    expect(session().plan?.status).toBe("completed");
+  });
+
+  it.each([
+    "Tool approval denied by the user.",
+    "Waiting for user approval before continuing.",
+    "Task cancelled by the user.",
+  ])("agent blocked outcome does not auto repair after denial or approval wait: %s", async (result) => {
+    const { messenger, session, start, store } = setup(undefined, false);
+    let taskTurns = 0;
+    messenger.llmStreamChat = async function* () {
+      const current = session();
+      if (current.plan?.currentTaskId) {
+        taskTurns += 1;
+        store.dispatch(setPlan({
+          ...current.plan,
+          tasks: current.plan.tasks.map((task) => task.id === current.plan!.currentTaskId ? { ...task, status: "blocked" as const, result } : task),
+        }));
+      }
+      yield [{ role: "assistant", content: "blocked" }] as any;
+      return undefined;
+    };
+    await start();
+    expect(taskTurns).toBe(1);
+    expect(session().plan?.tasks[0]).toMatchObject({ status: "blocked", result });
+    expect(session().plan?.status).toBe("partial");
   });
   it("duplicate dispatch of same plan is ignored while running", async () => {
     const { session, start, store } = setup();

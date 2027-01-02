@@ -8,6 +8,7 @@ import {
   fallbackComplexityAssessment,
   shouldAutoExecutePlanRequest,
   shouldAutoStartPlan,
+  trackAutoStartedPlan,
   freshPromptReplacesPlan,
   isPlanOnlyRequest,
   autoPlanOutline,
@@ -280,6 +281,23 @@ describe("shouldAutoStartPlan", () => {
     expect(shouldAutoStartPlan(plan("draft"), "agent", false, true)).toBe(false);
     expect(shouldAutoStartPlan(plan("completed"), "agent", false, false)).toBe(false);
     expect(shouldAutoStartPlan(plan("in_progress"), "agent", false, false)).toBe(false);
+  });
+  it("reconciles stale currentTaskId instead of blocking a fresh plan", () => {
+    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "missing-task" }), "agent", false, false)).toBe(true);
+    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "t1" }), "agent", false, false)).toBe(true);
+    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "t1", tasks: [{ id: "t1", status: "in_progress" }] }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("approved", { currentTaskId: "t1", tasks: [{ id: "t1", status: "pending", attempts: 1 }] }), "agent", false, false)).toBe(false);
+  });
+  it("releases the auto-start key on rejection and duplicate no-run, keeps it after a real run", async () => {
+    const rejected = new Set(["k1"]);
+    await trackAutoStartedPlan(rejected, "k1", Promise.reject(new Error("boom")), () => true);
+    expect(rejected.has("k1")).toBe(false);
+    const duplicate = new Set(["k2"]);
+    await trackAutoStartedPlan(duplicate, "k2", Promise.resolve(undefined), () => false);
+    expect(duplicate.has("k2")).toBe(false);
+    const ran = new Set(["k3"]);
+    await trackAutoStartedPlan(ran, "k3", Promise.resolve(undefined), () => true);
+    expect(ran.has("k3")).toBe(true);
   });
   it("never auto starts a plan whose tasks were already dispatched, reload included", () => {
     const dispatched = (task: Record<string, unknown>) =>
