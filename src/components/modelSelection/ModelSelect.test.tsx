@@ -430,3 +430,163 @@ describe("hung injected bridge race fallback", () => {
     );
   });
 });
+
+describe("SSH Connect inference key entry #76", () => {
+  it("renders machine credential entry naming machine and where to get key, submits and clears", async () => {
+    const onSubmitKey = vi.fn();
+    render(
+      <SshMachineRows
+        machines={[
+          {
+            id: "ai-pc",
+            label: "ai-pc",
+            state: "failed",
+            provider: "llamarack",
+            needsInferenceKey: true,
+            detail: "needs a key",
+          },
+        ]}
+        onToggle={vi.fn()}
+        onSubmitKey={onSubmitKey}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Create or copy one in LlamaRack on ai-pc under API keys/,
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain(
+      "LLAMARACK_INFERENCE_API_KEY",
+    );
+    const input = screen.getByLabelText("ai-pc inference API key");
+    expect(input).toHaveAttribute("type", "password");
+    fireEvent.change(input, { target: { value: "sk-entered" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save key and connect ai-pc" }),
+    );
+    expect(onSubmitKey).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "ai-pc" }),
+      "sk-entered",
+    );
+    expect(input).toHaveValue("");
+  });
+
+  it("does not render key entry for connected or ordinary disconnected machines", () => {
+    render(
+      <SshMachineRows
+        machines={[
+          { id: "a", label: "Machine A", state: "connected" },
+          { id: "b", label: "Machine B", state: "disconnected" },
+        ]}
+        onToggle={vi.fn()}
+        onSubmitKey={vi.fn()}
+      />,
+    );
+    expect(
+      screen.queryByLabelText(/inference API key/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("bridge posts entered key with Connect and returns needsInferenceKey rows instead of dead-ending", async () => {
+    const hosts: any[] = [
+      {
+        host: "ai-pc",
+        user: "proof",
+        sshPort: 22,
+        remotePort: 8888,
+        provider: "llamarack",
+        source: "saved",
+        connected: false,
+        models: [],
+      },
+    ];
+    const bodies: any[] = [];
+    let attempt = 0;
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/ssh/status")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ hosts }),
+        } as Response;
+      }
+      bodies.push(JSON.parse(String(init?.body)));
+      attempt += 1;
+      if (attempt === 1) {
+        hosts[0] = {
+          ...hosts[0],
+          state: "auth-failed",
+          needsInferenceKey: true,
+          error: "LlamaRack on ai-pc needs an inference API key",
+          detail: "LlamaRack on ai-pc needs an inference API key",
+        };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            connected: false,
+            state: "auth-failed",
+            needsInferenceKey: true,
+            error: "LlamaRack on ai-pc needs an inference API key",
+          }),
+        } as Response;
+      }
+      hosts[0] = {
+        ...hosts[0],
+        connected: true,
+        state: "connected",
+        needsInferenceKey: false,
+        models: ["qwen3-coder"],
+      };
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ connected: true }),
+      } as Response;
+    });
+    const bridge = createHttpSshMachineBridge(fetchFn as never, "");
+    const failedRows = await bridge.setConnected("ai-pc", true);
+    expect(failedRows[0].needsInferenceKey).toBe(true);
+    expect(failedRows[0].provider).toBe("llamarack");
+    const rows = await bridge.setConnected("ai-pc", true, "sk-entered");
+    expect(rows[0].state).toBe("connected");
+    expect(bodies[1]).toMatchObject({
+      host: "ai-pc",
+      disconnect: false,
+      inferenceApiKey: "sk-entered",
+    });
+    expect(JSON.stringify(bodies)).not.toContain("LLAMARACK_INFERENCE_API_KEY");
+  });
+  it("surfaces secret store recovery instead of key entry and preserves files wording", () => {
+    render(
+      <SshMachineRows
+        machines={[
+          {
+            id: "ai-pc",
+            label: "ai-pc",
+            state: "failed",
+            provider: "llamarack",
+            secretStoreRecoveryRequired: true,
+            detail: "Secret store recovery required",
+          },
+        ]}
+        onToggle={vi.fn()}
+        onSubmitKey={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Secret store recovery required before connecting ai-pc/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/preserved the encrypted secret files/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/secrets\.key beside secrets\.json/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/inference API key/),
+    ).not.toBeInTheDocument();
+  });
+});
