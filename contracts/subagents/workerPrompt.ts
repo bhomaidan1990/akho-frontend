@@ -16,7 +16,10 @@ export type ReadOnlyWorkerPromptResult =
       prompt: string;
       context: string;
       promptChars: number;
+      mandatoryChars: number;
+      remainingChars: number;
       truncatedSections: string[];
+      truncatedChars: number;
     }
   | {
       ok: false;
@@ -32,13 +35,14 @@ function truncateOptionalSection(
   label: string,
   value: string,
   availableChars: number,
-): { value: string; truncated: boolean; error?: string } {
+): { value: string; truncated: boolean; omittedChars?: number; error?: string } {
   if (!value) return { value: "", truncated: false };
   if (value.length <= availableChars) {
     return { value, truncated: false };
   }
-  const omitted = value.length;
-  const marker = `[ ${label.toUpperCase()} TRUNCATED: source omitted because the worker prompt budget was reached (${omitted} source characters). ]`;
+  const markerFor = (omitted: number) =>
+    `[ ${label.toUpperCase()} TRUNCATED: ${omitted} of ${value.length} source characters omitted because the worker prompt budget was reached. ]`;
+  let marker = markerFor(value.length);
   if (marker.length > availableChars) {
     return {
       value: "",
@@ -47,8 +51,9 @@ function truncateOptionalSection(
     };
   }
   const prefixChars = Math.max(0, availableChars - marker.length - 1);
+  marker = markerFor(value.length - prefixChars);
   const prefix = prefixChars > 0 ? `${value.slice(0, prefixChars)}\n` : "";
-  return { value: prefix + marker, truncated: true };
+  return { value: prefix + marker, truncated: true, omittedChars: value.length - prefixChars };
 }
 
 export function buildReadOnlyWorkerPrompt(
@@ -82,6 +87,7 @@ export function buildReadOnlyWorkerPrompt(
   let remaining = maxChars - mandatory.length;
   const optionalPromptBlocks: string[] = [];
   const truncatedSections: string[] = [];
+  let truncatedChars = 0;
   let boundedContext = "";
   const appendOptional = (
     label: string,
@@ -99,7 +105,10 @@ export function buildReadOnlyWorkerPrompt(
     if (label === "Plan context and user constraints") {
       boundedContext = fitted.value;
     }
-    if (fitted.truncated) truncatedSections.push(label);
+    if (fitted.truncated) {
+      truncatedSections.push(label);
+      truncatedChars += fitted.omittedChars ?? 0;
+    }
     return undefined;
   };
 
@@ -135,6 +144,9 @@ export function buildReadOnlyWorkerPrompt(
     prompt,
     context: boundedContext,
     promptChars: prompt.length,
+    mandatoryChars: mandatory.length,
+    remainingChars: remaining,
     truncatedSections,
+    truncatedChars,
   };
 }
