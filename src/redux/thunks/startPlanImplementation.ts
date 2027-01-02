@@ -1032,6 +1032,21 @@ export interface PlanResearchTaskOutcome {
   researchResult?: WorkerResult;
 }
 
+export function researchRepairAllowed(
+  failureReason: string,
+  settledWithoutSnapshot: boolean,
+  attempts: number,
+): boolean {
+  return (
+    !settledWithoutSnapshot &&
+    attempts < 3 &&
+    failureReason.trim().length > 0 &&
+    !/denied|cancelled|canceled|policy|approval|not dispatched|no research worker started|single-agent|invalid decomposition|decomposition[^\n]*(invalid|rejected)|single[- ]subtask/i.test(
+      failureReason,
+    )
+  );
+}
+
 export function mapPlanResearchWorkerResults(
   tasks: PlanTask[],
   snapshot: WorkerRunSnapshot,
@@ -1046,8 +1061,15 @@ export function mapPlanResearchWorkerResults(
       : undefined;
 
   for (const task of tasks) {
-    const matches = snapshot.workers.filter(
+    const allMatches = snapshot.workers.filter(
       (worker) => worker.workerId === task.id || worker.subtaskId === task.id,
+    );
+    const latestAttempt = Math.max(
+      0,
+      ...allMatches.map((worker) => worker.attempt ?? 1),
+    );
+    const matches = allMatches.filter(
+      (worker) => (worker.attempt ?? 1) === latestAttempt,
     );
     if (matches.length !== 1) {
       updates.set(task.id, {
@@ -2457,21 +2479,17 @@ async function runPlanImplementation(
           dispatch(setPlan(plan));
           continue;
         }
-        const repairAllowed =
-          !settledWithoutSnapshot &&
-          /verification|evidence|repair attempt|judge|valid typed worker snapshot|no worker result|duplicate entries|did not settle|ended with status "(failed|timed_out|budget_exhausted|interrupted)"/i.test(
-            failureReason,
-          ) &&
-          !/denied|cancelled|canceled|policy|approval|not dispatched|no research worker started|single-agent|invalid decomposition|decomposition[^.\n]*(invalid|rejected)|single[- ]subtask/i.test(
-            failureReason,
-          ) &&
-          tasksToRun.some(
-            (candidate) =>
-              plan.tasks.find((entry) => entry.id === candidate.id)?.status !==
-                "completed" &&
-              (plan.tasks.find((entry) => entry.id === candidate.id)
-                ?.attempts ?? 0) < 3,
+        const repairAllowed = tasksToRun.some((candidate) => {
+          const current = plan.tasks.find((entry) => entry.id === candidate.id);
+          return (
+            current?.status !== "completed" &&
+            researchRepairAllowed(
+              failureReason,
+              settledWithoutSnapshot,
+              current?.attempts ?? 0,
+            )
           );
+        });
         if (repairAllowed) {
           // Verification repair runs automatically in this same plan run:
           // initial dispatch plus at most two repairs, never a manual

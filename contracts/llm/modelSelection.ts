@@ -24,6 +24,7 @@ export interface ModelIdentityInput {
   configuredContextLength?: number | null;
   modelContextTokens?: number | null;
   unavailable?: boolean;
+  uniqueId?: string | null;
   metadata?: Record<string, unknown> | null;
   details?: Record<string, unknown> | null;
 }
@@ -368,14 +369,20 @@ export function modelSelectionKey(model: {
   model: string;
   origin?: string | null;
   originName?: string | null;
+  apiBase?: string | null;
+  uniqueId?: string | null;
 }): string {
-  if (model.origin === "ssh") {
-    return `ssh:${model.originName ?? ""}:${model.model}`;
-  }
-  if (model.title && !isPlaceholderModelAlias(model.title)) {
-    return model.title;
-  }
-  return model.model;
+  const base =
+    model.origin === "ssh"
+      ? `ssh:${model.originName ?? ""}:${model.model}`
+      : model.title && !isPlaceholderModelAlias(model.title)
+        ? model.title
+        : model.model;
+  const identity = [
+    model.uniqueId ? `uniqueId=${encodeURIComponent(model.uniqueId)}` : "",
+    model.apiBase ? `apiBase=${encodeURIComponent(model.apiBase)}` : "",
+  ].filter(Boolean);
+  return identity.length ? `${base}|${identity.join("|")}` : base;
 }
 
 export function resolveModelSelection<
@@ -387,23 +394,61 @@ export function resolveModelSelection<
     list.find((model) => !model.unavailable) ?? list[0];
   const exactKey = models.filter((model) => modelSelectionKey(model) === key);
   if (exactKey.length) return available(exactKey);
-  const exactTitle = models.filter((model) => model.title === key);
+
+  const baseKey = key.split("|")[0];
+  const sshParts = baseKey.match(/^ssh:([^:]*):([\s\S]+)$/i);
+  if (sshParts) {
+    const machine = sshParts[1];
+    const wanted = sshParts[2];
+    const candidates = models.filter(
+      (model) =>
+        model.origin === "ssh" && (!machine || model.originName === machine),
+    );
+    const exact = candidates.filter(
+      (model) =>
+        model.model === wanted ||
+        model.modelId === wanted ||
+        model.title === wanted,
+    );
+    if (exact.length === 1) return exact[0];
+    if (exact.length > 1) return undefined;
+    if (!isPlaceholderModelAlias(wanted)) return undefined;
+    const alias = candidates.filter(
+      (model) =>
+        model.title?.toLowerCase() === wanted.toLowerCase() ||
+        model.model.toLowerCase() === wanted.toLowerCase() ||
+        model.modelId?.toLowerCase() === wanted.toLowerCase(),
+    );
+    if (alias.length) return available(alias);
+    const letter = wanted.match(/[-_\s]([a-z])$/i)?.[1]?.toLowerCase();
+    if (!letter) return undefined;
+    const replica = String(letter.charCodeAt(0) - 96);
+    const replicaMatches = candidates.filter(
+      (model) => replicaOf(model) === replica,
+    );
+    if (replicaMatches.length) return available(replicaMatches);
+    const sorted = [...candidates].sort((a, b) =>
+      modelDisplayName(a).localeCompare(modelDisplayName(b)),
+    );
+    const index = letter.charCodeAt(0) - 97;
+    return sorted.length === 1 ? sorted[0] : available(sorted.slice(index, index + 1));
+  }
+
+  const exactTitle = models.filter((model) => model.title === baseKey);
   if (exactTitle.length) return available(exactTitle);
-  const suffix = key.split(":").at(-1) ?? key;
   const exactModel = models.filter(
-    (model) => model.model === key || model.model === suffix ||
-      model.modelId === key || model.modelId === suffix,
+    (model) => model.model === baseKey || model.modelId === baseKey,
   );
   if (exactModel.length) return available(exactModel);
-  if (!isPlaceholderModelAlias(suffix)) return undefined;
+  if (!isPlaceholderModelAlias(baseKey)) return undefined;
   const aliasMatches = models.filter(
     (model) =>
-      model.title?.toLowerCase() === suffix.toLowerCase() ||
-      model.model.toLowerCase() === suffix.toLowerCase() ||
-      model.modelId?.toLowerCase() === suffix.toLowerCase(),
+      model.title?.toLowerCase() === baseKey.toLowerCase() ||
+      model.model.toLowerCase() === baseKey.toLowerCase() ||
+      model.modelId?.toLowerCase() === baseKey.toLowerCase(),
   );
   if (aliasMatches.length) return available(aliasMatches);
-  const letterIndex = suffix.match(/[-_\s]([a-z])$/i)?.[1]?.toLowerCase();
+  const letterIndex = baseKey.match(/[-_\s]([a-z])$/i)?.[1]?.toLowerCase();
   if (letterIndex) {
     const replica = String(letterIndex.charCodeAt(0) - 96);
     const replicaMatches = models.filter(
@@ -411,23 +456,14 @@ export function resolveModelSelection<
     );
     if (replicaMatches.length) return available(replicaMatches);
   }
-  const sshParts = key.match(/^ssh:([^:]*):/i);
   let candidates = models.filter(
     (model) => model.origin === "local" || model.origin === "ssh",
   );
-  if (sshParts) {
-    const byMachine = candidates.filter(
-      (model) =>
-        model.origin === "ssh" &&
-        (!sshParts[1] || model.originName === sshParts[1]),
-    );
-    if (byMachine.length) candidates = byMachine;
-  }
   if (!candidates.length) candidates = [...models];
   const sorted = [...candidates].sort((a, b) =>
     modelDisplayName(a).localeCompare(modelDisplayName(b)),
   );
-  const letter = suffix.match(/[-_\s]([a-z])$/i)?.[1]?.toLowerCase();
+  const letter = baseKey.match(/[-_\s]([a-z])$/i)?.[1]?.toLowerCase();
   const index = letter ? letter.charCodeAt(0) - 97 : 0;
   return available(sorted.slice(index, index + 1).length
     ? sorted.slice(index, index + 1)

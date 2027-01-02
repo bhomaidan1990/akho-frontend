@@ -139,4 +139,22 @@ describe("model identity", () => {
     expect(resolveModelSelection(models, "fleet-a")?.model).toContain("-r1");
     expect(resolveModelSelection(models, "fleet-b")?.model).toContain("-r2");
   });
+
+  it("never resolves an SSH selection to local or another SSH machine", () => {
+    const local = { title: "Same", model: "same:latest", origin: "local" as const };
+    const other = { title: "Same", model: "same:latest", origin: "ssh" as const, originName: "other-box" };
+    expect(resolveModelSelection([local, other], "ssh:gpu-box:same:latest")).toBeUndefined();
+    expect(resolveModelSelection([local, other], "ssh:gpu-box:fleet-b")).toBeUndefined();
+  });
+
+  it("distinguishes same model instances by endpoint identity", () => {
+    const first = { title: "Same", model: "same", origin: "ssh" as const, originName: "gpu-box", apiBase: "http://127.0.0.1:41001/v1" };
+    const second = { ...first, apiBase: "http://127.0.0.1:41002/v1" };
+    expect(modelSelectionKey(first)).not.toBe(modelSelectionKey(second));
+    expect(resolveModelSelection([first, second], modelSelectionKey(second))).toBe(second);
+    const localFirst = { title: "Same", model: "same", origin: "local" as const, apiBase: "http://127.0.0.1:42001/v1" };
+    const localSecond = { ...localFirst, apiBase: "http://127.0.0.1:42002/v1" };
+    expect(modelSelectionKey(localFirst)).not.toBe(modelSelectionKey(localSecond));
+    expect(resolveModelSelection([localFirst, localSecond], modelSelectionKey(localSecond))).toBe(localSecond);
+  });
 });

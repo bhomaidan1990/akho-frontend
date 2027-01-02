@@ -288,5 +288,9 @@ describe("shouldAutoStartPlan", () => {
     expect(shouldAutoStartPlan(dispatched({ status: "blocked", attempts: 3, dispatchId: "d3" }), "agent", false, false)).toBe(false);
     expect(shouldAutoStartPlan(dispatched({ attempts: 1 }), "agent", false, false)).toBe(false);
     expect(shouldAutoStartPlan(dispatched({ dispatchId: "d1" }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(dispatched({ writeDispatchId: "plan-write-1" }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("approved", { tasks: [{ id: "t1", status: "failed" }, { id: "t2", status: "pending" }] }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("approved", { tasks: [{ id: "t1", status: "completed" }, { id: "t2", status: "pending" }] }), "agent", false, false)).toBe(false);
+    expect(shouldAutoStartPlan(plan("approved"), "chat", false, false)).toBe(false);
   });
 });

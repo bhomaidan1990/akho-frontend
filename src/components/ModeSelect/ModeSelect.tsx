@@ -8,6 +8,8 @@ import { useCallback, useEffect, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import { setMode } from "../../redux/slices/sessionSlice";
 import { startPlanImplementation } from "../../redux/thunks/startPlanImplementation";
+import { shouldAutoStartPlan } from "../../util/planAssessment";
+import { needsPlanApproval } from "../../util/clientTools/planCheck";
 import { getFontSize, getMetaKeyLabel, isEmbeddedHost } from "../../util";
 import { ToolTip } from "../gui/Tooltip";
 import { useMainEditor } from "../mainInput/TipTapEditor/MainEditorProvider";
@@ -19,6 +21,7 @@ export function ModeSelect() {
   const mode = useAppSelector((store) => store.session.mode);
   const plan = useAppSelector((store) => store.session.plan);
   const isStreaming = useAppSelector((store) => store.session.isStreaming);
+  const sessionId = useAppSelector((store) => store.session.id);
 
   const { mainEditor } = useMainEditor();
   const metaKeyLabel = useMemo(() => {
@@ -31,16 +34,13 @@ export function ModeSelect() {
   const goAgent = useCallback(() => {
     if (
       mode === "plan" &&
-      plan &&
-      plan.tasks.some((task) => task.status !== "completed") &&
-      plan.tasks.length > 0 &&
-      !isStreaming
+      shouldAutoStartPlan(plan, mode, isStreaming, needsPlanApproval(plan, sessionId))
     ) {
-      void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "human" }));
+      void dispatch(startPlanImplementation({ silentDuplicate: true, source: "auto" }));
       return;
     }
     dispatch(setMode("agent"));
-  }, [dispatch, isStreaming, mode, plan]);
+  }, [dispatch, isStreaming, mode, plan, sessionId]);
 
   const cycleMode = useCallback(() => {
     if (mode === "chat") {
