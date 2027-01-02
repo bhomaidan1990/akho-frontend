@@ -3,20 +3,20 @@ import type {
   PermissionAuditOutcome,
 } from "../tools/permissions/permissionModes";
 
-export interface AuditAppendInput
-  extends PermissionAuditEntry {
+export interface AuditAppendInput extends PermissionAuditEntry {
   outcome: PermissionAuditOutcome;
   /** Raw session id; only its fingerprint is persisted. */
   sessionId?: string;
+  executionId: string;
 }
 
-export interface DurableAuditEntry
-  extends PermissionAuditEntry {
+export interface DurableAuditEntry extends PermissionAuditEntry {
   outcome: PermissionAuditOutcome;
   seq: number;
   prevHash: string;
   hash: string;
   sessionFingerprint?: string;
+  executionId?: string;
 }
 
 export interface AuditVerification {

@@ -52,25 +52,47 @@ export interface AuditGateResult {
 export interface DurableAuditProof {
   durable: true;
   entryId: string;
+  seq: number;
+  prevHash: string;
+  executionId: string;
+  toolName: string;
+  outcome: PermissionAuditOutcome;
 }
 
-export function isDurableAuditProof(v: unknown): v is DurableAuditProof {
+export interface ExpectedAuditProof {
+  executionId: string;
+  toolName: string;
+  outcome: PermissionAuditOutcome;
+}
+
+const AUDIT_HASH_RE = /^[a-f0-9]{64}$/;
+
+export function isDurableAuditProof(
+  v: unknown,
+  expected?: ExpectedAuditProof,
+): v is DurableAuditProof {
+  if (!v || typeof v !== "object" || !expected) return false;
+  const proof = v as DurableAuditProof;
   return (
-    !!v &&
-    typeof v === "object" &&
-    (v as DurableAuditProof).durable === true &&
-    typeof (v as DurableAuditProof).entryId === "string" &&
-    (v as DurableAuditProof).entryId.length > 0
+    proof.durable === true &&
+    AUDIT_HASH_RE.test(proof.entryId) &&
+    Number.isSafeInteger(proof.seq) &&
+    proof.seq > 0 &&
+    AUDIT_HASH_RE.test(proof.prevHash) &&
+    proof.executionId === expected.executionId &&
+    proof.toolName === expected.toolName &&
+    proof.outcome === expected.outcome
   );
 }
 
 export function applyAuditGate(
   policy: ToolPolicy,
   auditProof: DurableAuditProof | boolean | undefined | null,
+  expected?: ExpectedAuditProof,
 ): AuditGateResult {
   if (
     auditRequiredBeforeExecution(policy) &&
-    !isDurableAuditProof(auditProof)
+    !isDurableAuditProof(auditProof, expected)
   ) {
     return {
       policy: "allowedWithPermission",

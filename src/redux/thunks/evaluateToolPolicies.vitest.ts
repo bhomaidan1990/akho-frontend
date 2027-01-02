@@ -41,7 +41,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
@@ -69,7 +74,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     // Direct mode: only the MCP tool itself is active; the model emitted
@@ -231,7 +241,12 @@ describe("MCP invocation tool policies", () => {
         status: "success",
         content:
           method === "audit/append"
-            ? { ...params, hash: "f".repeat(64) }
+            ? {
+                ...params,
+                hash: "f".repeat(64),
+                seq: 1,
+                prevHash: "0".repeat(64),
+              }
             : { policy: params.basePolicy },
       }));
       const result = await evaluateToolPolicy(
@@ -299,7 +314,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
@@ -329,7 +349,12 @@ describe("MCP invocation tool policies", () => {
         status: "success",
         content:
           method === "audit/append"
-            ? { ...params, hash: "f".repeat(64) }
+            ? {
+                ...params,
+                hash: "f".repeat(64),
+                seq: 1,
+                prevHash: "0".repeat(64),
+              }
             : { policy: params.basePolicy },
       }));
       const evaluate = (approvedDefinition: string) =>
@@ -362,7 +387,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const changedTool = {
@@ -393,7 +423,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const changedTool = {
@@ -422,7 +457,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const terminalTool = {
@@ -461,7 +501,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const terminalTool = {
@@ -510,7 +555,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const terminalTool = {
@@ -557,7 +607,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
@@ -579,7 +634,12 @@ describe("MCP invocation tool policies", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const shell = {
@@ -743,7 +803,12 @@ describe("pre-approval MCP argument validation (issue 438)", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
   const wrapperCall = (toolName: string, args: any) =>
@@ -1207,7 +1272,12 @@ describe("permission modes integration", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
   const builtIn = (name: string, defaultToolPolicy: string, readonly = false) =>
@@ -1348,7 +1418,12 @@ describe("permission modes integration", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const result = await evaluateToolPolicy(
@@ -1381,7 +1456,12 @@ describe("permission modes integration", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
     const mcpTool = (name: string) => ({
@@ -2137,7 +2217,12 @@ describe("session recovery approval (issue 440)", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
   const call = () =>
@@ -2270,7 +2355,12 @@ describe("session recovery binding and denial coherence", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
   it("computes a binding and validates init arguments before approval", async () => {
@@ -2377,7 +2467,12 @@ describe("MCP capability gate before approval (issue 446)", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
 
@@ -2562,7 +2657,12 @@ describe("tool-call repair gaps (issue 427)", () => {
       status: "success",
       content:
         method === "audit/append"
-          ? { ...params, hash: "f".repeat(64) }
+          ? {
+              ...params,
+              hash: "f".repeat(64),
+              seq: 1,
+              prevHash: "0".repeat(64),
+            }
           : { policy: params.basePolicy },
     }));
   const otherServerTool = () => ({

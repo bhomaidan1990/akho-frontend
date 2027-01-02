@@ -84,12 +84,37 @@ describe("contracts66", () => {
     expect(
       applyAuditGate("allowedWithoutPermission", {
         durable: true,
-        entryId: "e1",
-      }).downgraded,
+        entryId: "fake-entry",
+      } as any).downgraded,
+    ).toBe(true);
+    const ack = {
+      durable: true as const,
+      entryId: "a".repeat(64),
+      seq: 7,
+      prevHash: "b".repeat(64),
+      executionId: "call-1",
+      toolName: "read_file",
+      outcome: "auto-approved" as const,
+    };
+    const expected = {
+      executionId: "call-1",
+      toolName: "read_file",
+      outcome: "auto-approved" as const,
+    };
+    expect(
+      applyAuditGate("allowedWithoutPermission", ack, expected).downgraded,
     ).toBe(false);
     expect(
-      applyAuditGate("allowedWithoutPermission", { durable: true, entryId: "" })
-        .downgraded,
+      applyAuditGate("allowedWithoutPermission", ack, {
+        ...expected,
+        executionId: "call-2",
+      }).downgraded,
+    ).toBe(true);
+    expect(
+      applyAuditGate("allowedWithoutPermission", {
+        durable: true,
+        entryId: "",
+      } as any).downgraded,
     ).toBe(true);
   });
   it("session chunks carry and verify checksums", () => {

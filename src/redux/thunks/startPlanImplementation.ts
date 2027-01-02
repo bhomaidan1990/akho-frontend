@@ -373,26 +373,6 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
       )
     : [];
   const readOnlySynthesis = isReadOnlySynthesisTask(plan, task);
-  const prior = isPlanSynthesisTask(task)
-    ? plan.tasks
-        .slice(0, index)
-        .filter(
-          (candidate) =>
-            !dependencyIds.has(candidate.id) &&
-            (candidate.status === "completed" ||
-              candidate.status === "blocked"),
-        )
-    : [];
-  const priorText = prior
-    .map((candidate) =>
-      candidate.researchResult
-        ? formatResearchDependencyResult(candidate)
-        : `- [${candidate.status}] ${candidate.title}${candidate.result ? `: ${candidate.result}` : ": no evidence retained"}`,
-    )
-    .join("\n");
-  const priorPacket = prior.length
-    ? `Accumulated prior plan evidence (verified and blocked, recheck historical claims):\n${priorText.slice(0, 8000)}${priorText.length > 8000 ? `\n[explicit truncation: ${priorText.length - 8000} chars omitted from prior evidence packet]` : ""}`
-    : "";
   return {
     dependencies,
     previousAttempt: previousJudgeSteering(task),
@@ -412,27 +392,21 @@ function taskPacketParts(plan: PlanDocument, task: PlanTask, index: number) {
         ].join("\n")
       : "",
     dependencyResults:
-      priorPacket || dependencies.length || blockedDependencies.length
+      dependencies.length || blockedDependencies.length
         ? [
             ...(dependencies.length
               ? [
                   "Dependency results (reuse these, do not repeat or redispatch them):",
-                  ...dependencies.map((candidate) =>
-                    candidate.researchResult
-                      ? formatResearchDependencyResult(candidate)
-                      : `- ${candidate.title}${candidate.result ? `: ${candidate.result}` : ""}`,
-                  ),
+                  ...dependencies.map(formatResearchDependencyResult),
                 ]
               : []),
-            ...(priorPacket ? [priorPacket] : []),
             ...(blockedDependencies.length
               ? [
                   "Blocked dependency results (disclose these blockers, do not claim their missing evidence):",
-                  ...blockedDependencies.map((candidate) =>
-                    candidate.researchResult
-                      ? formatResearchDependencyResult(candidate)
-                      : `- ${candidate.title}: ${candidate.result ?? "blocked without a recorded result"}`,
-                  ),
+                  ...blockedDependencies.map((candidate) => {
+                    const blockers = candidate.researchResult?.blockers ?? [];
+                    return `- ${candidate.title}: ${blockers.length ? blockers.join("; ") : "blocked, evidence unavailable"}`;
+                  }),
                 ]
               : []),
           ].join("\n")
@@ -664,31 +638,34 @@ interface ResearchTaskPacket {
 
 function formatResearchDependencyResult(task: PlanTask): string {
   const result = task.researchResult;
-  if (!result) {
-    return `Dependency task ${task.id} (${task.title}) prior result: ${task.result ?? "completed; no typed evidence was retained."}`;
+  const verified = (result?.findings ?? []).flatMap((finding) => {
+    const evidence = finding.evidence.filter(
+      (item) => item.verified === true && item.path.trim().length > 0,
+    );
+    return evidence.length ? [{ claim: finding.claim, evidence }] : [];
+  });
+  if (!verified.length) {
+    return task.check?.exitCode === 0 && task.result
+      ? `Dependency task ${task.id} (${task.title}) verified by check \`${task.check.command}\`: ${task.result}`
+      : `Dependency task ${task.id} (${task.title}) completed; no verified typed evidence was retained.`;
   }
+  const files = [
+    ...new Set(
+      verified.flatMap((finding) => finding.evidence.map((e) => e.path)),
+    ),
+  ];
   return [
-    `Dependency task ${task.id} (${task.title}) typed result, status ${result.status}:`,
-    result.summary,
-    ...(result.filesRead.length
-      ? [`Files actually read: ${result.filesRead.join(", ")}`]
-      : []),
-    "Findings and evidence:",
-    ...result.findings.map((finding) =>
+    `Dependency task ${task.id} (${task.title}) verified evidence:`,
+    `Files actually read: ${files.join(", ")}`,
+    ...verified.map((finding) =>
       [
         `- ${finding.claim}`,
         ...finding.evidence.map(
           (evidence) =>
-            `  - ${evidence.path}${evidence.line ? `:${evidence.line}` : ""} [${evidence.verified === true ? "verified in originating run" : "unverified or historical"}] ${evidence.observation}`,
+            `  - ${evidence.path}${evidence.line ? `:${evidence.line}` : ""} [verified in originating run] ${evidence.observation}`,
         ),
       ].join("\n"),
     ),
-    ...result.blockers.map((blocker) => `Blocker: ${blocker}`),
-    ...(result.truncated
-      ? [
-          "The originating worker result was visibly truncated by the shared result budget.",
-        ]
-      : []),
     "Recheck the source file before relying on historical evidence.",
   ].join("\n");
 }
@@ -2238,11 +2215,7 @@ async function runPlanImplementation(
           (candidate.status === "completed" ||
             (isPlanSynthesisTask(task) && candidate.status === "blocked")),
       )
-      .map((candidate) =>
-        candidate.researchResult
-          ? formatResearchDependencyResult(candidate)
-          : `- ${candidate.title} (${candidate.status})${candidate.result ? `: ${candidate.result}` : ""}`,
-      )
+      .map(formatResearchDependencyResult)
       .join("\n")
       .slice(0, 8000);
     return [
@@ -3963,11 +3936,7 @@ async function runPlanImplementation(
             (candidate.status === "completed" ||
               (isPlanSynthesisTask(task) && candidate.status === "blocked")),
         )
-        .map((candidate) =>
-          candidate.researchResult
-            ? formatResearchDependencyResult(candidate)
-            : `- ${candidate.title} (${candidate.status})${candidate.result ? `: ${candidate.result}` : ""}`,
-        )
+        .map(formatResearchDependencyResult)
         .join("\n");
       const readOnlySynthesis = isReadOnlySynthesisTask(currentPlan, task);
       await runTaskTurn(
@@ -4051,7 +4020,9 @@ async function runPlanImplementation(
         .at(-1)
         ?.slice(0, 4000);
       const dependencyLine = (candidate: PlanTask) =>
-        `- ${candidate.title}: ${candidate.researchResult?.summary ?? candidate.result ?? candidate.status}${candidate.researchResult?.blockers.length ? ` Blocker: ${candidate.researchResult.blockers.join("; ")}` : ""}`;
+        candidate.status === "blocked"
+          ? `- ${candidate.title}: blocked${candidate.researchResult?.blockers.length ? ` Blocker: ${candidate.researchResult.blockers.join("; ")}` : ""}`
+          : formatResearchDependencyResult(candidate);
       const dependencies = (task.dependencies ?? [])
         .map((id) => outcomePlan.tasks.find((candidate) => candidate.id === id))
         .filter((candidate): candidate is PlanTask => Boolean(candidate));
