@@ -150,8 +150,9 @@ export class IdeMessenger implements IIdeMessenger {
       if (res.ok) {
         const body = await res.json();
         const workspaces = body.workspaces ?? [];
-        const entry =
-          workspaces.find((w: any) => w.id === workspaceId) ?? workspaces[0];
+        const entry = workspaceId
+          ? workspaces.find((w: any) => w.id === workspaceId)
+          : workspaces[0];
         if (entry) {
           workspaceId = entry.id;
           window.workspacePaths = [entry.hostPath ?? entry.path];
@@ -172,6 +173,9 @@ export class IdeMessenger implements IIdeMessenger {
     this.socket = socket;
     socket.onopen = () => {
       if (this.socket !== socket) return;
+      window.dispatchEvent(
+        new CustomEvent("akho/connection", { detail: { state: "open" } }),
+      );
       this.reconnectMs = 1000;
       for (const text of this.queue.splice(0)) socket.send(text);
     };
@@ -193,6 +197,9 @@ export class IdeMessenger implements IIdeMessenger {
     };
     socket.onclose = () => {
       if (this.socket !== socket) return;
+      window.dispatchEvent(
+        new CustomEvent("akho/connection", { detail: { state: "closed" } }),
+      );
       this.socket = undefined;
       if (this.closed) return;
       if (this.reconnectAfterClose) {
