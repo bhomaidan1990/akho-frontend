@@ -28,6 +28,20 @@ describe("errorAnalysis", () => {
     expect(named).toContain("Allow once");
   });
 
+  it("does not blame Ollama for a non-Ollama tool call parse error", () => {
+    const generic = analyzeError(new Error("error parsing tool call"), {
+      title: "Local",
+      underlyingProviderName: "llama.cpp",
+    });
+    expect(generic.customErrorMessage).toContain("could not be parsed");
+    expect(generic.customErrorMessage).not.toContain("Ollama");
+    const legacy = analyzeError(new Error("error parsing tool call"), {
+      title: "Local",
+      underlyingProviderName: "ollama",
+    });
+    expect(legacy.customErrorMessage).toContain("legacy Ollama");
+  });
+
   it("explains an output limit empty reply in plain words", () => {
     const result = analyzeError(
       new Error(

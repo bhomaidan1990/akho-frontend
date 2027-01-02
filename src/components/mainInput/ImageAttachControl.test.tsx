@@ -38,8 +38,8 @@ describe("ImageAttachControl", () => {
     expect(hint).toHaveAttribute("aria-disabled", "true");
     expect(hint.getAttribute("aria-label")).toContain("Vision disabled");
     expect(hint.getAttribute("aria-label")).toContain(notice);
-    expect(hint.getAttribute("title")).toContain("Vision disabled");
-    expect(hint.getAttribute("title")).toContain(notice);
+    expect(hint.getAttribute("title")).toBeNull();
+    expect(hint).toHaveAttribute("tabindex", "0");
   });
 
   it("keeps the describer fallback icon only and not disabled", () => {
@@ -51,7 +51,7 @@ describe("ImageAttachControl", () => {
     expect(screen.queryByText(describerNotice)).toBeNull();
     expect(hint).toHaveAttribute("aria-disabled", "false");
     expect(hint.getAttribute("aria-label")).toContain("Vision limited");
-    expect(hint.getAttribute("title")).toContain(describerNotice);
+    expect(hint.getAttribute("title")).toBeNull();
   });
 
   it("updates immediately when switching to a vision model", () => {

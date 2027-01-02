@@ -67,9 +67,9 @@ export function OnboardingProvidersTab({
               {providerConfigs.map((config) => (
                 <div key={config?.provider}>
                   <label className="mb-1 flex items-center gap-3 text-sm font-medium text-foreground">
-                    {window.vscMediaUrl && (
+                    {config?.icon && (
                       <img
-                        src={`${window.vscMediaUrl}/logos/${config?.icon}`}
+                        src={`${import.meta.env.BASE_URL}logos/${config?.icon}`}
                         alt={config?.provider}
                         className="h-4 w-4 object-contain"
                       />

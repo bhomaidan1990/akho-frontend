@@ -1,5 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { describe, expect, it, vi } from "vitest";
 import sessionReducer, {
@@ -9,6 +9,7 @@ import sessionReducer, {
   setUserNotice,
 } from "../redux/slices/sessionSlice";
 import { IdeMessengerContext } from "../context/IdeMessenger";
+import { MockIdeMessenger } from "../context/MockIdeMessenger";
 import UserNotice from "./UserNotice";
 
 describe("UserNotice", () => {
@@ -219,6 +220,10 @@ describe("UserNotice", () => {
     expect(body.className).toContain("min-h-0");
     const actions = screen.getByTestId("plan-notice-actions");
     expect(actions.className).toContain("shrink-0");
+    expect(actions.className).toContain("relative");
+    expect(actions.className).toContain("z-10");
+    expect(screen.getByRole("button", { name: "Resume" }).className).toContain("h-9");
+    expect(screen.getByRole("button", { name: "Open PLAN.md" }).className).toContain("h-9");
     expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Close notification" }).className).toContain("text-red-500");
     expect(screen.queryByText(/Long blocker detail/)).toBeNull();
@@ -542,5 +547,83 @@ describe("UserNotice acknowledgement lifecycle", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("UserNotice plan delete and open", () => {
+  it("partial card shows Delete plan, Open errors inline, confirm deletes and clears session", async () => {
+    const messenger = new MockIdeMessenger();
+    const removed: string[] = [];
+    messenger.responseHandlers["fileExists"] = async () => true;
+    messenger.responseHandlers["openFile"] = async () => {
+      throw new Error("editor refused");
+    };
+    messenger.responseHandlers["deleteManagedPlanFile"] = async ({ path }) => {
+      removed.push(path);
+    };
+    messenger.responseHandlers["history/save"] = async () => undefined;
+    const store = configureStore({
+      reducer: { session: sessionReducer },
+      middleware: (getDefaultMiddleware) =>
+        getDefaultMiddleware({
+          serializableCheck: false,
+          thunk: { extraArgument: { ideMessenger: messenger } },
+        }),
+    });
+    store.dispatch(
+      newSession({
+        sessionId: "partial-session",
+        title: "Partial plan",
+        workspaceDirectory: "/workspace",
+        history: [],
+        plan: {
+          id: "plan-1",
+          title: "Rename port",
+          objective: "Rename it",
+          summary: "Edit the file",
+          status: "partial",
+          createdAt: 1,
+          updatedAt: 1,
+          risks: [],
+          testStrategy: [],
+          markdownPath: "/workspace/.continue/plans/plan-1/PLAN.md",
+          tasks: [
+            { id: "task-1", title: "Docs", description: "Docs", files: [], status: "completed" },
+            { id: "task-2", title: "Verify", description: "Verify", files: [], status: "in_progress" },
+            { id: "task-3", title: "Synthesize", description: "Synthesize", files: [], status: "blocked" },
+          ],
+        },
+      } as any),
+    );
+    store.dispatch(
+      setUserNotice({
+        kind: "plan-failure",
+        title: "Plan partially completed",
+        progressDone: 1,
+        progressTotal: 3,
+        message: "Synthesis completed from verified evidence and disclosed the blocker.",
+        details: "Verify blocked.",
+      }),
+    );
+    render(
+      <Provider store={store}>
+        <IdeMessengerContext.Provider value={messenger as any}>
+          <UserNotice />
+        </IdeMessengerContext.Provider>
+      </Provider>,
+    );
+    const deleteButton = screen.getByRole("button", { name: "Delete plan Rename port" });
+    expect((deleteButton as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Expand notification" }));
+    expect(screen.getByRole("button", { name: "Delete plan Rename port" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open PLAN.md" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not open PLAN.md");
+    expect(screen.getByRole("alert")).toHaveTextContent("editor refused");
+    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    fireEvent.click(deleteButton);
+    expect(removed).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirm delete plan" }));
+    await waitFor(() => expect(store.getState().session.plan).toBeUndefined());
+    expect(removed).toEqual(["/workspace/.continue/plans/plan-1/PLAN.md"]);
   });
 });

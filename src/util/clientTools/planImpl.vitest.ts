@@ -682,7 +682,7 @@ describe("createPlanImpl opens PLAN.md in the center editor", () => {
     state.session.mode = "plan";
     state.session.workspaceDirectory = "file:///ws";
     const ideMessenger = new MockIdeMessenger();
-    ideMessenger.responseHandlers["writeFile"] = async () => undefined;
+    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () => undefined;
     const store = createMockStore(state, ideMessenger);
     const post = vi.spyOn(ideMessenger, "post");
     await createPlanImpl(
@@ -788,7 +788,7 @@ describe("createPlanImpl read-only salvage guard", () => {
       mode: "plan",
     }] as any;
     const ideMessenger = new MockIdeMessenger();
-    ideMessenger.responseHandlers["writeFile"] = async () => undefined;
+    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () => undefined;
     const store = createMockStore(state, ideMessenger);
     await createPlanImpl(salvage, "call-salvage", extrasFor(state, store, ideMessenger));
     const plan = (store.getState() as typeof state).session.plan;
@@ -832,7 +832,7 @@ describe("createPlanImpl read-only salvage guard", () => {
       { message: { role: "user", content: prompt }, contextItems: [], mode: "plan" },
     ] as any;
     const ideMessenger = new MockIdeMessenger();
-    ideMessenger.responseHandlers["writeFile"] = async () => undefined;
+    ideMessenger.responseHandlers["writeManagedPlanFile"] = async () => undefined;
     const store = createMockStore(state, ideMessenger);
     await createPlanImpl(salvage, "call-fresh", extrasFor(state, store, ideMessenger));
     const plan = (store.getState() as typeof state).session.plan;

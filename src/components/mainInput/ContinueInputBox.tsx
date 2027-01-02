@@ -9,7 +9,7 @@ import { lazy, memo, Suspense, useMemo } from "react";
 import { vscBackground } from "..";
 import { useAppSelector } from "../../redux/hooks";
 import { selectSlashCommandComboBoxInputs } from "../../redux/selectors";
-import { isDesktopShell } from "../../util";
+import { isEmbeddedHost } from "../../util";
 import { ContextItemsPeek } from "./belowMainInput/ContextItemsPeek";
 import { RulesPeek } from "./belowMainInput/RulesPeek";
 import { MemoryToggle } from "./ContextStatus";
@@ -68,7 +68,7 @@ function ContinueInputBox(props: ContinueInputBoxProps) {
   }, [isInEdit, availableSlashCommands]);
 
   const historyKey = isInEdit ? "edit" : "chat";
-  const desktopMainInput = isDesktopShell() && props.isMainInput && !isInEdit;
+  const desktopMainInput = isEmbeddedHost() && props.isMainInput && !isInEdit;
   const placeholder = isInEdit
     ? "Edit selected code"
     : desktopMainInput

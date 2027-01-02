@@ -131,7 +131,8 @@ describe("vision support icon", () => {
     expect(hints[0].compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(hints[0].parentElement?.contains(send)).toBe(true);
     expect(hints[0].textContent?.trim()).toBe("");
-    expect(hints[0].getAttribute("title")).toContain("cannot see images");
+    expect(hints[0].getAttribute("title")).toBeNull();
+    expect(hints[0].getAttribute("aria-label")).toContain("cannot see images");
     expect(screen.queryByText(/cannot see images/)).toBeNull();
   });
 });
@@ -150,9 +151,9 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     }
   };
 
-  it("rejects app screenshot promotion as approved reference", () => {
-    expect(runValidator((copy) => { copy.entries[0].referenceSource = "app-screenshot"; }))
-      .toContain("referenceSource must be penpot-export");
+  it("rejects committed PNG reference fields", () => {
+    expect(runValidator((copy) => { copy.entries[0].reference = "design/reference/x.png"; }))
+      .toContain("committed PNG reference fields are obsolete");
   });
 
   it("rejects approved target without approval metadata", () => {
@@ -160,9 +161,9 @@ describe("chat.composer.submit.running snapshot update guard", () => {
       .toContain("approved-target without approvedAt and approvedBy");
   });
 
-  it("rejects reference hash mismatch", () => {
-    expect(runValidator((copy) => { copy.entries[0].referenceSha256 = "0".repeat(64); }))
-      .toContain("source fingerprint != reference sha256");
+  it("rejects malformed source fingerprint", () => {
+    expect(runValidator((copy) => { copy.entries[0].penpot.sourceFingerprint = "not-a-hash"; }))
+      .toContain("source fingerprint must be a sha256 hex digest");
   });
 
   it("design.tokens.approved maps I01 tokens to theme code", () => {
@@ -172,13 +173,12 @@ describe("chat.composer.submit.running snapshot update guard", () => {
     expect(tokenEntry.component).toBe("src/styles/theme.ts");
   });
 
-  it("rejects missing mapping, state, provenance, stale reference and duplicate ID", () => {
+  it("rejects missing mapping, state, provenance and duplicate ID", () => {
     expect(runValidator((copy) => { copy.entries[0].component = "src/missing.tsx"; })).toContain("missing component");
     expect(runValidator((copy) => { copy.entries[0].states = []; })).toContain("missing required states");
     expect(runValidator((copy) => { delete copy.entries[0].penpot.pageId; })).toContain("missing Penpot file/page/board provenance");
-    expect(runValidator((copy) => { copy.entries[0].referenceStatus = "stale"; })).toContain("reference is stale");
     expect(runValidator((copy) => { copy.entries[1].designId = copy.entries[0].designId; })).toContain("duplicate designId");
-    expect(runValidator((copy) => { copy.entries[0].viewport.width = 800; })).toContain("!= viewport");
+    expect(runValidator((copy) => { copy.entries[0].viewport.width = 800; })).toContain("visual region outside viewport");
   });
 
   it("rejects stale Penpot revision, denominator tampering, missing required target and unjustified optional", () => {
@@ -193,7 +193,7 @@ describe("chat.composer.submit.running snapshot update guard", () => {
   it("coverage gate is self-hosted and honest without external visual service", () => {
     const output = execFileSync("node", ["scripts/check-design-coverage.mjs"], { encoding: "utf8" });
     expect(output).toContain("visualRegression=PASS");
-    expect(output).toContain("electron=OBSOLETE");
+    expect(output).toContain("external=OBSOLETE");
     expect(output).toContain("dispositioned=67/67 mapped=57 skipped=7 deferred=1 dropped=2");
     expect(output).toContain("freshness=export-time-only-not-continuous-penpot-monitoring");
     expect(output).toContain("complete=true");

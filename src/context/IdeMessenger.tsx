@@ -11,19 +11,25 @@ import { MessageIde } from "@akho/contracts/protocol/messenger/messageIde";
 import {
   GeneratorReturnType,
   GeneratorYieldType,
-  WebviewProtocolGeneratorMessage,
+  WebviewGeneratorMessage,
   WebviewSingleMessage,
-  WebviewSingleProtocolMessage,
 } from "@akho/contracts/protocol/util";
 import protocol from "../../contracts/protocol.json";
 import { createContext } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 
+export type ManagedPlanFileProtocol = {
+  writeManagedPlanFile: [{ path: string; contents: string }, void];
+  deleteManagedPlanFile: [{ path: string }, void];
+};
+
+export type FrontendProtocol = FromWebviewProtocol & ManagedPlanFileProtocol;
+
 export interface IIdeMessenger {
-  post<T extends keyof FromWebviewProtocol>(
+  post<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     messageId?: string,
     attempt?: number,
   ): void;
@@ -34,19 +40,19 @@ export interface IIdeMessenger {
     messageId: string,
   ): void;
 
-  request<T extends keyof FromWebviewProtocol>(
+  request<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     signal?: AbortSignal,
-  ): Promise<WebviewSingleProtocolMessage<T>>;
+  ): Promise<WebviewSingleMessage<FrontendProtocol[T][1]>>;
 
-  streamRequest<T extends keyof FromWebviewProtocol>(
+  streamRequest<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     cancelToken?: AbortSignal,
   ): AsyncGenerator<
-    GeneratorYieldType<FromWebviewProtocol[T][1]>[],
-    GeneratorReturnType<FromWebviewProtocol[T][1]> | undefined
+    GeneratorYieldType<FrontendProtocol[T][1]>[],
+    GeneratorReturnType<FrontendProtocol[T][1]> | undefined
   >;
 
   llmStreamChat(
@@ -227,9 +233,9 @@ export class IdeMessenger implements IIdeMessenger {
     }
   }
 
-  post<T extends keyof FromWebviewProtocol>(
+  post<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     messageId?: string,
     attempt: number = 0,
   ) {
@@ -259,15 +265,15 @@ export class IdeMessenger implements IIdeMessenger {
     this._postToIde(messageType, data, messageId);
   }
 
-  request<T extends keyof FromWebviewProtocol>(
+  request<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     signal?: AbortSignal,
-  ): Promise<WebviewSingleMessage<T>> {
+  ): Promise<WebviewSingleMessage<FrontendProtocol[T][1]>> {
     const messageId = uuidv4();
 
     return new Promise((resolve) => {
-      const settle = (result: WebviewSingleMessage<T>) => {
+      const settle = (result: WebviewSingleMessage<FrontendProtocol[T][1]>) => {
         signal?.removeEventListener("abort", cancel);
         window.removeEventListener("message", handler);
         resolve(result);
@@ -276,14 +282,14 @@ export class IdeMessenger implements IIdeMessenger {
         done: true,
         status: "error",
         error: "Request cancelled",
-      } as WebviewSingleMessage<T>;
+      } as WebviewSingleMessage<FrontendProtocol[T][1]>;
       const cancel = () => {
         this.post("abort", undefined, messageId);
         settle(cancelled);
       };
       const handler = (event: any) => {
         if (isTrustedMessage(event) && event.data.messageId === messageId) {
-          settle(event.data.data as WebviewSingleMessage<T>);
+          settle(event.data.data as WebviewSingleMessage<FrontendProtocol[T][1]>);
         }
       };
       if (signal?.aborted) {
@@ -305,28 +311,33 @@ export class IdeMessenger implements IIdeMessenger {
    *
    * Using unknown for now to make this more explicit
    */
-  async *streamRequest<T extends keyof FromWebviewProtocol>(
+  async *streamRequest<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     cancelToken?: AbortSignal,
   ): AsyncGenerator<
-    GeneratorYieldType<FromWebviewProtocol[T][1]>[],
-    GeneratorReturnType<FromWebviewProtocol[T][1]> | undefined
+    GeneratorYieldType<FrontendProtocol[T][1]>[],
+    GeneratorReturnType<FrontendProtocol[T][1]> | undefined
   > {
     if (cancelToken?.aborted) return undefined;
     const messageId = uuidv4();
 
-    const buffer: GeneratorYieldType<FromWebviewProtocol[T][1]>[] = [];
+    const buffer: GeneratorYieldType<FrontendProtocol[T][1]>[] = [];
     let index = 0;
     let done = false;
-    let returnVal: GeneratorReturnType<FromWebviewProtocol[T][1]> | undefined =
+    let returnVal: GeneratorReturnType<FrontendProtocol[T][1]> | undefined =
       undefined;
     let error: string | null = null;
 
     // This handler receieves individual WebviewMessengerResults
     // And pushes them to buffer
     const handler = (event: {
-      data: Message<WebviewProtocolGeneratorMessage<T>>;
+      data: Message<
+        WebviewGeneratorMessage<
+          GeneratorYieldType<FrontendProtocol[T][1]>,
+          GeneratorReturnType<FrontendProtocol[T][1]>
+        >
+      >;
       source?: unknown;
       origin?: string;
     }) => {

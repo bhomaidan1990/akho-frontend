@@ -3,7 +3,14 @@ import type { DesktopNotice } from "@akho/contracts/protocol/ideWebview";
 import { IdeMessengerContext } from "../context/IdeMessenger";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { dismissUserNotice, setUserNotice } from "../redux/slices/sessionSlice";
-import { startPlanImplementation } from "../redux/thunks/startPlanImplementation";
+import {
+  deleteCurrentPlan,
+  startPlanImplementation,
+} from "../redux/thunks/startPlanImplementation";
+import {
+  isManagedPlanMarkdownPath,
+  openPlanMarkdown,
+} from "../util/planMarkdownFile";
 import {
   acknowledgeNotice,
   dismissNoticeForSession,
@@ -304,15 +311,30 @@ function SingularUserNotice() {
   const ideMessenger = useContext(IdeMessengerContext);
   const notice = useAppSelector((state) => state.session.userNotice);
   const stackedNotices = useAppSelector((state) => state.session.userNotices);
-  const planPath = useAppSelector((state) => state.session.plan?.markdownPath);
+  const plan = useAppSelector((state) => state.session.plan);
+  const workspaceDirectory = useAppSelector(
+    (state) => state.session.workspaceDirectory,
+  );
+  const isStreaming = useAppSelector((state) => state.session.isStreaming);
+  const planPath =
+    plan?.markdownPath ??
+    (plan && workspaceDirectory
+      ? `${workspaceDirectory.replace(/\/+$/, "")}/.continue/plans/${plan.id}/PLAN.md`
+      : undefined);
   const [hovered, setHovered] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [resuming, setResuming] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [openError, setOpenError] = useState<string | undefined>(undefined);
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
   const isPlanSuccess = notice?.kind === "plan-success";
-  const autoDismiss = isPlanSuccess || notice?.level === "info";
+  const autoDismiss =
+    (isPlanSuccess || notice?.level === "info") &&
+    !confirmingDelete &&
+    !openError;
   const dismiss = () => {
     acknowledgeNotice(notice?.id);
     if (notice && !notice.kind) {
@@ -416,7 +438,7 @@ function SingularUserNotice() {
         </div>
         <div
           data-testid="plan-notice-actions"
-          className="sticky bottom-0 flex shrink-0 flex-row flex-wrap items-center gap-4"
+          className="relative z-10 flex shrink-0 flex-row flex-wrap items-center gap-2"
         >
           {notice.details && (
             <button
@@ -433,10 +455,17 @@ function SingularUserNotice() {
           {planPath && (
             <button
               type="button"
-              className="h-6 cursor-pointer rounded-md border-0 bg-indigo-100 px-2.5 text-xs font-medium text-indigo-800 shadow-none hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-700"
-              onClick={() =>
-                ideMessenger.post("showFile", { filepath: planPath })
-              }
+              className="h-9 cursor-pointer rounded-md border-0 bg-indigo-100 px-3 text-xs font-medium text-indigo-800 shadow-none hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-700"
+              onClick={async () => {
+                setOpenError(undefined);
+                try {
+                  await openPlanMarkdown(ideMessenger, planPath);
+                } catch (error) {
+                  setOpenError(
+                    error instanceof Error ? error.message : String(error),
+                  );
+                }
+              }}
             >
               Open PLAN.md
             </button>
@@ -445,13 +474,13 @@ function SingularUserNotice() {
             <button
               type="button"
               disabled={resuming}
-              className="h-6 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-2.5 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-default disabled:opacity-60"
+              className="h-9 min-w-24 cursor-pointer rounded-md border border-solid border-indigo-700 bg-indigo-700 px-3 text-xs font-medium text-white shadow-none hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-default disabled:opacity-60"
               onClick={async () => {
                 if (resuming) return;
                 setResuming(true);
                 try {
                   await dispatch(
-                    startPlanImplementation({ explicitRetry: true }),
+                    startPlanImplementation({ explicitRetry: true, source: "human" }),
                   ).unwrap();
                 } catch {
                   // The thunk replaces this notice with the failure cause.
@@ -461,6 +490,22 @@ function SingularUserNotice() {
               }}
             >
               {resuming ? "Resuming" : "Resume"}
+            </button>
+          )}
+          {plan && isManagedPlanMarkdownPath(planPath, plan.id) && (
+            <button
+              type="button"
+              aria-label={`Delete plan ${plan.title}`}
+              title={
+                isStreaming || resuming
+                  ? "Stop the active run before deleting this plan"
+                  : "Delete this managed plan"
+              }
+              disabled={isStreaming || resuming || deleting}
+              className="h-9 cursor-pointer rounded-md border-0 bg-red-100 px-3 text-xs font-medium text-red-800 shadow-none hover:bg-red-200 focus:outline-none focus:ring-2 focus:ring-red-700 disabled:cursor-default disabled:opacity-60"
+              onClick={() => setConfirmingDelete(true)}
+            >
+              Delete plan
             </button>
           )}
           {(window as { desktopShowLogs?: () => Promise<void> })
@@ -479,6 +524,43 @@ function SingularUserNotice() {
             </button>
           )}
         </div>
+        {openError && (
+          <p role="alert" className="m-0 text-xs text-error [overflow-wrap:anywhere]">
+            {openError}
+          </p>
+        )}
+        {confirmingDelete && plan && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <span className="text-xs">Delete this plan permanently?</span>
+            <button
+              type="button"
+              aria-label="Confirm delete plan"
+              disabled={deleting || isStreaming || resuming}
+              className="h-9 cursor-pointer rounded-md border border-solid border-red-700 bg-red-700 px-3 text-xs font-medium text-white shadow-none hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-default disabled:opacity-60"
+              onClick={async () => {
+                if (deleting) return;
+                setDeleting(true);
+                try {
+                  await dispatch(deleteCurrentPlan());
+                } finally {
+                  setDeleting(false);
+                  setConfirmingDelete(false);
+                }
+              }}
+            >
+              {deleting ? "Deleting" : "Confirm delete"}
+            </button>
+            <button
+              type="button"
+              aria-label="Cancel delete plan"
+              disabled={deleting}
+              className="h-9 cursor-pointer rounded-md border border-solid border-border bg-transparent px-3 text-xs shadow-none hover:underline focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:cursor-default disabled:opacity-60"
+              onClick={() => setConfirmingDelete(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
     );
   }

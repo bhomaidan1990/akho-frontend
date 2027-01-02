@@ -72,6 +72,7 @@ export interface PlanPanelState {
   total: number;
   tasks: PlanPanelTaskState[];
   markdownPath?: string;
+  canDeletePlan?: boolean;
   showAction: boolean;
   actionLabel?: string;
   actionDisabled?: boolean;

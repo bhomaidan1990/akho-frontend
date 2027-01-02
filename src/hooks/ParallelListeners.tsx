@@ -56,7 +56,7 @@ import { updateSelectedModelByRole } from "../redux/thunks/updateSelectedModelBy
 import { handleApplyStateUpdate } from "../redux/thunks/handleApplyStateUpdate";
 import { loadSession, refreshSessionMetadata } from "../redux/thunks/session";
 import { updateFileSymbolsFromHistory } from "../redux/thunks/updateFileSymbols";
-import { isDesktopShell } from "../util";
+import { isEmbeddedHost } from "../util";
 import { setLocalStorage } from "../util/localStorage";
 import { migrateLocalStorage } from "../util/migrateLocalStorage";
 import { useWebviewListener } from "./useWebviewListener";
@@ -66,12 +66,13 @@ import {
 } from "../components/PlanPanel/PlanPanel";
 import {
   approveChangedPlan,
+  deleteCurrentPlan,
   startPlanImplementation,
 } from "../redux/thunks/startPlanImplementation";
 import { needsPlanApproval } from "../util/clientTools/planCheck";
 import { isPlanOnlyRequest, shouldAutoStartPlan } from "../util/planAssessment";
 
-const desktopRoles = [
+const hostRoles = [
   "chat",
   "edit",
   "apply",
@@ -79,7 +80,7 @@ const desktopRoles = [
   "embed",
 ] as const;
 
-const selectDesktopModelState = createSelector(
+const selectHostModelState = createSelector(
   [
     (store: RootState) => store.config.config.modelsByRole,
     (store: RootState) => store.config.config.selectedModelByRole,
@@ -96,7 +97,7 @@ const selectDesktopModelState = createSelector(
   ) => ({
     roles: {
       ...Object.fromEntries(
-        desktopRoles.map((role) => [
+        hostRoles.map((role) => [
           role,
           {
             models: (modelsByRole[role] ?? []).map((model) => {
@@ -165,7 +166,7 @@ function ParallelListeners() {
   );
   const hasDoneInitialConfigLoad = useRef(false);
   const selectedProfile = useAppSelector(selectSelectedProfile);
-  const desktopModelState = useAppSelector(selectDesktopModelState);
+  const hostModelState = useAppSelector(selectHostModelState);
   const config = useAppSelector((store) => store.config.config);
   const [settingsSave, setSettingsSave] = useState<
     "saving" | "saved" | "failed"
@@ -326,7 +327,7 @@ function ParallelListeners() {
   );
   // MCP cards render in the shell center editor, under Start
   // working, outside the chat section. Same BroadcastChannel
-  // mechanism as settings. Without a desktop window id (VS Code)
+  // mechanism as settings. Without a host window id
   // cards stay in chat as before.
   const mcpNoticeChannel = useRef<BroadcastChannel | undefined>(undefined);
   if (!mcpNoticeChannel.current && window.windowId) {
@@ -449,7 +450,7 @@ function ParallelListeners() {
     "host/settleReview",
     async ({ sessionId, workspaceId, txId, accept }) => {
       const state = store.getState();
-      if (!isDesktopShell() || sessionId !== state.session.id) return;
+      if (!isEmbeddedHost() || sessionId !== state.session.id) return;
       const edit = selectDoneApplyStates(state).find(
         (item) => item.txId === txId && item.workspaceId === workspaceId,
       );
@@ -466,7 +467,7 @@ function ParallelListeners() {
   );
 
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post("host/reviewState", {
         sessionId,
         txIds: pending.flatMap((edit) => (edit.txId ? [edit.txId] : [])),
@@ -475,7 +476,7 @@ function ParallelListeners() {
   }, [ideMessenger, sessionId, pending]);
 
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post(
         "host/planState",
         buildPlanPanelState(sessionId, plan, isStreaming),
@@ -519,17 +520,17 @@ function ParallelListeners() {
     autoStartedPlanRef.current = key;
     if (sessionMode === "plan") dispatch(setMode("agent"));
     void dispatch(
-      startPlanImplementation({ explicitRetry: true, silentDuplicate: true }),
+      startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" }),
     );
   }, [dispatch, isStreaming, plan, sessionId, sessionMode]);
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post("host/modeState", { mode: sessionMode });
     }
   }, [ideMessenger, sessionMode]);
 
   useWebviewListener("host/setMode", async ({ mode: nextMode }) => {
-    if (!isDesktopShell()) return;
+    if (!isEmbeddedHost()) return;
     const state = store.getState();
     if (nextMode === state.session.mode) return;
     if (nextMode === "agent") {
@@ -541,7 +542,7 @@ function ParallelListeners() {
         plan.tasks.some((task) => task.status !== "completed") &&
         !state.session.isStreaming
       ) {
-        void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true }));
+        void dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true, source: "auto" }));
         return;
       }
       dispatch(setMode("agent"));
@@ -554,17 +555,31 @@ function ParallelListeners() {
     "host/planAction",
     async ({ sessionId: actionSessionId, action, taskId, snapshot }) => {
       const state = store.getState();
-      if (!isDesktopShell() || actionSessionId !== state.session.id) return;
+      if (!isEmbeddedHost() || actionSessionId !== state.session.id) return;
       const currentPlan = state.session.plan;
       if (!currentPlan) return;
       try {
-        if (action === "acceptReview" && taskId) {
+        if (action === "delete") {
+          dispatch(
+            setDialogMessage(
+              <ConfirmationDialog
+                title="Delete plan?"
+                text={`Permanently delete ${currentPlan.markdownPath ?? "this managed PLAN.md"}? The plan is cleared from this session. Other plans are not touched. This cannot be undone.`}
+                confirmText="Delete plan"
+                onConfirm={() => {
+                  void dispatch(deleteCurrentPlan());
+                }}
+              />,
+            ),
+          );
+          dispatch(setShowDialog(true));
+        } else if (action === "acceptReview" && taskId) {
           dispatch(setPlan(acceptPlanReview(currentPlan, taskId, snapshot)));
         } else if (action === "start") {
           if (needsPlanApproval(currentPlan, state.session.id)) {
             await dispatch(approveChangedPlan());
           } else {
-            await dispatch(startPlanImplementation({ explicitRetry: true, silentDuplicate: true })).unwrap();
+            await dispatch(startPlanImplementation({ explicitRetry: true, source: "host" })).unwrap();
           }
         }
       } catch (error) {
@@ -590,13 +605,13 @@ function ParallelListeners() {
   }, []);
 
   useEffect(() => {
-    if (isDesktopShell()) {
+    if (isEmbeddedHost()) {
       ideMessenger.post("host/modelState", {
-        ...desktopModelState,
+        ...hostModelState,
         save: settingsSave,
       });
     }
-  }, [desktopModelState, settingsSave]);
+  }, [hostModelState, settingsSave]);
 
   useWebviewListener(
     "host/selectModel",

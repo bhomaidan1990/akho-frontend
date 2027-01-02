@@ -51,7 +51,7 @@ const shortcuts: Omit<KeyboardShortcutProps, "isEven">[] = [
   {
     shortcut: "cmd L",
     description:
-      "New Chat / New Chat With Selected Code / Close Continue Sidebar If Chat Already In Focus",
+      "New Chat / New Chat With Selected Code / Close Akho Sidebar If Chat Already In Focus",
   },
   {
     shortcut: "cmd backspace",
@@ -64,7 +64,7 @@ const shortcuts: Omit<KeyboardShortcutProps, "isEven">[] = [
   {
     shortcut: "cmd shift L",
     description:
-      "Focus Current Chat / Add Selected Code To Current Chat / Close Continue Sidebar If Chat Already In Focus",
+      "Focus Current Chat / Add Selected Code To Current Chat / Close Akho Sidebar If Chat Already In Focus",
   },
   {
     shortcut: "cmd shift R",
@@ -130,11 +130,14 @@ export function HelpSection() {
           <Card className="!p-0">
             <div className="flex flex-col">
               <ConfigRow
-                title="Documentation"
-                description="Learn how to configure and use Continue"
+                title="Akho on GitHub"
+                description="Source, issues and project documentation"
                 icon={LinkIcon}
                 onClick={() =>
-                  ideMessenger.post("openUrl", "https://docs.continue.dev/")
+                  ideMessenger.post(
+                    "openUrl",
+                    "https://github.com/bhomaidan1990/akho-frontend",
+                  )
                 }
               />
             </div>

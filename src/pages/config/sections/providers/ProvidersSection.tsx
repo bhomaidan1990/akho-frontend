@@ -385,8 +385,8 @@ export function ProvidersSection() {
       <Card>
         <h3 className="m-0 text-sm font-semibold">Routing (read-only)</h3>
         <p className="m-0 mt-1 text-xs text-description-muted">
-          LlamaRack / llama.cpp first, other providers next, legacy Ollama
-          last. This is display only and does not promise automatic failover;
+          LlamaRack / llama.cpp first, other providers next. This is
+          display only and does not promise automatic failover;
           pick the selected model in the Models tab.
         </p>
         {dashboard.routing.length === 0 ? (

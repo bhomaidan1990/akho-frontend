@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ModelProviderTags } from "../../../components/modelSelection/utils";
+import { models } from "./models";
 import { providers } from "./providers";
 
 describe("Add Model local providers", () => {
@@ -26,6 +27,14 @@ describe("Add Model local providers", () => {
     expect(providers["llama.cpp"]?.packages[0]?.params.title).toBe(
       "LlamaRack / llama.cpp",
     );
+  });
+
+  it("static catalog offers no Ollama provider option by default", () => {
+    for (const model of Object.values(models)) {
+      expect(model.providerOptions ?? []).not.toContain("ollama");
+    }
+    expect(providers["llama.cpp"]?.title).toBe("LlamaRack / llama.cpp");
+    expect(providers.ollama?.title).toBe("Ollama (legacy, deprecated)");
   });
 
   it("preserves the cloud catalog", () => {

@@ -1,5 +1,6 @@
 import { EyeSlashIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { useRef } from "react";
+import { ToolTip } from "../gui/Tooltip";
 
 interface ImageAttachControlProps {
   supportsImages: boolean;
@@ -64,15 +65,17 @@ export function VisionSupportNotice({
 }) {
   const label = `${disabled ? "Vision disabled" : "Vision limited"}. ${notice}`;
   return (
-    <span
-      data-testid="vision-support-hint"
-      role="img"
-      aria-label={label}
-      aria-disabled={disabled}
-      title={label}
-      className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-warning"
-    >
-      <EyeSlashIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-    </span>
+    <ToolTip place="top" content={label}>
+      <span
+        data-testid="vision-support-hint"
+        role="img"
+        tabIndex={0}
+        aria-label={label}
+        aria-disabled={disabled}
+        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-warning focus:outline-none focus:ring-2 focus:ring-accent"
+      >
+        <EyeSlashIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      </span>
+    </ToolTip>
   );
 }

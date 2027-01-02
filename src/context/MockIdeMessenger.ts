@@ -1,6 +1,5 @@
 import { ChatMessage, IDE, PromptLog } from "@akho/contracts";
 import {
-  FromWebviewProtocol,
   ToCoreProtocol,
   ToWebviewProtocol,
 } from "@akho/contracts/protocol";
@@ -9,20 +8,20 @@ import { MessageIde } from "@akho/contracts/protocol/messenger/messageIde";
 import {
   GeneratorReturnType,
   GeneratorYieldType,
-  WebviewSingleProtocolMessage,
+  WebviewSingleMessage,
 } from "@akho/contracts/protocol/util";
-import { IIdeMessenger } from "./IdeMessenger";
+import { FrontendProtocol, IIdeMessenger } from "./IdeMessenger";
 
 type MockResponses = Partial<{
-  [K in keyof FromWebviewProtocol]: FromWebviewProtocol[K][1];
+  [K in keyof FrontendProtocol]: FrontendProtocol[K][1];
 }>;
 
-export type MockResponseHandler<T extends keyof FromWebviewProtocol> = (
-  input: FromWebviewProtocol[T][0],
-) => Promise<FromWebviewProtocol[T][1]>;
+export type MockResponseHandler<T extends keyof FrontendProtocol> = (
+  input: FrontendProtocol[T][0],
+) => Promise<FrontendProtocol[T][1]>;
 
 type MockResponseHandlers = Partial<{
-  [K in keyof FromWebviewProtocol]: MockResponseHandler<K>;
+  [K in keyof FrontendProtocol]: MockResponseHandler<K>;
 }>;
 
 const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
@@ -195,6 +194,8 @@ const DEFAULT_MOCK_CORE_RESPONSES: MockResponses = {
   },
   "chatDescriber/describe": { title: "Session summary" },
   applyToFile: undefined,
+  writeManagedPlanFile: undefined,
+  deleteManagedPlanFile: undefined,
   acceptDiff: undefined,
   readFile: "File contents",
   "tools/call": {
@@ -334,17 +335,17 @@ export class MockIdeMessenger implements IIdeMessenger {
     return undefined;
   }
 
-  post<T extends keyof FromWebviewProtocol>(
+  post<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     messageId?: string,
     attempt?: number,
   ): void {}
 
-  async request<T extends keyof FromWebviewProtocol>(
+  async request<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
-  ): Promise<WebviewSingleProtocolMessage<T>> {
+    data: FrontendProtocol[T][0],
+  ): Promise<WebviewSingleMessage<FrontendProtocol[T][1]>> {
     const handler = this.responseHandlers[messageType];
     const explicitResponse =
       messageType in this.responses &&
@@ -385,13 +386,13 @@ export class MockIdeMessenger implements IIdeMessenger {
     messageId: string,
   ): void {}
 
-  async *streamRequest<T extends keyof FromWebviewProtocol>(
+  async *streamRequest<T extends keyof FrontendProtocol>(
     messageType: T,
-    data: FromWebviewProtocol[T][0],
+    data: FrontendProtocol[T][0],
     cancelToken?: AbortSignal,
   ): AsyncGenerator<
-    GeneratorYieldType<FromWebviewProtocol[T][1]>[],
-    GeneratorReturnType<FromWebviewProtocol[T][1]> | undefined
+    GeneratorYieldType<FrontendProtocol[T][1]>[],
+    GeneratorReturnType<FrontendProtocol[T][1]> | undefined
   > {
     return undefined;
   }
