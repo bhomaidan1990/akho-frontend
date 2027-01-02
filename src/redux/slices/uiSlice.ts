@@ -3,6 +3,7 @@ import { ToolPolicy } from "@akho/contracts/tools/terminalSecurity";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { RuleWithSource, Tool } from "@akho/contracts";
 import { BUILT_IN_GROUP_NAME } from "@akho/contracts/tools/builtIn";
+import { DEFAULT_AUTONOMY_SETTINGS } from "@akho/contracts/tools/permissions/autonomyPolicy";
 import type {
   ToolAccess,
   ToolMode,
@@ -116,8 +117,7 @@ export const DEFAULT_UI_SLICE: UIState = {
   toolModeAccess: {},
   ruleSettings: {},
   reasoningSettings: {},
-  // Smart preserves prior defaults: reads auto-approve, write/shell ask.
-  permissionMode: "smart",
+  permissionMode: DEFAULT_AUTONOMY_SETTINGS.mode,
   permissionRules: [],
   permissionAuditLog: [],
   autonomousOptInSessionId: null,

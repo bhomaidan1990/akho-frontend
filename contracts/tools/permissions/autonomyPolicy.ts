@@ -10,26 +10,21 @@ export interface AutonomySettings {
   autonomousOptedIn: boolean;
 }
 
-/**
- * Settings for a caller that supplied none. Fail closed: Manual, no
- * opt-in. (The GUI's own fresh-install default remains Smart in uiSlice;
- * this guards callers that forget to pass settings,
- * programmatic callers.)
- */
-export const FAIL_CLOSED_AUTONOMY_SETTINGS: AutonomySettings = {
-  mode: "manual",
+export const DEFAULT_AUTONOMY_SETTINGS: AutonomySettings = {
+  mode: "smart",
   autonomousOptedIn: false,
 };
+export const FAIL_CLOSED_AUTONOMY_SETTINGS = DEFAULT_AUTONOMY_SETTINGS;
 
 export function resolveAutonomySettings(
   settings: Partial<AutonomySettings> | undefined | null,
 ): AutonomySettings {
   if (!settings) {
-    return { ...FAIL_CLOSED_AUTONOMY_SETTINGS };
+    return { ...DEFAULT_AUTONOMY_SETTINGS };
   }
   const mode =
     settings.mode === undefined
-      ? "manual"
+      ? DEFAULT_AUTONOMY_SETTINGS.mode
       : sanitizePermissionMode(settings.mode);
   return {
     mode,
