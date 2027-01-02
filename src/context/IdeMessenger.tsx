@@ -27,6 +27,7 @@ export type ComputerControlConsentRequest = {
   action: "grant" | "revoke" | "status";
   sessionId: string;
   capability: "computer_control";
+  leaseId?: string;
 };
 export type ComputerControlConsentResult = {
   consented: boolean;

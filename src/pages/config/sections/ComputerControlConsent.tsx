@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../../components/ui/Button";
 import type {
   ComputerControlConsentRequest,
@@ -22,11 +22,33 @@ export function ComputerControlConsent({
     "off",
   );
   const [lease, setLease] = useState<ComputerControlConsentResult | null>(null);
+  const generation = useRef(0);
+  const clientRef = useRef(client);
+  clientRef.current = client;
   useEffect(() => {
-    if (!capability) {
-      setState("off");
-      setLease(null);
-    }
+    const current = ++generation.current;
+    setState("off");
+    setLease(null);
+    if (!capability || !clientRef.current || !sessionId) return;
+    void clientRef
+      .current({ action: "status", sessionId, capability: "computer_control" })
+      .then((result) => {
+        if (generation.current !== current) return;
+        if (
+          result.consented &&
+          result.sessionId === sessionId &&
+          result.capability === "computer_control" &&
+          result.leaseId &&
+          result.expiresAt &&
+          result.expiresAt > Date.now()
+        ) {
+          setLease(result);
+          setState("consented");
+        }
+      })
+      .catch(() => {
+        if (generation.current === current) setState("error");
+      });
   }, [capability, sessionId]);
   useEffect(() => {
     if (!lease?.expiresAt) return;
@@ -43,19 +65,35 @@ export function ComputerControlConsent({
     return () => clearTimeout(timer);
   }, [lease]);
   const call = async (action: "grant" | "revoke") => {
-    if (!capability || !client || !sessionId) {
+    const requestSessionId =
+      action === "revoke" && lease ? lease.sessionId : sessionId;
+    const requestLeaseId = action === "revoke" ? lease?.leaseId : undefined;
+    if (!capability || !client || !requestSessionId) {
       setState("error");
       setLease(null);
       return;
     }
+    const current = generation.current;
     try {
       const result = await client({
         action,
-        sessionId,
+        sessionId: requestSessionId,
         capability: "computer_control",
+        ...(requestLeaseId ? { leaseId: requestLeaseId } : {}),
       });
+      if (generation.current !== current) {
+        if (action === "grant" && result.consented) {
+          void client({
+            action: "revoke",
+            sessionId: requestSessionId,
+            capability: "computer_control",
+            ...(result.leaseId ? { leaseId: result.leaseId } : {}),
+          }).catch(() => undefined);
+        }
+        return;
+      }
       const valid =
-        result.sessionId === sessionId &&
+        result.sessionId === requestSessionId &&
         result.capability === "computer_control" &&
         (action === "revoke"
           ? !result.consented
@@ -67,6 +105,7 @@ export function ComputerControlConsent({
       setLease(action === "grant" ? result : null);
       setState(action === "grant" ? "consented" : "expired");
     } catch {
+      if (generation.current !== current) return;
       setLease(null);
       setState("error");
     }
