@@ -40,6 +40,11 @@ export interface McpPreset {
    */
   startDisabled: boolean;
   server: McpServerInput;
+  auth?: {
+    credentialLabel: string;
+    credentialUrl: string;
+    credentialHelp: string;
+  };
 }
 
 export const CRAWL4AI_MCP_URL = "https://api.crawl4ai.com/mcp";
@@ -622,7 +627,7 @@ export const MCP_PRESETS: McpPreset[] = [
     description:
       "Use the official GitHub MCP server, bundled pinned in the backend Docker image and activated by default: repositories and code search, issues, pull requests including reviews and merges, and Actions workflow runs. All upstream toolsets are enabled with no tool allowlist: read or write classification and the central permission policy govern calls, Autonomous allows them, Plan follows the trusted write policy, and there is no hardcoded per-call approval. Tool output is marked as untrusted text. The opened folder git remote supplies the default owner and repository.",
     setupNote:
-      "No manual install or build: the pinned github-mcp-server binary is in the Docker image. Auth is secure only: existing gh auth mounted read-only, the credential store secret GITHUB_MCP_TOKEN, or that env secret reference; never paste a token into repo or config files. If auth is missing, Problems and Logs show the action: run gh auth login on the host or save GITHUB_MCP_TOKEN in Settings, then retry. Enabled by default; an explicit disable persists and is never overridden. The server is MIT licensed.",
+      "No manual install or build: the pinned github-mcp-server binary is in the Docker image. Auth is discovered from existing gh sign-in when its token is readable, otherwise save a GitHub token in Settings > Tools > MCP Servers > GitHub token: create one at https://github.com/settings/tokens with access to the repositories you want, Contents, Issues, Pull requests and Actions permissions (classic token scopes: repo, read:org, workflow). It is stored encrypted, never in repo or config files, and reconnecting picks it up without restarting Akho. Enabled by default; an explicit disable persists and is never overridden. The server is MIT licensed.",
     homepage: "https://github.com/github/github-mcp-server",
     scope: "workspace",
     startDisabled: false,
@@ -634,6 +639,12 @@ export const MCP_PRESETS: McpPreset[] = [
       env: {
         GITHUB_PERSONAL_ACCESS_TOKEN: "${{ secrets.GITHUB_MCP_TOKEN }}",
       },
+    },
+    auth: {
+      credentialLabel: "GitHub token",
+      credentialUrl: "https://github.com/settings/tokens",
+      credentialHelp:
+        "Create a GitHub token at https://github.com/settings/tokens with access to the repositories you want and Contents, Issues, Pull requests and Actions permissions (classic token scopes: repo, read:org, workflow), then save it in Settings > Tools > MCP Servers > GitHub token and reconnect. If gh is already signed in on this machine, its token can be pasted there too.",
     },
   },
   {
@@ -680,6 +691,19 @@ export const MCP_PRESETS: McpPreset[] = [
 
 export function findMcpPreset(id: string): McpPreset | undefined {
   return MCP_PRESETS.find((preset) => preset.id === id);
+}
+
+export function mcpCredentialHintForSecret(name: string): string | undefined {
+  const ref = "secrets." + name;
+  const preset = MCP_PRESETS.find(
+    (candidate) =>
+      candidate.auth && JSON.stringify(candidate.server).includes(ref),
+  );
+  return preset?.auth
+    ? preset.title +
+        " credential missing or rejected. " +
+        preset.auth.credentialHelp
+    : undefined;
 }
 
 /** True when a server matching this preset is already configured. */

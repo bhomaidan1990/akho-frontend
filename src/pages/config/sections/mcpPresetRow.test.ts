@@ -1,7 +1,8 @@
 import type { ManagedMcpServer } from "@akho/contracts";
 import type { McpPreset } from "@akho/contracts/context/mcp/mcpPresets";
 import { describe, expect, it } from "vitest";
-import { mcpPresetRowState } from "./mcpPresetRow";
+import { MCP_PRESETS } from "@akho/contracts/context/mcp/mcpPresets";
+import { mcpCredentialSaveNotice, mcpPresetRowState } from "./mcpPresetRow";
 
 const preset = {
   id: "blender-lab",
@@ -87,5 +88,43 @@ describe("mcpPresetRowState", () => {
     ]);
     expect(state.added).toBe(true);
     expect(state.server?.name).toBe("scene");
+  });
+});
+
+describe("GitHub credential entry", () => {
+  const github = MCP_PRESETS.find((candidate) => candidate.id === "github")!;
+  it("names where to get the credential and required permissions, no internal name", () => {
+    expect(github.auth?.credentialUrl).toBe(
+      "https://github.com/settings/tokens",
+    );
+    expect(github.auth?.credentialHelp).toMatch(
+      /Contents, Issues, Pull requests and Actions/,
+    );
+    expect(github.auth?.credentialHelp).not.toMatch(/GITHUB_MCP_TOKEN/);
+    expect(github.setupNote).not.toMatch(/GITHUB_MCP_TOKEN/);
+  });
+  it("save notice reports the real reconnect result", () => {
+    const connected = server({
+      name: "github",
+      command: "github-mcp-server",
+      args: ["stdio", "--toolsets=all"],
+      status: "connected",
+      enabled: true,
+      tools: [{ name: "issue_read" }, { name: "issue_write" }] as never,
+    });
+    expect(mcpCredentialSaveNotice(github, [connected])).toMatch(
+      /reconnected: 2 tools active/,
+    );
+    const failed = server({
+      name: "github",
+      command: "github-mcp-server",
+      args: ["stdio", "--toolsets=all"],
+      status: "error",
+      enabled: true,
+      errors: ["Check the credential, then reconnect."],
+    });
+    expect(mcpCredentialSaveNotice(github, [failed])).toMatch(
+      /not connected yet.*Check the credential/,
+    );
   });
 });

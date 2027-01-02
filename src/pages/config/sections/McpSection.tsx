@@ -49,7 +49,7 @@ import {
 import { ConfigHeader } from "../components/ConfigHeader";
 import { ToolPolicyItem } from "../components/ToolPolicyItem";
 import { mcpOAuthAction } from "./mcpOAuth";
-import { mcpPresetRowState } from "./mcpPresetRow";
+import { mcpCredentialSaveNotice, mcpPresetRowState } from "./mcpPresetRow";
 import { mcpToolPinningState, planToolPolicyRename } from "./mcpPinning";
 import { swarmToolInventory } from "./swarmToolInventory";
 import { duplicateToolNames, MCP_ACCESS_TOOLS } from "./ToolsSection";
@@ -468,6 +468,7 @@ export function McpSection() {
           setServers(result);
           setListFailed(false);
         }
+        return result;
       } catch {
         if (requestSeq.current === seq) {
           setListFailed(true);
@@ -519,10 +520,13 @@ export function McpSection() {
       if (!res.ok) throw new Error("Could not save GitHub token.");
       setGithubToken("");
       setGithubTokenSaved(true);
+      const servers = await refresh(true);
+      const githubPreset = MCP_PRESETS.find((preset) => preset.id === "github");
       setNotice(
-        "GitHub MCP token saved to the encrypted credential store. Servers restart with the new token.",
+        githubPreset
+          ? mcpCredentialSaveNotice(githubPreset, servers)
+          : "GitHub token saved encrypted. Reconnect the GitHub server below.",
       );
-      await refresh(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -728,11 +732,15 @@ export function McpSection() {
       </div>
 
       <Card className="mb-4">
-        <p className="mb-1 text-sm font-medium">GitHub MCP token</p>
+        <p className="mb-1 text-sm font-medium">GitHub token</p>
         <p className="mb-2 text-xs text-description">
           {githubTokenSaved
-            ? "A token is saved in the encrypted credential store. Paste a new one to replace it."
-            : "Paste your GitHub token here. It is stored encrypted, never shown again, and never written to config files."}
+            ? "A GitHub token is saved encrypted. Paste a new one to replace it, then the GitHub server reconnects with it. "
+            : "Save a GitHub token here so the GitHub server can connect. It is stored encrypted, never shown again, and never written to config files. "}
+          {
+            MCP_PRESETS.find((preset) => preset.id === "github")?.auth
+              ?.credentialHelp
+          }
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="github-mcp-token">
