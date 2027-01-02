@@ -77,11 +77,7 @@ const LATEST_STATE_MESSAGE_TYPES = new Set([
 ]);
 
 type ConnectionState =
-  | "connecting"
-  | "open"
-  | "reconnecting"
-  | "closed"
-  | "failed";
+  "connecting" | "open" | "reconnecting" | "closed" | "failed";
 type QueueEntry = {
   text: string;
   messageType: string;
@@ -220,9 +216,7 @@ export class IdeMessenger implements IIdeMessenger {
       } else if (entry.onDrop) {
         entry.onDrop(reason);
       } else {
-        console.error(
-          `Dropped queued ${entry.messageType} message: ${reason}`,
-        );
+        console.error(`Dropped queued ${entry.messageType} message: ${reason}`);
       }
     }
     this.queue = kept;
