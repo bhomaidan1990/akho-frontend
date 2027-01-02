@@ -939,8 +939,7 @@ export function Chat() {
           // Design page 1: Edited card sits between tool rows and the
           // final assistant reply, not below it.
           const editedBeforeLast =
-            last?.message.role === "assistant" &&
-            !last.toolCallStates?.length;
+            last?.message.role === "assistant" && !last.toolCallStates?.length;
           return (
             <>
               {turns.map((turn, turnIndex) => (
